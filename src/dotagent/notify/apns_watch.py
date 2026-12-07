@@ -61,6 +61,7 @@ from dotagent.notify.push import (
 )
 from dotagent.notify.settings import push_settings_of
 from dotagent.proactive import UNWATCHED_SOURCES
+from dotagent.server import REVIEW_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import WORKING_STATUSES, ApnsDevice, EventRecord, LiveActivity, RunRecord
 
@@ -126,9 +127,14 @@ def approval_answerable(event: EventRecord) -> str | None:
     return approval_id if isinstance(approval_id, str) and approval_id else None
 
 
+# The sources of runs that have no Live Activity beside the unwatched ones: an eval's, and a code review's (item 2761).
+_NOT_LIVE: frozenset[str] = frozenset({EVAL_SOURCE, REVIEW_SOURCE})
+
+
 def follows_live(run: RunRecord) -> bool:
-    """Whether a run has a Live Activity: the owner's own, not a helper's, a schedule's or Dot's own work."""
-    return run.parent_run_id is None and run.source not in UNWATCHED_SOURCES and run.source != EVAL_SOURCE
+    """Whether a run has a Live Activity: the owner's own, not a helper's, a schedule's, a code review's (item 2761)
+    or Dot's own work."""
+    return run.parent_run_id is None and run.source not in UNWATCHED_SOURCES and run.source not in _NOT_LIVE
 
 
 def live_state(run: RunRecord, title: str, agent: str, status: LiveStatus, now: LiveNow) -> LiveState:

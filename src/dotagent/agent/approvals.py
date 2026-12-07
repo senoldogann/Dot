@@ -25,6 +25,13 @@ QUESTION_LEFT_EVENT: str = "question_left"
 TIMEOUT_DECIDER: str = "timeout"
 # Whether a proof answers a payment's card (``dotagent.payments.keys.proves`` over the keys the owner registered).
 type PaymentProven = Callable[[ApprovalRecord, PaymentProof], Awaitable[bool]]
+# Who decides what a code review asks (item 2761): nobody is asked, as no review ever reaches the owner.
+REVIEW_DECIDER: str = "review"
+# What a code review is told of each approval or question it asks (item 2761).
+REVIEW_ASKS_NOBODY: str = (
+    "a code review asks nobody and waits for no one: decide from the code, and end with your findings and the VERDICT "
+    "line"
+)
 _UNPROVEN: str = (
     "a payment is approved only with your own proof: Face ID in Dot Next, or a passkey in the web UI; a tap, a click, "
     "a key or a token alone never approves one"
@@ -99,7 +106,17 @@ class ApprovalBroker:
         self._free = on
         log.info("free_mode_switched", on=on)
 
+    async def _asks_nobody(self, run_id: str) -> bool:
+        """Whether ``run_id`` is a code review's (``dotx run --review``, item 2761), or a helper's it started: what it
+        asks is denied at once, with :data:`REVIEW_ASKS_NOBODY`, and never waits for the owner, nor reaches their lists
+        or notifications."""
+        return await self._store.of_a_review(await self._store.get_run(run_id))
+
     async def request(self, run_id: str, tool: str, summary: str, severity: str, args: JsonObject) -> ApprovalOutcome:
+        if await self._asks_nobody(run_id):
+            return await self.record_automatic(
+                run_id, tool, summary, severity, args, "denied", REVIEW_DECIDER, REVIEW_ASKS_NOBODY
+            )
         record: ApprovalRecord = await self._store.create_approval(run_id, tool, summary, severity, args)
         future: asyncio.Future[ApprovalOutcome] = asyncio.get_running_loop().create_future()
         self._waiting[record.id] = future
@@ -177,11 +194,27 @@ class ApprovalBroker:
         decided_by: str,
         note: str,
     ) -> ApprovalOutcome:
-        """Keep the record of a question that was answered without a person (yolo, or the review model).
+        """Keep the record of a question that was answered without a person (yolo, the review model, or a code review's
+        own question, item 2761).
 
         Nobody waits for it: the run keeps its status and no ``approval_requested`` is sent, so no screen offers it as a
         question. ``approval_auto`` is the one event, so that what was decided for the user can always be listed.
         """
+        record: ApprovalRecord = await self._decided(run_id, tool, summary, severity, args, status, decided_by, note)
+        return ApprovalOutcome(approval_id=record.id, status=status, decided_by=decided_by, note=note)
+
+    async def _decided(
+        self,
+        run_id: str,
+        tool: str,
+        summary: str,
+        severity: str,
+        args: JsonObject,
+        status: Literal["approved", "denied"],
+        decided_by: str,
+        note: str,
+    ) -> ApprovalRecord:
+        """The record of :meth:`record_automatic`, with its ``approval_auto``."""
         record: ApprovalRecord = await self._store.create_decided_approval(
             run_id, tool, summary, severity, args, status, decided_by, note
         )
@@ -200,11 +233,17 @@ class ApprovalBroker:
             },
             True,
         )
-        return ApprovalOutcome(approval_id=record.id, status=status, decided_by=decided_by, note=note)
+        return record
 
     async def leave(self, run_id: str, tool: str, summary: str, severity: str, args: JsonObject) -> ApprovalRecord:
         """Keep a question that nobody answers during the run: the record stays ``left`` until the user answers or skips
-        it, the run keeps its status and goes on, and ``question_left`` is the one event until then."""
+        it, the run keeps its status and goes on, and ``question_left`` is the one event until then. A code review's
+        (item 2761) is denied at once instead, as :meth:`request` denies it: its record is not ``left``, and the caller
+        tells nobody of it."""
+        if await self._asks_nobody(run_id):
+            return await self._decided(
+                run_id, tool, summary, severity, args, "denied", REVIEW_DECIDER, REVIEW_ASKS_NOBODY
+            )
         record: ApprovalRecord = await self._store.create_left_approval(run_id, tool, summary, severity, args)
         await self._bus.emit(
             run_id,
@@ -228,7 +267,11 @@ class ApprovalBroker:
         and its campaign for a session, item 484): ``left`` until they answer it, skip it or its time passes, the run
         going on without it; ``question_left`` is its one event until then. The same step (``digest``) kept already
         there is that one again, and a step of no digest is kept anew; past the caps (:data:`KEPT_HERE` there or in the
-        schedule's chats, :data:`KEPT_OVERALL` in all) it is not kept, and None says so."""
+        schedule's chats, :data:`KEPT_OVERALL` in all) it is not kept, and None says so; nor is a code review's step
+        (item 2761), which asks nobody."""
+        if await self._asks_nobody(run_id):
+            log.info("review_step_not_kept", run_id=run_id, tool=tool)
+            return None
         waiting: ApprovalRecord | None = (
             None if digest is None else await self._store.open_kept(digest, parking.thread_id, parking.campaign_id)
         )

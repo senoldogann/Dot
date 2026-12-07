@@ -16,6 +16,7 @@ from dotagent.store.provenance import (
     INITIATIVE_RUN,
     MAIN_CHAT_RUNS,
     REFLECTION_RUN,
+    REVIEW_RUN,
     SCHEDULE_RUN,
     UNLISTED_CHAT_SOURCES,
     WATCHER_RUNS,
@@ -33,6 +34,7 @@ def test_the_run_sources_written_out_are_the_constants_of_the_modules_that_start
     assert {DELEGATE_SOURCE, TEAM_SOURCE} == HELPER_RUNS
     assert REFLECTION_RUN == REFLECTION_SOURCE
     assert UNLISTED_CHAT_SOURCES == (REVIEW_SOURCE, DELEGATE_SOURCE, TEAM_SOURCE)
+    assert REVIEW_RUN == REVIEW_SOURCE
     assert MAIN_CHAT_RUNS == (UI_SOURCE, CLI_SOURCE)
 
 

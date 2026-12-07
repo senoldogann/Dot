@@ -13,6 +13,7 @@ from dotagent.agent.reflection import last_reflection, reflection_failure
 from dotagent.agent.reflection_record import Reflection, ReflectionFailure, summary_line
 from dotagent.memory.service import JOURNAL_TAG
 from dotagent.notify.needs_you import open_asks
+from dotagent.server import REVIEW_SOURCE
 from dotagent.server.views import ActivityCount, ActivityRow, ActivityView
 from dotagent.store.db import Store
 from dotagent.store.models import (
@@ -238,10 +239,13 @@ def _reflection_failed_row(failure: ReflectionFailure) -> ActivityRow:
 
 async def live_runs(store: Store, manager: RunManager) -> dict[str, RunRecord]:
     """The runs at work here, by id: this daemon's and, where it relays them, those of the ``dotx`` commands that work
-    on the pages as its own do, whose questions answered here reach the command."""
+    on the pages as its own do, whose questions answered here reach the command. Never a code review's or its helpers'
+    (item 2761): the owner is not shown one."""
     live: dict[str, RunRecord] = {}
     for run_id in [*manager.active_run_ids(), *manager.elsewhere_run_ids()]:
-        live[run_id] = await store.get_run(run_id)
+        run: RunRecord = await store.get_run(run_id)
+        if not await store.of_a_review(run):
+            live[run_id] = run
     return live
 
 
@@ -287,7 +291,11 @@ async def activity_view(store: Store, manager: RunManager, now: float) -> Activi
     ended_today: list[RunRecord] = [
         run
         for run in await store.list_runs(_RECENT_RUNS, None)
-        if run.status in _ENDED and run.finished_at is not None and run.finished_at >= today and run.id not in under
+        if run.status in _ENDED
+        and run.finished_at is not None
+        and run.finished_at >= today
+        and run.id not in under
+        and run.source != REVIEW_SOURCE
     ]
     channels: dict[str, str] = await store.last_result_channels(
         [*live, *(child.id for child in children), *(run.id for run in ended_today)]

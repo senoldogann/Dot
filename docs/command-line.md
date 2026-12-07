@@ -80,8 +80,16 @@ off by the command's death, and it can be resumed too; a run handed to the daemo
   the terminal (`cli`), so the caller is never kept waiting. A run of the daemon may also leave a question for you
   and go on without it, as a chat's run does: it stays on the run's page
 - `--review` marks a code review (the pre-push hook's, item 1256): no list of chats shows its chat, neither the
-  sidebar nor the iPhone app (item 2464), unless it waits for your answer, and it is never Dot's home chat; a link to
-  it and the chat search still reach it. A
+  sidebar nor the iPhone app (item 2464), and it is never Dot's home chat; a link to it and the chat search still
+  reach it. Nothing of it reaches you (item 2761): what it asks is denied at once and it is told to end with its
+  findings, and no list, count or notification names it ([The daemon](daemon.md)). It needs `--subject`, what it
+  reviews (the hook passes the branch): when its answer ends `VERDICT: BLOCK` and counts an Important finding, the
+  command opens the issue "Review: <subject>" with the label `review-findings` (made when the repository has none) on
+  the GitHub repository of the current folder through `gh`, or comments on the open issue of that title. The text is
+  the verdict, the run's id and the answer, with the secrets Dot holds masked. A PASS, and a BLOCK that found nothing,
+  file nothing. A `gh` that is missing or fails: the filing is tried three times with a pause, each try reading the
+  open issues again, and then logged as an error; the review's exit code is its run's, and nothing goes to you
+  instead. A
   review whose `--thread` chat was deleted starts in a new chat; any other run whose chat is gone is refused (item 1986).
   A review handed to the daemon whose chat still has a run under way (an earlier push's review of the branch) starts
   in a new chat too; any other run is refused in a busy chat (item 2065)

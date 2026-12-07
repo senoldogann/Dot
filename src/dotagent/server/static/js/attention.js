@@ -208,9 +208,10 @@ async function tellAboutEnd(event) {
     return;
   }
   const { run } = await api.get(`/runs/${event.run_id}`);
-  // A schedule's run is told by its schedule, at the level it has (item 461, `schedule_run_ended`).
+  // A schedule's run is told by its schedule, at the level it has (item 461, `schedule_run_ended`); a code review's
+  // is never told (item 2761): its findings go to a GitHub issue.
   const toldByItsSchedule = run.source === "schedule";
-  if (run.parent_run_id !== null || toldByItsSchedule || !worthATell(run.id)) {
+  if (run.parent_run_id !== null || toldByItsSchedule || run.source === "review" || !worthATell(run.id)) {
     return;
   }
   tell({

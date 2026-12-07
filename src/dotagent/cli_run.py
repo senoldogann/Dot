@@ -3,9 +3,11 @@ its answer."""
 
 import asyncio
 import contextlib
+import os
 import signal
 import sys
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 
 from pydantic import ValidationError
 
@@ -26,7 +28,17 @@ from dotagent.core.logs import get_logger
 from dotagent.events import Subscription
 from dotagent.llm.types import Effort
 from dotagent.policy.types import ApprovalMode
+from dotagent.review_issues import (
+    FiledIssue,
+    ReviewVerdict,
+    file_findings,
+    has_findings,
+    issue_body,
+    issue_title,
+    review_verdict,
+)
 from dotagent.runtime import Runtime, build_runtime, close_runtime
+from dotagent.secrets import known_secrets
 from dotagent.server import CLI_SOURCE, REVIEW_SOURCE
 from dotagent.store.models import NO_PICKS, ModeAudit, ProofCheck, RunMode, RunRecord
 
@@ -214,7 +226,34 @@ async def cmd_run(command: RunCommand) -> int:
     """Carry out the goal of ``command`` and print its answer; 0 when the run ended done. While a daemon of this Dot
     home runs, the run is handed to it (:func:`dotagent.cli_handoff.hand_run`): it works in the daemon's Chrome beside
     the chats' runs and is shown on the pages as theirs are. With none, as on a Mac without a daemon, the run works in
-    this process (:func:`run_here`)."""
+    this process (:func:`run_here`). A code review's findings then go to a GitHub issue (:func:`_file_review`)."""
+    run: RunRecord = await _carried_out(command)
+    if command.subject is not None:
+        await _file_review(run, command.subject)
+    return 0 if run.status == "done" else 1
+
+
+async def _file_review(run: RunRecord, subject: str) -> None:
+    """Keep the findings of the code review ``run`` about ``subject`` (item 2761): a BLOCK with an Important finding
+    opens the issue ``Review: <subject>`` on the repository of the current folder, or comments on the open one of that
+    title; a PASS, or a review that found nothing, files nothing. Nothing of a review reaches the owner."""
+    verdict: ReviewVerdict | None = review_verdict(run.result)
+    if verdict is None or not has_findings(verdict):
+        log.info("review_files_nothing", run_id=run.id, verdict=None if verdict is None else verdict.verdict)
+        return
+    known: tuple[str, ...] = await asyncio.to_thread(known_secrets, filled=True)
+    filed: FiledIssue | None = await file_findings(
+        issue_title(subject), issue_body(run.result, verdict, run.id, known), run.id, Path.cwd(), dict(os.environ)
+    )
+    if filed is None:
+        sys.stderr.write("the review's findings could not be filed as a GitHub issue; Dot's log says why\n")
+        return
+    done: str = "commented on" if filed.commented else "opened"
+    sys.stderr.write(f"the review's findings: {done} issue #{filed.number}\n")
+
+
+async def _carried_out(command: RunCommand) -> RunRecord:
+    """The finished run of ``command``, handed to the daemon of this home or worked in this process."""
     goal: str = await _read_goal(command.goal)
     config: AppConfig = load_user_config()
     options: UiOptions = UiOptions(
@@ -240,9 +279,9 @@ async def _chat_kept(runtime: Runtime, thread_id: str) -> bool:
     return True
 
 
-async def run_here(config: AppConfig, command: RunCommand, goal: str, options: UiOptions) -> int:
-    """Carry out the goal of ``command`` in this process, its runtime and its run its own (no daemon of this home runs);
-    0 when the run ended done."""
+async def run_here(config: AppConfig, command: RunCommand, goal: str, options: UiOptions) -> RunRecord:
+    """Carry out the goal of ``command`` in this process, its runtime and its run its own (no daemon of this home runs),
+    and return the finished run."""
     proof: tuple[ProofCheck, ...] = command_proof(command)
     runtime: Runtime = await build_runtime(config)
     manager: RunManager = RunManager(runtime)
@@ -272,7 +311,7 @@ async def run_here(config: AppConfig, command: RunCommand, goal: str, options: U
         await _show_lessons(runtime, manager, ui, run.id)
     finally:
         await close_here(manager, runtime)
-    return 0 if run.status == "done" else 1
+    return run
 
 
 async def cmd_resume(command: ResumeCommand) -> int:

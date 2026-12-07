@@ -77,6 +77,7 @@ def _command(approvals: ApprovalMode, review: bool) -> RunCommand:
         proof=[],
         proof_timeout_s=300,
         review=review,
+        subject="feat/build" if review else None,
         no_input=True,
         thinking=False,
         verbose=False,

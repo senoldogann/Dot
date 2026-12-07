@@ -160,7 +160,7 @@ from dotagent.store.models import (
     WorkOrderStatus,
 )
 from dotagent.store.perf import PerfTable, PerfWindow, read_perf
-from dotagent.store.provenance import MAIN_CHAT_RUNS, UNLISTED_CHAT_SOURCES, note_origin
+from dotagent.store.provenance import MAIN_CHAT_RUNS, REVIEW_RUN, UNLISTED_CHAT_SOURCES, note_origin
 from dotagent.store.results import ResultCount, ended_since, routines_since
 from dotagent.store.revisions import COUNTER_KEY as REVISION_COUNTER_KEY
 from dotagent.store.revisions import DELETED_END, DELETED_PREFIX, bump_statements, revision_statements
@@ -2224,15 +2224,18 @@ _CHAT_TASKS_AT_WORK_SQL: str = (
 
 
 # The chats no list shows (item 2464): the pre-push hook's code reviews and the helpers' own chats, which are machinery
-# the lead follows, not conversations of the owner's; a direct link and ``search_chats`` still reach them. One of them
+# the lead follows, not conversations of the owner's; a direct link and ``search_chats`` still reach them. A helper's
 # that waits on the owner (an ask of its runs or of its helpers', as ``Store.ask_counts`` counts them) is listed while
-# it waits, so that its ask is in sight and counted where every other is.
+# it waits, so that its ask is in sight and counted where every other is; a code review's never is (item 2761): it asks
+# nobody (``ApprovalBroker``), and a card an older review left is not the owner's either.
+_UNLISTED_IN: str = ", ".join(repr(source) for source in UNLISTED_CHAT_SOURCES)
 _UNLISTED_SQL: str = (
     " AND thread_id NOT IN (SELECT quiet.id FROM threads AS quiet"
-    f" WHERE quiet.source IN ({', '.join(repr(source) for source in UNLISTED_CHAT_SOURCES)})"
-    " AND NOT EXISTS (SELECT 1 FROM approvals JOIN runs AS asking ON asking.id = approvals.run_id"
+    f" WHERE quiet.source IN ({_UNLISTED_IN})"
+    f" AND (quiet.source = '{REVIEW_RUN}'"
+    " OR NOT EXISTS (SELECT 1 FROM approvals JOIN runs AS asking ON asking.id = approvals.run_id"
     " LEFT JOIN runs AS above ON above.id = asking.parent_run_id WHERE approvals.status IN ('pending', 'left')"
-    " AND (asking.thread_id = quiet.id OR above.thread_id = quiet.id)))"
+    " AND (asking.thread_id = quiet.id OR above.thread_id = quiet.id))))"
 )
 
 
@@ -4881,6 +4884,19 @@ class Store:
         if row is None:
             raise NotFoundError("run not found", {"run_id": run_id})
         return _run(row)
+
+    async def of_a_review(self, run: RunRecord) -> bool:
+        """Whether ``run`` is a code review's (item 2761): of the source ``review``, or a helper a review's run started,
+        at any depth. A parent that is gone ends the chain."""
+        current: RunRecord = run
+        while current.source != REVIEW_RUN:
+            if current.parent_run_id is None:
+                return False
+            row: aiosqlite.Row | None = await self._one("SELECT * FROM runs WHERE id = ?", (current.parent_run_id,))
+            if row is None:
+                return False
+            current = _run(row)
+        return True
 
     async def get_deleted_run(self, run_id: str) -> DeletedRunRecord:
         """What the run ledger keeps of ``run_id``, a run deleted with its chat (item 2077); ``NotFoundError`` when the
@@ -9680,12 +9696,14 @@ class Store:
         """The latest run of Dot's newest chat (item 633), the one the Agents page names on Dot's card; ``None`` before
         Dot had one. The chats and their latest runs are those :meth:`list_thread_summaries` lists (no delegated run,
         none a rewind took out), and a chat is Dot's as that list says whose a chat is, by its latest run: not an
-        agent's, not one with a team, which their own cards name."""
+        agent's, not one with a team, which their own cards name. A chat no list shows is not one (item 2761: a code
+        review's, or a helper's)."""
         row: aiosqlite.Row | None = await self._one(
             "WITH ranked AS ("
             " SELECT id, thread_id, agent_id, created_at,"
             "  ROW_NUMBER() OVER (PARTITION BY thread_id ORDER BY created_at DESC, rowid DESC) AS place"
-            " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL)"
+            " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL"
+            f" AND thread_id NOT IN (SELECT id FROM threads WHERE source IN ({_UNLISTED_IN})))"
             " SELECT runs.* FROM ranked JOIN runs ON runs.id = ranked.id JOIN threads ON threads.id = ranked.thread_id"
             " WHERE ranked.place = 1 AND ranked.agent_id IS NULL"
             " AND threads.team_id IS NULL ORDER BY ranked.created_at DESC, runs.rowid DESC LIMIT 1",

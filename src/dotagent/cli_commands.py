@@ -25,9 +25,18 @@ class RunCommand(FrozenModel):
     proof: list[str]
     proof_timeout_s: int
     review: bool
+    # What a code review is about (``--subject``, the branch the hook pushes): its findings go to the GitHub issue
+    # ``Review: <subject>`` (item 2761). A review names one; any other run none.
+    subject: str | None
     no_input: bool
     thinking: bool
     verbose: bool
+
+    @model_validator(mode="after")
+    def _subject_of_a_review(self) -> Self:
+        if self.review != (self.subject is not None and self.subject.strip() != ""):
+            raise ValueError("--review and --subject go together: a code review names what it reviews")
+        return self
 
 
 class ResumeCommand(FrozenModel):

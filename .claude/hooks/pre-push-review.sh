@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Git pre-push hook: Dot reviews the commits about to be pushed, following REVIEW.md, in research mode (read-only). Its
-# chat is one no list shows (`--review`, item 2464): a link and the chat search reach it. An Important finding stops the
-# push.
+# chat is one no list shows (`--review`, item 2464): a link and the chat search reach it, and nothing of it reaches the
+# owner (item 2761). An Important finding stops the push, and `dotx run --review --subject <branch>` keeps the findings
+# in the GitHub issue "Review: <branch>" (label review-findings) of this repository.
 #
 # The models are the owner's to choose (item 1663): `[code_review]` of Dot's config.toml, which Settings › Models ›
 # Code review changes, and which the hook reads through `dotx review plan` (it parses no TOML). By default the review
@@ -397,7 +398,7 @@ then review this diff; do not repeat a finding that was fixed."
   # that the time ran out.
   timeout_file="$review_dir/$local_sha.timeout"
   review() {
-    local args=(run --mode research --model "$1" --effort "$2" --no-goal-mode --review --no-input)
+    local args=(run --mode research --model "$1" --effort "$2" --no-goal-mode --review --subject "$branch" --no-input)
     if [[ -s "$thread_file" ]]; then
       args+=(--thread "$(cat "$thread_file")")
     fi

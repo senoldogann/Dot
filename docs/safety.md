@@ -46,6 +46,10 @@ run needs, sent where the configuration points:
   reviewer](pr-review.md), item 2428).** Each round's session of Claude Code, on your own plan, sends Anthropic the
   pull request's description and diff and what it reads of the repository. Dot posts the findings and the `dot/review`
   status to the repository's GitHub with your sign-in; the session itself can only read the worktree.
+- **To GitHub: a pre-push code review's findings (item 2761).** A review (`dotx run --review`) that BLOCKs with an
+  Important finding is kept as an issue, or a comment on the open one of its title, of the repository it reviewed,
+  through `gh` with your sign-in: its verdict, its run's id and its answer, with every secret Dot holds and every secret
+  by its form masked. A review is never told to you otherwise.
 - **To the embedding model: each note and each search of the memory.** It is Ollama's `bge-m3` on this Mac by default;
   with `[memory] embed_provider = "openai"` the texts go to OpenAI (see [Memory](memory-and-schedules.md#memory)).
 - **To the search engines: the query.** The `[web] search_backend` ladder asks the owner's SearXNG instance when `[web]

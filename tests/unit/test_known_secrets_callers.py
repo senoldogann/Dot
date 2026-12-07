@@ -49,6 +49,8 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # The reply of a run's step, streamed masked (its start asks for the first list in ``_held_and_harness``).
     "agent/loop.py:run_agent": (True,),
     "agent/manager.py:RunManager._record_end": (True,),
+    # A code review's findings, masked before they go to a GitHub issue (item 2761).
+    "cli_run.py:_file_review": (True,),
     "agent/loop.py:_route_step": (True,),
     "agent/recap.py:_write": (True,),
     "agent/review.py:_attempt": (True,),

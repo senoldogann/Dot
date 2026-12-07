@@ -28,7 +28,7 @@ async def _ids(store: Store, limit: int) -> list[str]:
     return [row.id for row in rows]
 
 
-async def test_the_machine_chats_leave_the_list_before_its_limit_and_come_back_while_they_ask(tmp_path: Path) -> None:
+async def test_the_machine_chats_leave_the_list_and_a_helpers_comes_back_while_it_asks(tmp_path: Path) -> None:
     store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
     try:
         mine, _ = await _chat(store, "Plan the garden", "ui")
@@ -40,8 +40,9 @@ async def test_the_machine_chats_leave_the_list_before_its_limit_and_come_back_w
             lane.id, "Side", "task", _MODEL, None, "ui", "medium", "standard", None, "ask", False, None, None
         )
         assert await _ids(store, 1) == [mine.id]
-        # A helper run started from the review chat, in the helper's chat, asks: the ask is counted in both chats, as
-        # ``Store.ask_counts`` counts it, and both are listed while it waits.
+        # A helper run started from the review chat, in the helper's chat, asks: the helper's chat is listed while it
+        # waits, the review's never (item 2761). The broker denies a review's helper's asks at once; this is a card
+        # written into the store.
         child: RunRecord = await store.create_run(
             helper.id,
             "Child",
@@ -58,7 +59,8 @@ async def test_the_machine_chats_leave_the_list_before_its_limit_and_come_back_w
             None,
         )
         ask: ApprovalRecord = await store.create_approval(child.id, "shell", "git push", "high", {})
-        assert set(await _ids(store, 10)) == {mine.id, review.id, helper.id}
+        listed: list[str] = await _ids(store, 10)
+        assert set(listed) == {mine.id, helper.id} and review.id not in listed
         await store.decide_approval(ask.id, "denied", "user", "")
         left: ApprovalRecord = await store.create_left_approval(helper_run.id, "ask", "Which docs?", "question", {})
         assert set(await _ids(store, 10)) == {mine.id, helper.id}

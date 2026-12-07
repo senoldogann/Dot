@@ -223,6 +223,7 @@ async def _leave_finish_questions(questions: list[FinishQuestion], ctx: ToolCont
     how many were left."""
     open_now: set[str] = {record.summary for record in await ctx.runtime.store.list_left_questions(ctx.run_id)}
     fresh: list[FinishQuestion] = [asked for asked in questions if asked.question not in open_now]
+    left: int = 0
     for asked in fresh:
         await _replace_asked_again(asked.question, ctx)
         options: list[QuestionOption] = asked.options or []
@@ -233,14 +234,18 @@ async def _leave_finish_questions(questions: list[FinishQuestion], ctx: ToolCont
             # A question of the run's own (item 2683), which it may close or ask again.
             FINISH_QUESTION_KEY: True,
         }
-        await ctx.runtime.approvals.leave(ctx.run_id, ASK_USER_TOOL, asked.question, "question", details)
-    if fresh:
+        record: ApprovalRecord = await ctx.runtime.approvals.leave(
+            ctx.run_id, ASK_USER_TOOL, asked.question, "question", details
+        )
+        # A code review's is denied at once (item 2761): it is no question left, and nobody is told of it.
+        left += record.status == "left"
+    if left:
         # A question left on a chat nobody is watching is no question: tell the user where it is (item 797).
         try:
             await ctx.runtime.notify("Dot has a question", fresh[0].question)
         except Exception as error:  # noqa: BLE001 - a notification that fails must not fail the finish
             _log.warning("question_notify_failed", run_id=ctx.run_id, error=str(error))
-    return len(fresh)
+    return left
 
 
 # What a question is asking for, when the answer is a secret (item 1289). A question's text is written in the chat and
@@ -368,7 +373,12 @@ def _ask_user_tool() -> RegisteredTool:
         # Where the run chooses (item 508), a question asked without wait is left as one nobody answers during the run
         # is: the answer reaches the run as the user's message while it works (``RunManager.decide``).
         if ctx.questions == "leave" or (ctx.questions == "choose" and not args.wait):
-            await ctx.runtime.approvals.leave(ctx.run_id, ASK_USER_TOOL, args.question, "question", details)
+            left: ApprovalRecord = await ctx.runtime.approvals.leave(
+                ctx.run_id, ASK_USER_TOOL, args.question, "question", details
+            )
+            if left.status != "left":
+                # A code review's, denied at once (item 2761): nobody is told, and the run decides alone.
+                return ok(f"The question was not asked: {left.note}.")
             # A question left on a chat nobody is watching is no question: tell the user where it is (item 797).
             try:
                 await ctx.runtime.notify("Dot has a question", args.question)
@@ -883,7 +893,12 @@ def _ask_secret_tool() -> RegisteredTool:
         # Nobody watches the run (item 857): the card stays for the user, and the secrets, once given, hold for this
         # chat's later runs.
         if ctx.questions == "leave":
-            await ctx.runtime.approvals.leave(ctx.run_id, ASK_SECRET_TOOL, args.label, SECRET_SEVERITY, details)
+            left: ApprovalRecord = await ctx.runtime.approvals.leave(
+                ctx.run_id, ASK_SECRET_TOOL, args.label, SECRET_SEVERITY, details
+            )
+            if left.status != "left":
+                # A code review's, denied at once (item 2761): nobody is told.
+                return fail(f"The card was not left: {left.note}.")
             try:
                 await ctx.runtime.notify("Dot asks for a secret", args.label)
             except Exception as error:  # noqa: BLE001 - a notification that fails must not fail the question
