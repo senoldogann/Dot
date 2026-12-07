@@ -32,6 +32,25 @@ public func openTaskCount(_ tasks: TasksView?) -> Int {
     (tasks?.tasks ?? []).filter { taskPhase($0) == .working || taskPhase($0) == .waits }.count
 }
 
+/// How many tasks of the chat the capsule's "N tasks" counts: those that work or wait on the owner, and the others whose
+/// end the owner has not seen (item 2756: a task that ended unseen had no way to it); 0 hides the segment.
+public func capsuleTaskCount(_ tasks: TasksView?) -> Int {
+    (tasks?.tasks ?? []).filter { taskPhase($0) == .working || taskPhase($0) == .waits || ($0.unread == true && !$0.own) }.count
+}
+
+/// How many tasks of the chat hold an end the owner has not seen (item 2756): the capsule's segment marks them, and the
+/// sheet each such row.
+public func unreadTaskCount(_ tasks: TasksView?) -> Int {
+    (tasks?.tasks ?? []).filter { $0.unread == true && !$0.own }.count
+}
+
+/// The task on screen when it is a lane whose end the owner has not seen (item 2756): opening it marks it seen on the
+/// Mac, as an open chat's row does (`chatsToMarkSeen`); `nil` for a chat's own screen and a task already seen. Pure.
+public func laneToMarkSeen(_ view: ThreadView) -> String? {
+    guard view.thread.laneOf != nil else { return nil }
+    return view.tasks?.tasks.first { $0.threadId == view.thread.id && $0.unread == true }?.threadId
+}
+
 /// Whether the chat has tasks of its own besides itself (a lane): the composer's Stop then stops every task.
 public func hasTasks(_ tasks: TasksView?) -> Bool {
     !(tasks?.tasks ?? []).isEmpty

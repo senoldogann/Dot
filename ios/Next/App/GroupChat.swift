@@ -32,7 +32,7 @@ struct GroupChatScreen: View {
     let route: BotRoute
     let drawsBack: Bool
     let back: () -> Void
-    let showUnread: () -> Void
+    let showUnread: ([UnreadChat]) -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var showsDetails: Bool = false
     /// Start fresh was pressed on this screen (item 2650): it shows the empty chat, then the chat its first message began.
@@ -102,8 +102,8 @@ struct GroupChatScreen: View {
     private var header: BotChat {
         BotChat(
             record: model.bots.first?.record ?? AppModel.fallbackDot, team: group.team,
-            unreadOthers: unreadBots(model.bots, except: nil, muted: model.mutedBots) + unreadGroups(model.groups, except: group.id, muted: model.mutedBots), drawsBack: drawsBack,
-            back: { back() }, showUnread: { showUnread() }, openProfile: { showsDetails = true },
+            unread: unreadChats(bots: model.bots, groups: model.groups, muted: model.mutedBots, except: shownThread), drawsBack: drawsBack,
+            back: { back() }, showUnread: { showUnread($0) }, openProfile: { showsDetails = true },
             // A team is renamed in its profile's Edit (item 2289), and shared and removed on the Mac: the menu shows none
             // of those. Start fresh leaves its main chat (item 2650); New chat begins one on a Mac from before it (issue
             // 1861).

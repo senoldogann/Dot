@@ -1600,7 +1600,7 @@
       }
     },
     "%lld unread, show them": {
-      "comment": "VoiceOver: the number beside a chat's back button, how many other bots and group chats have something unread; a tap lists them",
+      "comment": "VoiceOver: the number beside a chat's back button, how many other chats have something unread; a tap lists them, or opens the one",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -26391,6 +26391,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durdu"
+          }
+        }
+      }
+    },
+    "task.unread": {
+      "comment": "Tasks sheet and capsule: a task whose end the owner has not seen",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unread"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okunmamış"
           }
         }
       }

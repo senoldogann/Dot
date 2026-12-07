@@ -39,10 +39,16 @@ struct HomeShell: View {
             // bot on the iPad's detail column (item 1923's review).
             BotChatScreen(
                 route: route, drawsBack: sizeClass != .regular, back: { selection = nil },
-                // The number of unread chats beside the back button opens them, not only the list (item 2731).
-                showUnread: {
-                    model.homeFilter = .unread
-                    selection = nil
+                // The number of unread chats beside the back button opens them, not only the list (item 2731): the one
+                // chat when only one is unread, else the list of them (item 2756).
+                showUnread: { unread in
+                    switch unreadTap(unread) {
+                    case .open(let chat):
+                        selection = BotRoute(bot: chat.owner, thread: chat.id, find: nil)
+                    case .list:
+                        model.homeFilter = .unread
+                        selection = nil
+                    }
                 })
                 .id(route)
         } placeholder: {
@@ -305,9 +311,9 @@ struct HomeList: View {
 
     // MARK: The list
 
-    /// Whether the row `id` stands in the list as it is filtered (item 2731): every row, or the unread ones.
-    private func shows(_ id: String) -> Bool {
-        model.homeFilter == .all || unreadRows.contains(id)
+    /// The chats the home narrowed to the unread ones lists, a row each (item 2756), the one that moved last first.
+    private var unreadList: [UnreadChat] {
+        unreadChats(bots: bots, groups: model.groups, muted: model.mutedBots, except: nil)
     }
 
     /// The head of the home narrowed to the unread chats: what it lists, and the way back to every chat.
@@ -326,20 +332,45 @@ struct HomeList: View {
 
     @ViewBuilder private var list: some View {
         if model.homeFilter == .unread {
-            unreadHeader
-            if unreadRows.isEmpty {
-                Text(String(localized: "No unread chats", comment: "Home: the list narrowed to the unread chats has none"))
-                    .textRole(.footnote).foregroundStyle(Tone.secondary).padding(Space.xl)
+            unreadChatList
+        } else {
+            everyRow
+        }
+    }
+
+    /// The home narrowed to the unread chats (items 2731 and 2756): each chat with something unread or waiting on the
+    /// owner as a chat's row (its face, its title, its last line, its time), which opens that chat. The bots' faces
+    /// alone said nothing of which chat it was (the owner's report of 2026-12-07: one face on an empty page).
+    @ViewBuilder private var unreadChatList: some View {
+        let unread: [UnreadChat] = unreadList
+        unreadHeader
+        if unread.isEmpty {
+            Text(String(localized: "No unread chats", comment: "Home: the list narrowed to the unread chats has none"))
+                .textRole(.footnote).foregroundStyle(Tone.secondary).padding(Space.xl)
+        }
+        LazyVStack(spacing: 0) {
+            ForEach(unread) { chat in
+                Button { open(BotRoute(bot: chat.owner, thread: chat.id, find: nil)) } label: {
+                    ChatRow(chat: ChatRowModel(row: chat.row, now: .now, bots: bots)).padding(.horizontal, Space.gutter)
+                }
+                .buttonStyle(RowPressStyle())
+                .background(selection?.thread == chat.id ? Tone.nested : Color.clear)
+                .id(chat.id)
+                .accessibilityIdentifier("home.unreadChat")
             }
         }
-        if let dot = bots.first, shows(dot.id) {
+    }
+
+    /// Every bot and group chat.
+    @ViewBuilder private var everyRow: some View {
+        if let dot = bots.first {
             featured(dot).id(dot.id)
         }
         if let line = listStatus(model) {
             Text(line).textRole(.footnote).foregroundStyle(Tone.secondary).padding(.bottom, Space.s)
         }
         // A new chat still in the outbox (not yet taken by the Mac) shows at once, with where it stands.
-        ForEach(model.homeFilter == .all ? model.pendingChats : []) { pending in
+        ForEach(model.pendingChats) { pending in
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(pending.text).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(2)
                 Text(deliveryWords(pending.delivery)).textRole(.footnote).foregroundStyle(Tone.secondary)
@@ -351,22 +382,21 @@ struct HomeList: View {
         LazyVStack(spacing: 0) {
             ForEach(model.chatList) { item in
                 switch item {
-                case .group(let group): if shows(group.id) { groupRow(group) }
+                case .group(let group): groupRow(group)
                 case .bot(let bot):
-                    // A hidden bot stays in the foot section unless it waits on the owner; the list of the unread
-                    // chats (item 2731) draws it among the others, as its unread chats count in the number that opens it.
-                    if !bot.isDot, model.homeFilter == .unread || !standsHidden(bot), shows(bot.id) { botRow(bot) }
+                    // A hidden bot stays in the foot section unless it waits on the owner.
+                    if !bot.isDot, !standsHidden(bot) { botRow(bot) }
                 }
             }
         }
         let hidden: Int = bots.filter(standsHidden).count
-        if hidden > 0, model.homeFilter == .all {
+        if hidden > 0 {
             // A swipe that hid the row above moves this one under the finger: its release opens nothing.
             Button { if !swipedJustNow(swipedAt, now: .now) { showsHidden = true } } label: { HiddenRowLabel(count: hidden).padding(.horizontal, Space.gutter) }
                 .buttonStyle(RowPressStyle())
                 .accessibilityIdentifier("home.hidden")
         }
-        if bots.count == 1, model.groups.isEmpty, model.list.freshness == .live, model.homeFilter == .all {
+        if bots.count == 1, model.groups.isEmpty, model.list.freshness == .live {
             Text(String(localized: "Make a bot with + to give a job its own chat.", comment: "Home: the hint when the owner has no agent yet"))
                 .textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
                 .padding(Space.xl)

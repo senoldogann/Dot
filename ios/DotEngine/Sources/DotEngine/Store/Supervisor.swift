@@ -393,14 +393,21 @@ public actor Supervisor {
     }
 
     /// Marks seen on the Mac the chats open on the phone whose row says unread (`PATCH {seen: true}`, as the web's
-    /// sidebar does), so they leave "unread" in the list; never while the app is away from the screen. A mark that fails
-    /// is tried again at the list's next look.
+    /// sidebar does), so they leave "unread" in the list, and the tasks open on it whose view says unread (item 2756: no
+    /// row holds a lane, its chat's row carries it); never while the app is away from the screen. A mark that fails is
+    /// tried again at the list's next look.
     private func seeOpenChats() async {
         guard backgroundAt == nil else { return }
         let picture: EngineSnapshot = await store.snapshot
-        for row in chatsToMarkSeen(rows: picture.list.rows, open: Set(picture.chats.keys), sent: seenSent) {
-            let thread: String = row.summary.id
-            seenSent[thread] = row.revision
+        let rows: [(String, Int)] = chatsToMarkSeen(rows: picture.list.rows, open: Set(picture.chats.keys), sent: seenSent).map {
+            ($0.summary.id, $0.revision)
+        }
+        let lanes: [(String, Int)] = picture.chats.values.compactMap { chat in
+            guard let view = chat.view, let lane = laneToMarkSeen(view), seenSent[lane] != view.revision else { return nil }
+            return (lane, view.revision)
+        }
+        for (thread, revision) in rows + lanes {
+            seenSent[thread] = revision
             Task {
                 do throws(DaemonRequestError) {
                     try await api.markSeen(thread: thread)
@@ -440,6 +447,8 @@ public actor Supervisor {
             for event in view.shownEvents ?? view.newestEvents { warnAboutMalformedPage(event) }
             viewFailures[thread] = nil
             perform(await store.chatViewLoaded(thread, view: view, connection: connection))
+            // A task opened is seen once its view says it is a lane with an unseen end (item 2756).
+            if laneToMarkSeen(view) != nil { await seeOpenChats() }
         } catch {
             logger.warning("view read failed thread=\(thread, privacy: .public) error=\(error.description, privacy: .public)")
             let missing: Bool = error.statusCode == 404

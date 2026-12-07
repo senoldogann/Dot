@@ -42,7 +42,7 @@ import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
 import { botRow, teamRow, withMenu } from "./sidebots.js";
 import { chatPins, toggleChatPin } from "./chatpins.js";
-import { agentsReadOnLive, botChats, botEntries, listedAndHome, orderedChatEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
+import { agentsReadOnLive, botChats, botEntries, hasUnread, listedAndHome, orderedChatEntries, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onLiveRead, readFailed } from "./state.js";
@@ -402,7 +402,7 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
     waits === null && waitsOn(chat)?.live === true ? undefined : helperWords(children),
     waits === null ? waitsOn(chat)?.words : undefined,
     // While it waits its row shows no dot of an unread chat, so its name says none either (the pre-push review).
-    chat.unread === true && waits === null ? t("side.unread") : undefined,
+    hasUnread(chat) && waits === null ? t("side.unread") : undefined,
     loop === null ? undefined : loop.toLowerCase(),
   ]
     .filter((part) => part !== undefined && part !== "")
@@ -418,7 +418,7 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
       "aria-label": word === "" ? null : `${title} (${word})`,
       onclick: onNavigate,
     },
-    chatText(chat, agent, children, waits, right, chat.unread === true && waits === null),
+    chatText(chat, agent, children, waits, right, hasUnread(chat) && waits === null),
   );
 }
 
@@ -659,7 +659,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
   // Whether a chat stands in the list as it is narrowed.
   function matches(chat) {
-    return matchesQuery(chat, needle) && (shows === "all" || chat.unread === true);
+    return matchesQuery(chat, needle) && (shows === "all" || hasUnread(chat));
   }
   function toggleOpened(key) {
     opened = { ...opened, [key]: opened[key] !== true };
@@ -680,7 +680,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
     const cap = capToggle(items.length, hidden, open);
     // A chat nobody has read among those behind the button puts the accent's dot on it, as a folded section's label wears.
-    const unreadAway = items.some((item) => !shown.includes(item) && item.unread === true);
+    const unreadAway = items.some((item) => !shown.includes(item) && hasUnread(item));
     return cap === null ? shown.map(rowOf) : [...shown.map(rowOf), capButton(key, cap, hidden, unreadAway)];
   }
   function capButton(key, cap, hidden, unreadAway) {
@@ -753,9 +753,13 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const unreadBar = el("div", { class: "side-unread-bar" }, unreadChip);
   let unreadCount = 0;
   const unreadListeners = new Set();
+  /** The chats of the list with something unread, theirs or a task's (item 2756): what the chip counts and opens. */
+  function unreadChats() {
+    return (chats ?? []).filter((chat) => hasUnread(chat) && !hiddenHere(chat));
+  }
   /** How many chats of the list are unread: what the count beside the back button says. */
   function paintUnread() {
-    const unread = (chats ?? []).filter((chat) => chat.unread === true && !hiddenHere(chat)).length;
+    const unread = unreadChats().length;
     const pressed = shows === "unread";
     unreadChip.hidden = unread === 0 && !pressed;
     // The bar goes with its chip: its padding would leave an empty strip under the search.
@@ -775,7 +779,20 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     paintLists();
   }
   function toggleUnread() {
+    if (shows !== "unread" && openTheOneUnread()) {
+      return;
+    }
     setShows(shows === "unread" ? "all" : "unread");
+  }
+  // With exactly one chat unread, the chip and the count beside the back button open it (item 2756, the owner's report
+  // of 2026-12-07: the list narrowed to one chat read as an empty page); with several, they narrow the list to them.
+  function openTheOneUnread() {
+    const unread = unreadChats();
+    if (unread.length !== 1) {
+      return false;
+    }
+    goTo(`#/runs/${unread[0].latest_run_id}`);
+    return true;
   }
   // A tool of the rows at the head and the foot: an icon button that leads to a page, marked while that page is open.
   const pageTool = (href, label, name, extra = "") =>
@@ -1141,12 +1158,21 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       },
     };
   }
-  // Every unread one of `own` marked seen, then the list read again: the row loses its dot.
+  // Every unread one of `own` marked seen, with its unread tasks (item 2756), then the list read again: the row loses its dot.
   async function markAllRead(own) {
-    for (const chat of own.filter((one) => one.unread === true)) {
-      await api.patch(`/threads/${chat.id}`, { seen: true });
+    for (const chat of own.filter(hasUnread)) {
+      await seeWithTasks(chat);
     }
     await Promise.all([load(), loadFaces()]);
+  }
+  // The chat marked seen, and each of its tasks whose end the owner has not seen (item 2756).
+  async function seeWithTasks(chat) {
+    for (const lane of chat.unread_tasks ?? []) {
+      await api.patch(`/threads/${lane}`, { seen: true });
+    }
+    if (chat.unread === true) {
+      await api.patch(`/threads/${chat.id}`, { seen: true });
+    }
   }
   // Once the bot or the team went, its page, if it is the one open, gives way to the Bots page, as its own Delete does.
   async function leaveWhenGone(gone, page) {
@@ -1227,7 +1253,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       return;
     }
     const open = chats.find((chat) => chat.id === routeThreadId);
-    if (open === undefined || open.unread !== true) {
+    if (open === undefined) {
+      seeOpenTask();
+      return;
+    }
+    if (open.unread !== true) {
       return;
     }
     chats = chats.map((chat) => (chat.id === open.id ? { ...chat, unread: false } : chat));
@@ -1239,6 +1269,19 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       }
     }
     api.patch(`/threads/${open.id}`, { seen: true }).catch((error) => console.warn("the open chat could not be marked seen", error));
+  }
+
+  /** The open chat is a task of a listed chat whose end the owner has not seen (item 2756): it is marked seen, and its
+   * chat's row loses the dot that stood for it. */
+  function seeOpenTask() {
+    const lane = routeThreadId;
+    const parent = (chats ?? []).find((chat) => (chat.unread_tasks ?? []).includes(lane));
+    if (parent === undefined) {
+      return;
+    }
+    chats = (chats ?? []).map((chat) => (chat.id === parent.id ? { ...chat, unread_tasks: (chat.unread_tasks ?? []).filter((id) => id !== lane) } : chat));
+    paintLists();
+    api.patch(`/threads/${lane}`, { seen: true }).catch((error) => console.warn("the open task could not be marked seen", error));
   }
 
   function onBackInView() {
@@ -1471,7 +1514,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     const { count: countNode, unread, label } = sectionLabel(id);
     label.firstChild.setAttribute("aria-expanded", folded ? "false" : "true");
     setText(countNode, String(members.length));
-    unread.hidden = !(folded && members.some((chat) => chat.unread === true));
+    unread.hidden = !(folded && members.some(hasUnread));
     const section = keptSections.get(id) ?? el("section", { class: "side-group side-channel", "data-channel": id });
     keptSections.set(id, section);
     section.toggleAttribute("data-folded", folded);
@@ -1711,7 +1754,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // Mark read on an unread chat, Mark unread on a read one whose latest run is over (item 131); a daemon from before
   // item 131 sends no `unread`, and neither is offered.
   function readAction(chat) {
-    if (chat.unread === true) {
+    if (hasUnread(chat)) {
       return { label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markChat(chat, true)) };
     }
     if (chat.unread === false && ENDED.has(chat.latest_status)) {
@@ -1726,7 +1769,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     if (chat.id === routeThreadId) {
       keptUnread = seen ? null : chat.id;
     }
-    await api.patch(`/threads/${chat.id}`, { seen });
+    if (seen) {
+      await seeWithTasks(chat);
+    } else {
+      await api.patch(`/threads/${chat.id}`, { seen });
+    }
     await load();
     rowNodes.get(chat.id)?.focus({ preventScroll: true });
   }
@@ -2242,12 +2289,17 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       search.focus();
       search.select();
     },
-    /** Narrow the list to the unread chats (item 2731); the shell opens the drawer on it. */
+    /** Open the one unread chat (item 2756), else narrow the list to the unread chats (item 2731), which the shell
+     * opens the drawer on: true when it narrowed the list. */
     showUnread() {
+      if (openTheOneUnread()) {
+        return false;
+      }
       search.value = "";
       needle = "";
       searchFinds.setQuery("");
       setShows("unread");
+      return true;
     },
     /** `listener(count)` now and each time the number of unread chats changes; returns what stops it. */
     onUnreadCount(listener) {

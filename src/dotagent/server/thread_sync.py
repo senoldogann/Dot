@@ -31,6 +31,7 @@ from typing import Literal
 from pydantic import Field, JsonValue
 
 from dotagent.agent.helper_reports import kept_detached
+from dotagent.agent.lanes import ChatTask
 from dotagent.agent.manager import RunManager
 from dotagent.agent.pages import PAGE_EVENT
 from dotagent.core.errors import DotError, InvalidValueError, NotFoundError
@@ -380,7 +381,9 @@ async def tasks_view(ctx: ServerContext, thread_id: str) -> TasksView:
     thread: ThreadRecord = await store.get_thread(thread_id)
     chat: ThreadRecord = thread if thread.lane_of is None else await store.get_thread(thread.lane_of)
     tasks: list[ChatTaskView] = []
-    for task in await ctx.manager.tasks_of_chat(chat.id):
+    found: list[ChatTask] = await ctx.manager.tasks_of_chat(chat.id)
+    unread: set[str] = await store.unread_threads([task.thread_id for task in found])
+    for task in found:
         lane: ThreadRecord = chat if task.thread_id == chat.id else await store.get_thread(task.thread_id)
         state: TaskState = "working" if task.at_work else "waits" if task.asked is not None else "ended"
         tasks.append(
@@ -391,6 +394,7 @@ async def tasks_view(ctx: ServerContext, thread_id: str) -> TasksView:
                 status=task.status,
                 state=state,
                 own=task.thread_id == chat.id,
+                unread=task.thread_id in unread,
             )
         )
     return TasksView(chat_id=chat.id, chat_title=chat.title, cap=ctx.runtime.config.agent.chat_tasks, tasks=tasks)
