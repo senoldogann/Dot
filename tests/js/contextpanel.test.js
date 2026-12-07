@@ -44,6 +44,16 @@ test("a page a tool opened or read, as a line and the address it points at", () 
   ]);
 });
 
+test("a crawl and a read of fields of web_fetch read what web_crawl and web_extract did", () => {
+  assert.deepEqual(readingsOf("web_fetch", { mode: "crawl", url: "https://example.com/docs/" }), [
+    { kind: "page", text: "example.com/docs/", url: "https://example.com/docs/" },
+  ]);
+  assert.deepEqual(
+    readingsOf("web_fetch", { mode: "fields", sources: ["https://example.com/a", "notes.md"], fields: [] }),
+    [{ kind: "page", text: "example.com/a", url: "https://example.com/a" }],
+  );
+});
+
 test("a search is its query, and an extract is each page it read", () => {
   assert.deepEqual(readingsOf("web_search", { query: "  rust tokio select  " }), [{ kind: "search", text: "rust tokio select" }]);
   assert.deepEqual(readingsOf("mcp__web-research__web_search", { query: "sqlite fts5" }), [{ kind: "search", text: "sqlite fts5" }]);

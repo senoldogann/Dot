@@ -48,6 +48,12 @@ def test_the_limits_are_the_ones_the_owner_was_promised() -> None:
         ),
         ("web_fetch", {}, "read a page"),
         ("web_crawl", {"url": "https://site.example/start"}, "crawled a site: site.example"),
+        ("web_fetch", {"mode": "crawl", "url": "https://site.example/start"}, "crawled a site: site.example"),
+        (
+            "web_fetch",
+            {"mode": "fields", "sources": ["https://docs.example.dev/page"], "fields": []},
+            "read a page: docs.example.dev",
+        ),
         ("browser_open", {"url": "https://shop.example/cart"}, "opened a page: shop.example"),
         ("browser_act", {"steps": []}, "used the browser"),
         ("browser_screenshot", {}, "used the browser"),

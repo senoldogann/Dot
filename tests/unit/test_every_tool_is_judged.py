@@ -1052,10 +1052,10 @@ READS: tuple[Read, ...] = (
     # --- the web
     _r("web_fetch", {"url": "https://example.com"}, _OBSERVES),
     _r("web_search", {"query": "design invariants"}, _OBSERVES),
-    _r("web_crawl", {"url": "https://example.com"}, _OBSERVES),
+    _r("web_fetch", {"mode": "crawl", "url": "https://example.com"}, _OBSERVES),
     _r(
-        "web_extract",
-        {"sources": ["https://example.com"], "fields": [{"name": "t", "description": "the title"}]},
+        "web_fetch",
+        {"mode": "fields", "sources": ["https://example.com"], "fields": [{"name": "t", "description": "the title"}]},
         _OBSERVES,
     ),
     _r("search_flights", {"flight": {"origin": "OUL", "destination": "HEL", "departure": "2030-01-02"}}, _OBSERVES),
@@ -1241,7 +1241,7 @@ def test_the_registry_walked_is_the_daemons_registry() -> None:
         REGISTRY.tools
     )
     assert {"mcp__srv__create_payment", "mcp_resource"} <= set(TOOLS)
-    assert len(REGISTRY.tools) >= 125
+    assert len(REGISTRY.tools) >= 123
 
 
 def test_every_harm_the_promise_names_has_a_worst_case() -> None:

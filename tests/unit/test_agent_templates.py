@@ -15,7 +15,7 @@ from dotagent.scheduler.timing import plan_cron
 from dotagent.server.views import ScheduleCreateRequest
 
 # The tools that reach the web: a Reviewer reads this Mac's code and the checks of what changed.
-WEB: frozenset[str] = frozenset({"web_search", "web_fetch", "web_crawl", "web_extract"})
+WEB: frozenset[str] = frozenset({"web_search", "web_fetch"})
 
 
 def test_every_template_is_found_under_an_id_of_its_own() -> None:

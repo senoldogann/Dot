@@ -7,6 +7,7 @@ from dotagent.store.models import AgentRecord
 from dotagent.tools.meta import ASK_SECRET_TOOL, ASK_USER_TOOL, FINISH_TOOL, REACT_TOOL, USE_TOOLS_TOOL
 from dotagent.tools.office import AGENTS_NOW_TOOL, CHATS_TOOL, READ_AGENT_CHAT_TOOL, READ_CHAT_TOOL, SEND_TO_CHAT_TOOL
 from dotagent.tools.recall import RECALL_TOOL
+from dotagent.tools.registry import current_tool_names
 from dotagent.tools.search_chats import SEARCH_CHATS_TOOL
 
 # The tools every agent keeps whatever its list says (item 86): the ones that end a run, ask, and turn groups on.
@@ -38,7 +39,7 @@ def bounded_tools(agent: AgentRecord | None) -> frozenset[str] | None:
     (``agent`` None) and an agent whose record names no tools."""
     if agent is None or not agent.tools:
         return None
-    return frozenset(agent.tools) | frozenset(AGENT_CORE_TOOLS)
+    return frozenset(current_tool_names(agent.tools)) | frozenset(AGENT_CORE_TOOLS)
 
 
 async def agent_tools(store: Store, agent_id: str | None) -> frozenset[str] | None:

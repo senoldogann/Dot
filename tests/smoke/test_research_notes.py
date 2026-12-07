@@ -76,7 +76,7 @@ async def session() -> AsyncIterator[tuple[Runtime, RunManager]]:
 async def test_a_research_run_keeps_its_notes_file_and_a_memory_note(session: tuple[Runtime, RunManager]) -> None:
     runtime, manager = session
     offered: set[str] = {tool.spec.name for tool in tools_for_mode(runtime.registry, "research")}
-    assert {NOTES_TOOL, "memory_save", "web_crawl"} <= offered
+    assert {NOTES_TOOL, "memory_save", "web_fetch"} <= offered
     assert not {"write_file", "edit_file", "shell"} & offered
     run: RunRecord = await manager.start(
         GOAL, "research", SCRIPTED_MODEL, None, EVAL_SOURCE, None, None, "standard", None, "yolo", False, ()

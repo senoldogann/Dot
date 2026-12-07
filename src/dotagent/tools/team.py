@@ -49,6 +49,7 @@ from dotagent.tools.delegate import (
     default_child_mode,
     run_team,
 )
+from dotagent.tools.registry import current_tool_names
 
 MESSAGE_AGENT_TOOL: str = "message_agent"
 CREATE_AGENT_TOOL: str = "create_agent"
@@ -336,12 +337,13 @@ def _create_agent_tool() -> RegisteredTool:
         if ctx.run_tools is None:
             raise ToolExecutionError("this run cannot make agents", {"run_id": ctx.run_id})
         own: RunRecord = await ctx.runtime.store.get_run(ctx.run_id)
-        unknown: list[str] = sorted(set(args.tools) - set(ctx.runtime.registry.tools))
+        asked: tuple[str, ...] = current_tool_names(args.tools)
+        unknown: list[str] = sorted(set(asked) - set(ctx.runtime.registry.tools))
         if unknown:
             raise ToolInputError(f"no tool has the name {', '.join(unknown)}", {"tools": ", ".join(unknown)})
         maker: AgentRecord | None = next((agent for agent in agents if agent.id == own.agent_id), None)
         tools: tuple[str, ...] = agent_tools(
-            args.tools, None if maker is None or not maker.tools else frozenset(maker.tools)
+            asked, None if maker is None or not maker.tools else frozenset(current_tool_names(maker.tools))
         )
         checked_considered(
             args.agents_considered,

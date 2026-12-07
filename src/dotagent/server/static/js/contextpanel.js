@@ -183,7 +183,8 @@ export function readingsOf(tool, args) {
     const query = typeof args.query === "string" ? args.query.trim() : "";
     return query === "" ? [] : [{ kind: "search", text: query }];
   }
-  if (name === "web_extract") {
+  // `web_extract` is a mode of `web_fetch` since item 2773; a call recorded before it keeps its name.
+  if (name === "web_extract" || (name === "web_fetch" && args.mode === "fields")) {
     return (Array.isArray(args.sources) ? args.sources : [])
       .map((source) => pageReading(source))
       .filter((reading) => reading !== null);

@@ -12,7 +12,7 @@ import secrets
 import time
 from collections.abc import Coroutine
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import urlsplit, urlunsplit
 
 from mcp.types import CallToolResult, TextContent
@@ -36,12 +36,15 @@ from dotagent.core.held import read_regular, workspace_folder, write_new
 from dotagent.core.text import text_window
 from dotagent.core.types import JsonObject
 from dotagent.llm.router import ModelRef, parse_model_ref
+from dotagent.llm.types import ToolSpec
 from dotagent.mcp.builtin import SEARCH_TOOL, WEB_RESEARCH
 from dotagent.policy.elements import looks_like_key
 from dotagent.policy.types import ActionInfo, Flag
 from dotagent.secrets import optional_secret
 from dotagent.tools.base import (
     ALL_MODES,
+    CallTraits,
+    PreparedCall,
     RegisteredTool,
     ToolArgs,
     ToolResult,
@@ -54,6 +57,7 @@ from dotagent.tools.base import (
 from dotagent.tools.browser import checked_url, masked_tool
 from dotagent.tools.context import ToolContext
 from dotagent.tools.files import read_flags, resolve_path
+from dotagent.tools.schema import tool_parameters_schema
 from dotagent.tools.third_party import CRAWL_FOLDER
 from dotagent.web.addresses import non_public_address
 from dotagent.web.crawl import (
@@ -88,10 +92,10 @@ _FETCH_TIMEOUT_S: float = 90.0
 _SEARCH_TIMEOUT_S: float = 90.0
 _CRAWL_TIMEOUT_S: float = 900.0
 _EXTRACT_TIMEOUT_S: float = 600.0
-# What web_extract keeps of its own time for the result, and the least a source is begun with (item 554).
+# What the fields mode keeps of its own time for the result, and the least a source is begun with (item 554).
 _EXTRACT_MARGIN_S: float = 15.0
 _EXTRACT_MIN_SOURCE_S: float = 5.0
-# How many sources web_extract reads and hands to the main model at once (item 773): six job lists of the owner's,
+# How many sources the fields mode reads and hands to the main model at once (item 773): six job lists of the owner's,
 # one after the other, took 200 s, each answer of the main model 16 to 46 s long. The provider's own max_concurrent
 # bounds the calls of the main model as well.
 _EXTRACT_AT_ONCE: int = 4
@@ -274,7 +278,7 @@ def render_http_failure(
     if document.status in _NOT_THERE_STATUS:
         lines.append(
             "The page is not there. Do not try other addresses on a hunch: find the page with web_search (site:host "
-            "words) or web_crawl of the host, or pick one of the links below."
+            "words) or a crawl of the host (mode crawl), or pick one of the links below."
         )
         if likely:
             # The front page wrote them, spaces and words of its own among them: they stand in a fence (item 554).
@@ -310,7 +314,7 @@ async def _front_page_links(ctx: ToolContext, url: str, max_bytes: int) -> tuple
 
 
 def checked_address(value: str, config: AppConfig) -> tuple[str, tuple[Flag, ...]]:
-    """What the tools that read an address make of it, ``web_fetch`` and ``web_crawl``: refused (ToolInputError) when it
+    """What the tools that read an address make of it, ``web_fetch`` (any mode): refused (ToolInputError) when it
     is a place Dot does not go or one that the owner's ``[browser] allowed_hosts`` and ``blocked_hosts`` leave out
     (:func:`dotagent.tools.browser.checked_url`), else the address as checked, a bare host with its scheme, and the
     flags it earns (:func:`dotagent.browser.safety.url_flags`): ``exfiltration`` for one that is very long or holds a
@@ -515,12 +519,7 @@ def _fetch_tool() -> RegisteredTool:
 
     return make_tool(
         name="web_fetch",
-        description=(
-            "Download a page, PDF or text file and return it as clean text, with headings, lists, tables and link "
-            "addresses kept. Fast and light: no browser, no JavaScript, no login. A long document comes in parts; pass "
-            "start to continue. A page that turns the plain request away or needs JavaScript is read in a tab of the "
-            "run's Chrome that you never see, and the result says so. For a login or clicking, use browser_open."
-        ),
+        description="",
         args_model=FetchArgs,
         modes=ALL_MODES,
         parallel_safe=True,
@@ -888,17 +887,13 @@ def _crawl_tool() -> RegisteredTool:
             ok(
                 f"{render_index(result, files, nonce)}\n\nThe pages are {len(inline)} characters in all, more than one "
                 f"result holds, so each is a Markdown file under {root} (index.md lists them). Read the ones you need "
-                "with read_file, or pass their paths to web_extract."
+                "with read_file, or pass their paths to web_fetch with mode fields."
             )
         )
 
     return make_tool(
-        name="web_crawl",
-        description=(
-            "Read many pages of one site in one call, following the links within the scope, and get one clean text "
-            "document per page (a page that needs JavaScript is rendered; PDFs are read; pages that do not fit one "
-            "result become Markdown files in the workspace). Use it instead of many web_fetch calls."
-        ),
+        name="web_fetch",
+        description="",
         args_model=CrawlArgs,
         modes=ALL_MODES,
         # The crawl may render pages in the run's browser tab, which no other call may use meanwhile.
@@ -1098,11 +1093,8 @@ def _extract_tool() -> RegisteredTool:
         return mark_untrusted(result)
 
     return make_path_tool(
-        name="web_extract",
-        description=(
-            "Pull named fields out of pages or files as JSON on the main model, so the pages never enter your "
-            "context: per source, each field's value and the words it comes from, checked against the source."
-        ),
+        name="web_fetch",
+        description="",
         args_model=ExtractArgs,
         modes=ALL_MODES,
         parallel_safe=True,
@@ -1112,6 +1104,109 @@ def _extract_tool() -> RegisteredTool:
     )
 
 
+# What a call of each mode of ``web_fetch`` is held to: a plain read runs beside others and is tried once more when it
+# fails; a crawl renders pages in the run's browser tab, which no other call may use meanwhile, and is never repeated;
+# an extraction asks the main model about each source and is never repeated either (item 2773).
+_MODE_TRAITS: dict[str, CallTraits] = {
+    "text": CallTraits(parallel_safe=True, timeout_s=_FETCH_TIMEOUT_S, retry=True),
+    "crawl": CallTraits(parallel_safe=False, timeout_s=_CRAWL_TIMEOUT_S, retry=False),
+    "fields": CallTraits(parallel_safe=True, timeout_s=_EXTRACT_TIMEOUT_S, retry=False),
+}
+WEB_MODES: tuple[str, ...] = tuple(_MODE_TRAITS)
+
+
+class WebArgs(ToolArgs):
+    """The arguments ``web_fetch`` lists to the model: those of every mode, each said to belong to its own. A call is
+    checked by the model of its mode (:class:`FetchArgs`, :class:`CrawlArgs`, :class:`ExtractArgs`), which rejects a
+    field of another mode."""
+
+    mode: Literal["text", "crawl", "fields"] = Field(
+        default="text",
+        description=(
+            "text: one page, PDF or text file as clean text (url, start). crawl: many pages of one site (url, scope, "
+            "max_pages, max_depth). fields: named fields pulled out of pages or files as JSON (sources, fields)."
+        ),
+    )
+    url: str | None = Field(
+        default=None,
+        description=(
+            "text and crawl: address of the page, PDF or text file, or where the crawl starts. A bare host such as "
+            "example.com gets https://."
+        ),
+    )
+    start: int | None = Field(
+        default=None,
+        ge=0,
+        description="text: character offset to continue a long document; the end of a result says which.",
+    )
+    scope: ScopeKind | None = Field(
+        default=None,
+        description="crawl: prefix (default): the pages under the start address's folder; host: its whole host.",
+    )
+    max_pages: int | None = Field(default=None, ge=1, le=500, description="crawl: the most pages to read (default 20).")
+    max_depth: int | None = Field(
+        default=None, ge=0, le=10, description="crawl: how many links deep to follow (default 2)."
+    )
+    sources: list[str] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=_MAX_SOURCES,
+        description="fields: web addresses, or files in the workspace (a crawl's).",
+    )
+    fields: list[FieldArgs] | None = Field(
+        default=None, min_length=1, max_length=_MAX_FIELDS, description="fields: the fields to extract."
+    )
+
+
+def _mode_of(arguments: JsonObject) -> str:
+    """The mode a call asks for: ``text`` unless it names another that exists (a wrong one is refused when the call is
+    prepared, with the modes there are)."""
+    mode: object = arguments.get("mode", "text")
+    return mode if isinstance(mode, str) and mode in _MODE_TRAITS else "text"
+
+
+def _web_fetch_tool() -> RegisteredTool:
+    """``web_fetch`` (item 2773): the reading of a page, of many pages and of fields in pages, one tool with a ``mode``.
+    Each mode is the tool it was (:func:`_fetch_tool`, :func:`_crawl_tool`, :func:`_extract_tool`), which checks its own
+    arguments and judges its own action, so that nothing a run did with ``web_crawl`` or ``web_extract`` is lost."""
+    kinds: dict[str, RegisteredTool] = {
+        "text": _fetch_tool(),
+        "crawl": _crawl_tool(),
+        "fields": _extract_tool(),
+    }
+
+    async def prepare(arguments: JsonObject, ctx: ToolContext) -> PreparedCall:
+        asked: object = arguments.get("mode", "text")
+        if not isinstance(asked, str) or asked not in kinds:
+            raise ToolInputError(
+                f"Invalid arguments for web_fetch: mode must be one of {', '.join(WEB_MODES)}, not {asked!r}. "
+                "Nothing was run: send the whole call again, corrected.",
+                {"tool": "web_fetch", "received": arguments},
+            )
+        return await kinds[asked].prepare({key: value for key, value in arguments.items() if key != "mode"}, ctx)
+
+    return RegisteredTool(
+        spec=ToolSpec(
+            name="web_fetch",
+            description=(
+                "Read the web without a browser: no JavaScript of your own, no login. mode text (default): a page, PDF "
+                "or text file as clean text, with headings, lists, tables and link addresses kept; a long one comes in "
+                "parts (start). mode crawl: many pages of one site in one call, one text document per page, a big "
+                "result as Markdown files in the workspace; use it instead of many text reads. mode fields: named "
+                "fields pulled out of pages or files as JSON on the main model, each with the words it comes from, so "
+                "the pages never enter your context. A page that refuses a plain request or needs JavaScript is read "
+                "in a hidden tab of the run's Chrome. For a login or clicking, use browser_open."
+            ),
+            parameters=tool_parameters_schema(WebArgs),
+        ),
+        modes=ALL_MODES,
+        parallel_safe=True,
+        timeout_s=max(traits.timeout_s for traits in _MODE_TRAITS.values()),
+        prepare=prepare,
+        traits=lambda arguments: _MODE_TRAITS[_mode_of(arguments)],
+    )
+
+
 def build_web_tools() -> tuple[RegisteredTool, ...]:
     # Each may read a page in Dot's Chrome, signed in once a login of the password manager was filled (item 493).
-    return tuple(masked_tool(tool) for tool in (_search_tool(), _fetch_tool(), _crawl_tool(), _extract_tool()))
+    return tuple(masked_tool(tool) for tool in (_search_tool(), _web_fetch_tool()))
