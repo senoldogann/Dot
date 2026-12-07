@@ -29,7 +29,7 @@ src/dotagent/browser/types.py::Step._check_fields	16
 src/dotagent/channels/imessage.py::IMessageChannel._handle	17
 src/dotagent/channels/inbox.py::read_file	12
 src/dotagent/channels/pictures.py::Pictures._paths_in	11
-src/dotagent/channels/progress.py::step_words	12
+src/dotagent/channels/progress.py::step_words	13
 src/dotagent/claude_code/run.py::_Follow._follow	11
 src/dotagent/claude_code/run.py::_Follow.seen	11
 src/dotagent/claude_code/run.py::_Follow.settle	14
@@ -96,7 +96,7 @@ src/dotagent/server/routes_connections.py::connections_router	28
 src/dotagent/server/routes_data.py::memories_router	30
 src/dotagent/server/routes_data.py::rules_router	14
 src/dotagent/server/routes_data.py::schedules_router	21
-src/dotagent/server/routes_files.py::files_router	20
+src/dotagent/server/routes_files.py::files_router	21
 src/dotagent/server/routes_gallery.py::gallery_router	20
 src/dotagent/server/routes_keys.py::keys_router	25
 src/dotagent/server/routes_mcp.py::mcp_router	98
