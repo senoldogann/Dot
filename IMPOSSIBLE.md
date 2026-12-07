@@ -213,13 +213,15 @@ An entry that a later change makes possible is taken out by that change.
 
 - **Asked:** join the owner's Google Meet call, take notes and answer in it (items 1138 and 1150).
 - **Evidence:** "Both real tries to join a Meet call (2026-11-12) failed with 'Dot could not turn the microphone off
-  before joining' and none was made since" (`roadmap/1287.md`, commit `4eb901a4b`); `docs/maturity.md`, "Meetings
-  (Google Meet) | unproven | Both tries, on 2026-11-12, failed before Dot was admitted" (item 1857, commit
-  `d3a71f35c`).
+  before joining' and none was made since" (`roadmap/1287.md`, commit `4eb901a4b`); `docs/maturity.md` as commit
+  `d3a71f35c` (item 1857) had it, "Meetings (Google Meet) | unproven | Both tries, on 2026-11-12, failed before Dot was
+  admitted"; the row went with the feature (item 2712).
 - **Why it failed:** the microphone toggle was looked for by its exact label, and Meet ends the label with the
   keyboard shortcut. Item 1287 matches the label's start, which is the likely cause; no real call has been joined
   since to prove it.
 - **Would make it possible:** a real call of the owner's that Dot joins with item 1287's selectors and is admitted to.
+  Dot no longer has the feature (item 2712, the owner's decision of 2026-12-06), so this stays as the record of the
+  failure.
 - **Re-run:** `dotx impossible check --id meet-join`
 - **Check:** `skip needs the owner: a Google Meet call of theirs to admit Dot to, and a model to answer in it`
 

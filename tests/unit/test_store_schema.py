@@ -29,6 +29,7 @@ _PINNED: dict[int, str] = {
     6: "ce998231bf75f560ebddf1ed8ea2aa694754c0fb11520554e646d4ec0bcd6bdb",
     7: "96d00a6bce194993f850d0fa7daba29ff539b1d4c2c5392ee45e1bbd2c7702c8",
     8: "2328b6ff7e008b5953b29765517ead4c3e89b25a0ec97e6c0467abca91d1edee",
+    9: "04c288a91a13c31d3b974ad0c1b0783a803b5e8deef9a646ca5fc511ea63d54f",
 }
 
 
@@ -406,6 +407,83 @@ async def test_a_version_7_database_loses_its_campaign_tables_and_keeps_every_ru
         await again.close()
     assert len(list((tmp_path / BEFORE_UPGRADE_DIR / "v7").glob("dot-*.sqlite3.gz"))) == 1
     assert not (tmp_path / BEFORE_UPGRADE_DIR / "v8").exists()
+
+
+async def test_a_version_8_database_loses_its_meeting_tables_and_keeps_every_run(tmp_path: Path) -> None:
+    """Version 9 (item 2712) drops ``meetings``, ``meeting_lines``, the index on ``meetings`` and the revision triggers
+    on it. A store that still has them, with a meeting and its lines, opens with the chat and the run still readable
+    (the summary a meeting left in its chat is a line of the chat), and a second open changes nothing."""
+    database: Path = tmp_path / "dot.sqlite3"
+    first: Store = await Store.open(database, tmp_path / "images")
+    try:
+        thread = await first.create_thread("Kept", "ui")
+        kept = await first.create_run(
+            thread.id,
+            "Keep this run",
+            "task",
+            "ollama:none",
+            None,
+            "ui",
+            "medium",
+            "standard",
+            None,
+            "ask",
+            False,
+            None,
+            None,
+        )
+    finally:
+        await first.close()
+    old: sqlite3.Connection = sqlite3.connect(database)
+    try:
+        old.execute(
+            "CREATE TABLE meetings ("
+            " id TEXT PRIMARY KEY, url TEXT NOT NULL, thread_id TEXT NOT NULL, run_id TEXT NOT NULL,"
+            " status TEXT NOT NULL, note TEXT NOT NULL, notes TEXT NOT NULL, summary TEXT NOT NULL,"
+            " lines INTEGER NOT NULL, created_at REAL NOT NULL, admitted_at REAL, ended_at REAL,"
+            " updated_at REAL NOT NULL)"
+        )
+        old.execute(
+            "INSERT INTO meetings (id, url, thread_id, run_id, status, note, notes, summary, lines, created_at,"
+            " updated_at) VALUES ('mtg_old', 'https://meet.google.com/abc-defg-hij', ?, ?, 'ended', '', '{}',"
+            " 'It was a call.', 1, 1.0, 1.0)",
+            (thread.id, kept.id),
+        )
+        old.execute(
+            "CREATE TABLE meeting_lines ("
+            " meeting_id TEXT NOT NULL, seq INTEGER NOT NULL, kind TEXT NOT NULL, speaker TEXT NOT NULL,"
+            " text TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (meeting_id, seq))"
+        )
+        old.execute("INSERT INTO meeting_lines VALUES ('mtg_old', 0, 'chat', 'Ada', 'Hello', 1.0)")
+        old.execute("CREATE INDEX meetings_status ON meetings(status, created_at)")
+        for event in ("insert", "update", "delete"):
+            old.execute(f"CREATE TRIGGER meetings_revision_{event} AFTER {event} ON meetings BEGIN SELECT 1; END")
+        old.execute("PRAGMA user_version = 8")
+        old.commit()
+    finally:
+        old.close()
+    store: Store = await Store.open(database, tmp_path / "images")
+    try:
+        assert (await store.get_run(kept.id)).goal == "Keep this run"
+        assert (await store.get_thread(thread.id)).title == "Kept"
+    finally:
+        await store.close()
+    assert _version(database) == SCHEMA_VERSION
+    opened: sqlite3.Connection = sqlite3.connect(database)
+    try:
+        names: set[str] = {str(row[0]) for row in opened.execute("SELECT name FROM sqlite_master").fetchall()}
+        assert not {name for name in names if name.startswith("meeting")}
+    finally:
+        opened.close()
+    assert _tables_digest(database) == _PINNED[SCHEMA_VERSION]
+    assert len(list((tmp_path / BEFORE_UPGRADE_DIR / "v8").glob("dot-*.sqlite3.gz"))) == 1
+    again: Store = await Store.open(database, tmp_path / "images")
+    try:
+        assert (await again.get_run(kept.id)).goal == "Keep this run"
+    finally:
+        await again.close()
+    assert len(list((tmp_path / BEFORE_UPGRADE_DIR / "v8").glob("dot-*.sqlite3.gz"))) == 1
+    assert not (tmp_path / BEFORE_UPGRADE_DIR / "v9").exists()
 
 
 async def test_a_database_of_a_later_version_is_refused_and_left_as_it_was(tmp_path: Path) -> None:

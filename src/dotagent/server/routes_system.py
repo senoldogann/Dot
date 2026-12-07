@@ -556,7 +556,7 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
             await ctx.runtime.notify(
                 "Free mode is being switched on",
                 f"Your {phone.name} asked to switch it on: from the next step tasks ask you nothing but a payment, "
-                "which still waits for your own yes, and a post or a join in a meeting; a task you started by voice "
+                "which still waits for your own yes; a task you started by voice "
                 "still waits for your tap before it sends, posts, puts live or deletes. If this was not you, switch it "
                 "off in Settings › Rules and remove the phone in Settings › Phone.",
             )

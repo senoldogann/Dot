@@ -4,7 +4,6 @@ import asyncio
 import os
 import sys
 import time
-from collections.abc import Sequence
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, replace
 from functools import partial
@@ -82,10 +81,6 @@ from dotagent.llm.router import ModelRouter
 from dotagent.mcp.builtin import builtin_servers
 from dotagent.mcp.connected import ConnectedServers, read_connected
 from dotagent.mcp.hub import McpHub, open_hub
-from dotagent.meetings.answers import make_answer
-from dotagent.meetings.desk import MeetingDesk, launch_meeting_chrome
-from dotagent.meetings.notes import MeetingNotes, make_notes
-from dotagent.meetings.types import MeetingLine
 from dotagent.memory.service import MemoryIndex, close_memory_index, open_memory_index
 from dotagent.memory.watch import WatchedEmbedder
 from dotagent.notify.money import MoneyTeller
@@ -115,7 +110,6 @@ from dotagent.scopes import RunsAddScopes
 from dotagent.secrets import env_lock_path, optional_secret
 from dotagent.store.backup import backup_folder, partial_folder
 from dotagent.store.db import BEFORE_UPGRADE_DIR, Store
-from dotagent.store.models import MeetingLineRecord
 from dotagent.terminal.session import Terminals
 from dotagent.tools.base import RegisteredTool
 from dotagent.tools.browser import build_browser_tools
@@ -134,7 +128,6 @@ from dotagent.tools.judge_items import build_judge_items_tool
 from dotagent.tools.mail_calendar import build_mail_calendar_tools
 from dotagent.tools.mail_drafts import build_mail_draft_tool
 from dotagent.tools.mcp import build_mcp_tools
-from dotagent.tools.meetings import build_meeting_tools
 from dotagent.tools.memory import build_memory_tools
 from dotagent.tools.meta import build_meta_tools
 from dotagent.tools.notes import build_notes_tools
@@ -283,8 +276,6 @@ class Runtime:
     notify: Notifier
     # The runs at work in this process and what each holds (item 301), so that they leave each other's alone.
     peers: Peers
-    # Dot in the owner's calls (item 1138, docs/meetings.md): the meeting it is in, watched with no model.
-    meetings: MeetingDesk
     # The owner's iPhone over WebDriverAgent (docs/phone-control.md); ``None`` while [phone] is off.
     phone: PhoneDesk | None
     # The asks of the runs to the Dot Next app on the owner's iPhone, while it is open (item 2051, docs/phone.md).
@@ -351,7 +342,6 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         (build_coding_work_tool(),),
         (build_skill_tool(), build_find_help_tool(), build_skill_save_tool()),
         build_contacts_tools(),
-        build_meeting_tools(),
         build_video_tools(),
         *((build_terminal_tools(),) if config.shell.terminal_sessions > 0 else ()),
         *((build_code_tools(),) if config.policy.code_sources else ()),
@@ -400,8 +390,9 @@ def _guarded_files(config: AppConfig) -> tuple[Path, ...]:
     """What the agent must neither read nor change: secrets and the lock of their file, the paired phones' keys' hashes
     (item 670: a row written there would be a key the guard takes), the hooks' file and its lock (its secrets sign a
     call that starts work), what signing in to an MCP server
-    gave Dot (its tokens), the browser profiles (Dot's own, the Chrome of the user, and the one of its meetings, where
-    Dot's own Google account is signed in: item 1138), the settings that decide what it
+    gave Dot (its tokens), the browser profiles (Dot's own, the Chrome of the user, and the one an older Dot made
+    for its meetings, where Dot's own Google account may still be signed in: Dot no longer reads it, so it stays
+    sealed until the owner deletes it, item 2712), the settings that decide what it
     may do (policy, rules, MCP servers), its own database and its copies (item 526: a copy is the whole database, and
     one planted in their folder would be what the owner goes back to; the copy made before an upgrade too, item 1268),
     the journals of file changes (``dotx undo``
@@ -761,15 +752,6 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             prices=prices,
             runs_add_scopes=RunsAddScopes(config.recon.runs_add_scopes),
             waits=WaitEnds(),
-            meetings=MeetingDesk(
-                store,
-                approvals,
-                partial(_meeting_notes, router, main_model, assistant, config.agent.model_call_timeout_s),
-                partial(_meeting_answer, router, main_model, assistant, config.meetings.name or "Dot"),
-                config.meetings,
-                partial(launch_meeting_chrome, meetings_profile_dir(), config.browser, config.meetings),
-                lambda: assistant.owner_name() or "the owner",
-            ),
         )
         # Chrome asks for its Allow again when Dot connects again to the Chrome of the user it lost, maybe behind
         # another window while a step waits on it: the owner is told on the Mac (item 341).
@@ -783,54 +765,6 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             runtime.phone_link.hold_with(runtime.phone.handover.leased_phone)
         cleanup.pop_all()
     return runtime
-
-
-async def _meeting_notes(
-    router: ModelRouter,
-    main_model: MainModel,
-    assistant: Assistant,
-    timeout_s: float,
-    lines: Sequence[MeetingLineRecord],
-    earlier: MeetingNotes,
-    meeting_id: str,
-) -> MeetingNotes:
-    """The notes of a meeting (item 1138), written by the main model with no tool but its answer's."""
-    return await make_notes(
-        router,
-        main_model.current(),
-        assistant.owner_name() or "the owner",
-        lines,
-        earlier,
-        timeout_s,
-        f"meeting-{meeting_id}",
-    )
-
-
-async def _meeting_answer(
-    router: ModelRouter,
-    main_model: MainModel,
-    assistant: Assistant,
-    dot: str,
-    lines: Sequence[MeetingLineRecord],
-    question: MeetingLine,
-    meeting_id: str,
-) -> str:
-    """Dot's line in a meeting's chat to the line that named it (item 1150), written by the main model with no tool but
-    its answer's and nothing of the owner's."""
-    return await make_answer(
-        router,
-        main_model.current(),
-        assistant.owner_name() or "the owner",
-        dot,
-        lines,
-        question,
-        _ANSWER_TIMEOUT_S,
-        f"meeting-answer-{meeting_id}",
-    )
-
-
-# How long an answer in a call may take: past it, the talk has moved on (item 1150).
-_ANSWER_TIMEOUT_S: float = 30.0
 
 
 async def close_runtime(runtime: Runtime) -> None:
@@ -849,7 +783,6 @@ async def close_runtime(runtime: Runtime) -> None:
         closing.push_async_callback(runtime.web.aclose)
         closing.push_async_callback(runtime.mcp.close)
         closing.push_async_callback(runtime.browsers.aclose)
-        closing.push_async_callback(runtime.meetings.aclose)
         if runtime.phone is not None:
             closing.push_async_callback(runtime.phone.aclose)
         closing.push_async_callback(runtime.desktop.close)

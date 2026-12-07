@@ -81,8 +81,9 @@ def screenshots_dir() -> Path:
 
 
 def meetings_profile_dir() -> Path:
-    """The Chrome profile of Dot's meetings (item 1138): only Dot's own Google account is signed in there, never the
-    owner's."""
+    """The Chrome profile an older Dot made for its meetings (items 1138 and 2712): only Dot's own Google account was
+    signed in there, never the owner's. Dot no longer opens it; the folder is left as it is and is still sealed from
+    runs (``runtime._guarded_files``), because the cookies of that account may still be in it."""
     return dot_home() / "meetings-profile"
 
 
