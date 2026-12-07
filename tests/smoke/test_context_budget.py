@@ -29,8 +29,9 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 # Fresh home, full task prompt and every offered tool, using Dot's estimate of 3.2 characters per token.
 # Item 2825 measured 37,036 total, 9,823 system, and 26,849 for 93 tool schemas after the feature removals.
 # Leave some room for host-specific paths and user names; raise with a measurement and lower when words are removed.
+# The system budget stays where it was: item 2775's memory lines brought it to 9,907 on a long worktree path.
 BUDGET_TOKENS: int = 37_200
-SYSTEM_BUDGET_TOKENS: int = 9_900
+SYSTEM_BUDGET_TOKENS: int = 9_910
 TOOLS_BUDGET_TOKENS: int = 27_000
 
 
