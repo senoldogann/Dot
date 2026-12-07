@@ -1191,6 +1191,7 @@ class RunManager:
         resumed: Resumption | None = None,
         proof: tuple[ProofCheck, ...] = (),
         mode_audit: ModeAudit | None = None,
+        tainted: bool = False,
     ) -> RunRecord:
         """Queue a run as :meth:`start` does, with what the owner picked in the composer for its message (item 318),
         which are refused unless the run can start with them (:meth:`_check_picks`). ``owner_words`` are what its start
@@ -1199,7 +1200,8 @@ class RunManager:
         message when it is not the goal (a handoff note in front of the owner's words); ``resumed`` carries the plan
         of the run it goes on from; ``proof`` are the checks the owner holds its finish to (item 1853), refused for a
         run that cannot carry them (:func:`~dotagent.agent.proof.proof_refused`). A run that names no model starts on
-        the main model."""
+        the main model. ``tainted`` starts the run untrusted (:attr:`RunOpening.tainted`): what it reads, a photo the
+        owner showed Dot among it (item 2844), may carry words no one the owner trusts wrote."""
         ref: ModelRef = parse_model_ref(model if model is not None else self.main_model())
         if model_text is None:
             # The owner's message to a chat whose run they stopped is told so, in front of their words (item 2278).
@@ -1232,6 +1234,7 @@ class RunManager:
                 owner_words=owner_words,
                 proof=proof,
                 mode_audit=mode_audit,
+                tainted=tainted,
             ),
             None,
         )

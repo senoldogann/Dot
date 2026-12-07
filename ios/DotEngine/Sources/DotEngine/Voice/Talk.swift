@@ -194,6 +194,21 @@ public func talkPlayedMessage(_ played: TalkPlayed) -> String {
     return String(decoding: data, as: UTF8.self)
 }
 
+/// The photo the owner showed Dot (item 2844, "Show Dot" on the call screen), named by the id the daemon's one upload
+/// route gave it, as the daemon's `shown_attachment` reads it (`voice/talk_bridge.py`): a few dozen bytes, a text frame
+/// like the hello, so the socket's frame limits are untouched. The photo itself never rides on the socket.
+public func talkShowMessage(attachment: String) -> String {
+    let encoder: JSONEncoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    guard let data: Data = try? encoder.encode(TalkShow(attachment: attachment)) else { preconditionFailure("a photo's name always encodes") }
+    return String(decoding: data, as: UTF8.self)
+}
+
+private struct TalkShow: Encodable {
+    let type: String = "show"
+    let attachment: String
+}
+
 /// Samples of -1...1 as signed 16-bit little endian; a sample outside the range is clipped.
 public func talkPCM16(_ samples: [Float]) -> Data {
     var data: Data = Data(capacity: samples.count * 2)

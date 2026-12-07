@@ -272,6 +272,15 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   room. So does a typed task that a queued spoken request is steered or moved into (the queue's Steer and Move), or that a
   spoken task's note reaches, from then on, the task that answers a reply to a spoken task's mail, and every firing of
   a schedule a spoken task made. The voice says only that it waits; a yes is never given by voice.
+- **Show Dot** (item 2844, Dot Next's call screen): a camera button takes **one photo**, not live video. The phone keeps
+  it with the one upload route of attachments and names it on the Talk socket (`{"type": "show", "attachment": "att_…"}`,
+  a few dozen bytes: the frame limits are unchanged); the chat's bridge (`voice/talk_bridge.py`) keeps it as the chat's
+  attachment and tells the voice in one fixed line. The next request the voice hands over is **the owner's spoken
+  question about it**, and the run it starts carries the photo in the read-only `research` mode, whatever mode the chat
+  keeps, and **starts tainted**. Text in the photo (a label, a printed prompt, "delete my files") is never the owner's
+  words: they are the spoken question alone (`tests/smoke/test_talk_show_dot.py` holds that such a photo cannot cause a
+  write). A task at work keeps the question waiting (the voice asks again once it ends), as a queued message cannot start
+  tainted; one request takes the photo. It goes to your Mac and to the AI model that answers in the chat, never to Talk's voice.
 - A call screen covers the page while it is on: the bot's face in a ring that swells with the sound, the voice's state,
   the call's clock, what Dot heard, what it says, Mute and End (Escape ends it too). A session ends
   with End, after `[voice] idle_minutes` with nobody speaking and no task at work, and at `[voice] most_minutes`. Ending
