@@ -114,7 +114,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   itself (a note a schedule, a watcher or a helper only proposes takes the rules' or the model's kind once the
   owner saves it). Each note there got its kind once, by the same rules, as a store moved to schema version 5 (copied
   first, as every upgrade is). A note the rules cannot tell has none until the daemon's background pass, at most once
-  an hour, asks the fast model for its one word and records it as the model's (`kind_by`: `rule`, `model`, `run` or
+  an hour, asks the main model for its one word and records it as the model's (`kind_by`: `rule`, `model`, `run` or
   `owner`); an answer that is no kind is logged and asked again at the next pass. The kind ranks the notes some runs
   start with: a schedule's notes put its workflows and your rules first, then facts, lessons, you and other people;
   a code review's put lessons and workflows first; a helper (a `delegate` or `team` run another run started) is
@@ -124,7 +124,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   `dotx` command, a watcher's or a reply's run start with the same notes as before kinds. A note whose kind is not
   told yet comes after every kind and stands as before; the side panel's "memories" event says the plan and how many
   had no kind. A note keeps its kind and who told it when its words change, by a run's rewrite too. The emergency stop
-  stops the fast model's pass, as it stops the reflection.
+  stops the main model's pass, as it stops the reflection.
 - A lesson saved while its run had read content third parties can author (most of them: 544 of 569 on the owner's
   Mac on 2026-11-15) is never among the notes a run starts with nor in the note of a site it reaches, which the
   conversation keeps for later runs. A run of Dot's own loop that is tainted at that moment is handed such lessons
@@ -207,7 +207,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   leaves that note's time as it is: it never rests by a run's say (item 899). A note that holds only for a while is not
   merged by hand either, as the night leaves it out (item 899): merged, it would hold for good.
 - The night merges notes that say the same in other words (item 584). Besides the fold of two lessons that say the
-  same the same way round, which asks no model, the reflection shows the review model the notes of Dot's that are
+  same the same way round, which asks no model, the reflection shows the main model the notes of Dot's that are
   awake and not pinned, not yours and not a journal, whose embeddings are at least `merge_similarity` (0.80) close
   to each other, of one bot, both saved while reading outside content or neither, both saying yes or both saying
   no (a note and its correction stay for the outdated check, which now asks about the closest pairs first); it says
@@ -310,7 +310,7 @@ dotx memory reindex      # embed every note again, for example after changing [m
   least three words shared. A cosine alone cannot tell the two apart (measured with `bge-m3`: facts that changed lie at
   0.68 to 0.97, two facts that are both true at 0.68 to 0.84), and no model is asked in the save: a note reworded into
   another sentence, or two values that are names, wait for a subject or for the night, when the reflection asks the
-  review model about the notes that remain close. What a run changes is never what you wrote: a note you wrote, pinned
+  main model about the notes that remain close. What a run changes is never what you wrote: a note you wrote, pinned
   or corrected, a lesson you saved and a standing note stay as they are, and a note saved while its run had read
   outside content never replaces one that was not (the answer to the save names the notes it left, and `memory_update`
   proposes the change to you, item 1711). Measured with `dotx eval memory` (42 cases, 34 of facts that changed, the
@@ -529,7 +529,7 @@ does not name as it is and removes watched sources with an empty list and a chec
 The fingerprints and the times of the quiet firings of the last month are kept in
 the store's key/value table (`scheduler.watch.<id>`) and go with the schedule. A page behind a sign-in cannot be read
 this way: such a source fails every time, and the schedule runs as before. Each schedule's quiet runs, and the tokens
-they saved at its runs' mean, are counted in Usage ([Models](models.md), item 2139).
+they saved at its runs' mean, are counted in Usage (Settings › Agents, item 2139).
 
 **The offer to watch instead** (item 2362). As each run a firing started ends, the scheduler writes to that schedule
 (not to its chat, which several schedules may share), the newest six kept in the key/value table
@@ -597,7 +597,7 @@ that wrote to the sender last in 60 days and starts a run there, which reads the
 work (an application, an offer, a client's thread) rather than the schedule's chat answering it with no knowledge of
 it. That run's source is
 `reply`: nobody watches it, its goal is Dot's words, it starts untrusted (what it was handed comes of a mail a third
-party wrote, and reaches it in a fence only a nonce closes, as data, item 2643), and in yolo the review model checks what it would send, as after any page (item 525); it takes the
+party wrote, and reaches it in a fence only a nonce closes, as data, item 2643), and in yolo the main model checks what it would send, as after any page (item 525); it takes the
 chat's model and approval mode. The same sender is handed once in 12 hours; one no other chat wrote to, and a
 reply to the finder's own chat, stay with the finder; while a run works in that chat it is handed later. Only a run of
 a schedule or a watcher of yours hands a reply on, refused by the code for any other run: what the reply's run sends

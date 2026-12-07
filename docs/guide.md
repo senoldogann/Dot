@@ -227,8 +227,8 @@ To hear an answer read aloud, press the speaker under it; on the iPhone, hold th
 ### Where to look
 
 - **The chat:** the answer, its steps, and **What the task changed**.
-- **No model:** a **Set up a model** card on the home screen says what is missing; fix it in **Settings › Models** or
-  **Settings › AI services**.
+- **No model:** a **Set up a model** card on the home screen says what is missing; fix it in **Settings › AI services**, or
+  choose a model in the message box.
 - **The phone cannot reach Dot:** **Settings › Phone** shows what is left. The Mac must be awake, and Tailscale signed
   in on both.
 - **A routine did not run:** its row in **Routines** says when it ran last and why it skipped.
@@ -249,7 +249,7 @@ To hear an answer read aloud, press the speaker under it; on the iPhone, hold th
   newer version, that request carries nothing of yours.
 - **The AI service sees the work.** To do a task, Dot sends the AI model your request, the conversation and what it
   read (files, pages, screenshots). By default that is a cloud model through Ollama, so it leaves your Mac. To keep it
-  on your Mac, choose models that run on your Mac in **Settings › Models**.
+  on your Mac, choose a model that runs on your Mac in the message box.
 - **What you connect gets its part.** Your mail service, a website Dot visits or a search engine gets what Dot sends
   it.
 - **Voice:** dictation stays on your Mac where the Mac can write it down. **Talk to Dot** sends the sound to Google

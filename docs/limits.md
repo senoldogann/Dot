@@ -10,10 +10,10 @@
   formats use Ollama's compatible endpoints as a stand-in; `pytest -m hosted` repeats the calls against the real
   services with your own keys (tiny requests, skipped when a key is missing).
 - **Verified with real models:** the approval modes and goal mode. `tests/smoke/test_run_modes_live.py` puts real
-questions to the review model and the goal check, and exercises whole runs in `yolo`, `auto` and goal mode against a
+questions to the main model and the goal check, and exercises whole runs in `yolo`, `auto` and goal mode against a
 temporary home. The suite uses the packaged [default models](models.md#models-and-providers). What the gate does with
-each answer of the review model, and what each mode waives, is tested exactly in `tests/smoke/test_approval_modes.py`
-with the real store and broker. Judging is model work, so another review model may judge differently.
+each answer of the main model, and what each mode waives, is tested exactly in `tests/smoke/test_approval_modes.py`
+with the real store and broker. Judging is model work, so another model may judge differently.
 - **Not verified live:** MCP against third-party servers (the HTTP and SSE transports ran against a local fixture
 server); macOS older than 15.2 (the error messages for it were run with a faked answer, the Mac they ran on has macOS
 26); the notification banner of the web UI, which needs your permission in the browser; `dotx browser import-chrome`
@@ -61,7 +61,7 @@ skill or plugin folder (discovery, `dotx skills list` and the `skill` tool ran o
   and 10,000,000 tokens (set `run_max_minutes` or `run_max_tokens` to 0 for no bound; a lower limit to spend less). A
   run that varies its steps without getting anywhere still ends at a ceiling unless you turn both off. With no bound
   there is no "left", so Dot shows what is spent: a run at work says what it has used so far on its Cost card, and
-  Settings › Models › Usage sums the last days (`GET /api/usage`, item 1403). Dot records time, tokens and the windows of
+  Settings › Agents › Usage sums the last days (`GET /api/usage`, item 1403). Dot records time, tokens and the windows of
   your Claude plan; beside the tokens stands an estimate in dollars from the public price list of models.dev (item
   1856, [Models](models.md#what-a-run-costs-in-dollars)): "cost unknown" for a model the list has no price for, never a
   guess, and no dollars for a subscription such as the Claude plan, whose window is what it has instead of a price.

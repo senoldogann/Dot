@@ -26,8 +26,8 @@ The last command installs the project dependencies, lets you choose a model and 
 
 ## Connect a model
 
-Choose a provider during setup or open **Settings › AI services** to connect one and **Settings › Models** to choose
-the model for new chats. For Ollama, start its local server and install a model that supports tools. Ollama cloud
+Choose a provider during setup or open **Settings › AI services** to connect one, and the model picker of the message box to choose
+the model of a task. For Ollama, start its local server and install a model that supports tools. Ollama cloud
 models also require `ollama signin`. Hosted models receive the conversation and the tool results a task uses.
 [Models and providers](models.md) · [What leaves this Mac](safety.md#what-leaves-this-mac)
 
