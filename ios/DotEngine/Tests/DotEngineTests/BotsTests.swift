@@ -84,7 +84,8 @@ final class BotsTests: XCTestCase {
         // The other group chats with something unread count in a chat's "‹ N" beside the bots.
         XCTAssertEqual(unreadGroups(groups, except: nil, muted: []), 1)
         XCTAssertEqual(unreadGroups(groups, except: "team-1", muted: []), 0)
-        XCTAssertEqual(unreadGroups(groups, except: nil, muted: ["team-1"]), 0, "a muted group chat is not counted (item 2289)")
+        // A muted group chat's unread is not counted (item 2289), an ask in it is (item 2843): its "Newsletter" waits.
+        XCTAssertEqual(unreadGroups(groups, except: nil, muted: ["team-1"]), 1, "a muted group chat's ask still counts (item 2843)")
         // A group chat's own chats are found by their titles, as a bot's are.
         XCTAssertEqual(homeFinds("newsletter", bots: built, groups: groups, hits: [], files: []).chats.map(\.summary.id), ["g2"])
         XCTAssertEqual(homeFinds("content", bots: built, groups: groups, hits: [], files: []).groups.map(\.id), ["team-1"], "a group chat is found by its name")
