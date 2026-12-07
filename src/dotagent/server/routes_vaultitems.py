@@ -88,11 +88,6 @@ def vault_items_router(ctx: ServerContext) -> APIRouter:
     async def listing() -> VaultList:
         return VaultList(items=await ctx.runtime.vault_items.items(), counts=await ctx.runtime.vault_items.counts())
 
-    @router.get("/counts")
-    async def counts() -> dict[str, int]:
-        """How many items of each kind the vault holds: what the settings' list of tabs says beside Vault."""
-        return await ctx.runtime.vault_items.counts()
-
     @router.get("/items")
     async def items() -> VaultList:
         """The vault's items by label, with their counts: no secret among them."""

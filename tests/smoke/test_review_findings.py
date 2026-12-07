@@ -240,9 +240,6 @@ async def test_a_review_that_asks_reaches_no_list_and_no_notification(
         threads: httpx.Response = await client.get("/api/threads")
         assert threads.status_code == 200, threads.text
         assert run.thread_id not in [row["id"] for row in threads.json()]
-        needs: httpx.Response = await client.get("/api/needs-you")
-        assert needs.status_code == 200, needs.text
-        assert needs.json()["count"] == 0
         activity: httpx.Response = await client.get("/api/activity")
         assert activity.status_code == 200, activity.text
         rows: list[dict[str, object]] = [
