@@ -59,9 +59,15 @@ final class TalkTests: XCTestCase {
         XCTAssertEqual(ready.refusal, .missingKey)
         XCTAssertNil(ready.talkingIn)
         let report: Data = DaemonAPI.json(
-            TalkAudioReport(phase: .started, audioContext: .running, sampleRate: 48_000, microphone: .live, played: false, level: 3, why: .none))
+            TalkAudioReport(
+                phase: .started, audioContext: .running, sampleRate: 48_000, microphone: .live, played: false, level: 3, why: .none,
+                inputRate: 44_100, inputChannels: 1, framesSent: 12, micLevel: 0.25))
         let object: [String: Any] = try XCTUnwrap(try JSONSerialization.jsonObject(with: report) as? [String: Any])
         XCTAssertEqual(object["audio_context"] as? String, "running")
+        XCTAssertEqual(object["input_rate"] as? Int, 44_100)
+        XCTAssertEqual(object["input_channels"] as? Int, 1)
+        XCTAssertEqual(object["frames_sent"] as? Int, 12)
+        XCTAssertEqual(object["mic_level"] as? Double, 0.25)
         XCTAssertEqual(object["sample_rate"] as? Int, 48_000)
         XCTAssertEqual(object["level"] as? Double, 1, "the daemon takes 0 to 1")
         XCTAssertEqual(object["why"] as? String, "")
@@ -72,8 +78,64 @@ final class TalkTests: XCTestCase {
         XCTAssertNil(DaemonRequestError.status(path: "/api/voice/sessions", code: 404, body: #"{"message":"no chat","context":{}}"#).talkRefusal)
     }
 
+    /// The microphone's stretches, whatever their sizes, come out at 16 kHz: one second at 44.1 kHz in the tap's uneven
+    /// stretches gives 16,000 samples, and a 440 Hz tone stays 440 Hz (its zero crossings) at the same loudness.
+    func testTheMicrophoneIsResampledTo16kHzAcrossStretchesOfAnySize() {
+        let rate: Double = 44_100
+        let tone: [Float] = (0..<Int(rate)).map { Float(0.5 * sin(2 * Double.pi * 440 * Double($0) / rate)) }
+        var resampler: TalkResampler = TalkResampler(from: rate, to: talkMicRate)
+        var out: [Float] = []
+        var start: Int = 0
+        for size in [4410, 4096, 1, 4800, 937].cycle(until: tone.count) {
+            let end: Int = min(tone.count, start + size)
+            let stretch: TalkResampled = talkResample(Array(tone[start..<end]), with: resampler)
+            out += stretch.samples
+            resampler = stretch.resampler
+            start = end
+            if start == tone.count { break }
+        }
+        XCTAssertEqual(out.count, 16_000, "exactly one output sample per 2.75625 input samples")
+        let crossings: Int = zip(out, out.dropFirst()).filter { ($0 < 0) != ($1 < 0) }.count
+        XCTAssertEqual(Double(crossings), 880, accuracy: 2, "a 440 Hz tone crosses zero 880 times a second")
+        XCTAssertEqual(Double(talkLevel(out)), 0.5 / 2.0.squareRoot(), accuracy: 0.01, "the box filter keeps a voice's loudness")
+        let whole: TalkResampled = talkResample(tone, with: TalkResampler(from: rate, to: talkMicRate))
+        XCTAssertEqual(whole.samples.count, out.count, "one stretch or many, the same samples")
+        for (one, many) in zip(whole.samples, out) { XCTAssertEqual(one, many, accuracy: 1e-5) }
+    }
+
+    func testA48kHzOr8kHzMicrophoneIsResampledToo() {
+        let fast: TalkResampled = talkResample([Float](repeating: 0.25, count: 4800), with: TalkResampler(from: 48_000, to: talkMicRate))
+        XCTAssertEqual(fast.samples.count, 1600)
+        XCTAssertTrue(fast.samples.allSatisfy { abs($0 - 0.25) < 1e-6 })
+        let slow: TalkResampled = talkResample([0.1, -0.2, 0.3], with: TalkResampler(from: 8_000, to: talkMicRate))
+        XCTAssertEqual(slow.samples, [0.1, 0.1, -0.2, -0.2, 0.3, 0.3], "a headset's 8 kHz repeats each sample")
+    }
+
+    func testTheMicrophoneGoesInFramesTheDaemonTakes() {
+        let pcm: Data = Data((0..<7000).map { UInt8($0 % 251) })
+        let frames: [Data] = talkFrames(pcm, most: 3200)
+        XCTAssertEqual(frames.map(\.count), [3200, 3200, 600])
+        XCTAssertEqual(frames.reduce(Data(), +), pcm)
+        XCTAssertEqual(talkFrames(Data(), most: 3200), [])
+    }
+
     func testTheSocketIsOnTheDaemonsOwnOrigin() {
         XCTAssertEqual(talkSocketURL(origin: URL(string: "https://mac.tailnet.ts.net")!)?.absoluteString, "wss://mac.tailnet.ts.net/api/voice/live")
         XCTAssertEqual(talkSocketURL(origin: URL(string: "http://127.0.0.1:8420")!)?.absoluteString, "ws://127.0.0.1:8420/api/voice/live")
+    }
+}
+
+private extension Array where Element == Int {
+    /// The sizes over and over, enough of them to add up past `total`.
+    func cycle(until total: Int) -> [Int] {
+        var sizes: [Int] = []
+        var sum: Int = 0
+        while sum < total {
+            for size in self {
+                sizes.append(size)
+                sum += size
+            }
+        }
+        return sizes
     }
 }

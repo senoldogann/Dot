@@ -1896,17 +1896,6 @@
         }
       }
     },
-    "A group chat is a team of bots that Dot leads. Teams are made on your Mac.": {
-      "comment": "Agents: what a group chat is",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Grup sohbeti, Dot'un yönettiği bir bot takımıdır. Takımlar Mac'inde oluşturulur."
-          }
-        }
-      }
-    },
     "A group chat's routines are made in its chats: ask Dot for one there.": {
       "comment": "Schedules: where a group chat's routines are made",
       "localizations": {
@@ -6764,17 +6753,6 @@
         }
       }
     },
-    "Dot cannot read your calendars with add-only access: Dot Next needs full access to read your events.": {
-      "comment": "Access: the calendars given add-only",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yalnızca ekleme erişimiyle Dot takvimlerinizi okuyamaz: etkinlikleri okumak için Dot Next'in tam erişime ihtiyacı var."
-          }
-        }
-      }
-    },
     "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": {
       "comment": "Connect apps detail: GitHub's read-only switch is on",
       "localizations": {
@@ -6782,6 +6760,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar."
+          }
+        }
+      }
+    },
+    "Dot cannot read your calendars with add-only access: Dot Next needs full access to read your events.": {
+      "comment": "Access: the calendars given add-only",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca ekleme erişimiyle Dot takvimlerinizi okuyamaz: etkinlikleri okumak için Dot Next'in tam erişime ihtiyacı var."
           }
         }
       }
@@ -20698,6 +20687,17 @@
         }
       }
     },
+    "Talk ended: %@. A task at work goes on; its answer will be in the chat.": {
+      "comment": "Talk: the audio could not start again after a headset or route change; the argument is why",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuşma bitti: %@. Süren bir iş devam ediyor; cevabı sohbette olacak."
+          }
+        }
+      }
+    },
     "Talk ended: something else took the microphone (a call, Siri). A task at work goes on; its answer will be in the chat.": {
       "comment": "Talk: an interruption ended the session",
       "localizations": {
@@ -20705,6 +20705,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konuşma bitti: mikrofonu başka bir şey aldı (bir arama, Siri). Süren bir iş devam ediyor; cevabı sohbette olacak."
+          }
+        }
+      }
+    },
+    "Talk ended: the microphone sent no sound to your Mac. Try Talk again; if it happens again, restart Dot.": {
+      "comment": "Talk: the phone's microphone gave no frames in the session's first seconds",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuşma bitti: mikrofon Mac'ine hiç ses göndermedi. Konuşmayı yeniden dene; yine olursa Dot'u yeniden başlat."
           }
         }
       }
@@ -26334,6 +26345,17 @@
         }
       }
     },
+    "the audio engine did not start (the microphone's input is %@)": {
+      "comment": "Talk: why the audio failed; the argument is the microphone's format",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ses motoru başlamadı (mikrofonun girişi: %@)"
+          }
+        }
+      }
+    },
     "the chat on the web": {
       "comment": "Where on the Mac a chat's action is done",
       "localizations": {
@@ -26356,6 +26378,28 @@
         }
       }
     },
+    "the microphone gives no sound (its input is %@)": {
+      "comment": "Talk: why the audio failed; the argument is the microphone's format, such as '0 Hz, 0 ch, float32'",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mikrofondan ses gelmiyor (girişi: %@)"
+          }
+        }
+      }
+    },
+    "the microphone's input is not in float samples (%@)": {
+      "comment": "Talk: why the audio failed; the argument is the microphone's format",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mikrofonun girişi kayan noktalı örnek değil (%@)"
+          }
+        }
+      }
+    },
     "the plan's usage window is spent": {
       "comment": "Why a model cannot answer: the plan's usage window is used up until it resets",
       "localizations": {
@@ -26374,6 +26418,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'indeki ses yanıt vermedi"
+          }
+        }
+      }
+    },
+    "the voice's format could not be made": {
+      "comment": "Talk: why the audio failed; the phone could not make the 24 kHz voice format",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sesin biçimi oluşturulamadı"
           }
         }
       }

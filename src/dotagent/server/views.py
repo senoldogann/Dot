@@ -764,6 +764,12 @@ class TalkReport(FrozenModel):
     played: bool
     level: float = Field(ge=0, le=1)
     why: Literal["", "stopped", "closed", "failed", "ended"]
+    # What Dot Next's microphone gave (item 2743): the rate and channels its tap delivered, the frames it sent, and its
+    # loudest buffer. A page sends none of them.
+    input_rate: int | None = Field(default=None, ge=0, le=384_000)
+    input_channels: int | None = Field(default=None, ge=0, le=64)
+    frames_sent: int | None = Field(default=None, ge=0)
+    mic_level: float | None = Field(default=None, ge=0, le=1)
 
 
 class VoicePiece(FrozenModel):

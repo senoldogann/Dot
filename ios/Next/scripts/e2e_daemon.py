@@ -50,11 +50,16 @@ Writers, of Scribe with a chat and that chat's routine (``e2e_bots.sh``). With
 the phone's flows; the throwaway home has no key of its own, so only a provider that brings its own sign-in (the Claude
 plan's ``claude`` command) answers.
 
+With ``--talk`` Talk to Dot is on (item 2743) with a stand-in for Gemini Live: it hears the phone's microphone and logs
+each second the frames, bytes and loudness it got (``talk_stand_in_heard``), and plays half a second of a tone at the
+start, so the phone's microphone and player can be checked from the simulator with no Google key and nothing leaving
+this Mac.
+
 Usage (the three folders are throwaway, ``mktemp -d``)::
 
     DOT_HOME=$t/home DOT_LOG_DIR=$t/logs DOT_CHROME_DIR=$t/chrome \\
         uv run python ios/Next/scripts/e2e_daemon.py 8765 [--seed] [--seed-activity] [--seed-work] \\
-            [--slow-deletes <s>] [--chat-tasks <n>]
+            [--slow-deletes <s>] [--chat-tasks <n>] [--talk]
 
 It prints ``READY <port> <token>`` once it serves; a pairing code is made with
 ``curl -X POST -H "Authorization: Bearer <token>" http://127.0.0.1:<port>/api/phone/pairing``.
@@ -62,6 +67,7 @@ It prints ``READY <port> <token>`` once it serves; a pairing code is made with
 
 import asyncio
 import json
+import math
 import os
 import sys
 import threading
@@ -75,7 +81,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from dotagent.agent.manager import RunManager
 from dotagent.agent.review import PlaybookDraft
 from dotagent.agent.skill_proposals import SkillProposal, save_proposal
-from dotagent.config import load_config
+from dotagent.config import VoiceConfig, load_config
+from dotagent.core.logs import get_logger
 from dotagent.core.paths import ensure_layout, playbooks_dir
 from dotagent.llm.types import (
     ChatRequest,
@@ -102,7 +109,10 @@ from dotagent.store.models import (
     ScheduleRecord,
     ThreadRecord,
 )
+from dotagent.voice.talk_session import Conversation, ConversationFactory, SendBytes, SendText, Work
+from dotagent.voice.talk_words import TalkWords
 
+log = get_logger(__name__)
 TOKEN: str = "dotnext-e2e-token"
 MODEL: str = "ollama:scripted"
 # The first line of the config this script writes: a home that holds it is this script's own, and may be used again.
@@ -524,9 +534,9 @@ class ScriptProvider:
         return None
 
 
-def prepare_home(model: str, approvals: str, chat_tasks: int) -> None:
+def prepare_home(model: str, approvals: str, chat_tasks: int, talk: bool) -> None:
     """Refuses a home that may be the owner's, then writes the throwaway home's config (``model``, ``approvals``, the
-    tasks a chat may hold at once, ``chat_tasks``)."""
+    tasks a chat may hold at once, ``chat_tasks``, and Talk switched on when ``talk``)."""
     for name in ("DOT_HOME", "DOT_LOG_DIR", "DOT_CHROME_DIR"):
         if name not in os.environ:
             raise SystemExit(f"{name} must name a throwaway folder")
@@ -541,7 +551,8 @@ def prepare_home(model: str, approvals: str, chat_tasks: int) -> None:
     config.write_text(
         f'{CONFIG_MARK}\n[models]\nmain = "{model}"\n\n[browser]\nheadless = true\n\n'
         # No floor of free space: a check of the phone is not refused (507) by how full the Mac it runs on is.
-        f'[policy]\napprovals = "{approvals}"\n\n[store]\nmin_free_gb = 0\n\n[agent]\nchat_tasks = {chat_tasks}\n',
+        f'[policy]\napprovals = "{approvals}"\n\n[store]\nmin_free_gb = 0\n\n[agent]\nchat_tasks = {chat_tasks}\n'
+        + ("\n[voice]\nlive = true\n" if talk else ""),
         encoding="utf-8",
     )
 
@@ -815,6 +826,70 @@ async def seed_activity(runtime: Runtime) -> None:
     )
 
 
+class ListeningConversation:
+    """Gemini Live's stand-in for ``--talk`` (item 2743): it logs, each second, the microphone frames it got, their
+    bytes and the loudest frame's level (``talk_stand_in_heard``), and at the start says a caption and plays half a
+    second of a 440 Hz tone at the voice's 24 kHz, so the phone's player runs too."""
+
+    def __init__(self, send_bytes: SendBytes, send_text: SendText, work: Work) -> None:
+        self.send_bytes: SendBytes = send_bytes
+        self.send_text: SendText = send_text
+        self.second: int = int(time.monotonic())
+        self.frames: int = 0
+        self.bytes: int = 0
+        self.loudest: float = 0.0
+        self.total: int = 0
+
+    async def start(self) -> None:
+        await self.send_text(json.dumps({"type": "state", "state": "listening"}))
+        caption: dict[str, str | bool] = {"type": "caption", "who": "agent", "text": "stand-in hears", "final": True}
+        await self.send_text(json.dumps(caption))
+        tone: bytes = b"".join(
+            int(0.3 * 32767 * math.sin(2 * math.pi * 440 * n / 24_000)).to_bytes(2, "little", signed=True)
+            for n in range(12_000)
+        )
+        for start in range(0, len(tone), 4800):
+            await self.send_bytes(tone[start : start + 4800])
+
+    async def feed_mic(self, pcm: bytes) -> None:
+        now: int = int(time.monotonic())
+        if now != self.second:
+            self.flush()
+            self.second = now
+        samples: int = len(pcm) // 2
+        energy: float = sum(
+            int.from_bytes(pcm[i : i + 2], "little", signed=True) ** 2 for i in range(0, samples * 2, 2)
+        )
+        self.loudest = max(self.loudest, math.sqrt(energy / max(1, samples)) / 32768)
+        self.frames += 1
+        self.bytes += len(pcm)
+        self.total += 1
+
+    def flush(self) -> None:
+        if self.frames:
+            log.info(
+                "talk_stand_in_heard",
+                frames=self.frames,
+                bytes=self.bytes,
+                loudest=round(self.loudest, 4),
+                total_frames=self.total,
+            )
+        self.frames, self.bytes, self.loudest = 0, 0, 0.0
+
+    async def say(self, text: str) -> int:
+        return 0
+
+    async def aclose(self) -> None:
+        self.flush()
+
+
+async def listening_factory(voice: VoiceConfig, words: TalkWords, key: str) -> ConversationFactory:
+    def make(send_bytes: SendBytes, send_text: SendText, work: Work) -> Conversation:
+        return ListeningConversation(send_bytes, send_text, work)
+
+    return make
+
+
 class HoldAccepts:
     """Holds for 3 s the phone's sending of a message whose words start with "hold:" (item 1927), so that a test sees
     it pending under the owner's bubble before the daemon takes it; with ``slow_deletes`` above 0, holds a delete of
@@ -856,8 +931,13 @@ class HoldAccepts:
         await self.app(scope, replay, send)
 
 
-async def serve(port: int, seeded: bool, activity: bool, work: bool, scripted: bool, slow_deletes: float) -> None:
+async def serve(
+    port: int, seeded: bool, activity: bool, work: bool, scripted: bool, slow_deletes: float, talk: bool
+) -> None:
     home: Path = Path(os.environ["DOT_HOME"])
+    if talk:
+        # The stand-in sends nothing to Google: the key only lets the daemon's readiness check pass.
+        os.environ["GOOGLE_API_KEY"] = "e2e-talk-stand-in"
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
     play_page: str = serve_play_page()
     print(f"PLAY {play_page}", flush=True)
@@ -881,6 +961,7 @@ async def serve(port: int, seeded: bool, activity: bool, work: bool, scripted: b
         port=port,
         started_at=time.time(),
         stopping=stopping,
+        talk=listening_factory if talk else None,
     )
     server: DotServer = DotServer(serving_config(HoldAccepts(create_app(context), slow_deletes)), stopping)
     serving: asyncio.Task[None] = asyncio.create_task(server.serve(sockets=[listener]))
@@ -940,7 +1021,7 @@ def chat_tasks_argument(args: list[str]) -> int:
 
 if __name__ == "__main__":
     chosen: str = model_argument(sys.argv[2:])
-    prepare_home(chosen, approvals_argument(sys.argv[2:]), chat_tasks_argument(sys.argv[2:]))
+    prepare_home(chosen, approvals_argument(sys.argv[2:]), chat_tasks_argument(sys.argv[2:]), "--talk" in sys.argv[2:])
     asyncio.run(
         serve(
             int(sys.argv[1]),
@@ -949,5 +1030,6 @@ if __name__ == "__main__":
             "--seed-work" in sys.argv[2:],
             chosen == MODEL,
             slow_deletes_argument(sys.argv[2:]),
+            "--talk" in sys.argv[2:],
         )
     )

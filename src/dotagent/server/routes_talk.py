@@ -111,7 +111,8 @@ def talk_router(
     @router.post("/voice/report", status_code=204)
     async def report(request: TalkReport) -> None:
         """What the page saw of its own audio (item 2704): logged beside the session's own counts, so that a session
-        nothing came back from shows whether the page's audio never ran or the voice never spoke."""
+        nothing came back from shows whether the page's audio never ran or the voice never spoke; Dot Next's also says
+        its microphone's format, the frames it sent and how loud it was (item 2743)."""
         log.info(
             "talk_page_report",
             phase=request.phase,
@@ -121,6 +122,10 @@ def talk_router(
             played=request.played,
             level=round(request.level, 3),
             why=request.why,
+            input_rate=request.input_rate,
+            input_channels=request.input_channels,
+            frames_sent=request.frames_sent,
+            mic_level=None if request.mic_level is None else round(request.mic_level, 3),
         )
 
     @router.websocket("/voice/live")
