@@ -470,8 +470,11 @@ struct ChatScreen: View {
         .safeAreaInset(edge: .bottom) { bottom(items) }
         .safeAreaInset(edge: .top) {
             VStack(spacing: 0) {
-                // Its own view (item 2241): only the strip reads the main chat of a helper's sheet, never this screen.
-                ChatSwitcherBar(thread: thread, helpers: helpers, run: ownRuns.last?.id, openHelper: { openedHelper = HelperChatRef(thread: $0) })
+                // Its own view (item 2241): only the strip reads the main chat of a helper's sheet, never this screen. A group
+                // chat draws none (item 2758): its team's bots are the capsule's Agents, its chats the Chats button's.
+                if botChat?.team == nil {
+                    ChatSwitcherBar(thread: thread, helpers: helpers, run: ownRuns.last?.id, openHelper: { openedHelper = HelperChatRef(thread: $0) })
+                }
                 if let finding {
                     let found: [String] = findMatches(items, words: finding)
                     FindBar(

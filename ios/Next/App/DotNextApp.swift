@@ -153,6 +153,7 @@ struct RootView: View {
                     }
                     .onAppear { model.showFixture(fixture.snapshot(now: Date().timeIntervalSince1970), mac: "MacBook Air") }
                     .modifier(FixtureFileSheet(shows: fixture == .file))
+                    .modifier(FixtureGroupChat(shows: fixture == .group))
                 case .settingsFixture(let fixture):
                     paired(HomeShell(opensFirstChat: false, settings: fixture.start))
                         .onAppear { model.showSettingsFixture(fixture) }
@@ -206,6 +207,31 @@ struct RootView: View {
                     guard shows else { return }
                     file = OpenedFile(path: "/Users/owner/Desktop/" + (UserDefaults.standard.string(forKey: "DotNextFile") ?? "C8.out.md"))
                 }
+        }
+    }
+
+    /// The `n2-group` scene: the fixture's chat as a team's group chat, with the header and the chats a `GroupChatScreen`
+    /// hands its chat (item 2758).
+    struct FixtureGroupChat: ViewModifier {
+        let shows: Bool
+        @Environment(AppModel.self) private var model: AppModel
+
+        func body(content: Content) -> some View {
+            content
+                .environment(\.botChat, shows ? header : nil)
+                .environment(
+                    \.chatSwitch,
+                    shows
+                        ? ChatSwitch(
+                            open: ChatFixture.thread, bot: AppModel.fallbackDot, name: ChatFixture.groupTeam.record.name,
+                            chats: botChatRows(model.list.rows, open: ChatFixture.thread), select: { _ in })
+                        : nil)
+        }
+
+        private var header: BotChat {
+            BotChat(
+                record: AppModel.fallbackDot, team: ChatFixture.groupTeam, unreadOthers: 0, drawsBack: false, back: {}, showUnread: {}, openProfile: {},
+                menu: { _ in }, freshOffer: nil)
         }
     }
 

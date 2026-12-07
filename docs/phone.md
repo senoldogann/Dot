@@ -233,7 +233,8 @@ check from the simulator with no Google key. The same by hand:
    of the bot (the conversations you hold with it, not hidden ones and not its own work): those that wait on you or work
    first, then the unread, then the rest by their latest move, each row with the bot's face, the chat's title, the bot's name
    and **Working**, **Waits for you** or **Unread**, the open chat marked; a tap shows that chat in place, as a chip did.
-   A switcher strip under the header (item 2241) stays for a chat whose newest run has two or more helpers (a team's bots, the parts Dot
+   A group chat has the same button, listing the team's chats, and no strip (item 2758): its team's bots working for a run
+   are the capsule's Agents. A switcher strip under the header (item 2241) stays for a chat whose newest run has two or more helpers (a team's bots, the parts Dot
    handed out, those that ended too): its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping
    between sister helpers in place, the number of other bots and group chats with something unread beside its back
    button, which goes back to the home narrowed to them (item 2731: **Unread chats**, with **Show all** to bring every

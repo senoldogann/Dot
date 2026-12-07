@@ -900,6 +900,32 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(close.exists, "the sheet stays")
     }
 
+    /// Item 2758 (the owner's shot of 2026-12-07): a group chat draws no strip under its header, though its run has two
+    /// helpers; the composer's Chats button, as a bot's chat has it (item 2722), counts the team's other chat that is
+    /// unread and opens the sheet of the team's chats, the open one marked; its Agents segment still holds the helpers.
+    func testAGroupChatHasTheChatsButtonAndNoStrip() {
+        let app: XCUIApplication = launch("n2-group")
+        let chats: XCUIElement = app.buttons["capsule.chats"]
+        XCTAssertTrue(chats.waitForExistence(timeout: 10), "the Chats button on the group chat's composer")
+        XCTAssertEqual(chats.label, "Chats, 1 at work or unread", "the team's other chat is unread")
+        XCTAssertFalse(app.scrollViews["switcher"].exists, "no strip of the helpers' chats under the header")
+        XCTAssertEqual(app.buttons.matching(identifier: "switcher.chip").count, 0, "no chip of the strip")
+        XCTAssertTrue(app.buttons["capsule.helpers"].exists, "the helpers stay a tap away in the capsule")
+        chats.tap()
+        let rows: XCUIElementQuery = app.buttons.matching(identifier: "chats.row")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5), "the Chats sheet")
+        XCTAssertEqual(rows.count, 2, "the team's two chats")
+        XCTAssertTrue(rows.element(boundBy: 0).label.hasPrefix("Dentist and the website, Writers, Working"), rows.element(boundBy: 0).label)
+        XCTAssertTrue(rows.element(boundBy: 0).isSelected, "the open chat is marked")
+        XCTAssertTrue(rows.element(boundBy: 1).label.hasPrefix("The week's newsletter, Writers, Unread"), rows.element(boundBy: 1).label)
+        let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "group-chats-sheet"
+        shot.lifetime = .keepAlways
+        add(shot)
+        rows.element(boundBy: 0).tap()
+        XCTAssertTrue(chats.waitForExistence(timeout: 5), "a row closes the sheet")
+    }
+
     /// Item 1904: a failed run ends in one plain row, "The task failed · <reason>" (with Continue and Retry as text
     /// buttons on it when offered). With the steps hidden (Hide all, as the app ships) there is no "Worked for" line
     /// (item 2572); in Show all the finished run's fold says how long it worked, no counts.
