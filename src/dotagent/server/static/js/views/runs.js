@@ -130,7 +130,7 @@ function buildComposer(ctx) {
     send: submit,
     sendLabel: t("views.runs.start"),
     draftKey: NEW_CHAT_DRAFT,
-    // A new chat's box is a roomy one (item 2733), the words over the controls, whatever it holds.
+    // A new chat's box has the words over the controls, whatever it holds (item 2733), and rests one line high (item 2857).
     shape: "expanded",
   });
   const { textarea: goal, attachments } = frame;
