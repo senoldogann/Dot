@@ -133,6 +133,7 @@ struct ChatScreen: View {
     @Environment(\.locale) private var locale: Locale
     /// The bot this chat belongs to (PLAN §27): its header and "Ask <name>"; `nil` for a plain chat.
     @Environment(\.botChat) private var botChat: BotChat?
+    @Environment(\.chatSwitch) private var chatSwitch: ChatSwitch?
     /// Find in chat (the bot menu's): the words looked for and which find is shown; `nil` while the bar is closed.
     @State private var finding: String?
     @State private var findIndex: Int = 0
@@ -716,6 +717,8 @@ struct ChatScreen: View {
             DotNoteRow(text: modelSwitchWords(from: from, to: to, reason: reason))
         case .agentEnded(_, let name, let status):
             DotNoteRow(text: agentEndedWords(name: name, status: status))
+        case .sessionRenewed(_, let step):
+            DotNoteRow(text: sessionRenewedWords(step: step))
         case .automation(_, let title, let prompt):
             RoutineRow(title: title, prompt: prompt)
         case .answer(let id, let text, let writing, let endedAt):
@@ -827,9 +830,10 @@ struct ChatScreen: View {
                     queued: view?.queue.messages.count ?? 0,
                     helpersDone: newestRunHelpers.filter { !helperState($0.status).isLive }.count, helpersTotal: newestRunHelpers.count,
                     plan: newestPlan(items).map(PlanProgress.init(steps:)),
-                    link: model.visibleLink, tasks: openTaskCount(view?.tasks)),
+                    link: model.visibleLink, tasks: openTaskCount(view?.tasks), chats: chatsAttention),
                 showsScrollToBottom: showsJump, openStatus: { panel = .inspector },
                 openPlan: { panel = .plan }, openQueue: { panel = .queue }, openHelpers: { panel = .agents }, openTasks: { panel = .tasks },
+                openChats: { panel = .chats },
                 scrollToBottom: {
                     pinned = true
                     withAnimation { position.scrollTo(edge: .bottom) }
@@ -1176,6 +1180,13 @@ struct ChatScreen: View {
         return plan(of: run.id, in: mode == .zen ? transcript(in: .showAll) : items)
     }
 
+    /// What the Chats button counts (item 2722): how many of the bot's other chats work, wait on the owner or are unread;
+    /// `nil` when this chat is not the open chat of a bot's screen, or the bot has no other chat to go to.
+    private var chatsAttention: Int? {
+        guard let chatSwitch, chatSwitch.open == thread, chatSwitch.chats.count >= 2 else { return nil }
+        return otherChatsAttention(chatSwitch.chats)
+    }
+
     @ViewBuilder private func sheet(_ panel: ChatPanel) -> some View {
         switch panel {
         case .plan:
@@ -1192,6 +1203,10 @@ struct ChatScreen: View {
                 }, close: { self.panel = nil })
         case .tasks:
             TasksSheet(thread: thread, open: { openTask($0) }, close: { self.panel = nil })
+        case .chats:
+            if let chatSwitch, chatSwitch.open == thread {
+                BotChatsSheet(chatSwitch: chatSwitch, close: { self.panel = nil })
+            }
         case .queue:
             QueueSheet(thread: thread, edit: { beginEdit($0) }, close: { self.panel = nil })
         case .inspector, .files, .screen:
@@ -1349,6 +1364,7 @@ private struct ChatComposerBar: View {
             suggestions: suggestions
         )
         .disabled(disabled)
+        .environment(\.talkThread, named ? thread : nil)
         .onChange(of: composer.text) { _, typed in if composer.edit == nil { model.keep(draft: typed, of: thread) } }
     }
 }

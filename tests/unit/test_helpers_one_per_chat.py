@@ -11,6 +11,7 @@ def _helper(run: str, parent: str, thread: str, status: RunStatus) -> HelperView
         parent_run_id=parent,
         thread_id=thread,
         agent_id="agt_scout" if thread == "thr_scout" else None,
+        agent_name="Scout" if thread == "thr_scout" else None,
         title=run,
         status=status,
         started_at=0.0,

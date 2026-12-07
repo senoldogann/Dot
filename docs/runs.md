@@ -127,11 +127,10 @@ no row of a helper, no group of them ("2 helpers · 2 done · 3m 54s") and no "M
 helper's row shows only while it asks you something, with its card. The helpers' part of the bar over the composer,
 on the web and the iPhone, counts them while they work and opens the list of them, each opening its own chat; what a
 helper answered still reaches the run that asked it, and a work order's report still stands as Dot's note. One thing of
-a bot's run is told in the chat (item 2719): when its run ended failed or was stopped, a line says so, "Scout failed" or
-"Scout was stopped", in every way of showing the work, for the newest turn of the chat on the web and for the helpers
-Dot Next has loaded (an earlier turn of the chat does not keep the line yet: its own item), and none when a work
-order's report tells that attempt's end. A helper that is no bot's message, a run that ended well
-and a run still at work have no line.
+a bot's run is told in the chat (items 2719 and 2738): when its run ended failed or was stopped, a line says so, "Scout
+failed" or "Scout was stopped", in every way of showing the work and in every turn of the chat, on the web and in Dot
+Next, and none when a work order's report tells that attempt's end. A helper that is no bot's message, a run that ended
+well and a run still at work have no line.
 With *Messages only* no step of any kind shows, whatever is pressed (item 2128): no call, thought or restart, no change
 of the memory, no *Show steps* in an answer's foot, and the line under the conversation, pressed, opens the chat's
 panel at Messages instead of the steps; once
@@ -715,7 +714,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   there), and the run at work is not given it. What the router leaves where it was sent (it belongs to that task, a
   doubt, a model that fails or 12 seconds without a verdict, a chat that is not routed) goes into the run at work there
   instead of its queue, as a steer did before (`steered_run_id` in the answer); with no run at work any more it is
-  queued and starts as the chat's next run. So a steer waits on the same one call of the fast model a queued message
+  queued and starts as the chat's next run. One that reached the run as its end was checked, too late for it to read,
+  waits there as the message it was: it starts once the run has ended done, waits in the held queue after any other end,
+  keeps the source it was sent from (a spoken one still waits for your tap) and, for a reaction's queued follow-up,
+  the context it follows up (item 2737). So a steer waits on the same one call of the fast model a queued message
   does, and on none where nothing is routed: measured on 2026-11-28 with a scripted router that answers in 0.8 s, 808
   ms for a steer and 811 ms for a queued message (the median of 8 sends each), against 9 ms for a steer straight to
   the run. A held queue and a delegated run take the steer straight to their run (`POST /api/runs/{id}/steer`), as

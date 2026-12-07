@@ -4,7 +4,9 @@
 (``[voice] live``), from the Mac alone: while it is on, the microphone's audio goes to Google. ``POST
 /api/voice/sessions`` checks the switch, Cadence, the key and the chat, and hands out a one-use ticket; the page opens
 ``/api/voice/live`` and sends the ticket as its first message (:mod:`dotagent.voice.talk_session`). The guard lets that
-one WebSocket through, from a page of this Mac's own loopback address only (:func:`dotagent.server.guard.check_socket`).
+one WebSocket through, from a page of this Mac's own loopback address (:func:`dotagent.server.guard.check_socket`), or
+from Dot Next with a paired phone's own key that no run holds (:func:`dotagent.server.guard.check_phone_socket`, item
+2739).
 """
 
 import asyncio

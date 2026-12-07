@@ -19,6 +19,7 @@ import { isChoiceQuestion } from "../choicecard.js";
 import { createAsksDock } from "../asksdock.js";
 import { messageText, readyToSend } from "../attachments.js";
 import { backgroundWork } from "../background.js";
+import { watchBotChats } from "../botchats.js";
 import { createCapsule } from "../capsule.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
 import { composerButtons, followUpDetail, followUpTitle } from "../composerbuttons.js";
@@ -1162,6 +1163,17 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     },
   });
 
+  // The chats of the bot (or the team) this chat is with (item 2722): a segment of the phone's capsule and the sheet it opens,
+  // each chat a row with the bot's face, in place.
+  const botChats = watchBotChats({
+    threadId: run.thread_id,
+    name: chatWith,
+    face: () => (agent !== null ? actorFace(agent.id, "idle", agent.look) : team !== null ? teamDuo(team, "idle") : dotFace("idle")),
+    onChange: () => {
+      paintDock();
+    },
+  });
+
   /** Open the chat this task's page belongs to, at its newest run. */
   function backToChat() {
     const own = tasksNow?.tasks.find((task) => task.own);
@@ -1241,6 +1253,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   });
   sheets.add("running", { anchor: dockBar.segment("running"), title: () => t("dock.runningTitle"), adopt: background.element });
   sheets.add("helpers", { anchor: dockBar.segment("helpers"), title: () => t("run.helpers"), build: helpersSheet });
+  sheets.add("chats", { anchor: dockBar.segment("chats"), title: () => t("dock.chats"), build: botChats.content });
   sheets.add("plan", {
     anchor: dockBar.segment("plan"),
     title: () => t("planbubble.plan"),
@@ -1809,8 +1822,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       queue: queueNow,
       running: runningNow,
       tasks: { open: tasksNow === null ? 0 : openTasks(tasksNow.tasks) },
+      chats: { total: botChats.total(), attention: botChats.attention() },
     });
     sheets.repaint("helpers");
+    sheets.repaint("chats");
     sheets.repaint("plan");
   }
 
@@ -3103,6 +3118,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     background.dispose();
     loops.dispose();
     tasks.dispose();
+    botChats.dispose();
     panelWatch.disconnect();
     dockBar.dispose();
     sheets.dispose();

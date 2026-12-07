@@ -317,3 +317,27 @@ async def test_a_run_with_two_questions_stays_blocked_until_both_are_decided(tmp
         assert (await store.get_run(run.id)).status == "running"
     finally:
         await store.close()
+
+
+async def test_the_bots_names_are_read_for_several_runs_at_once(tmp_path: Path) -> None:
+    """Item 2738: the chat's helpers' list says which bot each helper run was a message to, in one read; a run that is
+    no bot's message names none, a helper an agent's own run delegated to among them (item 553)."""
+    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        thread: ThreadRecord = await store.create_thread("t", "test")
+        bot: RunRecord = await _run_with_status(store, thread, "failed")
+        helper: RunRecord = await _run_with_status(store, thread, "failed")
+        plain: RunRecord = await _run_with_status(store, thread, "failed")
+        await store.add_event(
+            bot.id, "run_queued", {"parent_run_id": "run_lead", "agent_id": "agt_1", "agent_name": "Scout"}
+        )
+        await store.add_event(
+            helper.id, "run_queued", {"parent_run_id": "run_scout", "agent_id": "agt_1", "agent_name": None}
+        )
+        await store.add_event(
+            plain.id, "run_queued", {"parent_run_id": "run_lead", "agent_id": None, "agent_name": None}
+        )
+        assert await store.queued_agent_names([bot.id, helper.id, plain.id]) == {bot.id: "Scout"}
+        assert await store.queued_agent_names([]) == {}
+    finally:
+        await store.close()

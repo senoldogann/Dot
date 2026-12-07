@@ -137,7 +137,17 @@ down on the iPhone (Apple's Speech, on the device: no audio leaves the phone) or
 Voice, on your Mac (`/api/voice/streams`, as the web page does). A pause while you speak loses nothing: Apple's
 recognizer closes what was said before it and starts the next words from empty, and the composer keeps both, in
 order (item 2048). Settings › Voice also orders the microphones voice input
-takes (a wired or Bluetooth one is named the first time it is used). The same by hand:
+takes (a wired or Bluetooth one is named the first time it is used). **Talk to Dot** (item 2739) is in Dot Next's
+composer too, the waveform button beside the microphone, as on the web ([Talk to Dot](dot-ui.md#talk-to-dot-item-2652)):
+the app asks the Mac whether Talk can start (`GET /api/voice/talk`) and says why not in the web's words, asks for the
+chat's ticket (`POST /api/voice/sessions`), and opens `/api/voice/live` with the phone's own key, which the guard takes
+there with no `Origin`; the microphone goes to the Mac as 16 kHz samples and the voice comes back as 24 kHz samples
+(`DotEngine/Voice/Talk.swift`, `Data/TalkSession.swift`). While it is on, a bar takes the composer's place: the
+microphone is on, the voice's state, what Dot heard and what it says, and End. The audio session is a voice chat's
+(the system's echo cancellation, the speaker unless a headset is in); a call or Siri, the app leaving the screen or a
+removed phone ends the session with a line that says so, and a task it started goes on, its answer in the chat. What
+the app saw of its own audio goes to `POST /api/voice/report` at the start and the end, as the web page's does. The
+same by hand:
 
 1. The daemon stays on the loopback address. With Tailscale on the Mac and the phone, `tailscale serve --bg 8765`
    presents it as `https://<mac>.<tailnet>.ts.net`, with a certificate of its own, to your tailnet only.
@@ -199,7 +209,7 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    bot's does (Needs you, Working…, else the last line of its latest chat, else who is in it), with the time or the live
    mark and the unread dot, and opens its main chat (item 2650) under the team's own header, the pill its bots' faces and its
    name; Dot's row and Dot's chats no longer carry it. The pill opens the group chat's profile, the one a bot has (below; its chats open
-   in place); the switcher strip holds the team's other chats at work. A group chat opens on the team's main chat
+   in place); the Chats button on its composer lists the team's chats (item 2722, below). A group chat opens on the team's main chat
    and has no New chat, as a bot (item 2650): **Start fresh** in its ⋯ menu and its profile's Chats
    (`POST /api/teams/{id}/fresh`) leaves the main chat for the team's empty chat in place, whose first message starts
    the team's new main chat; a Mac from before item 2650, which names no main chat, opens the team's latest chat, and
@@ -211,9 +221,14 @@ takes (a wired or Bluetooth one is named the first time it is used). The same by
    new chat does, item 2225: the team's faces over the composer, with photos, files, the model chip and the chat's
    settings, its first message starting the chat with the team, `team_id`, on the same screen;
    a team is removed on the Mac), a bot's chat under its
-   own header and menu, with a switcher strip under the header (item 2241) of the bot's other chats that work or wait on
-   the owner, each a tap away in place, and, when a chat's newest run has two or more helpers (a team's bots, the parts Dot
-   handed out, those that ended too), its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping
+   own header and menu, with a **Chats** button in the capsule over its composer (item 2722, which replaced the strip of
+   chips under the header that item 2241 drew): it is there when the bot has another chat, shows the number of its other
+   chats that work, wait on the owner or are unread, and opens a bottom sheet, as the Agents sheet is one, listing every chat
+   of the bot (the conversations you hold with it, not hidden ones and not its own work): those that wait on you or work
+   first, then the unread, then the rest by their latest move, each row with the bot's face, the chat's title, the bot's name
+   and **Working**, **Waits for you** or **Unread**, the open chat marked; a tap shows that chat in place, as a chip did.
+   A switcher strip under the header (item 2241) stays for a chat whose newest run has two or more helpers (a team's bots, the parts Dot
+   handed out, those that ended too): its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping
    between sister helpers in place, the number of other bots and group chats with something unread beside its back
    button, which goes back to the home narrowed to them (item 2731: **Unread chats**, with **Show all** to bring every
    bot back; a home row whose newest chat ended done and is unread says **Done** in the accent, with a larger dot for
@@ -434,14 +449,16 @@ by hairlines and each at least 44 px tall, in the middle of the dock, with the w
 never a layer over it. Its segments are the run's status while it is more than work (**Waiting for you**,
 **Waiting for 2 helpers** while the run has stopped for them, or **Chat updates interrupted** if only the chat stream
 drops; a run that simply works has none, and the capsule no Stop, item 2105: the composer's send is the Stop), its
-plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), the loops (**every 10 min**, **2 loops**), **1 queued**
-and **1 running**, each there only while it has something to say, and with none the capsule is not drawn at all. A
+plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), the loops (**every 10 min**, **2 loops**), **1 queued**,
+**1 running** and, for a bot with another chat, **Chats** (item 2722: the number of its other chats that work, wait for you or
+are unread), each there only while it has something to say, and with none the capsule is not drawn at all. A
 daemon outage appears in the shared line under the bar. A row too narrow says
 fewer words (the counts alone for the secondary segments, then the same closer together) and at 320 px, with
 everything to say, takes a second line that keeps the status in words, never a scroll or a cut. A tap on a segment opens its detail as a sheet from the foot of the screen, one
 at a time, which closes by a tap outside, by Escape, by its handle or by a swipe down: the queue's rows with their
 arrows, the loops with when next and **Stop repeating**, the commands with their words wrapped and **Stop**, the helpers
-with **Details** and **Stop**, the chat's tasks with how each stands, **Stop** and **Open**, the plan. What Dot asks, and the Continue of a task that was cut off, are cards of their
+with **Details** and **Stop**, the chat's tasks with how each stands, **Stop** and **Open**, the plan, and the bot's chats, each a row with the
+bot's face and how it stands, a tap on one going to it in place (the iPhone app's Chats sheet says the same words, from `GET /api/threads/view` on the web). What Dot asks, and the Continue of a task that was cut off, are cards of their
 own directly over the capsule, never folded into it.
 It respects reduced motion and its segments have focus rings, names and `aria-expanded`. A window wider than 720 px
 keeps the bar of item 401 and the panes over the composer.

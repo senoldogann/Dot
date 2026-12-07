@@ -1352,6 +1352,79 @@
   min-height: 44px;
 }
 
+/* The bot's chats (item 2722): a row for each, the bot's face, the chat's title, the bot's name and how the chat stands; the
+   open one is marked, and a row is a finger tall. */
+.dock-chats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dock-chat-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.dock-chat {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dock-chat-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.dock-chat-face :is(.avatar, .team-duo) {
+  --duo-face: 18px;
+  width: 32px;
+  height: 32px;
+}
+
+.dock-chat-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-half);
+  min-width: 0;
+}
+
+.dock-chat-title {
+  font-weight: var(--weight-label);
+  overflow-wrap: anywhere;
+}
+
+.dock-chat-line {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.dock-chat[data-stand="needs"] .dock-chat-stand {
+  color: var(--warn);
+}
+
+.dock-chat[data-stand="working"] .dock-chat-stand {
+  color: var(--text-2);
+}
+
+.dock-chat-here {
+  flex: none;
+  color: var(--text);
+}
+
 /* The plan: its steps as the Plan section draws them, and the way to it a finger's height. */
 .dock-sheet-body .plan-popover-open {
   min-height: 44px;

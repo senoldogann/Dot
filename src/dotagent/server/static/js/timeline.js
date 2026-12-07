@@ -22,6 +22,7 @@ import { engineLine } from "./helperrow.js";
 import { icon } from "./icons.js";
 import { foldSteps } from "./layout.js";
 import { readGrowing } from "./markdown.js";
+import { renewalWords } from "./renewalwords.js";
 import { answerMessage, besideLine, chatNoteLine, needsAside, outcomeOf, scheduleLine, scopeLine, userMessage } from "./messages.js";
 import { chatCardRenderer, POST_DRAFT_SETTLED } from "./chatcards.js";
 import { pageCard } from "./pageframe.js";
@@ -1585,6 +1586,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
     // The run reached a limit of [agent] run_max_minutes or run_max_tokens: it was told to finish, and its next reply ends it.
     limit_reached(scope, record) {
       note(scope, record.ts, "clock", t("timeline.limitReached", { spent: limitSpent(record.data) }), "warn");
+    },
+
+    // The run's Claude Code session was renewed (item 2474): it had grown long, and Dot started a new one, told a note of
+    // the chat, as the run goes on in it; within a run, at the step the move came at (item 2634). One line, with that
+    // step when the event has one: a renewal as a run starts writes `at_step: null`, and an event written before
+    // `at_step` existed has none (issue 1864).
+    claude_code_session_renewed(scope, record) {
+      note(scope, record.ts, "refresh", renewalWords(record.data), "");
     },
 
     // The run's Claude Code program was cut off from outside (killed, crashed) and Dot started it again in the same run (item

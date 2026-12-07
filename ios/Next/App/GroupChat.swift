@@ -85,8 +85,12 @@ struct GroupChatScreen: View {
         if let thread = shownThread {
             ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: thread == route.thread ? route.find : nil)
                 .id(model.startedChats.first { $0.value == thread }?.key ?? thread)
-                // The team's other chats at work, a tap away under the header, as a bot's are (item 2241).
-                .environment(\.chatSwitch, ChatSwitch(open: thread, chats: botSwitchChats(group.chats, open: thread), select: { chosen = $0 }))
+                // The team's chats, behind the Chats button of the composer, as a bot's are (item 2722).
+                .environment(
+                    \.chatSwitch,
+                    ChatSwitch(
+                        open: thread, bot: header.record, name: group.team.record.name, chats: botChatRows(group.chats, open: thread),
+                        select: { chosen = $0 }))
                 .onAppear { if chosen == nil, route.thread == nil, held != thread { held = thread } }
         } else {
             TeamNewChat(id: group.id, opened: { chosen = $0 })

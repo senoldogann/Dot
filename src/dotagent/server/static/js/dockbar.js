@@ -1,7 +1,7 @@
 // The one row over a phone's composer (item 1383, after the mobile app of a developer tool): a capsule of glass whose
 // segments are divided by hairlines, with a round way down beside it. Its segments are the run's status while it is more
 // than work (it waits for the owner or its helpers, stops, or lost its stream), its plan, its helpers, the chat's tasks and loops,
-// its queued messages and the commands it has at work, each there only while it has something to say; with none, nothing
+// its queued messages, the commands it has at work and the bot's chats, each there only while it has something to say; with none, nothing
 // is drawn. A run that simply works has no segment and the row no Stop (item 2105): the conversation's work line says it
 // works, and the composer's send is its Stop. Where the panes above the composer once stood one upon the other, a tap on
 // a segment opens its detail in a sheet (docksheet.js), and what Dot asks stays its own card above the row.
@@ -17,7 +17,7 @@ import { icon } from "./icons.js";
 // same closer together; and, when even that does not fit, a second line rather than a cut.
 const FITS = ["roomy", "counts", "tight", "wrapped"];
 // The segments that open a sheet of their own, in the order of the capsule.
-const SHEETED = ["plan", "helpers", "tasks", "loops", "queue", "running"];
+const SHEETED = ["plan", "helpers", "tasks", "loops", "queue", "running", "chats"];
 
 /**
  * @typedef {import("./dockwords.js").DockState} DockState
@@ -53,13 +53,14 @@ export function createDockBar({ onWork, onEnd, sheets }) {
   const loops = part("loops", "refresh", () => undefined);
   const queue = part("queue", "listOrdered", () => undefined);
   const running = part("running", "terminal", () => undefined);
+  const chats = part("chats", "message", () => undefined);
   status.setAttribute("aria-haspopup", "dialog");
   status.setAttribute("aria-expanded", "false");
 
   // A group, not a live region: its time changes every second, which a screen reader would read out each time.
   // The secondary segments stand in one box that draws none of its own (`display: contents`), so that a row too narrow for
   // them takes it as a second line of its own.
-  const chips = el("div", { class: "dockbar-chips" }, plan, helpers, tasks, loops, queue, running);
+  const chips = el("div", { class: "dockbar-chips" }, plan, helpers, tasks, loops, queue, running, chats);
   const capsule = el("div", { class: "dockbar-capsule", role: "group", "aria-label": t("capsule.label"), "data-fit": FITS[0], hidden: true }, status, chips);
   const end = el("button", { class: "dock-end", type: "button", hidden: true, onclick: () => onEnd() }, icon("arrowDown"));
   const element = el("div", { class: "dockbar", hidden: true }, capsule, end);

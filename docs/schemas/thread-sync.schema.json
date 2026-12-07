@@ -918,7 +918,7 @@
     },
     "HelperView": {
       "additionalProperties": false,
-      "description": "A run that a run of the chat started on its behalf, in a chat of its own (``thread_id``), as a list of helpers\nshows it: ``title``, the first sentence of its goal with no ids in it; its status, start and end; ``provider``,\n``model`` and ``effort``; ``step``, what it does now while it works (``None`` once it ended or before its first);\n``blocking``, whether the run that started it waits for it (``False`` for one let go to work in the background, or\none that ended); and ``stop``, the call that stops it (``POST``).",
+      "description": "A run that a run of the chat started on its behalf, in a chat of its own (``thread_id``), as a list of helpers\nshows it: ``title``, the first sentence of its goal with no ids in it; its status, start and end; ``provider``,\n``model`` and ``effort``; ``step``, what it does now while it works (``None`` once it ended or before its first);\n``blocking``, whether the run that started it waits for it (``False`` for one let go to work in the background, or\none that ended); and ``stop``, the call that stops it (``POST``). ``agent_name`` is the name of the bot a message\nstarted this run with (item 2738, its ``run_queued``'s), which the phone says its failed or stopped run by; ``None``\nfor a helper that is no bot's message, an agent's own run's helper among them (item 553).",
       "properties": {
         "agent_id": {
           "anyOf": [
@@ -930,6 +930,17 @@
             }
           ],
           "title": "Agent Id"
+        },
+        "agent_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Agent Name"
         },
         "blocking": {
           "title": "Blocking",
@@ -1035,6 +1046,7 @@
         "parent_run_id",
         "thread_id",
         "agent_id",
+        "agent_name",
         "title",
         "status",
         "started_at",

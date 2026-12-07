@@ -301,6 +301,11 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// failed" and "<bot> was stopped"): `status` is `failed` or `cancelled`. The helper's row is no line of the chat,
     /// and such a run has no answer of its own to show.
     case agentEnded(id: String, agentName: String, status: String)
+    /// The run's Claude Code session was renewed (a `claude_code_session_renewed` event, item 2474): it had grown long
+    /// and the run goes on in a new one, told a note of the chat. `step` is the step the move came at (item 2634), nil
+    /// for a renewal as a run starts and for every event written before `at_step` existed; the web's `timeline.js` says
+    /// it too (issue 1864).
+    case sessionRenewed(id: String, step: Int?)
     /// Dot's words; `writing` while they are still being written (the stream's live words). `endedAt` (epoch seconds)
     /// only on the run's final answer once the run ended: the row then has its footer (copy, reaction, the time).
     case answer(id: String, text: String, writing: Bool, endedAt: Double?)
@@ -342,7 +347,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
+            .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .sessionRenewed(let id, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
             .images(let id, _):
             id
         case .tool(let entry): entry.id
@@ -499,7 +504,7 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
             shownEvents: inputs.shown, context: context)
         // The pictures of the run and of the runs it delegated to, as far as the chat holds their events.
         let events: [EventRecord] = ([run.id] + delegated).flatMap { chat.runs[$0]?.events ?? [] }
-        let ended: [Built] = agentEndedRows(own.filter { !reported.contains($0.runId) }, runs: chat.runs)
+        let ended: [Built] = agentEndedRows(own.filter { !reported.contains($0.runId) })
         let made: MemoRun = MemoRun(
             inputs: inputs,
             built: BuiltRun(
@@ -553,18 +558,17 @@ func withMadeImages(_ rows: [Built], run: String, names: [String]) -> [Built] {
     return placed
 }
 
-/// The ends of the owner's bots among `helpers`, from their runs' events as the chat holds them, at the time each ended
-/// (item 2719): a bot's run that ended `failed` or `cancelled` has no answer of its own, and the helper's row is no line of
-/// the chat, so this line is all the chat says of it. A run is a bot's when its `run_queued` names the bot
-/// (`agent_name`): a helper a bot's own run delegated to carries the bot's id too (item 553) and is a helper. Pure.
-func agentEndedRows(_ helpers: [HelperView], runs: [String: RunTimeline]) -> [Built] {
+/// The ends of the owner's bots among `helpers`, from the view each carries and at the time each ended (items 2719 and
+/// 2738): a bot's run that ended `failed` or `cancelled` has no answer of its own, and the helper's row is no line of the
+/// chat, so this line is all the chat says of it. A run is a bot's when the view names the bot (`agentName`, its
+/// `run_queued`'s `agent_name`): a helper a bot's own run delegated to carries the bot's id too (item 553) and names none.
+/// Read from the view rather than from the run's events, so a chat opened again says it as the stream did. Pure.
+func agentEndedRows(_ helpers: [HelperView]) -> [Built] {
     helpers.compactMap { helper in
-        guard let events: [EventRecord] = runs[helper.runId]?.events,
-            let name: String = events.first(where: { $0.kind == "run_queued" })?.data["agent_name"]?.string, !name.isEmpty,
-            let ended: EventRecord = events.last(where: { $0.kind == "run_finished" }),
-            let status: String = ended.data["status"]?.string, status == "failed" || status == "cancelled"
+        guard let name: String = helper.agentName, !name.isEmpty, helper.status == "failed" || helper.status == "cancelled"
         else { return nil }
-        return Built(item: .agentEnded(id: "ae:\(helper.runId)", agentName: name, status: status), category: .note, start: ended.ts, end: ended.ts)
+        let at: Double = helper.finishedAt ?? helper.startedAt
+        return Built(item: .agentEnded(id: "ae:\(helper.runId)", agentName: name, status: helper.status), category: .note, start: at, end: at)
     }
 }
 
@@ -837,6 +841,14 @@ private func runItems(
                 Built(
                     item: .modelSwitched(id: "ms:\(event.id)", from: from, to: to, reason: event.data["reason"]?.string ?? ""), category: .note,
                     start: event.ts, end: event.ts))
+        case "claude_code_session_renewed":
+            // The run's Claude Code session grew long and it goes on in a new one, told a note of the chat (item 2474):
+            // one row, saying the step the move came at when the event has one (item 2634). A renewal as a run starts
+            // writes `at_step: null`, and an event written before `at_step` existed has none (issue 1864).
+            items.append(
+                Built(
+                    item: .sessionRenewed(id: "renew:\(event.id)", step: event.data["at_step"]?.int),
+                    category: .note, start: event.ts, end: event.ts))
         case "scope_added":
             let hosts: [String] = (event.data["hosts"]?.array ?? []).compactMap(\.string)
             guard let program: String = event.data["program"]?.string, !hosts.isEmpty else { continue }

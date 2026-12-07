@@ -948,7 +948,7 @@
       }
     },
     "%lld done": {
-      "comment": "Away card: tasks that ended done\nHelpers group: how many helpers finished",
+      "comment": "Away card: tasks that ended done",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -988,7 +988,7 @@
       }
     },
     "%lld failed": {
-      "comment": "Away card: tasks that failed\nHelpers group: how many helpers failed",
+      "comment": "Away card: tasks that failed",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -1021,7 +1021,7 @@
       }
     },
     "%lld helpers": {
-      "comment": "Helper group header, first part; the argument is how many helpers the run started\nHelpers group: how many helpers the run started",
+      "comment": "Helper group header, first part; the argument is how many helpers the run started",
       "localizations": {
         "en": {
           "variations": {
@@ -1498,7 +1498,7 @@
       }
     },
     "%lld stopped": {
-      "comment": "Away card: tasks that were stopped\nHelpers group: how many helpers the owner stopped",
+      "comment": "Away card: tasks that were stopped",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -1673,7 +1673,7 @@
       }
     },
     "%lld working": {
-      "comment": "Away card: tasks still at work\nHelper group header, second part; the argument is how many still work\nHelpers group: how many helpers work now",
+      "comment": "Away card: tasks still at work\nHelper group header, second part; the argument is how many still work",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4627,6 +4627,17 @@
         }
       }
     },
+    "Chats, %lld at work or unread": {
+      "comment": "VoiceOver: the capsule's button of the bot's chats; the argument is how many of its other chats work, wait on the owner or are unread",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbetler, %lld çalışıyor ya da okunmamış"
+          }
+        }
+      }
+    },
     "Cheaper": {
       "comment": "Speed › Day by day: the group of how much model use a task takes",
       "localizations": {
@@ -4832,6 +4843,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şehir"
+          }
+        }
+      }
+    },
+    "Claude Code's session was renewed at step %@; the task goes on in a new one": {
+      "comment": "Chat: the run's Claude Code session was renewed at a step; the argument is the step's number",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code oturumu %@. adımda yenilendi; görev yeni bir oturumda sürüyor."
+          }
+        }
+      }
+    },
+    "Claude Code's session was renewed; the task goes on in a new one": {
+      "comment": "Chat: the run's Claude Code session was renewed and the task goes on in a new session",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code oturumu yenilendi; görev yeni bir oturumda sürüyor."
           }
         }
       }
@@ -5046,7 +5079,7 @@
       }
     },
     "Collapsed": {
-      "comment": "VoiceOver value of a closed disclosure\nVoiceOver value of a closed group\nVoiceOver: a folded section of This chat is closed",
+      "comment": "VoiceOver value of a closed disclosure\nVoiceOver: a folded section of This chat is closed",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5454,7 +5487,7 @@
       }
     },
     "Continue": {
-      "comment": "Run end card: goes on from where the run stopped",
+      "comment": "Run end card: goes on from where the run stopped\nThe one-job bot's questions: goes on to the new bot's form",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7102,6 +7135,17 @@
         }
       }
     },
+    "Dot is not paired with a Mac.": {
+      "comment": "Talk: the button was pressed with no paired Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bir Mac ile eşleşmemiş."
+          }
+        }
+      }
+    },
     "Dot is not paired with a Mac. Choose This device in Settings › Voice.": {
       "comment": "Composer: voice set to the Mac without a paired Mac",
       "localizations": {
@@ -7615,6 +7659,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un bilgisayarı"
+          }
+        }
+      }
+    },
+    "Dot's daemon is started with CADENCE_SMART_TURN set, a voice model Dot cannot check. Remove it and restart Dot.": {
+      "comment": "Talk: the daemon's environment names an unchecked voice model",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un arka planı CADENCE_SMART_TURN ile başlatılmış; bu, Dot'un denetleyemediği bir ses modeli. Kaldırıp Dot'u yeniden başlat."
           }
         }
       }
@@ -8279,6 +8334,17 @@
         }
       }
     },
+    "End": {
+      "comment": "Talk: the button that ends the spoken conversation",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitir"
+          }
+        }
+      }
+    },
     "Ends the hold of the task that uses this phone.": {
       "comment": "Intent: what it does",
       "localizations": {
@@ -8478,7 +8544,7 @@
       }
     },
     "Expanded": {
-      "comment": "VoiceOver value of an open disclosure\nVoiceOver value of an open group\nVoiceOver: a folded section of This chat is open",
+      "comment": "VoiceOver value of an open disclosure\nVoiceOver: a folded section of This chat is open",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11160,7 +11226,7 @@
       }
     },
     "Key": {
-      "comment": "Web search: the key field\nAI services: the field's header",
+      "comment": "AI services: the field's header\nWeb search: the key field",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11573,6 +11639,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zamanlamaları listele"
+          }
+        }
+      }
+    },
+    "Listening": {
+      "comment": "Talk: the voice listens",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dinliyor"
           }
         }
       }
@@ -12485,6 +12562,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mesajlar, etiketler ve başlıklar bu boyuta göre ölçeklenir."
+          }
+        }
+      }
+    },
+    "Microphone on": {
+      "comment": "Talk: the bar says the microphone is on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikrofon açık"
           }
         }
       }
@@ -19692,7 +19780,7 @@
       }
     },
     "Show all": {
-      "comment": "Tool calls setting: every tool call shows",
+      "comment": "Home: leaves the list of unread chats for every chat\nTool calls setting: every tool call shows",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -20156,6 +20244,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kaynak"
+          }
+        }
+      }
+    },
+    "Speaking": {
+      "comment": "Talk: the voice speaks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuşuyor"
           }
         }
       }
@@ -21086,6 +21185,28 @@
         }
       }
     },
+    "Talk ended when Dot left the screen. A task at work goes on; its answer will be in the chat.": {
+      "comment": "Talk: the session ended as the app went to the background",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ekrandan çıkınca konuşma bitti. Süren bir iş devam ediyor; cevabı sohbette olacak."
+          }
+        }
+      }
+    },
+    "Talk ended: something else took the microphone (a call, Siri). A task at work goes on; its answer will be in the chat.": {
+      "comment": "Talk: an interruption ended the session",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konuşma bitti: mikrofonu başka bir şey aldı (bir arama, Siri). Süren bir iş devam ediyor; cevabı sohbette olacak."
+          }
+        }
+      }
+    },
     "Talk it through; Dot still uses apps and files when that helps": {
       "comment": "Chat mode Chat, its hint",
       "localizations": {
@@ -21093,6 +21214,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konuşarak ilerler; işe yaradığında Dot yine uygulamaları ve dosyaları kullanır"
+          }
+        }
+      }
+    },
+    "Talk to Dot": {
+      "comment": "VoiceOver: the composer's button that starts a spoken conversation",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile konuş"
+          }
+        }
+      }
+    },
+    "Talk to Dot could not start: %@": {
+      "comment": "Talk: the session could not start; the argument is why",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile konuş başlayamadı: %@"
+          }
+        }
+      }
+    },
+    "Talk to Dot is off. Switch it on in Settings › General › Voice: while it is on, what the microphone hears goes to Google.": {
+      "comment": "Talk: the owner's switch is off",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile konuş kapalı. Ayarlar › Genel › Ses'ten aç: açıkken mikrofonun duyduğu Google'a gider."
+          }
+        }
+      }
+    },
+    "Talk to Dot needs a Mac with Apple silicon: its voice does not run on this Mac.": {
+      "comment": "Talk: the Mac cannot run the voice",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile konuş, Apple silicon'lu bir Mac ister: sesi bu Mac'te çalışmıyor."
+          }
+        }
+      }
+    },
+    "Talk to Dot needs your Google AI Studio key. Add it in Settings › Providers › Google.": {
+      "comment": "Talk: no Google key on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile konuş için Google AI Studio anahtarın gerekli. Ayarlar › Sağlayıcılar › Google'dan ekle."
+          }
+        }
+      }
+    },
+    "Talking to Dot": {
+      "comment": "VoiceOver: the bar of a spoken conversation with Dot",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile konuşuyorsun"
           }
         }
       }
@@ -21109,7 +21296,7 @@
       }
     },
     "Task": {
-      "comment": "Chat mode: Dot does the job on the Mac\nNew schedule mode: do the job\nInspector section: the newest run",
+      "comment": "Chat mode: Dot does the job on the Mac\nInspector section: the newest run\nNew schedule mode: do the job",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22298,6 +22485,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Güncellenen sürüm Çöp Kutusu'na taşınır."
+          }
+        }
+      }
+    },
+    "The voice connection closed. A task at work goes on; its answer will be in the chat.": {
+      "comment": "Talk: the session's connection closed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses bağlantısı kapandı. Süren bir iş devam ediyor; cevabı sohbette olacak."
           }
         }
       }
@@ -25373,6 +25571,17 @@
         }
       }
     },
+    "You are already talking to Dot in another chat. End that first.": {
+      "comment": "Talk: a session is open in another chat",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir sohbette zaten Dot ile konuşuyorsun. Önce onu bitir."
+          }
+        }
+      }
+    },
     "You have its browser": {
       "comment": "Activity: a task whose browser the owner took over",
       "localizations": {
@@ -26784,6 +26993,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "planın kullanım penceresi doldu"
+          }
+        }
+      }
+    },
+    "the voice on your Mac did not answer": {
+      "comment": "Talk: the argument of 'could not start' when the socket failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'indeki ses yanıt vermedi"
           }
         }
       }
