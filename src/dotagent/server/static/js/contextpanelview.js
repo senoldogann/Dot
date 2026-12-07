@@ -6,6 +6,7 @@
 // (contextpanel.js); nothing is shown of what the run did not do. Each row wears the theme's own colours (run.css), so
 // the panel reads in every theme.
 
+import { needsBlock } from "./attentionblock.js";
 import { addMemory, addReadings, addUsage, chatMemory, chatUsage, languageOf, memoryChange, readingsOf, usageOf } from "./contextpanel.js";
 import { clip, el, requestFile } from "./dom.js";
 import { t, tCount } from "./i18n.js";
@@ -107,7 +108,7 @@ function outcomeSection() {
     const line = OUTCOME_LINES[status] ?? null;
     const parts = [
       line === null ? null : el("p", { class: "context-outcome-line", dataset: { outcome: status } }, icon(line.icon), el("span", null, t(line.words))),
-      needs.trim() === "" ? null : el("div", { class: "context-needs" }, el("strong", null, t("outcome.needs")), el("p", null, needs)),
+      needs.trim() === "" ? null : needsBlock(needs),
     ];
     body.replaceChildren(...parts.filter((part) => part !== null));
     section.element.hidden = line === null;
