@@ -91,12 +91,47 @@ def _read_text(path: Path) -> str:
 
 def _load(path: Path) -> SiteAction:
     try:
-        return SiteAction.model_validate_json(_read_text(path))
-    except (OSError, UnicodeDecodeError, ValidationError) as error:
+        text: str = _read_text(path)
+    except (OSError, UnicodeDecodeError) as error:
         raise ToolExecutionError(
             f"the site action's file {path.name} could not be read: {type(error).__name__}: {error}",
             {"path": str(path)},
         ) from error
+    return _parsed(path, text.encode("utf-8"))
+
+
+def _parsed(path: Path, data: bytes) -> SiteAction:
+    try:
+        return SiteAction.model_validate_json(data)
+    except (UnicodeDecodeError, ValidationError) as error:
+        raise ToolExecutionError(
+            f"the site action's file {path.name} could not be read: {type(error).__name__}: {error}",
+            {"path": str(path)},
+        ) from error
+
+
+def load_version(root: Path, site: str, name: str, version: int) -> tuple[SiteAction, bytes]:
+    """Version ``version`` of the action ``name`` of ``site``, and its file's bytes as read (item 2742: a schedule's
+    replay plays the version it was bound to, whose digest it checks)."""
+    path: Path = _folder(root, site, name) / f"v{version}.json"
+    try:
+        descriptor: int = os.open(path, os.O_RDONLY | _NO_LINK)
+        with os.fdopen(descriptor, "rb") as source:
+            data: bytes = source.read(_MOST_BYTES + 1)
+    except OSError as error:
+        raise ToolExecutionError(
+            f"the site action's file {path.name} could not be read: {type(error).__name__}: {error}",
+            {"path": str(path)},
+        ) from error
+    if len(data) > _MOST_BYTES:
+        raise ToolExecutionError("a site action's file is larger than one may be", {"path": str(path)})
+    action: SiteAction = _parsed(path, data)
+    if (action.site, action.name, action.version) != (site, name, version):
+        raise ToolExecutionError(
+            "a site action's file names another action than its folder",
+            {"path": str(path), "site": action.site, "name": action.name, "version": action.version},
+        )
+    return action, data
 
 
 def newest(root: Path, site: str, name: str) -> SiteAction | None:
