@@ -314,14 +314,14 @@ private struct ChromeGallery: View {
                 ComposerView(text: $long, attachments: .constant([]), quote: .constant(nil), placeholder: String(localized: "Message Dot", comment: "Component gallery (debug builds): a heading or sample text"), buttons: composerButtons(hasContent: !long.isEmpty, runActive: false, followUp: .queue, editing: false), perform: { _ in }, model: ModelChoice(ref: "default", label: "Opus 5.5", mode: .auto, effort: "medium", once: nil, fast: true), openSettings: {}, suggestions: .none)
                 Text(String(localized: "Floating control", comment: "Component gallery (debug builds): a heading or sample text")).textRole(.footnote).foregroundStyle(Tone.secondary)
                 FloatingWorkingControl(
-                    summary: WorkingSummary(status: nil, activity: nil, since: nil, queued: 2, helpersDone: 1, helpersTotal: 3, plan: PlanProgress(done: 1, total: 5), link: nil, tasks: 0),
-                    showsScrollToBottom: true, openStatus: {}, openPlan: {}, openQueue: {}, openHelpers: {}, openTasks: {}, scrollToBottom: {})
+                    summary: WorkingSummary(status: nil, activity: nil, since: nil, queued: 2, helpersDone: 1, helpersTotal: 3, plan: PlanProgress(done: 1, total: 5), link: nil, tasks: 0, chats: nil),
+                    showsScrollToBottom: true, openStatus: {}, openPlan: {}, openQueue: {}, openHelpers: {}, openTasks: {}, openChats: {}, scrollToBottom: {})
                 FloatingWorkingControl(
-                    summary: WorkingSummary(status: .waitingOnYou, activity: nil, since: nil, queued: 0, helpersDone: 0, helpersTotal: 0, plan: nil, link: nil, tasks: 0),
-                    showsScrollToBottom: false, openStatus: {}, openPlan: {}, openQueue: {}, openHelpers: {}, openTasks: {}, scrollToBottom: {})
+                    summary: WorkingSummary(status: .waitingOnYou, activity: nil, since: nil, queued: 0, helpersDone: 0, helpersTotal: 0, plan: nil, link: nil, tasks: 0, chats: nil),
+                    showsScrollToBottom: false, openStatus: {}, openPlan: {}, openQueue: {}, openHelpers: {}, openTasks: {}, openChats: {}, scrollToBottom: {})
                 FloatingWorkingControl(
-                    summary: WorkingSummary(status: nil, activity: nil, since: nil, queued: 0, helpersDone: 0, helpersTotal: 0, plan: nil, link: nil, tasks: 0),
-                    showsScrollToBottom: true, openStatus: {}, openPlan: {}, openQueue: {}, openHelpers: {}, openTasks: {}, scrollToBottom: {})
+                    summary: WorkingSummary(status: nil, activity: nil, since: nil, queued: 0, helpersDone: 0, helpersTotal: 0, plan: nil, link: nil, tasks: 0, chats: nil),
+                    showsScrollToBottom: true, openStatus: {}, openPlan: {}, openQueue: {}, openHelpers: {}, openTasks: {}, openChats: {}, scrollToBottom: {})
             }
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.groupedGutter)
@@ -403,7 +403,7 @@ struct SampleChatScreen: View {
             switch panel {
             case .agents: AgentsSheet(helpers: Samples.helpers(now: .now), close: { self.panel = nil })
             case .background: BackgroundWorkSheet(items: Samples.backgroundWork, close: { self.panel = nil })
-            case .files, .queue, .inspector, .model, .plan, .tasks:
+            case .files, .queue, .inspector, .model, .plan, .tasks, .chats:
                 EmptyState(
                     title: String(localized: "No changes yet", comment: "Changes panel empty state"), systemImage: "folder",
                     detail: String(localized: "Files the task changes show here.", comment: "Changes panel empty state detail"),
@@ -427,9 +427,9 @@ struct SampleChatScreen: View {
         .safeAreaInset(edge: .bottom) {
             VStack(alignment: .trailing, spacing: Space.xs) {
                 FloatingWorkingControl(
-                    summary: WorkingSummary(status: .waitingOnYou, activity: nil, since: Date(timeIntervalSinceNow: -180), queued: 2, helpersDone: 0, helpersTotal: 2, plan: nil, link: nil, tasks: 0),
+                    summary: WorkingSummary(status: .waitingOnYou, activity: nil, since: Date(timeIntervalSinceNow: -180), queued: 2, helpersDone: 0, helpersTotal: 2, plan: nil, link: nil, tasks: 0, chats: nil),
                     showsScrollToBottom: true, openStatus: { panel = .background }, openPlan: {}, openQueue: {}, openHelpers: { panel = .agents },
-                    openTasks: {}, scrollToBottom: {})
+                    openTasks: {}, openChats: {}, scrollToBottom: {})
                     .frame(maxWidth: .infinity, alignment: .center)
                 ComposerView(text: $draft, attachments: .constant([]), quote: .constant(nil), placeholder: String(localized: "Message Dot", comment: "Placeholder of the composer"), buttons: composerButtons(hasContent: !draft.isEmpty, runActive: false, followUp: .queue, editing: false), perform: { _ in }, model: ModelChoice(ref: "default", label: "Opus 5.5", mode: .auto, effort: "medium", once: nil, fast: true), openSettings: {}, suggestions: .none)
             }

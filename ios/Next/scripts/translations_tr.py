@@ -764,6 +764,7 @@ TR: dict[str, str] = {
     "Cancel": "Vazgeç",
     "Chat": "Sohbet",
     "Chats": "Sohbetler",
+    "Chats, %lld at work or unread": "Sohbetler, %lld çalışıyor ya da okunmamış",
     "Chips": "Çipler",
     "Clicked “Thu 15:30”": "“Perş 15:30”a tıkladı",
     "Client mail, twice a week": "Müşteri e-postaları, haftada iki kez",

@@ -24,12 +24,14 @@ const RHYTHM_CHARS = 18;
  * @property {{ count: number, held: boolean, problem: boolean, sending: boolean }} queue the messages queued for after the run
  * @property {{ count: number, problem: boolean }} running the commands at work in the chat
  * @property {{ open: number }} tasks the tasks of a chat with several that work or wait for the owner (item 2013)
+ * @property {{ total: number, attention: number }} chats the chats of the bot this chat is with (this one among them), and
+ *   how many of the others work, wait for the owner or are unread (item 2722)
  */
 
 /**
  * One part of the capsule.
  * @typedef {object} DockSegment
- * @property {"status" | "plan" | "helpers" | "tasks" | "loops" | "queue" | "running"} id
+ * @property {"status" | "plan" | "helpers" | "tasks" | "loops" | "queue" | "running" | "chats"} id
  * @property {string} label the words at the roomiest width
  * @property {string} short what stays of them when the capsule is tight: a count, a time
  * @property {string} name what a screen reader says
@@ -71,7 +73,8 @@ function statusSegment(state) {
 
 /**
  * The segments of the capsule, in the order it draws them: the run's status while it is more than work, its plan, its
- * helpers, the chat's tasks, its loops, its queue and the commands it has at work. Empty when none has anything to say.
+ * helpers, the chat's tasks, its loops, its queue, the commands it has at work and the bot's chats (item 2722). Empty
+ * when none has anything to say.
  * @param {DockState} state
  * @returns {DockSegment[]}
  */
@@ -138,6 +141,15 @@ export function dockSegments(state) {
     // As with the loops, a failed read that knew a count keeps it, and says so.
     const name = running.count > 0 && running.problem ? `${label}. ${t("dock.unread")}` : label;
     segments.push({ id: "running", label, short: running.count > 0 ? String(running.count) : "!", name, tone: running.count > 0 && !running.problem ? "quiet" : "warn", sheet: true });
+  }
+  // The bot's chats (item 2722): there for a bot with another chat to go to, whatever the run does; it counts the others
+  // that work, wait for the owner or are unread.
+  const { chats } = state;
+  if (chats.total >= 2) {
+    const { attention } = chats;
+    const label = attention > 0 ? t("dock.chatsCount", { count: attention }) : t("dock.chats");
+    const name = attention > 0 ? t("dock.chatsAttention", { count: attention }) : label;
+    segments.push({ id: "chats", label, short: attention > 0 ? String(attention) : "", name, tone: "quiet", sheet: true });
   }
   return segments;
 }
