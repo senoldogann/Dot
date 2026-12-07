@@ -71,7 +71,9 @@ def _turns(workspace: Path, tags: list[str], site: str) -> list[ScriptedTurn]:
         turns.append(
             ScriptedTurn(
                 text="",
-                calls=(ScriptedCall(tool="memory_save", arguments={"content": f"{KEPT} ({tag})", "tags": []}),),
+                calls=(
+                    ScriptedCall(tool="memory", arguments={"action": "save", "content": f"{KEPT} ({tag})", "tags": []}),
+                ),
             )
         )
         turns.append(
@@ -295,7 +297,10 @@ def _two_turns(site: str) -> Callable[[Path], list[ScriptedTurn]]:
         # The note is saved before the pages are read: a note saved after reading outside content asks the owner.
         return [
             ScriptedTurn(
-                text="", calls=(ScriptedCall(tool="memory_save", arguments={"content": f"{KEPT} (chat)", "tags": []}),)
+                text="",
+                calls=(
+                    ScriptedCall(tool="memory", arguments={"action": "save", "content": f"{KEPT} (chat)", "tags": []}),
+                ),
             ),
             *reads,
             ScriptedTurn(

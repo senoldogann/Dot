@@ -54,7 +54,7 @@ func fileReferenceURL(_ path: String) -> URL? {
 func fileReferencePath(_ url: URL) -> String? {
     guard url.scheme == fileReferenceScheme,
         let path: String = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "path" })?.value,
-        codeNamesFile(path) || fileWordRanges(path).first == path.startIndex..<path.endIndex
+        namesFileReference(path)
     else { return nil }
     return path
 }
@@ -72,7 +72,22 @@ func answerInline(markdown: String) throws -> AttributedString {
     var text: AttributedString = try answerText(markdown: markdown)
     markBareAddresses(&text)
     markFiles(&text)
+    markFileLinks(&text)
     markLinks(&text)
+    return text
+}
+
+/// The owner's own words with the files they name (a document by its name or path, a `#` tag) as links to their sheet,
+/// underlined and nothing more: the words are shown as they were written, no markdown read (item 2781). Pure.
+func ownerWords(_ words: String) -> AttributedString {
+    var text: AttributedString = AttributedString(words)
+    for range in fileMentionRanges(words).reversed() {
+        guard let url: URL = fileReferenceURL(String(words[range])),
+            let span = attributedRange(range, in: words, run: text.startIndex..<text.endIndex, of: text)
+        else { continue }
+        text[span].link = url
+        text[span].underlineStyle = .single
+    }
     return text
 }
 
@@ -103,6 +118,17 @@ private func markFiles(_ text: inout AttributedString) {
             name.referenceMark = .file(fileSymbol(answerFileKind(path)))
             text.replaceSubrange(span, with: name)
         }
+    }
+}
+
+/// A link whose address is a file (`[the report](~/Desktop/report.pdf)`, the address with spaces in angle brackets) opens
+/// the file's sheet, keeping the words it was written with.
+private func markFileLinks(_ text: inout AttributedString) {
+    for run in text.runs.reversed() {
+        guard let url: URL = run.link, let path: String = fileLinkTarget(url.absoluteString), let file: URL = fileReferenceURL(path) else { continue }
+        text[run.range].link = file
+        text[run.range].underlineStyle = .single
+        text[run.range].referenceMark = .file(fileSymbol(answerFileKind(path)))
     }
 }
 

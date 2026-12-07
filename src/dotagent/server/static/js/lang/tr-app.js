@@ -607,6 +607,13 @@ export const TR_APP = {
   "filepanel.thisFileIsNotShown": "Bu dosya burada gösterilmiyor: {reason}.",
   "filepanel.openItOnTheMac": "Görmek için Mac'te açın.",
   "filepanel.thisFileCannotBeShown": "Bu dosya gösterilemiyor: {message}.",
+  "filepanel.copyThePath": "Yolu kopyala",
+  "filepanel.pathCopied": "Yol kopyalandı",
+  "filepanel.saveACopy": "Bir kopyasını kaydet",
+  "filepanel.couldNotSave": "Dosya kaydedilemedi: {message}",
+  "filepanel.showInFinder": "Finder'da göster",
+  "filepanel.shownInFinder": "{name} Finder'da gösterildi",
+  "filepanel.couldNotShowInFinder": "Dosya Finder'da gösterilemedi: {message}",
   // firststeps.js
   "firststeps.done": "Bitti",
   "firststeps.putTheseStepsAwayFor": "Bu adımları kalıcı olarak kaldır.",

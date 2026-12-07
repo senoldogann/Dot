@@ -58,8 +58,8 @@ async def test_a_run_gets_the_calls_its_chats_earlier_turns_made_and_not_its_own
             connection,
             "run_1",
             "c3",
-            "memory_save",
-            {"content": "The user prefers short answers."},
+            "memory",
+            {"action": "save", "content": "The user prefers short answers."},
             True,
             "memory_write",
             "Saved: [mem_a] The user prefers short answers.",
@@ -83,7 +83,7 @@ async def test_a_run_gets_the_calls_its_chats_earlier_turns_made_and_not_its_own
         seen: ChatContext = await chat_context(store, third)
         assert [(step.tool, step.kind) for step in seen.steps] == [
             ("web_search", "read"),
-            ("memory_save", "memory_write"),
+            ("memory", "memory_write"),
             ("web_fetch", "read"),
             ("skill", "read"),
         ]

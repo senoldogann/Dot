@@ -110,11 +110,13 @@ function fileRow(file, open) {
   // What a change shows is drawn when the file is first opened (item 674): a chat's diffs run to thousands of lines,
   // and the section is drawn again after each file a run writes. An image or a PDF opens in the file panel, as it is now.
   const layout = changeLayout(file);
+  // A file with no diff to read (a recording, a video, an archive) opens in the panel as a picture does (item 2781).
+  const inPanel = layout.kind === "media" || (layout.kind === "note" && !file.gone);
   const body = el("div", { class: "change-body" });
-  const node = el("details", { class: "change", open: open && layout.kind !== "media" }, head, body);
+  const node = el("details", { class: "change", open: open && !inPanel }, head, body);
   node.dataset.path = file.path;
   node.dataset.layout = layout.kind;
-  if (layout.kind === "media") {
+  if (inPanel) {
     head.addEventListener("click", (event) => {
       event.preventDefault();
       requestFile(head.querySelector(".change-preview") ?? head);

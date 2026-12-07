@@ -1086,9 +1086,13 @@ READS: tuple[Read, ...] = (
     ),
     _r("schedule_delete", {"schedule_id": "sch_1a2b3c4d5e"}, _OWN_STATE),
     _r("schedule_watch", {"schedule_id": "sch_1a2b3c4d5e", "watch": ["mail"]}, _OWN_STATE),
-    _r("memory_save", {"content": "The owner prefers short replies."}, _OWN_STATE),
-    _r("memory_update", {"memory_id": "mem_abcd1234", "content": "A new note.", "tags": []}, _OWN_STATE),
-    _r("memory_forget", {"memory_id": "mem_abcd1234"}, _OWN_STATE),
+    _r("memory", {"action": "save", "content": "The owner prefers short replies."}, _OWN_STATE),
+    _r(
+        "memory",
+        {"action": "update", "memory_id": "mem_abcd1234", "content": "A new note.", "tags": []},
+        _OWN_STATE,
+    ),
+    _r("memory", {"action": "forget", "memory_id": "mem_abcd1234"}, _OWN_STATE),
     _r("memory_search", {"query": "replies"}, _OBSERVES),
     _r("recall", {"id": "run_abcd1234_ef56"}, _OBSERVES),
     _r("todo_add", {"title": "Call the client", "why": "the owner asked"}, _OWN_STATE),
@@ -1241,7 +1245,7 @@ def test_the_registry_walked_is_the_daemons_registry() -> None:
         REGISTRY.tools
     )
     assert {"mcp__srv__create_payment", "mcp_resource"} <= set(TOOLS)
-    assert len(REGISTRY.tools) >= 123
+    assert len(REGISTRY.tools) >= 121
 
 
 def test_every_harm_the_promise_names_has_a_worst_case() -> None:

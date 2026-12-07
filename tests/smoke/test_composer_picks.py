@@ -389,7 +389,7 @@ async def test_picks_a_run_cannot_start_with_are_refused_and_nothing_starts(logi
                     "instructions": "",
                     "effort": None,
                     "approvals": None,
-                    "tools": ["memory_save"],
+                    "tools": ["memory"],
                 },
             )
             assert bounded.status_code == 201, bounded.text
@@ -429,7 +429,7 @@ async def test_picks_a_run_cannot_start_with_are_refused_and_nothing_starts(logi
             assert for_agent.status_code == 201, for_agent.text
             by_agent: Played = await _ended(runtime, manager, model, for_agent.json()["id"], 0)
             assert f"{GROUP}__add" in [spec.name for spec in by_agent.steps[0].tools]
-            assert "memory_save" in [spec.name for spec in by_agent.steps[0].tools]
+            assert "memory" in [spec.name for spec in by_agent.steps[0].tools]
             assert "write_file" not in [spec.name for spec in by_agent.steps[0].tools]
             # Picks the run can start with start it.
             started: httpx.Response = await client.post(

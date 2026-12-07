@@ -2,10 +2,10 @@
 
 A run whose origin is one of :data:`dotagent.store.provenance.HELD_ORIGINS` writes no lasting note on its own:
 nobody watches it, so nobody would see what it wrote before every later run is handed it (OpenClaw keeps cron,
-heartbeat and sub-agent sessions out of lasting memory for that reason). Its ``memory_save`` keeps the note on the run
-as a ``note_held`` event, with the tags, the subject and the time it would have held; the owner saves it
-(:func:`save_held_note`, as ``memory_save`` would have, and clean: they vouch for it) or dismisses it
-(:func:`dismiss_held_note`). Its ``memory_update`` waits as the change proposed for the note.
+heartbeat and sub-agent sessions out of lasting memory for that reason). Its ``memory`` (action save) keeps the note on
+the run as a ``note_held`` event, with the tags, the subject and the time it would have held; the owner saves it
+(:func:`save_held_note`, as the action save would have, and clean: they vouch for it) or dismisses it
+(:func:`dismiss_held_note`). Its action update waits as the change proposed for the note.
 :func:`waiting_proposals` lists what waits, for the Memory page. Every function here is pure except those that read or
 write the store or the memory.
 """
@@ -60,7 +60,7 @@ def _decided(note: HeldNote) -> RunConflict:
 
 
 async def save_held_note(runtime: Runtime, deciding: asyncio.Lock, run_id: str, index: int) -> Replacing:
-    """The owner saves a note run ``run_id`` held, as ``memory_save`` would have saved it (its tags, subject and time),
+    """The owner saves a note run ``run_id`` held, as the action save would have saved it (its tags, subject and time),
     and clean: they read it and vouch for it, as for a lesson they save. A note decided already is a conflict. It holds
     ``deciding``, the lock of the owner's decisions on lessons, so that two pages do not save it twice."""
     async with deciding:

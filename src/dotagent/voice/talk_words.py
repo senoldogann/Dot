@@ -60,6 +60,7 @@ _EXACT: dict[str, StepKind] = {
     "delegate": "helper",
     "message_agent": "helper",
     "consult": "helper",
+    "memory": "memory",
 }
 _PREFIXES: tuple[tuple[str, StepKind], ...] = (
     ("phone_calendar", "calendar"),

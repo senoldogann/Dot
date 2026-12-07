@@ -57,7 +57,7 @@ content of a run is copied here, only counts and dates.
 | Logins from Dot's vault into the browser | 2026-11-25 | 19 successful `browser_fill_login` calls | |
 | Web search, fetch and crawl | 2026-11-25 | 158 successful `web_search`, 286 `web_fetch`, 30 `web_crawl` calls (a mode of `web_fetch` since item 2773) | |
 | Mail and calendar | 2026-11-25 | 29 successful `mail_search` and 12 `calendar_events` calls | |
-| Memory | 2026-11-24 | 39 successful `memory_save` and 12 `memory_search` calls | |
+| Memory | 2026-11-24 | 39 successful saves and 12 searches (then the tools `memory_save` and `memory_search`; now the actions of `memory`) | |
 | The Mac's desktop and AppleScript | 2026-11-23 | 7 successful `desktop_screenshot` and 13 `apple_script` calls | Few calls |
 | Python with Dot's tools (`code_run`) | 2026-11-25 | 1 successful call | One call is thin proof |
 | Videos (`watch_video`) | 2026-11-23 | 1 successful call | One call is thin proof |

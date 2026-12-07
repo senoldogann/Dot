@@ -50,7 +50,7 @@ func callPhrase(_ step: HelperStep) -> String {
     if tool.hasPrefix("browser_") { return String(localized: "Working in the browser", comment: "Work line: a browser step") }
     if tool.hasPrefix("desktop_") { return String(localized: "Working on the Mac", comment: "Work line: a step on the Mac's screen") }
     if tool.hasPrefix("schedule_") { return String(localized: "Setting up a schedule", comment: "Work line: a schedule step") }
-    if tool.hasPrefix("memory_") || tool == "recall" { return String(localized: "Checking its notes", comment: "Work line: a step on Dot's notes") }
+    if tool == "memory" || tool.hasPrefix("memory_") || tool == "recall" { return String(localized: "Checking its notes", comment: "Work line: a step on Dot's notes") }
     switch ToolKind.of(tool) {
     case .command:
         let line: String = about.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""

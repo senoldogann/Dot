@@ -29,7 +29,7 @@ from dotagent.store.models import RunRecord, RunStatus
 
 
 def test_a_trajectory_keeps_the_acting_tools_in_order_and_an_attempt_follows_a_share_of_it() -> None:
-    assert trajectory_of(["read_file", "read_file", "memory_search", "edit_file", "finish", "shell"]) == (
+    assert trajectory_of(["read_file", "read_file", "memory", "edit_file", "finish", "shell"]) == (
         "read_file",
         "edit_file",
         "shell",
