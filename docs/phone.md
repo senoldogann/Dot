@@ -452,7 +452,7 @@ unchanged), then the breadcrumb, the agent's badge and name, a slash and the cha
 Details); at its right the panel's switch, Dot's computer once the run has had a page and the helpers with their count. The
 conversation begins under the bar, which no longer floats over it as three panes of glass (item 1119). A new chat and an
 agent's page wear the same bar (item 1123). An agent's page
-is its conversation (item 1272): it loads as a chat does, Dot's three dots in the middle, its face, name and box stand
+is its conversation (item 1272): it loads as a chat does, Dot's three dots in the middle, its box stands
 in the middle of the room under the bar, and its way back is the list of chats, or the agents' page it was opened from.
 Over the composer there is one row and nothing stacked (item 1383, which ended the bar of item 401, the line that waited
 on the helpers, the queue, the loops and the commands at work, five panes one upon the other at different widths; the

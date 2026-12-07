@@ -221,16 +221,8 @@ private struct FeedbackGallery: View {
         GroupedSection(header: String(localized: "Empty", comment: "Component gallery (debug builds): a heading or sample text"), footer: nil) {
             EmptyState(
                 title: String(localized: "No chats yet", comment: "Component gallery (debug builds): a heading or sample text"), systemImage: "bubble.left.and.bubble.right",
-                detail: String(localized: "Ask Dot for anything: a task, a lesson, an errand on the Mac.", comment: "Dot's empty chat (and the component gallery): what to ask Dot"), actionTitle: String(localized: "New chat", comment: "Component gallery (debug builds): a heading or sample text"),
+                detail: String(localized: "Ask Dot for anything: a task, a lesson, an errand on the Mac.", comment: "Component gallery (debug builds): sample text of an empty state"), actionTitle: String(localized: "New chat", comment: "Component gallery (debug builds): a heading or sample text"),
                 action: {})
-        }
-        GroupedSection(header: String(localized: "Welcome of an empty Dot", comment: "Component gallery (debug builds): a heading or sample text"), footer: nil) {
-            VStack(spacing: Space.s) {
-                DotFace(size: 56)
-                WelcomeMessage(text: welcomeWords(name: "Dot"))
-                ForEach(welcomeStarters(googleReady: false), id: \.self) { WelcomeStarterRow(starter: $0, act: {}) }
-            }
-            .padding(Space.groupedGutter)
         }
         GroupedSection(header: String(localized: "Loading", comment: "Component gallery (debug builds): a heading or sample text"), footer: nil) {
             LoadingState(message: String(localized: "Reading your chats…", comment: "Component gallery (debug builds): a heading or sample text")).frame(height: 160)

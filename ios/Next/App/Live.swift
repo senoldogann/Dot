@@ -686,7 +686,7 @@ struct ChatRow: View {
 /// A new chat on the chat screen's own ground, with just the centred composer and its model chip.
 /// The chat's settings are chosen before the first message
 /// (model, level, fast mode, approvals, plan first) and go with it (`POST /runs`); once sent, the chat opens at once under
-/// the outbox's key (item 1849). The one view of a bot's empty chat: a bot with no chat yet shows it in place, and every
+/// the outbox's key (item 1849). The body holds only the centred composer. The one view of a bot's empty chat: a bot with no chat yet shows it in place, and every
 /// New chat (the bot's ⋯ menu, its profile, its chat list) pushes it as a chat (`PushedNewChat`, item 1916).
 struct BotNewChat: View {
     /// The bot the chat is with (`dotAgentId` for Dot).
