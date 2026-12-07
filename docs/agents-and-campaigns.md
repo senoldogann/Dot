@@ -356,9 +356,7 @@ is not named to another bot's run; it is a folder of the workspace, not a wall: 
 **What it used** (item 874), read by `GET /api/agents/{id}`, counts its newest twenty runs that ended: how many, the tokens
 they spent and the actions they called most, each with its count. Once three of them have ended (one run says little
 of what a role needs), it names the actions the bot may use that none of them called, but for the ones every bot's
-run has (finishing, asking) and `message_agent`, its way to its team. An action a role never needs is a way for the
-bot to go astray, so the fold named it and `POST /api/agents/{id}/trim-tools` took them away (422 before three runs
-ended, and when nothing would go or nothing would be left). The page's fold is gone (item 1266): `usage` gives
+run has (finishing, asking) and `message_agent`, its way to its team. `usage` gives
 `window`, `runs`, `tokens`, `newest`, `calls`, `enough` and `unused`, and the page keeps its routines and what it
 learned.
 
