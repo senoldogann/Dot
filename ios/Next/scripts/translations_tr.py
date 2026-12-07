@@ -1654,8 +1654,6 @@ TR: dict[str, str] = {
     "Waits for you": "Seni bekliyor",
     "task.stopped": "Durdu",
     "task.open": "Aç",
-    "A task of %@": "%@ sohbetinin görevi",
-    "Back to the chat": "Sohbete dön",
     "Started a new task: %@": "Yeni görev başladı: %@",
     "Sent to %@": "%@ görevine gönderildi",
     "Stopped every task": "Tüm görevler durduruldu",

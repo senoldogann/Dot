@@ -1,13 +1,12 @@
 import DotEngine
 import SwiftUI
 
-// A chat's tasks on the phone (item 2013, slice 3 of item 1982): the sheet the capsule's "N tasks" opens, the line a
-// task's own screen shows under its title, and the toast that says where a message sent to a chat with several tasks
+// A chat's tasks on the phone (item 2013, slice 3 of item 1982): the sheet the capsule's "N tasks" opens, and the toast that says where a message sent to a chat with several tasks
 // went, with Open and Move. The web shows the same words.
 
 extension EnvironmentValues {
-    /// The chat whose screen pushed this one (a task opened from its chat's sheet): "Back to the chat" goes back to it
-    /// instead of pushing it again. `nil` for a screen the list opened.
+    /// The chat whose screen pushed this one (a task opened from its chat's sheet): opening that chat again goes back to
+    /// it instead of pushing it again. `nil` for a screen the list opened.
     @Entry var pushedFrom: String? = nil
 }
 
@@ -102,27 +101,6 @@ struct TasksSheet: View {
             }
         }
         .accessibilityIdentifier("tasks.row")
-    }
-}
-
-// MARK: A task's own screen
-
-/// The line under a task's title: whose task it is, and the way back to its chat.
-struct LaneLine: View {
-    let chatTitle: String
-    let back: () -> Void
-
-    var body: some View {
-        HStack(spacing: Space.s) {
-            Text(String(localized: "A task of \(chatTitle)", comment: "Under a task's title: the chat it is a task of; the argument is the chat's title"))
-                .textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(1)
-            Spacer(minLength: 0)
-            Button(String(localized: "Back to the chat", comment: "Under a task's title: opens the chat it is a task of"), action: back)
-                .textRole(.footnote).fontWeight(.semibold).frame(minHeight: Metric.hit)
-        }
-        .padding(.horizontal, Space.gutter)
-        .background(Tone.ground)
-        .accessibilityIdentifier("lane.line")
     }
 }
 
