@@ -122,7 +122,7 @@ def test_the_night_s_run_holds_every_part_and_every_chat_shard() -> None:
 
     assert isinstance(part, list), part
     assert len(part) == len(set(part)), "a part named twice"
-    assert set(part) == {"controls", "rows", "settings", *shards.SHARDS}
+    assert set(part) == {"controls", "rows", "settings", "chat-detail", "settings-detail", *shards.SHARDS}
 
 
 def test_the_repository_s_own_shards_cover_every_chat_test() -> None:
