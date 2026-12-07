@@ -133,6 +133,8 @@ struct ComposerView: View {
     /// Opens the chat's settings sheet from the chip; `nil` shows no chip.
     let openSettings: (() -> Void)?
     let suggestions: ComposerSuggestions
+    /// Before the first message the composer is roomy and has a borderless fill rather than floating over a transcript.
+    var newChat: Bool = false
     @FocusState private var isFocused: Bool
     @State private var voice: VoiceInput = VoiceInput()
     /// The chat's Talk session (item 2744: started from the ⋯ menu, on the call screen): why it could not start or why
@@ -164,7 +166,7 @@ struct ComposerView: View {
     var body: some View {
         // At the accessibility sizes the field takes its own line: one row would push the button off the edge.
         let layout: ComposerLayout =
-            attachments.isEmpty && !dynamicTypeSize.isAccessibilitySize ? ComposerLayout.of(text: text) : .expanded
+            !newChat && attachments.isEmpty && !dynamicTypeSize.isAccessibilitySize ? ComposerLayout.of(text: text) : .expanded
         let compact: Bool = layout == .compact
         VStack(alignment: .leading, spacing: Space.xs) {
             suggestionList
@@ -277,47 +279,53 @@ struct ComposerView: View {
         return voice.notice
     }
 
+    @ViewBuilder
     private func fieldPill(compact: Bool) -> some View {
-            VStack(alignment: .leading, spacing: 0) {
-                if buttons.primary != .confirmEdit {
-                    if let quoted = quote { QuoteChip(quote: quoted, remove: { quote = nil }) }
-                    if !attachments.isEmpty { attachmentStrip }
-                    if preparing != nil {
-                        ProgressView(String(localized: "Preparing attachments…", comment: "Composer status while opening or exporting selected files"))
-                            .padding(.horizontal, Space.m)
-                            .padding(.top, Space.s)
-                    }
-                }
-                // One field in one place whatever the layout: a field made anew when the composer grows on focus would
-                // take the focus away again (found in the N1 end-to-end check).
-                HStack(alignment: .bottom, spacing: 0) {
-                    if compact { plusMenu }
-                    TextField(placeholder, text: $text, axis: .vertical)
-                        .textRole(.body).foregroundStyle(Tone.text).tint(Tone.text)
-                        .lineLimit(compact ? 1...4 : 1...6)
-                        .focused($isFocused)
-                        .accessibilityIdentifier("composer.field")
-                        .padding(.vertical, compact ? Space.s : 0)
-                        .padding(.horizontal, compact ? 0 : Space.m - Space.xxs)
-                        .padding(.top, compact ? 0 : Space.m)
-                    if compact {
-                        modelChip(.markOnly)
-                        micButton
-                        ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
-                    }
-                }
-                if !compact {
-                    HStack(spacing: 0) {
-                        if buttons.primary != .confirmEdit { plusMenu }
-                        Spacer(minLength: 0)
-                        modelChip(.named)
-                        micButton
-                        ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
-                    }
+        let field = VStack(alignment: .leading, spacing: 0) {
+            if buttons.primary != .confirmEdit {
+                if let quoted = quote { QuoteChip(quote: quoted, remove: { quote = nil }) }
+                if !attachments.isEmpty { attachmentStrip }
+                if preparing != nil {
+                    ProgressView(String(localized: "Preparing attachments…", comment: "Composer status while opening or exporting selected files"))
+                        .padding(.horizontal, Space.m)
+                        .padding(.top, Space.s)
                 }
             }
-            .padding(.horizontal, Space.xxs)
-            .composerGlass(in: rounded(Radius.composer))
+            // One field in one place whatever the layout: a field made anew when the composer grows on focus would
+            // take the focus away again (found in the N1 end-to-end check).
+            HStack(alignment: .bottom, spacing: 0) {
+                if compact { plusMenu }
+                TextField(placeholder, text: $text, axis: .vertical)
+                    .textRole(.body).foregroundStyle(Tone.text).tint(Tone.text)
+                    .lineLimit(compact ? 1...4 : 1...6)
+                    .focused($isFocused)
+                    .accessibilityIdentifier("composer.field")
+                    .padding(.vertical, compact ? Space.s : 0)
+                    .padding(.horizontal, compact ? 0 : Space.m - Space.xxs)
+                    .padding(.top, compact ? 0 : Space.m)
+                    .frame(minHeight: newChat ? 60 : nil, alignment: .topLeading)
+                if compact {
+                    modelChip(.markOnly)
+                    micButton
+                    ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
+                }
+            }
+            if !compact {
+                HStack(spacing: 0) {
+                    if buttons.primary != .confirmEdit { plusMenu }
+                    Spacer(minLength: 0)
+                    modelChip(.named)
+                    micButton
+                    ComposerButton(buttons: buttons, perform: went).disabled(blocksSending)
+                }
+            }
+        }
+        .padding(.horizontal, Space.xxs)
+        if newChat {
+            field.background(Tone.glassFallback, in: rounded(Radius.composer))
+        } else {
+            field.composerGlass(in: rounded(Radius.composer))
+        }
     }
 }
 
