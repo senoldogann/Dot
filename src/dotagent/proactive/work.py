@@ -61,7 +61,7 @@ async def objective_lines(store: Store) -> list[str]:
             if flow.next_step_tainted
             else f"; next: {quoted(flow.next_step, _NOTE_CHARS)}"
         )
-        kept: str = f"; record: {quoted(flow.record, _NOTE_CHARS)} (pipeline_view)" if flow.record else ""
+        kept: str = f"; record: {quoted(flow.record, _NOTE_CHARS)}" if flow.record else ""
         lines.append(
             f"- {quoted(objective.title, _TITLE_CHARS)}; judged by: {quoted(objective.measure, _MEASURE_CHARS)}"
             f"{newest}{nxt}{kept}"

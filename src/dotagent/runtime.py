@@ -136,7 +136,6 @@ from dotagent.tools.office import build_office_tools
 from dotagent.tools.pages import build_page_tools
 from dotagent.tools.phone import build_phone_tools
 from dotagent.tools.phone_app import build_phone_app_tools
-from dotagent.tools.pipeline import build_pipeline_tools
 from dotagent.tools.proof import build_proof_tool
 from dotagent.tools.recall import build_recall_tools
 from dotagent.tools.recon import build_recon_tool
@@ -319,7 +318,6 @@ def _tool_groups(config: AppConfig, judge_items: bool) -> tuple[tuple[Registered
         build_memory_tools(config.memory.max_chars),
         build_todo_tools(),
         build_objective_tools(),
-        build_pipeline_tools(),
         (build_draft_tool(),),
         build_mail_calendar_tools(),
         # Drafts in the owner's own Gmail or Outlook (item 2047), in the accounts group with the tools that read them.

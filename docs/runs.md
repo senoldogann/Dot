@@ -361,7 +361,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
     that from the screen it was shown.
   Every other successful call is its own evidence: a command with its exit status and output, a message, mail or post
   its tool recorded as sent, a commit, push or pull request by the command that made it, a value fetched, a schedule,
-  a note or a memory saved, a continuing work's ledger changed by its `pipeline_*` tools, a change of Dot's own files
+  a note or a memory saved, a change of Dot's own files
   (a theme), a picture `generate_image` shows the model as it writes it, a helper's report. So is a file `write_file`
   or `edit_file` wrote (item 2568): after its write each reads the file back from disk and compares it with the bytes
   it meant to write, and a file that does not hold them fails the call with the path, the size written and the size
@@ -1015,7 +1015,6 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Video           | `watch_video` (item 1212, tool group `video`): a video file or a link, as frames with their moments and a transcript by the minute ([Watching videos](video.md)) |
 | Pictures        | `generate_image` (item 1969, tool group `images`): a PNG saved in the workspace and shown in the chat, drawn by Dot's browser from an SVG or HTML the run writes, or a photo from Google's picture model on the owner's `GOOGLE_API_KEY` ([Making pictures](image-generation.md)) |
 | Proof           | `add_proof` (item 1853, tool group `proof`): a command that must exit 0 before the run counts as done ([Autonomy](autonomy.md)) |
-| Pipeline        | `pipeline_view`, `pipeline_client`, `pipeline_begin`, `pipeline_end`, `pipeline_outcome` (item 1227): the ledger of a continuing piece of work (clients, the actions sent and what came of them), kept in its record file ([Proactive work](proactive.md)) |
 | Scopes          | `scope_add`, `scope_list` (item 2215): a bug bounty program's scope registered by the run, and the owner's hosts and the scopes listed ([Recon](recon.md)) |
 | Recon           | `recon` (item 776): the addresses, TLS certificate, HTTP headers and technology of a site, and with `depth = "ports"` the open ports of a host in `[recon] owned_hosts` or a registered scope ([Recon](recon.md)) |
 | Security scan   | `security_scan` (item 781): the forms of a page on a host in `[recon] owned_hosts` or a registered scope, tried with benign SQLi, XSS, login-bypass and default-credential payloads, which submit the forms, so a research run only lists them (`depth = "forms"`, item 2536) ([Security scan](security.md)) |

@@ -265,7 +265,7 @@ async def test_the_look_for_work_reads_where_a_continuing_work_goes_on_and_its_r
     ).is_error
     lines: list[str] = await objective_lines(store)
     assert "next: " in lines[1] and "Read new replies" in lines[1]
-    assert "oulu_leads/client-pipeline.md" in lines[1] and "(pipeline_view)" in lines[1]
+    assert "oulu_leads/client-pipeline.md" in lines[1]
 
 
 async def test_a_next_step_a_run_wrote_after_reading_outside_content_is_counted_not_quoted(store: Store) -> None:

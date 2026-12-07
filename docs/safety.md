@@ -1397,7 +1397,7 @@ checks hold for such a run, and neither asks you:
   run you started (a message in the app, on a phone, by iMessage, `dotx run`) runs as before, also in a chat a schedule
   opened; Resume on a schedule's run goes on as that run, in the sandbox. Dot's own tools, which read and write in the daemon's process and not in
   the sandbox, keep the same seal for such a run (item 2026): a step of `read_file`, `write_file`, `edit_file`, the
-  search tools, `generate_image`, `watch_video`, a page shown from a file, a pipeline record, a browser upload or a file
+  search tools, `generate_image`, `watch_video`, a page shown from a file, a browser upload or a file
   a web tool reads is refused, in every mode, when the file is one the sandbox seals for that run (read or written: Dot's
   own files and `[policy] sealed_paths`; written: what Dot loads and runs, and Dot's home and logs but the workspace).
   The gate refuses it before the policy weighs it, so nothing asks; its policy event says `seal`. What it does not cover:

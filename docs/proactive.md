@@ -367,48 +367,10 @@ nothing of the kind sets it again. The run that sets one up takes these from wha
 sent, a reply you got, a lead you skipped), and asks only for a part none of them shows; a one-off task gets none of
 this.
 
-**The record's ledger (Experimental).** In the record file Dot keeps a block of its own between two markers (`<!--
-dot:pipeline:start ... -->` and `<!-- dot:pipeline:end -->`), three Markdown tables you can read and edit a cell of:
-**Clients** (id, name, contact, status, last action and when, the answer expected, the next step and when),
-**Actions** (each external action, one row per client and action however often tried: its way of doing it, state,
-tries, when and what showed it) and **Outcomes** (what a client did: a reply, a meeting, a proposal, won, lost,
-declined, bounced, unsubscribed, dated as its source dates it and with where it was seen). The rest of the file is
-yours and is never touched; a file with no block gets it at its end. The tool group `pipeline` keeps it:
-`pipeline_view` (what is unsettled first, then the clients, then how each way of acting did), `pipeline_client`,
-`pipeline_begin`, `pipeline_end` and `pipeline_outcome`.
-
-- **An action is written down before it goes out.** `pipeline_begin` writes it begun; `pipeline_end` says what came of
-  it with what showed it (and, for one recorded after the fact, `at`, when its evidence says it went out; never later
-  than now, item 1231): sent (seen in Sent, in the channel's history), failed (seen not to have gone) or uncertain
-  (could not tell). A run that breaks off between the two leaves it begun, and the next run finds it first.
-- **Nothing is begun twice.** An action begun or uncertain cannot be begun again until a run looked and ended it; one
-  sent is never begun again under its name (a further mail is an action of its own, `reminder-1`); only one that failed
-  is tried again, and its tries are counted. A result that was not seen is never taken for a failure. The guard holds
-  for a run that begins its send there, as the tools tell it to: no code sees a Send pressed on a web page (your
-  webmail) as a mail to a client, so a run that skipped `pipeline_begin` would not be stopped.
-- **What you hold back stays held.** A client `paused` or `do-not-contact` gets no action, and a run that read outside
-  content (a reply's) cannot change that status. An unsubscribe sets `do-not-contact`; a bounce or decline pauses the
-  client unless it is already `do-not-contact`. Dot also applies these holds when it reads an older ledger. Ask Dot
-  to change the client's status when you want to resume, after correcting a bounced address or getting renewed
-  permission to contact someone who opted out. If you edit the file yourself, keep the `contact outcomes applied`
-  marker on the opening line so Dot recognizes that these holds have already been applied. A status or a state edited
-  into none of the ledger's words (`Paused`,
-  `Sent`) stops the block from being used until it is one of them, as a broken marker does: read loosely, it would let
-  a held client be written to or a sent mail be sent again.
-- **Outside words stay marked.** Once a run that read outside content (a reply's) wrote the block, its start line says
-  so, and `pipeline_view` hands the ledger fenced, marking the run that reads it as having read outside content; so does
-  a refusal of a tool for the part that quotes a cell of it (a client's name, an action's evidence), while what to do
-  next stays outside the fence, as Dot's own words. A
-  cell holds no comment mark (`<!--`, `-->`), so that a third party's words cannot end the block.
-- **Outcomes are not actions.** What Dot did and what came of it are kept apart, and an outcome needs its date and its
-  source: nothing is guessed. `pipeline_view` compares the ways of acting by the clients each reached, those who answered
-  after it and those won, from the record alone, and says when a number is too small to tell.
-- **Several runs at once.** Each change reads, changes and writes the block under a lock beside the record
-  (`.<name>.dot-lock`), so that a schedule's run and the reply's run it handed take turns; the write replaces the file
-  at once and is noted for `dotx undo`. The record, its lock and its write are opened with no link followed along the
-  path the call was allowed (item 681). A block whose markers or columns were broken is neither read nor written until
-  it is mended. An editor of yours does not take the lock: save while no run writes, or what you saved in the same
-  instant may be overwritten.
+The ledger tools an earlier version had for that record (`pipeline_*`, item 1227) were removed (item 2771): no real run
+had used them, and a model carried five more schemas for them. A record file that still holds their block (between `<!--
+dot:pipeline:start ... -->` and `<!-- dot:pipeline:end -->`) is left as it is; nothing reads or changes it, and a run
+keeps the record with the file tools.
 
 ## Telling you
 
