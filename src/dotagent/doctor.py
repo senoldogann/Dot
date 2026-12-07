@@ -21,7 +21,7 @@ from pydantic import JsonValue
 
 from dotagent.agent.helpers import Roster, keyed_providers, roster_for, unavailable_text
 from dotagent.browser.attach import DebugEndpoint, read_debug_endpoint
-from dotagent.browser.channels import DEFAULT_CHANNEL, chrome_app, is_real_chrome, launch_channel
+from dotagent.browser.channels import DEFAULT_CHANNEL, chrome_app, is_real_chrome, throwaway_channel
 from dotagent.browser.keychain import KeychainMode, read_keychain_mode
 from dotagent.browser.profile_lock import profile_holder_pid, started_by_dot
 from dotagent.browser.profiles import profile_dir
@@ -619,21 +619,20 @@ async def _check_memory(router: ModelRouter, app: AppConfig, down: Mapping[str, 
 
 
 async def _check_browser_launch(config: AppConfig) -> CheckResult:
-    """Start a throwaway headless browser through Playwright: proves the driver and the browser the headless sessions
-    use work. That is Playwright's bundled Chromium for a Chrome channel when it is installed (item 2774); where it is
-    not, a throwaway process of the owner's Chrome would start (macOS then takes the app for running), so the check
-    says to install it and starts nothing."""
+    """Start a throwaway headless browser through Playwright: proves the driver works. That is Playwright's bundled
+    Chromium for a Chrome channel when it is installed (item 2774); where it is not, a throwaway process of the owner's
+    Chrome would start (macOS then takes the app for running), so the check says to install it and starts nothing."""
     try:
         async with async_playwright() as playwright:
             bundled: bool = await asyncio.to_thread(Path(playwright.chromium.executable_path).exists)
-            channel: str = launch_channel(config.browser.channel, True, "mock", bundled)
+            channel: str = throwaway_channel(config.browser.channel, bundled)
             if is_real_chrome(channel):
                 return _result(
                     "browser launch",
                     True,
                     False,
-                    f"{channel} is used for headless runs; install Playwright's Chromium so that they leave your "
-                    "Chrome alone: uv run playwright install chromium",
+                    "not checked, so that no process of your Chrome starts; install Playwright's Chromium to check "
+                    "it: uv run playwright install chromium",
                 )
             browser = await playwright.chromium.launch(channel=channel, headless=True)
             version: str = browser.version

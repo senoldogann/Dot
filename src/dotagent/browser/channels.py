@@ -4,23 +4,20 @@ While any process of an app bundle runs, macOS takes that app for running: a cli
 the default browser, then brings forward the windowless instance and shows nothing. So Dot keeps its processes out of
 the owner's own Google Chrome app where it can:
 
-- Dot's headless sessions (no window shown to the owner) run on Playwright's bundled Chromium, a program of another
-  bundle (:func:`launch_channel`), where it is installed;
-- the visible browser and the sign-in window keep a real Chrome (sites such as Google refuse automated or test
-  browsers), and ``[browser] channel`` says which: ``chrome`` (the default, the owner's own Chrome), ``chrome-beta`` or
+- the browser Dot's sessions run on is a real Chrome (sites such as Google refuse automated or test browsers), and
+  ``[browser] channel`` says which: ``chrome`` (the default, the owner's own Chrome), ``chrome-beta`` or
   ``chrome-canary``, which are apps of their own, with a Dock icon of their own, so that Dot's windows no longer take
-  over the owner's Chrome.
+  over the owner's Chrome;
+- a throwaway browser with no profile (``dotx doctor``'s launch check) runs on Playwright's bundled Chromium
+  (:func:`throwaway_channel`), where it is installed.
 
-The cookies of the profile are encrypted with the key of the profile's keychain (see ``keychain``). With the mock
-keychain that key is a fixed one that does not depend on which program uses it, so a headless session on the bundled
-Chromium reads what the sign-in window (a real Chrome) wrote. With the system keychain (a profile ``dotx browser
-import-chrome`` filled) the key is the one macOS keeps for "Chrome Safe Storage", which only that Chrome may read: the
-headless session stays on the configured real Chrome.
+Dot's own sessions, headless ones too, stay on the channel: Playwright's Chromium is older than the owner's stable
+Chrome, and an older Chromium that opens a profile a newer Chrome last wrote drops its cookies, for good (measured on
+2026-12-07: a cookie stable Chrome 158 saved was gone in Chromium 151, and still gone when Chrome 158 opened the profile
+again).
 """
 
 from pathlib import Path
-
-from dotagent.browser.keychain import KeychainMode
 
 # The channels whose Chrome is an app in /Applications, with the name of the app and of its program.
 _APPS: dict[str, str] = {
@@ -51,12 +48,10 @@ def chrome_binary(channel: str) -> Path:
     return chrome_app(channel) / "Contents" / "MacOS" / name
 
 
-def launch_channel(channel: str, headless: bool, keychain: KeychainMode, bundled_installed: bool = True) -> str:
-    """The channel Playwright launches a session on. A headless session of a real Chrome channel runs on Playwright's
-    bundled Chromium (the ``chromium`` channel: the full Chromium in its new headless mode, which marks its profile with
-    a ``SingletonLock`` as Chrome does, as the headless shell does not) when the profile's cookies are encrypted with
-    the mock keychain (see the module's note) and the bundled Chromium is installed (``uv run playwright install
-    chromium``); everything else runs on ``channel``."""
-    if headless and keychain == "mock" and bundled_installed and is_real_chrome(channel):
+def throwaway_channel(channel: str, bundled_installed: bool) -> str:
+    """The channel a throwaway browser with no profile of Dot's launches on: Playwright's bundled Chromium (the
+    ``chromium`` channel) for a Chrome app's channel when it is installed (``uv run playwright install chromium``), so
+    that no process of the owner's Chrome app starts; ``channel`` otherwise."""
+    if bundled_installed and is_real_chrome(channel):
         return BUNDLED_CHANNEL
     return channel

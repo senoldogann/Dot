@@ -9,7 +9,7 @@ from typing import Any, cast
 import pytest
 
 from dotagent.browser import channels
-from dotagent.browser.channels import chrome_app, chrome_binary, is_real_chrome, launch_channel
+from dotagent.browser.channels import chrome_app, chrome_binary, is_real_chrome, throwaway_channel
 from dotagent.browser.keychain import KeychainMode, write_keychain_mode
 from dotagent.browser.login import chrome_arguments, open_profile_for_login
 from dotagent.browser.session import BrowserSession, no_runs_at_work
@@ -38,26 +38,18 @@ def test_another_channel_is_no_chrome_app_of_the_owners(channel: str) -> None:
 
 
 @pytest.mark.parametrize("channel", list(_NAMES))
-@pytest.mark.parametrize(
-    ("headless", "keychain", "bundled"),
-    [(True, "mock", True), (True, "system", False), (False, "mock", False), (False, "system", False)],
-)
-def test_only_a_headless_session_on_the_mock_keychain_leaves_the_chrome_app(
-    channel: str, headless: bool, keychain: KeychainMode, bundled: bool
-) -> None:
-    """The mock keychain's key is a fixed one that no program's name changes, so the bundled Chromium reads what the
-    sign-in window wrote; the system keychain's key is Chrome's alone, and a window shown is a real Chrome's."""
-    assert launch_channel(channel, headless, keychain) == ("chromium" if bundled else channel)
+def test_a_throwaway_browser_of_a_chrome_app_channel_runs_on_the_bundled_chromium(channel: str) -> None:
+    assert throwaway_channel(channel, True) == "chromium"
 
 
 @pytest.mark.parametrize("channel", list(_NAMES))
-def test_a_headless_session_stays_on_the_chrome_app_while_the_bundled_chromium_is_not_installed(channel: str) -> None:
-    assert launch_channel(channel, True, "mock", bundled_installed=False) == channel
+def test_a_throwaway_browser_stays_on_the_chrome_app_while_the_bundled_chromium_is_not_installed(channel: str) -> None:
+    assert throwaway_channel(channel, False) == channel
 
 
 @pytest.mark.parametrize("channel", ["chromium", "msedge"])
 def test_a_channel_that_is_no_chrome_app_is_launched_as_it_is(channel: str) -> None:
-    assert launch_channel(channel, True, "mock") == channel
+    assert throwaway_channel(channel, True) == channel
 
 
 def test_the_sign_in_window_command_starts_the_program_of_the_channel() -> None:
@@ -137,13 +129,11 @@ class _Driver:
         return None
 
 
-async def _launched_with(
-    tmp_path: Path, config: BrowserConfig, keychain: KeychainMode, installed: bool = True
-) -> dict[str, Any]:
+async def _launched_with(tmp_path: Path, config: BrowserConfig, keychain: KeychainMode) -> dict[str, Any]:
     (tmp_path / "profile").mkdir()
     (tmp_path / "downloads").mkdir()
     write_keychain_mode(tmp_path / "profile", keychain)
-    driver: _Driver = _Driver(__file__ if installed else str(tmp_path / "no-chromium"))
+    driver: _Driver = _Driver(__file__)
     session: BrowserSession = BrowserSession(
         config,
         load_default_config().server,
@@ -161,24 +151,13 @@ async def _launched_with(
     return driver.chromium.launches[0]
 
 
-async def test_a_headless_session_of_a_signed_in_profile_runs_on_the_bundled_chromium(tmp_path: Path) -> None:
-    config: BrowserConfig = load_default_config().browser.model_copy(
-        update={"headless": True, "mode": "own", "channel": "chrome"}
-    )
-    assert (await _launched_with(tmp_path, config, "mock"))["channel"] == "chromium"
-
-
-async def test_a_headless_session_stays_on_the_chrome_app_where_the_bundled_chromium_is_not_installed(
-    tmp_path: Path,
+@pytest.mark.parametrize("keychain", ["mock", "system"])
+async def test_a_headless_session_stays_on_the_chrome_the_channel_names_though_the_bundled_chromium_is_installed(
+    tmp_path: Path, keychain: KeychainMode
 ) -> None:
-    config: BrowserConfig = load_default_config().browser.model_copy(
-        update={"headless": True, "mode": "own", "channel": "chrome"}
-    )
-    assert (await _launched_with(tmp_path, config, "mock", installed=False))["channel"] == "chrome"
-
-
-async def test_a_headless_session_of_an_imported_profile_stays_on_the_chrome_the_channel_names(tmp_path: Path) -> None:
+    """Playwright's Chromium is older than the owner's Chrome, and an older Chromium that opens a profile a newer Chrome
+    wrote drops its cookies for good: a session never moves the profile to it."""
     config: BrowserConfig = load_default_config().browser.model_copy(
         update={"headless": True, "mode": "own", "channel": "chrome-beta"}
     )
-    assert (await _launched_with(tmp_path, config, "system"))["channel"] == "chrome-beta"
+    assert (await _launched_with(tmp_path, config, keychain))["channel"] == "chrome-beta"
