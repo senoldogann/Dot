@@ -68,15 +68,16 @@ class _Runs:
         mode: str,
         model: str | None,
         agent_id: str | None,
+        thread_id: str | None,
         opening: str | None = None,
         on_start: Callable[[str], None] | None = None,
         tainted: bool = False,
     ) -> DelegateOutcome:
         if agent_id in self.refused:
             raise RunConflict("this agent cannot start", {"agent_id": agent_id or ""})
-        thread = await self._store.create_thread("attempt", "team")
+        thread_id = (await self._store.create_thread("attempt", "team")).id if thread_id is None else thread_id
         run: RunRecord = await self._store.create_run(
-            thread.id,
+            thread_id,
             goal,
             "task",
             _MODEL,
@@ -131,6 +132,13 @@ class _Runs:
 
     def cancel(self, run_id: str) -> None:
         self.cancelled.append(run_id)
+
+    async def wait(self, run_id: str) -> RunRecord:
+        """The end of a run, as the manager's: a run that was cancelled ends as cancelled, tainted as it was told to be
+        (``ended_tainted_runs``)."""
+        if run_id in self.cancelled and not self._ends[run_id].done():
+            await self.finish(run_id, "cancelled", "Stopped.", run_id in self.ended_tainted_runs)
+        return await self._store.get_run(run_id)
 
     async def ended_tainted(self, run_id: str) -> bool:
         return run_id in self.ended_tainted_runs
@@ -828,12 +836,13 @@ async def test_an_older_attempt_that_read_outside_content_still_marks_the_order(
     )
     first_run: str = order.run_ids[0]
     desk.runs.live.add(first_run)
+    desk.runs.ended_tainted_runs.add(first_run)
     await desk.desk.follow_up((order.due_at or 0.0) + 10)
     late: WorkOrderRecord = await desk.store.get_work_order(order.id)
     first_relay = desk.desk._relays[order.id]
+    assert not late.tainted
+    # The return waits for the attempt it sends back to end, which read content others can author as it was stopped.
     await desk.desk.review(desk.lead, "task", late, "return", "Again, shorter.", "", None, False)
-    assert not (await desk.store.get_work_order(order.id)).tainted
-    await desk.runs.finish(first_run, "cancelled", "Stopped.", tainted=True)
     async with asyncio.timeout(5):
         await first_relay
     assert (await desk.store.get_work_order(order.id)).tainted

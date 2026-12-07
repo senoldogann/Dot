@@ -75,7 +75,7 @@ async def test_a_runs_end_closes_its_chats_tabs_unless_it_waits_on_the_owner(
                         parent.thread_id, "Look again", "task", SCRIPTED_MODEL, None, EVAL_SOURCE, "medium",
                         "standard", None, "ask", False, None, None,
                     )  # fmt: skip
-                    helped: DelegateOutcome = await manager.delegate(asker.id, "Read a page", "task", None, None)
+                    helped: DelegateOutcome = await manager.delegate(asker.id, "Read a page", "task", None, None, None)
                     scheduled: RunRecord = await manager.start(
                         "Check the page", "task", SCRIPTED_MODEL, None, SCHEDULE_SOURCE, None, None, "standard", None,
                         "ask", False, (),

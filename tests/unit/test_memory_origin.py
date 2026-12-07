@@ -32,7 +32,7 @@ def test_the_run_sources_written_out_are_the_constants_of_the_modules_that_start
     assert INITIATIVE_RUN == INITIATIVE_SOURCE
     assert {DELEGATE_SOURCE, TEAM_SOURCE} == HELPER_RUNS
     assert REFLECTION_RUN == REFLECTION_SOURCE
-    assert UNLISTED_CHAT_SOURCES == (REVIEW_SOURCE, DELEGATE_SOURCE)
+    assert UNLISTED_CHAT_SOURCES == (REVIEW_SOURCE, DELEGATE_SOURCE, TEAM_SOURCE)
     assert MAIN_CHAT_RUNS == (UI_SOURCE, CLI_SOURCE)
 
 

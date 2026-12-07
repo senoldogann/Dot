@@ -52,7 +52,7 @@ class FannedOut:
 async def _one(spawner: Spawner, ctx: ToolContext, brief: str) -> DelegateOutcome | DotError:
     """One helper's run, or the error that kept it from running (the others go on)."""
     try:
-        return await spawner.delegate(ctx.run_id, brief, default_child_mode(ctx.mode), None, None)
+        return await spawner.delegate(ctx.run_id, brief, default_child_mode(ctx.mode), None, None, None)
     except DotError as error:
         log.warning("fan_out_helper_failed", run_id=ctx.run_id, error=error.message)
         return error

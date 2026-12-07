@@ -385,10 +385,6 @@ def _owners_message(parent: "RunHandle | None", source: str, opening: RunOpening
 _APPROVALS_STRICTEST_FIRST: tuple[ApprovalMode, ...] = ("supervised", "ask", "auto", "yolo")
 
 
-# How many of an agent's runs, and of its chat's, are read to find its chat and whether it is at work.
-_AGENT_RUNS_READ: int = 20
-
-
 @dataclass(frozen=True)
 class RunHandle:
     run_id: str
@@ -739,8 +735,6 @@ class RunManager:
         # Runs stored and being launched, each with the event set once its handle is registered or its start failed
         # (:meth:`wait`).
         self._launching: dict[str, asyncio.Event] = {}
-        # One lock an agent, held while its next work's chat is chosen and claimed (item 952).
-        self._agent_locks: dict[str, asyncio.Lock] = {}
         self._stopping: bool = False
         # Active runs the owner's emergency stop is ending (:meth:`emergency_stop`).
         self._emergency: set[str] = set()
@@ -1889,6 +1883,7 @@ class RunManager:
         mode: RunMode,
         model: str | None,
         agent_id: str | None,
+        thread_id: str | None,
         opening: str | None = None,
         on_start: Callable[[str], None] | None = None,
         tainted: bool = False,
@@ -1933,26 +1928,18 @@ class RunManager:
         # the ones the agent is bound to and its prompt holds the agent's instructions, though its source, its model
         # and its approvals stay a delegation's. With ``agent_id`` (a message to an agent) the run is that agent's.
         helper_of: str | None = parent.agent_id if agent_id is None else agent_id
-        # The work of an agent goes to its own chat (item 952): one chat each, which its next work continues. The chat
-        # is chosen and claimed under the agent's lock, so that two pieces sent in one step do not both take it; a
-        # helper takes a chat of its own and no lock.
-        lock: asyncio.Lock | nullcontext[None] = (
-            nullcontext() if agent_id is None else self._agent_locks.setdefault(agent_id, asyncio.Lock())
+        # A run starts in a chat of its own (``thread_id`` ``None``: a helper's, or an agent's fresh job, item 2718) or
+        # goes on in the chat of an earlier piece of the agent's work, which the caller names: only a return of the
+        # same work order does (:meth:`WorkDesk.review`). It reads that chat's history and starts as tainted as the
+        # chat's last run ended (item 952).
+        if thread_id is not None and agent is None:
+            raise InvalidValueError("only the work of an agent goes on in a chat", {"thread_id": thread_id})
+        carried: tuple[str, ...] = (
+            () if thread_id is None else tuple(run.id for run in await self._runtime.store.list_runs(1, thread_id))
         )
-        async with lock:
-            work_chat: str | None = None if agent is None else await self._agent_chat(agent)
-            carried: tuple[str, ...] = (
-                () if work_chat is None else tuple(run.id for run in await self._runtime.store.list_runs(1, work_chat))
-            )
-            try:
-                _, handle = await self._launch_helper(
-                    goal, mode, model, parent, agent, helper_of, work_chat, opening, tainted, carried
-                )
-            except BaseException:
-                # A chat made for this work and left without a run is no chat of the agent's.
-                if work_chat is not None and not carried:
-                    await _uncancelled(self._runtime.store.delete_threads([work_chat]))
-                raise
+        _, handle = await self._launch_helper(
+            goal, mode, model, parent, agent, helper_of, thread_id, opening, tainted, carried
+        )
         # Who started it hears the run's id at once (item 902): a work order's attempt waits on it.
         if on_start is not None:
             on_start(handle.run_id)
@@ -2449,30 +2436,6 @@ class RunManager:
         """Whether a run of this process is claimed for, or works in, the chat ``thread_id`` now, before its record
         says so."""
         return thread_id in self._claimed or any(handle.thread_id == thread_id for handle in self._handles.values())
-
-    async def _agent_chat(self, agent: AgentRecord) -> str:
-        """The chat the next work of ``agent`` goes to (item 952): its own, titled with its name, where the work sent to
-        it before stands, so that recurring work is one chat, not one a message (the owner: "sürekli sohbet oluşturmak
-        karışıklığa yol açıyor"). A new one when it has none yet, or while its own has a run at work: two pieces of work
-        sent at once still run side by side."""
-        store: Store = self._runtime.store
-        received: list[RunRecord] = await store.work_sent_to(agent.id, _AGENT_RUNS_READ)
-        # Its chats from the newest it worked in: the first one free, so that a chat made while another was at work is
-        # taken again rather than a third made.
-        seen: set[str] = set()
-        for run in received:
-            if run.thread_id in seen:
-                continue
-            seen.add(run.thread_id)
-            thread: ThreadRecord = await store.get_thread(run.thread_id)
-            if thread.title != agent.name:
-                continue
-            busy: bool = self.at_work_in(thread.id) or any(
-                other.status in WORKING_STATUSES for other in await store.list_runs(_AGENT_RUNS_READ, thread.id)
-            )
-            if not busy:
-                return thread.id
-        return (await store.create_thread(agent.name, TEAM_SOURCE)).id
 
     async def _launch_helper(
         self,

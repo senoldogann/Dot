@@ -19,9 +19,10 @@ WATCHER_RUNS: frozenset[str] = frozenset({"watcher", "reply", "notice"})
 INITIATIVE_RUN: str = "initiative"
 # ``dotagent.tools.delegate.DELEGATE_SOURCE`` and ``dotagent.tools.team.TEAM_SOURCE``: a run another run gave work to.
 HELPER_RUNS: frozenset[str] = frozenset({"delegate", "team"})
-# ``dotagent.server.REVIEW_SOURCE`` and ``dotagent.tools.delegate.DELEGATE_SOURCE``: the chats of the pre-push code
-# reviews and of the helpers, which no list of chats shows (item 2464).
-UNLISTED_CHAT_SOURCES: tuple[str, ...] = ("review", "delegate")
+# ``dotagent.server.REVIEW_SOURCE``, ``dotagent.tools.delegate.DELEGATE_SOURCE`` and
+# ``dotagent.tools.team.TEAM_SOURCE``: the chats of the pre-push code reviews, of the helpers and of the work sent to a
+# bot (a fresh chat each job, item 2718), which no list of chats shows (item 2464).
+UNLISTED_CHAT_SOURCES: tuple[str, ...] = ("review", "delegate", "team")
 # ``dotagent.server.UI_SOURCE`` and ``CLI_SOURCE``: the owner's own chats, the pages', the phone's and
 # ``dotx run``'s, whose new chat with a bot that has none becomes the bot's main chat (item 2608). Not ``voice`` (item
 # 2652): a spoken request is posted in a chat that is already there, and makes none.
