@@ -92,31 +92,6 @@ struct ElsewhereChange: Encodable {
     let added: Bool
 }
 
-/// When the night's self-improvement runs (item 2213, `GET /api/harness`'s `step_time`): a time of day ("04:10") or
-/// "off", and whether the page set it (`page`) or the settings file (`settings`).
-public struct HarnessSchedule: Codable, Sendable, Hashable {
-    public let stepTime: String
-    public let stepTimeSetOn: String
-
-    enum CodingKeys: String, CodingKey {
-        case stepTime = "step_time"
-        case stepTimeSetOn = "step_time_set_on"
-    }
-
-    public init(stepTime: String, stepTimeSetOn: String) {
-        self.stepTime = stepTime
-        self.stepTimeSetOn = stepTimeSetOn
-    }
-}
-
-/// The times the night's self-improvement may run at, every half hour, with `current` among them when it is another
-/// minute (a time the Mac's page or settings file set); "off" is offered apart.
-public func nightTimes(current: String) -> [String] {
-    let halves: [String] = (0..<48).map { String(format: "%02d:%02d", $0 / 2, $0 % 2 * 30) }
-    guard current != "off", !halves.contains(current) else { return halves }
-    return (halves + [current]).sorted()
-}
-
 /// `GET /api/snapshots` (item 2213): Snapshots on the Mac, a double tap of ⌘ (or its shortcut) capturing the window in
 /// front for the composer; whether the ⌘ key is watched now and, when not, why (the daemon's words).
 public struct SnapshotsView: Codable, Sendable, Hashable {

@@ -35,11 +35,8 @@ final class ToolsRoutesTests: XCTestCase {
         XCTAssertEqual(server["added"]?.bool, false, "a phone only takes a server back")
     }
 
-    func testTheNightsTimeAndSnapshotsAreWritten() async throws {
+    func testSnapshotsAreWritten() async throws {
         let api: DaemonAPI = daemon.api()
-        let night: HarnessSchedule = try await api.setHarnessStepTime("off")
-        XCTAssertEqual(night.stepTime, "off")
-        XCTAssertEqual(try sent("PUT", "/api/harness/schedule")["step_time"]?.string, "off")
         let flash: SnapshotsView = try await api.setSnapshotSwitch(.flash, on: true)
         XCTAssertTrue(flash.flash)
         XCTAssertEqual(try sent("POST", "/api/snapshots/settings")["key"]?.string, "flash")
@@ -55,12 +52,5 @@ final class ToolsRoutesTests: XCTestCase {
         XCTAssertEqual(table.rows.first?.over3s, 0)
         let licences: LicencesView = try await api.licences()
         XCTAssertEqual(licences.packages.first?.licence, "MIT")
-    }
-
-    func testTheNightsTimesHoldEveryHalfHourAndTheMacsOwnMinute() {
-        XCTAssertEqual(nightTimes(current: "off").count, 48)
-        XCTAssertEqual(nightTimes(current: "04:30").count, 48)
-        XCTAssertEqual(nightTimes(current: "04:10").count, 49)
-        XCTAssertEqual(nightTimes(current: "04:10").firstIndex(of: "04:10"), 9, "in order, after 04:00")
     }
 }
