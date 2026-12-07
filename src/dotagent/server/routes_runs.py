@@ -60,7 +60,6 @@ from dotagent.llm.pricing import CostEstimate, PriceBook, TokenUse, estimate, ti
 from dotagent.llm.router import offers_fast_mode, parse_model_ref
 from dotagent.llm.traits import effective_effort
 from dotagent.llm.types import Effort, ModelInfo
-from dotagent.notify.needs_you import NeedsYou, read_needs_you
 from dotagent.notify.owner import tell_owner
 from dotagent.policy.chat_permits import key_of_record, may_remember
 from dotagent.proactive import INITIATIVE_SOURCE
@@ -69,7 +68,7 @@ from dotagent.scheduler.plans import ScheduleRequest, create_schedule, plan_sche
 from dotagent.secrets import known_secrets
 from dotagent.server import UI_SOURCE
 from dotagent.server.actions import action_steps, file_edits, outside_steps
-from dotagent.server.activity import activity_count, current_activity, live_runs
+from dotagent.server.activity import activity_count, current_activity
 from dotagent.server.away import mark_read, read_away, read_mark
 from dotagent.server.changes import ChangesView, chat_changes, chat_runs
 from dotagent.server.chatcontext import ChatContext, chat_context
@@ -752,14 +751,6 @@ def runs_router(ctx: ServerContext) -> APIRouter:
         """The two numbers of the sidebar's sections and the state they add up to, for the menu bar item of the desktop
         shell, which asks every second."""
         return await activity_count(store, ctx.manager)
-
-    @router.get("/needs-you", response_model_exclude_none=True)
-    async def needs_you() -> NeedsYou:
-        """Everything that waits on the owner in one list, newest first, and how many things that is, for the iPhone
-        app's list and badge (item 1422): the approvals runs wait for, the questions (with their options, and the one
-        the run recommended when it did), the requests for a secret (who asks, never what it is) and the hand-offs,
-        including those a run left for the owner. The decision routes are the ones they were."""
-        return await read_needs_you(store, await live_runs(store, ctx.manager), time.time())
 
     @router.get("/stream")
     async def lifecycle_stream() -> StreamingResponse:
