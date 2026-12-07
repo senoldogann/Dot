@@ -31,7 +31,9 @@ A guard that fails says what to do; its message is the rule. What no check holds
   asks for a macOS runner, so a newer push replaces it (item 2714), and it runs the Linux smoke shards on the merged
   tip, the unit tests and the smoke tests that need macOS. Main's `ios.yml` run builds only (the engine's tests and the
   app's build). The night runs the rest on macOS: `browser.yml` every browser test, `ios.yml` the iPhone app's unit
-  and UI tests and its end to end, `smoke-macos.yml` all the offline smoke tests (where a break only macOS shows in a
+  and UI tests and its end to end. The `chat-detail` and `settings-detail` iOS shards run the fixture-based UI tests
+  for those screens. The end-to-end settings job also runs the daemon walk against its throwaway local daemon and
+  scripted model. `smoke-macos.yml` runs all the offline smoke tests (where a break only macOS shows in a
   portable one is seen; its red run opens the fix item "smoke-macos is red on main", its green run closes it). A
   branch's whole night before it merges: `gh workflow run browser.yml --ref <branch>`, `gh workflow run ios.yml --ref
   <branch>` and `gh workflow run smoke-macos.yml --ref <branch>`; its gate's macOS jobs: `gh workflow run gate.yml

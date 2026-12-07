@@ -1,15 +1,14 @@
 import XCTest
 
-/// A walk of the app against a real daemon over the tailnet (the owner allowed it, 2026-11-25): every native Settings
-/// page read (nothing of the owner's settings is changed), and one short "[test]" chat on the daemon's
-/// default model, which the calling script deletes afterwards. Skipped unless the script names the daemon
-/// (`DOTNEXT_REAL_HOST`, `DOTNEXT_REAL_KEY`).
+/// A read-only Settings walk and one scripted chat against the throwaway daemon in e2e_settings.sh.
 @MainActor
 final class RealDaemonWalkUITests: XCTestCase {
     private func launch(scene: String) throws -> XCUIApplication {
         let environment: [String: String] = ProcessInfo.processInfo.environment
-        guard let host = environment["DOTNEXT_REAL_HOST"], let key = environment["DOTNEXT_REAL_KEY"] else {
-            throw XCTSkip("run by the real-daemon walk script")
+        guard let host = environment["DOTNEXT_E2E_HOST"], host == "http://127.0.0.1:18793",
+            let key = environment["DOTNEXT_E2E_KEY"]
+        else {
+            throw XCTSkip("run by e2e_settings.sh against its throwaway localhost daemon")
         }
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-DotNextScene", scene, "-DotNextHost", host, "-DotNextKey", key, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -26,7 +25,7 @@ final class RealDaemonWalkUITests: XCTestCase {
         button.tap()
     }
 
-    func testEverySettingsPageReadsTheRealMac() throws {
+    func testSettingsPagesReadTheThrowawayMac() throws {
         let app: XCUIApplication = try launch(scene: "settings")
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 20), "the settings sheet")
         // This Mac stands under Access (item 2649).
@@ -35,8 +34,7 @@ final class RealDaemonWalkUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Your Mac proved it holds this phone's key."].waitForExistence(timeout: 30))
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        // Each row of the settings sheet (PLAN §27) and the title of the page it opens; those Access holds (item 2649)
-        // through it, its row named after the comma.
+        // Each row and the title of the page it opens; nested rows are separated by a comma.
         let pages: [(String, String)] = [
             ("settings.profile", "Profile"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
             ("Scheduled tasks", "Scheduled tasks"), ("settings.access,How Dot asks", "Rules"), ("settings.access,Memory", "Memory"),
@@ -76,11 +74,11 @@ final class RealDaemonWalkUITests: XCTestCase {
         let field: XCUIElement = app.textFields["composer.field"].exists ? app.textFields["composer.field"] : app.textViews["composer.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap()
-        field.typeText("[test] Reply with the single word: ready")
+        field.typeText("Test the local chat path")
         app.buttons["composer.send"].tap()
         // Dot's chat opens the new chat at once and it turns into the real chat in place (item 1849).
-        let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@ AND NOT (label CONTAINS %@)", "ready", "[test]")).firstMatch
-        XCTAssertTrue(answer.waitForExistence(timeout: 180), "Dot's answer")
+        let answer: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Echo: Test the local chat path")).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 30), "the local scripted model’s answer")
         let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         shot.name = "real-chat"
         shot.lifetime = .keepAlways

@@ -45,7 +45,8 @@ fail=0
 if ! TEST_RUNNER_DOTNEXT_E2E_HOST="$base" TEST_RUNNER_DOTNEXT_E2E_KEY="$key" TEST_RUNNER_DOTNEXT_NOTIFICATION_RUN="$notification_run" xcodebuild test -project "$ios/Dot.xcodeproj" -scheme DotNext \
     -destination "id=$udid" -configuration Debug CODE_SIGN_IDENTITY=- -derivedDataPath "$derived" \
     -only-testing:DotNextUITests/SettingsLiveUITests -only-testing:DotNextUITests/SettingsMaintenanceLiveUITests \
-    -only-testing:DotNextUITests/ConnectAppsLiveUITests -only-testing:DotNextUITests/PushLinkLiveUITests >"$t/xcodebuild.log" 2>&1; then
+    -only-testing:DotNextUITests/ConnectAppsLiveUITests -only-testing:DotNextUITests/PushLinkLiveUITests \
+    -only-testing:DotNextUITests/RealDaemonWalkUITests >"$t/xcodebuild.log" 2>&1; then
     echo "FAIL  Settings or Live Activity link UI tests (xcodebuild test failed; its log: $t/xcodebuild.log)" >&2
     fail=1
 fi
