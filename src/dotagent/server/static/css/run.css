@@ -2638,20 +2638,28 @@ button.context-row {
   white-space: pre-wrap;
 }
 
-.context-more {
+/* A long list's "Show N more" row (item 2765, panels.js capRows): a quiet line at the list's foot, its chevron turned
+   down while the rest is open. */
+.panel-more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   padding: 4px;
   border: 0;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--muted);
   font-size: var(--text-sm);
   text-align: start;
-  text-decoration: none;
+}
+
+.panel-more[aria-expanded="true"] .chev {
+  transform: rotate(90deg);
 }
 
 @media (hover: hover) {
-  .context-more:hover {
+  .panel-more:hover {
     color: var(--text);
-    text-decoration: underline;
   }
 }
 

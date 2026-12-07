@@ -5,6 +5,7 @@ import { setStageTitle } from "./stage.js";
 import { el, switchRow } from "./dom.js";
 import { explain } from "./errors.js";
 import { icon } from "./icons.js";
+import { rowsShown, rowsToggle } from "./panelrows.js";
 import { readPref, writePref } from "./prefs.js";
 import { attempt, detailsFold } from "./ui.js";
 import { t } from "./i18n.js";
@@ -288,11 +289,11 @@ export function foldCard({ id, title, actions, body, openByDefault }) {
 
 /**
  * A section of the run's side panel (item 203): a head with its title, a short line that sums it up
- * (`setSummary(...nodes)`) and `actions` at its right, over `body`, which is always open: the panel's tabs choose what
- * is in sight. With `foldable` (item 426) it is `panelFold`'s, open the first time. Its body is `panel-${id}`.
- * Returns the element and `setSummary`, as `foldCard` does.
+ * (`setSummary(...nodes)`) and `actions` at its right, over `body`. Its title is a button that folds the body away
+ * (item 2765), as `panelFold` does, open the first time; `foldable: false` keeps a body that is always open. Its body is
+ * `panel-${id}`. Returns the element and `setSummary`, as `foldCard` does.
  */
-export function panelSection({ id, title, actions, body, foldable = false }) {
+export function panelSection({ id, title, actions, body, foldable = true }) {
   if (foldable) {
     return panelFold({ id, title, actions, body, openAtFirst: true });
   }
@@ -340,6 +341,43 @@ export function panelFold({ id, title, actions, body, openAtFirst }) {
   });
   paint();
   return { element, setSummary: (...nodes) => summary.replaceChildren(...nodes.filter((node) => node !== null)) };
+}
+
+/**
+ * A long list of rows in a side panel section that shows its first rows and a "Show N more" row at its foot (item 2765): the
+ * rows are the children of `list`, which the section may draw again whenever it likes (the row and its chevron are
+ * kept at the end, the rest hidden past the fifth); the button opens the rest in place and then says "Show less". The
+ * list stays as it is otherwise. Returns `list`.
+ */
+export function capRows(list) {
+  let open = false;
+  const words = el("span");
+  const button = el("button", { class: "panel-more", type: "button", "aria-expanded": "false" }, el("span", { class: "chev" }, icon("chevron")), words);
+  // A list of items (`ul`) holds the button in an item of its own.
+  const foot = list.tagName === "UL" ? el("li", null, button) : button;
+  button.addEventListener("click", () => {
+    open = !open;
+    paint();
+  });
+
+  function paint() {
+    const rows = [...list.children].filter((child) => child !== foot);
+    const shown = rowsShown(rows.length, open);
+    rows.forEach((row, index) => {
+      row.hidden = index >= shown;
+    });
+    const toggle = rowsToggle(rows.length, open);
+    foot.hidden = toggle === null;
+    button.setAttribute("aria-expanded", String(open));
+    words.textContent = toggle?.kind === "more" ? t("panels.showMore", { count: toggle.hidden }) : t("panels.showLess");
+    if (list.lastElementChild !== foot) {
+      list.append(foot);
+    }
+  }
+
+  new MutationObserver(paint).observe(list, { childList: true });
+  paint();
+  return list;
 }
 
 /** A plain block with a folding head, for a group inside a card: `head` is what the button shows, `body` what folds. */

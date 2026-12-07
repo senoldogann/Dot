@@ -1096,7 +1096,6 @@ const CORE = {
   "panel.skills": "Skills & connected apps",
   "panel.changed": "Changed files",
   "panel.openChanges": "{path} — open Changes",
-  "panel.moreInChanges": "{count} more in Changes",
   "panel.sources": "Sources",
   "panel.memory": "Memory updated",
   "work.answered": "The task finished and its answer is in.",

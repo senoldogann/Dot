@@ -418,6 +418,121 @@ async def test_the_screenshots_section_folds_away_from_its_title_and_stays_folde
             await browser.close()
 
 
+async def _skills_run(runtime: Runtime, count: int) -> RunRecord:
+    """A chat whose one run used ``count`` skills and ended: the Skills section lists one row for each."""
+    thread: ThreadRecord = await runtime.store.create_thread("Use the skills", "test")
+    run: RunRecord = await runtime.store.create_run(
+        thread.id,
+        "Use the skills",
+        "task",
+        SCRIPTED_MODEL,
+        None,
+        "test",
+        "medium",
+        "standard",
+        None,
+        "yolo",
+        False,
+        None,
+        None,
+    )
+    for number in range(count):
+        await runtime.store.add_event(
+            run.id,
+            "tool_call",
+            {"call_id": f"call_{number}", "tool": "skill", "args": {"name": f"skill-{number}"}, "timeout_s": 30.0},
+        )
+        # The panel counts a skill from a call that succeeded, read from its result, which carries what the executor's
+        # result does: the timeline reads its pictures.
+        await runtime.store.add_event(
+            run.id,
+            "tool_result",
+            {
+                "call_id": f"call_{number}",
+                "tool": "skill",
+                "ok": True,
+                "text": "The skill.",
+                "images": [],
+                "seconds": 0.1,
+            },
+        )
+    await runtime.store.end_run(run.id, "done", "Done.", {"status": "done", "result": "Done.", "needs": ""})
+    return run
+
+
+async def test_every_section_folds_from_its_head_and_stays_folded_in_the_next_chat_and_after_a_reload(
+    runtime: Runtime, served: tuple[RunManager, str]
+) -> None:
+    """Item 2765: the title of a section of the panel is a button that folds its body away (Enter and Space too), its
+    summary staying in the head, and the choice is kept for this browser: a reload and another chat find it folded."""
+    _, address = served
+    first: RunRecord = await _skills_run(runtime, 2)
+    second: RunRecord = await _skills_run(runtime, 3)
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page: Page = await _open_panel(browser, address, first.id, 1280, "light")
+            section: Locator = page.locator(".inspector .panel-section", has=page.locator("#panel-run-skills"))
+            fold: Locator = section.locator(".panel-fold-toggle")
+            body: Locator = section.locator(".panel-section-body")
+            await expect(fold).to_have_attribute("aria-expanded", "true")
+            await expect(body).to_be_visible()
+            await fold.focus()
+            await page.keyboard.press("Enter")
+            await expect(fold).to_have_attribute("aria-expanded", "false")
+            await expect(body).to_be_hidden()
+            await expect(section.locator(".panel-summary")).to_have_text("2 skills")
+            await page.keyboard.press("Space")
+            await expect(fold).to_have_attribute("aria-expanded", "true")
+            await fold.click()
+            await expect(fold).to_have_attribute("aria-expanded", "false")
+            # Folded, it stays folded after a reload and in another chat.
+            await page.reload()
+            await expect(fold).to_have_attribute("aria-expanded", "false")
+            await expect(body).to_be_hidden()
+            await page.goto(f"{address}/#/runs/{second.id}")
+            await expect(page.locator("#panel-run-skills")).to_have_count(1)
+            await expect(fold).to_have_attribute("aria-expanded", "false")
+            await expect(body).to_be_hidden()
+            await expect(section.locator(".panel-summary")).to_have_text("3 skills")
+            await page.close()
+        finally:
+            await browser.close()
+
+
+async def test_a_long_list_of_the_panel_shows_five_rows_and_a_show_more_row_that_opens_the_rest_in_place(
+    runtime: Runtime, served: tuple[RunManager, str]
+) -> None:
+    """Item 2765: eight skills show five rows and "Show 3 more", which opens the other three in place and then says
+    "Show less"; a list of five has no such row."""
+    _, address = served
+    long: RunRecord = await _skills_run(runtime, 8)
+    short: RunRecord = await _skills_run(runtime, 5)
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page: Page = await _open_panel(browser, address, long.id, 1280, "light")
+            rows: Locator = page.locator("#panel-run-skills .context-row")
+            more: Locator = page.locator("#panel-run-skills .panel-more")
+            await expect(rows).to_have_count(8)
+            await expect(page.locator("#panel-run-skills .context-row:visible")).to_have_count(5)
+            await expect(more).to_have_text("Show 3 more")
+            await expect(more).to_have_attribute("aria-expanded", "false")
+            await more.click()
+            await expect(page.locator("#panel-run-skills .context-row:visible")).to_have_count(8)
+            await expect(more).to_have_text("Show less")
+            await expect(more).to_have_attribute("aria-expanded", "true")
+            await more.click()
+            await expect(page.locator("#panel-run-skills .context-row:visible")).to_have_count(5)
+            await page.goto(f"{address}/#/runs/{short.id}")
+            await expect(page.locator("#panel-run-skills .context-row")).to_have_count(5)
+            await expect(page.locator("#panel-run-skills .context-row:visible")).to_have_count(5)
+            await expect(page.locator("#panel-run-skills .panel-more")).to_be_hidden()
+            await page.close()
+        finally:
+            await browser.close()
+
+
 async def test_the_side_panel_slides_in_and_out_beside_the_conversation(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:

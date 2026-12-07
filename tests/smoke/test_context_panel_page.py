@@ -323,7 +323,8 @@ async def test_a_new_message_keeps_the_chats_context_and_web_reading_scrolls_pas
     login_env: dict[str, str], site: str, tmp_path: Path
 ) -> None:
     """Item 650: the panel of a chat's second turn shows what its first read and saved, under this turn's own, and
-    the first turn's recap until this one has its own; ten pages read scroll inside Sources."""
+    the first turn's recap until this one has its own; ten pages read show five rows and, once opened (item 2765),
+    scroll inside Sources."""
     async with _daemon(login_env, site, _two_turns(site)) as (manager, address), async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(
             channel=load_default_config().browser.channel, headless=True
@@ -381,6 +382,10 @@ async def test_a_new_message_keeps_the_chats_context_and_web_reading_scrolls_pas
             await expect(reading.locator(".context-name").first).to_have_text(
                 f"{site.removeprefix('http://')}/page-{PAGES_READ - 1}/"
             )
+            # Five rows show first (item 2765); the rest open in place and scroll past eight.
+            await expect(reading.locator(".context-row:visible")).to_have_count(5)
+            await reading.locator(".panel-more").click()
+            await expect(reading.locator(".context-row:visible")).to_have_count(PAGES_READ)
             box: dict[str, int] = await reading.locator(".context-scroll").evaluate(
                 "(list) => ({ shown: list.clientHeight, whole: list.scrollHeight })"
             )

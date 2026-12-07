@@ -1076,7 +1076,6 @@ const CORE = {
   "panel.skills": "Beceriler ve bağlı uygulamalar",
   "panel.changed": "Değişen dosyalar",
   "panel.openChanges": "{path} — Değişiklikler'i aç",
-  "panel.moreInChanges": "Değişiklikler'de {count} tane daha",
   "panel.sources": "Kaynaklar",
   "panel.memory": "Bellek güncellendi",
   "work.answered": "Görev bitti, yanıtı geldi.",

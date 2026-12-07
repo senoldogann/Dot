@@ -18,6 +18,7 @@ import { faceState } from "./face.js";
 import { actionLine, helperCard, stateWord } from "./helpercard.js";
 import { helperRow, workerName } from "./helperrow.js";
 import { icon } from "./icons.js";
+import { panelSection } from "./panels.js";
 
 // The rows shown before "Show N more".
 const FIRST_ROWS = 5;
@@ -162,7 +163,7 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
   }
 
   function view({ compact }) {
-    const title = el("h3", { class: "panel-section-title" });
+    const title = el("span");
     const list = el("div", { class: "lineage-list" });
     const previousLabel = el("span", { class: "lineage-previous-label" }, t("lineage.previous"));
     const previousFailed = el("span", { class: "lineage-previous-failed" });
@@ -190,12 +191,17 @@ export function agentList({ threadId, helper, lead, onOpenAgents }) {
     const note = el("p", { class: "hint lineage-note", hidden: true }, t("lineage.empty"));
     // Why the list could not be read (`fail`): the full view says it, in place of what it would tell of the list.
     const trouble = el("p", { class: "note warn lineage-problem", hidden: true });
-    const element = el(
-      "section",
-      { class: "panel-section lineage", "data-compact": String(compact), hidden: compact },
-      el("div", { class: "panel-section-head" }, title),
-      el("div", { class: "panel-section-body" }, list, compact ? null : trouble, note, compact ? null : previousBody),
-    );
+    // The full view's section folds as the panel's others do (item 2765); the compact one stands in the conversation.
+    const { element } = panelSection({
+      id: compact ? "lineage-compact" : "lineage",
+      title,
+      actions: null,
+      body: [list, compact ? null : trouble, note, compact ? null : previousBody],
+      foldable: !compact,
+    });
+    element.classList.add("lineage");
+    element.dataset.compact = String(compact);
+    element.hidden = compact;
     // The full view puts the fold of the ended ones after its "Previous agents" row.
     if (!compact) {
       previousBody.before(previous);
