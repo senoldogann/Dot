@@ -26,7 +26,6 @@ _NONE: dict[str, object] = {
     "plan": None,
     "helpers": {"live": 0, "waitedFor": 0, "letGo": 0},
     "waits": False,
-    "loops": {"count": 0, "rhythm": None, "problem": False},
     "queue": {"count": 0, "held": False, "problem": False, "sending": False},
     "running": {"count": 0, "problem": False},
     "tasks": {"open": 0},
@@ -38,7 +37,6 @@ _ALL: dict[str, object] = {
     "plan": {"done": 2, "total": 5},
     "helpers": {"live": 2, "waitedFor": 2, "letGo": 0},
     "waits": True,
-    "loops": {"count": 1, "rhythm": "every 10 min", "problem": False},
     "queue": {"count": 1, "held": False, "problem": False, "sending": False},
     "running": {"count": 1, "problem": False},
 }
@@ -60,7 +58,6 @@ _CASES: dict[str, tuple[dict[str, object], bool]] = {
     "chats-own": (
         {
             **_NONE,
-            "loops": {"count": 2, "rhythm": None, "problem": False},
             "queue": {"count": 3, "held": True, "problem": False, "sending": False},
             "running": {"count": 1, "problem": False},
         },

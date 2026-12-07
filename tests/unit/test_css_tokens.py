@@ -448,7 +448,7 @@ def test_the_foundation_is_the_plain_look_in_its_tokens() -> None:
         ("--radius", "12px"),
         ("--radius-menu", "10px"),
         ("--radius-bubble", "20px"),
-        ("--radius-composer", "27px"),
+        ("--radius-composer", "var(--radius-control)"),
         ("--radius-lg", "16px"),
         ("--control-h", "32px"),
         ("--control-h-sm", "28px"),

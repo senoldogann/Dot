@@ -1,6 +1,6 @@
 // The one sheet of a phone's chat (item 1383): a segment of the capsule over the composer (dockbar.js) opens its detail
 // here, at the foot of the screen over a dim, and never more than one at a time. What the stacked panes above the
-// composer showed (the queue, the loops, the commands at work) is shown in it as it was: the pane itself is put in the
+// composer showed (the queue, the commands at work) is shown in it as it was: the pane itself is put in the
 // sheet while it is open and back in the dock when it closes, so that its rows, its buttons and their calls are the
 // same; the helpers and the plan are drawn from their words by `build()`.
 // The sheet closes by a tap on the dim, by Escape, by the handle at its top, and by a swipe down the handle and the title.

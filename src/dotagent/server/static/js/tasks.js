@@ -1,5 +1,5 @@
 // The tasks of a chat with several (item 2013, slice 3 of item 1982's design): right above the composer, as the chat's
-// loops are (loops.js), a row for each task of the chat (the chat's own, and each lane a request of its own started
+// commands at work are (background.js), a row for each task of the chat (the chat's own, and each lane a request of its own started
 // beside it): the face and name of the bot at work on it (item 2760), its title, whether it works, waits for you or ended, a Stop for one that works and the way to it. On a
 // phone the rows stand in a sheet that the capsule's "N tasks" opens (dockbar.js). The daemon's tasks of the chat
 // (`GET /threads/{id}/tasks`) are read again when a run of any chat starts or ends, and as the page comes back; a chat
@@ -30,12 +30,12 @@ const DOTS = { working: "s-running", waits: "s-blocked", done: "s-done", failed:
  */
 export function chatTasks({ threadId, onChange }) {
   const list = el("ul", { class: "background-list", id: `chat-tasks-${threadId}` });
-  const count = el("span", { class: "chat-loops-count" });
+  const count = el("span", { class: "chat-tasks-count" });
   const head = el(
     "div",
     { class: "chat-tasks-head" },
-    el("span", { class: "chat-loops-mark", "aria-hidden": "true" }, icon("layers")),
-    el("span", { class: "chat-loops-title" }, t("tasks.title")),
+    el("span", { class: "chat-tasks-mark", "aria-hidden": "true" }, icon("layers")),
+    el("span", { class: "chat-tasks-title" }, t("tasks.title")),
     count,
   );
   // A region, not a live one: it is read again with every run that starts or ends.
@@ -71,7 +71,7 @@ export function chatTasks({ threadId, onChange }) {
     return el(
       "li",
       {
-        class: "background-row loop-row task-row",
+        class: "background-row task-row",
         "data-thread": task.thread_id,
         "data-state": task.state,
         "data-unread": unread === null ? null : "true",
@@ -85,7 +85,7 @@ export function chatTasks({ threadId, onChange }) {
       ),
       el(
         "span",
-        { class: "loop-text" },
+        { class: "task-text" },
         el("span", { class: "background-label task-title" }, title),
         el("span", { class: "background-time" }, el("span", { class: "task-worker" }, taskWorker(task)), " · ", taskStateWords(task)),
       ),

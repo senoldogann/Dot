@@ -767,17 +767,13 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   the message that starts it), and a schedule of the chat (item 291) asks it again every 5, 10, 15, 20 or 30 minutes or
   every 1, 2, 3, 4, 6, 8 or 12 hours, in the chat, as its follow-ups start (its model, reasoning level, speed, approvals
   and goal mode, and as its agent in a chat with one of yours, item 463). Each run of it is told how the loop ends: it
-  deletes its schedule (`schedule_delete`) once the work is done for good. Right above the composer a line shows
-  each loop of the chat, how often it asks again ("every 30 minutes", and "every day at 10:00" for a schedule a run of
-  it made, where it read `cron 0 10 * * *` before item 590), when next, and a **Stop repeating** that deletes it (the
-  task at work goes on; the composer's Stop stops that); the Stops stand in one column, and the rows fold under a head
-  that says, folded, how often the loop repeats ("Repeats every 30 minutes", or how many there are) and when the next one
-  asks, the fold kept in the browser (item 591). Until the owner opens them the rows are folded, so that a loop at rest
-  is one line over the composer; a list that could not be read says why. On a phone (item 1383) there is no such line,
-  and no fold: the capsule over the box has a segment for the loops, **every 10 min** for the one and **2 loops** for
-  several, and a tap on it opens a sheet from the foot of the screen with each loop's message over how often it asks
-  again and when next (wrapped, which ended in dots before item 787) and its **Stop repeating**, a finger tall (the fold
-  kept in the browser stays as it was and is not read there). A rhythm a cron
+  deletes its schedule (`schedule_delete`) once the work is done for good. The loops of the chat are listed in the side
+  panel's **Automations** (item 1334) and nowhere else (item 2782: before, a folding tray headed **Repeats 2** stood over
+  the composer and said them a second time, which the owner had removed, on a phone's capsule too): each is a row with
+  how often it asks again ("Loops every 30 minutes", "Loops every day at 10:00" for a schedule a run of it made, where it
+  read `cron 0 10 * * *` before item 590) and when next, and, as well as the pencil, the play and the switch every
+  schedule has, a **Stop repeating** (an ✕) that asks first and deletes the schedule (the task at work goes on; the
+  composer's Stop stops that). On a phone the panel is the **Task details** button's sheet. A rhythm a cron
   expression cannot keep exactly, or one shorter than `[scheduler] min_interval_s`, is refused (422); a new chat then
   starts nothing, nor when `[scheduler] max_schedules` are switched on already.
 - Files can go with a goal or a steering message (attach, drop or paste them in the web UI; at most 10 of 20 MB

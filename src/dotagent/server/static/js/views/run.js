@@ -51,7 +51,7 @@ import {
 import { dotName, faceState, faceStateAtEnd } from "../face.js";
 import { icon } from "../icons.js";
 import { createInspector } from "../inspector.js";
-import { chatLoops, LOOP_HOW, LOOP_WORD, loopOf } from "../loops.js";
+import { LOOP_HOW, LOOP_WORD, loopOf } from "../loops.js";
 import { chatTasks } from "../tasks.js";
 import { capsuleTasks, routedWords, unreadTasks } from "../taskwords.js";
 import { splitQuote } from "../quotebutton.js";
@@ -701,10 +701,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // a run a Terminal command drives, one that waits for a free task, one that reached the run too late, item 2737) and
   // starts as the chat's next run once this one has ended done; the page follows it there. A message sent while the run
   // works steers it (item 2772).
-  // What the queue, the loops and the commands at work say to a phone's capsule (item 1383), which draws them in place of
-  // the panes over the composer.
+  // What the queue and the commands at work say to a phone's capsule (item 1383), which draws them in place of the panes
+  // over the composer.
   let queueNow = { count: 0, held: false, problem: false, sending: false };
-  let loopsNow = { count: 0, rhythm: null, problem: false };
   let runningNow = { count: 0, problem: false };
   const queue = createQueue({
     threadId: run.thread_id,
@@ -863,14 +862,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       paintCapsule();
     },
   });
-  // The chat's loops (item 281), beside its commands at work.
-  const loops = chatLoops({
-    threadId: run.thread_id,
-    onChange: (summary) => {
-      loopsNow = summary;
-      paintCapsule();
-    },
-  });
   // The tasks of a chat with several (item 2013): their rows over the composer and a capsule's segment on a phone.
   /** @type {import("../taskwords.js").ChatTasks | null} */
   let tasksNow = null;
@@ -960,12 +951,12 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     },
   });
   const statusBar = el("div", { class: "status-bar", hidden: true }, capsule.element);
-  // On a phone the line, the bar, the queue, the loops and the commands at work are not stacked over the composer (item
+  // On a phone the line, the bar, the queue and the commands at work are not stacked over the composer (item
   // 1383): they are one capsule, `dockBar`, whose segments open the detail each pane showed in a sheet, one at a time. What
   // Dot asks stays its own card over the capsule. A computer's window keeps the panes.
   const sheets = createDockSheets();
   const dockBar = createDockBar({ onWork: () => inspector.openSection("outcome"), onEnd: () => goDown(), sheets });
-  const dock = el("div", { class: "dock" }, statusBar, resumeLine, refusedLine.element, tasks.element, queue.element, loops.element, background.element, asks.element, dockBar.element, frame.element, foot);
+  const dock = el("div", { class: "dock" }, statusBar, resumeLine, refusedLine.element, tasks.element, queue.element, background.element, asks.element, dockBar.element, frame.element, foot);
   sheets.add("queue", { anchor: dockBar.segment("queue"), title: () => t("dock.queueTitle"), adopt: queue.element, onOpen: () => queue.expand() });
   sheets.add("tasks", {
     anchor: dockBar.segment("tasks"),
@@ -973,13 +964,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     adopt: tasks.element,
     onOpen: () => tasks.present(true),
     onClose: () => tasks.present(false),
-  });
-  sheets.add("loops", {
-    anchor: dockBar.segment("loops"),
-    title: () => t("loops.region"),
-    adopt: loops.element,
-    onOpen: () => loops.present(true),
-    onClose: () => loops.present(false),
   });
   sheets.add("running", { anchor: dockBar.segment("running"), title: () => t("dock.runningTitle"), adopt: background.element });
   sheets.add("helpers", { anchor: dockBar.segment("helpers"), title: () => t("run.helpers"), build: helpersSheet });
@@ -1214,7 +1198,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     try {
       await attempt(async () => {
         await api.post(`/runs/${runId}/loop`, { every: loop.every, text: message });
-        loops.refresh();
+        automations.refresh();
         const next = await deliver(message, files);
         frame.clear();
         if (next !== null) {
@@ -1521,7 +1505,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // Stop was pressed and the run has not ended yet: the phone's capsule says it stops until it has.
   let halting = false;
 
-  /** The phone's capsule over the composer (item 1383): the run's status, its helpers, and what the queue, the loops and the
+  /** The phone's capsule over the composer (item 1383): the run's status, its helpers, and what the queue and the
    * commands at work told of themselves. */
   function paintDock() {
     if (!active) {
@@ -1535,7 +1519,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       plan: steps.length === 0 ? null : { done, total: steps.length },
       helpers: waitCounts(timeline.helperStatuses(), timeline.helperReleased()),
       waits: waitsOnHelpers(timeline.rootOpenCalls()),
-      loops: loopsNow,
       queue: queueNow,
       running: runningNow,
       tasks: { open: tasksNow === null ? 0 : capsuleTasks(tasksNow.tasks), unread: tasksNow === null ? 0 : unreadTasks(tasksNow.tasks) },
@@ -2792,7 +2775,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     stopIntentWatch();
     queue.dispose();
     background.dispose();
-    loops.dispose();
     tasks.dispose();
     botChats.dispose();
     panelWatch.disconnect();

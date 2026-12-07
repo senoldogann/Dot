@@ -165,9 +165,10 @@
   --bubble-share: 85%;
   /* The space between two turns of a conversation (item 2670): the phone's Space.m of 14, where a Mac's window kept 16. */
   --space-turn: 14px;
-  /* The composer: the phone's pill of 27 px (DotNext's Radius.composer), whether its words wrap or not. */
-  --radius-composer: 27px;
-  --radius-composer-wrapped: 27px;
+  /* The composer: the small corner of an input, as the phone's (DotNext's Radius.composer), whether its words wrap or not;
+     never a pill (item 2782). */
+  --radius-composer: var(--radius-control);
+  --radius-composer-wrapped: var(--radius-control);
   /* The composer's pickers, as the phone draws its panel (Composer.swift): the phone's card corner of 20 px. */
   --radius-picker: 20px;
   /* A menu and its rows: a menu on 10 px, a row on 6, 28 px tall. */
@@ -8936,11 +8937,11 @@ dialog.message-focus::backdrop {
   display: none;
 }
 
-/* While Dot asks, the sheets of the chat's loops and of its commands at work give way (the owner's word of
+/* While Dot asks, the sheets of the chat's tasks and of its commands at work give way (the owner's word of
    2026-11-05): drawn to tuck under the composer's top edge, they lay over the panel's head instead. They come back
    once nothing is asked. */
-.dock > :is(.chat-tasks, .chat-loops, .background-work):has(~ .asks:not([hidden])),
-.dock > .asks:not([hidden]) ~ :is(.chat-tasks, .chat-loops, .background-work) {
+.dock > :is(.chat-tasks, .background-work):has(~ .asks:not([hidden])),
+.dock > .asks:not([hidden]) ~ :is(.chat-tasks, .background-work) {
   display: none;
 }
 
@@ -8965,19 +8966,17 @@ dialog.message-focus::backdrop {
 /* A dock with nothing to type in (a delegated run's, item 244) holds the run's pill; the commands at work in its chat
    close their sheet above the pill, with no frame to draw over its lower edge. */
 .dock.dock-bare .background-work,
-.dock.dock-bare .chat-tasks,
-.dock.dock-bare .chat-loops {
+.dock.dock-bare .chat-tasks {
   margin-bottom: var(--space-2);
   padding-bottom: var(--space-1);
   border-radius: var(--radius-lg);
 }
 
 /* The commands at work in a chat (item 229): a sheet as the queue's, right
-   above the composer and under the queue; the frame is drawn over its lower edge, and it over the queue's. The loops
-   of the chat (item 281) are the same sheet, above the commands. */
+   above the composer and under the queue; the frame is drawn over its lower edge, and it over the queue's. The tasks
+   of the chat (item 2013) are the same sheet. */
 .background-work,
-.chat-tasks,
-.chat-loops {
+.chat-tasks {
   position: relative;
   margin: 0 var(--space-4) calc(-1 * var(--radius-composer));
   padding: var(--space-1) var(--space-1) calc(var(--radius-composer) + var(--space-1));
@@ -8987,15 +8986,12 @@ dialog.message-focus::backdrop {
 }
 
 .queue + .background-work,
-.queue + .chat-loops,
-.chat-tasks + .queue,
-.chat-loops + .background-work {
+.chat-tasks + .queue {
   z-index: 1;
 }
 
 .background-work + .composer,
-.chat-tasks ~ .composer,
-.chat-loops ~ .composer {
+.chat-tasks ~ .composer {
   position: relative;
   z-index: 2;
 }
@@ -9053,39 +9049,18 @@ dialog.message-focus::backdrop {
   font-variant-numeric: tabular-nums;
 }
 
-/* The head of the loops (item 591): a button that folds their rows away, with how many there are and, folded, when
-   the next one asks, in the rows' own line. */
-.chat-loops > .chat-loops-toggle {
-  flex-wrap: nowrap;
-  width: 100%;
-  min-height: 32px;
-  margin: 0;
-  padding: 0 var(--space-2);
-  color: var(--text-2);
-  font-size: var(--text-sm);
-}
-
-/* The sheet is the toggle's own hover ground, so a hovered head takes a tint of the text over it, as a sidebar row does. */
-@media (hover: hover) {
-  .chat-loops > .chat-loops-toggle:hover {
-    background: color-mix(in srgb, var(--text) 6%, transparent);
-    color: var(--text);
-  }
-}
-
-/* The mark of a repeat beside its words (the sidebar's own mark of a looping chat, item 580), and words that give way
-   with an ellipsis before the time of the next. */
-.chat-loops-mark {
+/* The mark of the tasks' head, and its words, which give way with an ellipsis before the count. */
+.chat-tasks-mark {
   display: inline-grid;
   color: var(--muted);
 }
 
-.chat-loops-mark .icon {
+.chat-tasks-mark .icon {
   width: 13px;
   height: 13px;
 }
 
-.chat-loops-title {
+.chat-tasks-title {
   flex: 1 1 0;
   min-width: 0;
   overflow: hidden;
@@ -9093,14 +9068,13 @@ dialog.message-focus::backdrop {
   white-space: nowrap;
 }
 
-.chat-loops-count,
-.chat-loops-next {
+.chat-tasks-count {
   color: var(--muted);
   font-weight: var(--weight-text);
   font-variant-numeric: tabular-nums;
 }
 
-/* The tasks of a chat with several (item 2013): the loops' look, with a head that folds nothing, and a Stop and an
+/* The tasks of a chat with several (item 2013): a sheet with a head that folds nothing, and a Stop and an
    Open at each row's end in one column. */
 .chat-tasks > .chat-tasks-head {
   display: flex;
@@ -9164,59 +9138,28 @@ dialog.message-focus::backdrop {
   font-weight: var(--weight-label);
 }
 
-.chat-loops-next {
-  flex: none;
-  min-width: 0;
-  margin-left: auto;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-xs);
-}
-
-/* A loop's row (item 281): its dot, its words and its Stop in three columns, so that the Stops of the rows stand in
-   one line whatever the words beside them (item 591); its message keeps room beside how often it asks again and when
-   next, which give way first. */
-.loop-row {
+/* A task's row (item 2013): its dot, its words and its Stop in three columns, so that the Stops of the rows stand in
+   one line whatever the words beside them. */
+.task-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
-.loop-text {
+.task-text {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
 }
 
-.chat-loops .background-label {
-  min-width: 6em;
-}
-
-.chat-loops .background-time {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* On a phone the message stands over how often it asks again, each on a line of its own, where both were cut short on
-   one (item 591). */
+/* On a phone a task's title stands over how it stands, each on a line of its own, where both were cut short on one
+   (item 591). */
 @media (max-width: 720px) {
-  .loop-text {
+  .task-text {
     flex-direction: column;
     align-items: stretch;
     gap: 0;
     padding-block: var(--space-1);
-  }
-
-  .chat-loops .background-label {
-    min-width: 0;
-  }
-
-  /* How often it asks again and when next take a second line where one is short (item 787), rather than end in dots. */
-  .chat-loops .background-time {
-    white-space: normal;
   }
 }
 
