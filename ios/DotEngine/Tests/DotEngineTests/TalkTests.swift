@@ -146,6 +146,15 @@ final class TalkTests: XCTestCase {
         XCTAssertEqual(talkSocketURL(origin: URL(string: "https://mac.tailnet.ts.net")!)?.absoluteString, "wss://mac.tailnet.ts.net/api/voice/live")
         XCTAssertEqual(talkSocketURL(origin: URL(string: "http://127.0.0.1:8420")!)?.absoluteString, "ws://127.0.0.1:8420/api/voice/live")
     }
+
+    /// Item 2767: the call screen's voice and speed ride in the socket's address, in the one value the daemon reads.
+    func testTheCallScreensVoiceAndSpeedRideInTheSocketsAddress() {
+        let origin: URL = URL(string: "https://mac.tailnet.ts.net")!
+        XCTAssertEqual(talkSocketURL(origin: origin, voice: "Kore:fast")?.absoluteString, "wss://mac.tailnet.ts.net/api/voice/live?voice=Kore:fast")
+        XCTAssertEqual(talkSocketURL(origin: origin, voice: "Puck:veryfast")?.query, "voice=Puck:veryfast")
+        XCTAssertEqual(talkSocketURL(origin: origin, voice: "")?.absoluteString, "wss://mac.tailnet.ts.net/api/voice/live", "no choice, no query")
+        XCTAssertEqual(talkSocketURL(origin: origin, voice: nil)?.absoluteString, "wss://mac.tailnet.ts.net/api/voice/live")
+    }
 }
 
 private extension Array where Element == Int {

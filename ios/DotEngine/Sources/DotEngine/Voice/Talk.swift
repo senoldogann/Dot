@@ -346,24 +346,34 @@ extension DaemonRequestError {
 
 private struct TalkOpenBody: Encodable {
     let threadId: String
+    /// Whether the ticket is for a second socket of the call that is open in this chat, which a change of the voice or
+    /// its speed opens before the first one closes (item 2767).
+    let switching: Bool
 
-    enum CodingKeys: String, CodingKey { case threadId = "thread_id" }
+    enum CodingKeys: String, CodingKey {
+        case threadId = "thread_id"
+        case switching = "switch"
+    }
 }
 
-/// The address of the Talk socket on `origin`: `wss` for `https`, `ws` for the debug build's loopback daemon.
-public func talkSocketURL(origin: URL) -> URL? {
+/// The address of the Talk socket on `origin`: `wss` for `https`, `ws` for the debug build's loopback daemon. `voice` is
+/// the call screen's choice in the daemon's one value, `Kore:fast` (the voice's name, a colon, the speed's name; the
+/// daemon's `talk_choice.py`); it rides in the address, where Cadence's page client puts it too (item 2767).
+public func talkSocketURL(origin: URL, voice: String? = nil) -> URL? {
     guard var components: URLComponents = URLComponents(url: origin, resolvingAgainstBaseURL: false) else { return nil }
     components.scheme = components.scheme == "http" ? "ws" : "wss"
     components.path = "/api/voice/live"
+    if let voice, !voice.isEmpty { components.queryItems = [URLQueryItem(name: "voice", value: voice)] }
     return components.url
 }
 
 extension DaemonAPI {
     public func talkReadiness() async throws(DaemonRequestError) -> TalkReadiness { try await get("/api/voice/talk", query: []) }
 
-    /// A ticket for a session in the chat `thread`; refused with the reason in `talkRefusal`.
-    public func openTalk(thread: String) async throws(DaemonRequestError) -> TalkTicket {
-        try await send("POST", "/api/voice/sessions", body: Self.json(TalkOpenBody(threadId: thread)))
+    /// A ticket for a session in the chat `thread`; refused with the reason in `talkRefusal`. With `switching`, the
+    /// ticket is for a second socket of the call already open in `thread` (a change of voice or speed, item 2767).
+    public func openTalk(thread: String, switching: Bool = false) async throws(DaemonRequestError) -> TalkTicket {
+        try await send("POST", "/api/voice/sessions", body: Self.json(TalkOpenBody(threadId: thread, switching: switching)))
     }
 
     public func reportTalk(_ report: TalkAudioReport) async throws(DaemonRequestError) {
@@ -372,8 +382,8 @@ extension DaemonAPI {
 
     /// The Talk socket, not resumed yet, with the phone's key on it (the guard lets a listed phone's key through on this
     /// path alone, with no `Origin`); `nil` when the daemon's address makes no socket address.
-    public func talkSocket() -> URLSessionWebSocketTask? {
-        guard let url: URL = talkSocketURL(origin: host.origin) else { return nil }
+    public func talkSocket(voice: String? = nil) -> URLSessionWebSocketTask? {
+        guard let url: URL = talkSocketURL(origin: host.origin, voice: voice) else { return nil }
         var request: URLRequest = URLRequest(url: url)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
         request.timeoutInterval = 30
