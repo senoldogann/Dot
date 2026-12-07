@@ -1485,9 +1485,9 @@ that address: it reads what the browser keeps for the address, the token among i
 
 ```bash
 dotx service install     # a launchd agent: starts the daemon at every login and after a crash, never after a clean stop
-dotx service status      # whether the job is loaded and the daemon answers, and whether a restart waits (for the runs and the night's learning)
+dotx service status      # whether the job is loaded and the daemon answers, and whether a restart waits (for the runs and background work)
 dotx service restart     # restart the daemon now; the runs it cuts off go on by themselves when it is back (item 1854)
-dotx service restart --when-idle   # return at once; restart the daemon once no run works and the night's learning is over
+dotx service restart --when-idle   # return at once; restart the daemon once no run works and background work is over
 dotx service permissions # make macOS ask, in the name of the service, for the desktop permissions it lacks
 dotx service uninstall   # stop the daemon and remove the job
 ```
@@ -1573,15 +1573,14 @@ dotx service uninstall   # stop the daemon and remove the job
   `RunAtLoad`, no `KeepAlive`, `AbandonProcessGroup`), and returns at once. The job runs `python -P -m
   dotagent.restart_when_idle`, which reads the database read-only every 5 seconds until no run is queued, running or
   blocked (the run that asked included, so it has to end first, and a run that waits for an answer works too). Once no
-  run works it asks the daemon, at `GET /api/status` with the API token, about **the night's learning under way**
-  (item 815): the plugin scout's night (the scheduler's, or a Look now) is no run, and records nothing until its end,
-  so a restart would cut it off and lose the night; the day's check and update of the programs Dot runs (item 2488, "Programs kept up to date" below) is
-  waited for too, as a restart would cut an install in its middle. `night_work` there names those under way, and the job waits for
-  them as for the runs. A daemon from before item 815 names none; one that does not listen counts as none, and so does
+  run works it asks the daemon, at `GET /api/status` with the API token, about **background work under way**
+  (item 815): a plugin scout check (scheduled or started with Look now) and an update of a program Dot runs
+  (item 2488, "Programs kept up to date" below) both run outside tasks. A restart could interrupt either. `night_work` there names those under way, and
+  the job waits for them as for runs. A daemon from before item 815 names none; one that does not listen counts as none, and so does
   one whose answer is refused, cannot be read or does not come within 5 seconds (each logged as
-  `restart_when_idle_night_unknown`, as a token that cannot be read is): what is cut off then is a night of the plugin scout or the repair, which the next night does again. Then it restarts the daemon as `service restart` does, waits for the
-  health check, writes what it did to `dotx.log` (`restart_when_idle_waiting`, `_waits_for_the_night` with what it
-  waits for, `_idle`, `_restarted`, `_gave_up` after 2 hours of runs at work or 3 hours of the night's learning without
+  `restart_when_idle_night_unknown`, as a token that cannot be read is): this check cannot tell whether it is safe to interrupt background work.
+  Then it restarts the daemon as `service restart` does, waits for the health check, writes what it did to `dotx.log` (`restart_when_idle_waiting`, `_waits_for_the_night` with what it
+  waits for, `_idle`, `_restarted`, `_gave_up` after 2 hours of runs at work or 3 hours of background work without
   a restart, `_failed`, `_crashed` with a traceback), unloads itself and deletes its property list; when it failed or
   crashed it shows a notification of the Mac, "Dot was not restarted", as nobody reads its log.
   **A restart that waits is a flag in the store** (item 1310, kv `service.restart_pending`: since when, the run that
@@ -1590,11 +1589,11 @@ dotx service uninstall   # stop the daemon and remove the job
   it as one line, "Restart", and `dotx service status` names the run it waits for. The run that asked is counted as any
   other run: restarting under it would cut it off at its last step. After half an hour the daemon tells the owner once,
   as it tells them anything (the phone, the desktop, the messaging apps), which run holds the restart, by its goal
-  and id, or that it waits for the night's learning. When the 2 hours of runs at work (or 3 of the night's learning)
+  and id, or that it waits for background work. When the 2 hours of runs at work (or 3 of background work)
   are over the job gives up as before, with its banner ("Dot was not restarted yet": Dot restarts by itself the next
   time it is idle), and keeps the flag (`gave_up`); it then goes on waiting, with no time limit but a week
-  (`restart_when_idle_second_chance_ended`), for a moment in which no run works (a run blocked on the owner works), none
-  of the night's learning is under way, and restarts the daemon once then. Nothing is stopped meanwhile: schedules and
+  (`restart_when_idle_second_chance_ended`), for a moment in which no run works (a run blocked on the owner works) and no
+  background work is under way, and restarts the daemon once then. Nothing is stopped meanwhile: schedules and
   channels start their runs as ever, and no run is ended for the restart. A flag older than the daemon that reads it
   (a restart by hand, the watchdog's) is none. The list is written to a new file made in Dot's home
   and put in place in one step, and the one that was there is read without following a link or waiting for a FIFO (a
@@ -1810,9 +1809,8 @@ Each runs as you, never with sudo. A program installed another way (Homebrew's f
 said to be left alone, with why. Once a day at `[updates] time` (04:30 by default, in `[scheduler] timezone`; a night
 the Mac slept through is caught up once) the daemon reads each program's version (`<program> --version`) and the
 newest published one (npm's registry, crates.io; three tries each, with backoff), and writes what it found to
-`updates/state.json` in Dot's home. A newer version is installed only while Dot is idle: no task works, none of the
-night's learning is under way and the emergency stop is not engaged. All of Dot waits, not only the tasks on that
-program's models, as Dot's own work (the checks, the review) runs on the default model, which may be one of them. Until the next
+`updates/state.json` in Dot's home. A newer version is installed only while Dot is idle: no task is active, the plugin scout is not
+running and the emergency stop is not engaged. All of Dot waits, not only the tasks on that program's models, as Dot's own work (the checks, the review) runs on the default model, which may be one of them. Until the next
 day's check the daemon looks again at every tick of the scheduler. Before an install the program is read again from
 the Mac (where its command finds it, how it was installed, its version), and one that changed since the check installs
 nothing until the next check, nor does a version in the state file that is no release. One program is installed at a
