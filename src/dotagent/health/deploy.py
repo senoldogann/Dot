@@ -10,7 +10,7 @@ Chrome); a required one that fails is told, and so are checks that could not run
 research run of the main model at its lowest effort, in the chat "Dot'un sağlığı", that reads a file the check writes in
 the workspace and answers with the word in it; it must end done with that word within :data:`CANARY_TIMEOUT_S`, and one
 that cannot start fails. It is an eval's run (``EVAL_SOURCE``): nobody watches it, it keeps no question for the owner,
-and neither the brief, the reflection nor the health report counts it. While the emergency stop is engaged it does not
+and neither the brief nor the health report counts it. While the emergency stop is engaged it does not
 start."""
 
 import asyncio

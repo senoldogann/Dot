@@ -42,7 +42,7 @@ WATCHDOG_INTERVAL_S: int = 60
 # How often that job looks at the runs, and how long it waits before it gives up without restarting.
 RESTART_POLL_S: float = 5.0
 RESTART_WAIT_LIMIT_S: float = 2 * 60 * 60
-# How long it waits besides for the night's learning under way (item 815): the plugin scout's night takes long.
+# How long it waits besides for background work under way (item 815): the plugin scout's night takes long.
 RESTART_NIGHT_LIMIT_S: float = 3 * 60 * 60
 # What launchd gives a job is only /usr/bin:/bin:/usr/sbin:/sbin; shell commands of the agent get the login shell's own.
 SERVICE_PATH: str = "/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
