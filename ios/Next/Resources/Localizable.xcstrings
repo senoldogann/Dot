@@ -18467,7 +18467,7 @@
       }
     },
     "Show Dot a photo with the camera": {
-      "comment": "VoiceOver: the call screen's camera button, which takes one photo and sends it to your Mac and to Dot's voice",
+      "comment": "VoiceOver: the call screen's camera button, which takes one photo and sends it to your Mac for the chat's run",
       "localizations": {
         "tr": {
           "stringUnit": {

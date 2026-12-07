@@ -51,9 +51,10 @@ struct CallScreen: View {
         .sheet(isPresented: $settingsOpen) {
             CallSettingsSheet(talk: talk)
         }
-        // Show Dot's capture view (item 2844), over the call; the camera stops whenever the app leaves the screen.
+        // Show Dot's capture view (item 2844), over the call; the camera stops whenever the app leaves the screen. Only a
+        // dismissal while the camera still runs stops it: the cover going away after the shutter must not cancel the upload.
         .fullScreenCover(
-            isPresented: Binding(get: { talk.showDot.isCapturing }, set: { if !$0 { talk.showDot.stop(.closed) } })
+            isPresented: Binding(get: { talk.showDot.isCapturing }, set: { if !$0, talk.showDot.isCapturing { talk.showDot.stop(.closed) } })
         ) {
             ShowDotView(showDot: talk.showDot)
         }
@@ -173,7 +174,7 @@ struct CallScreen: View {
             CallButton(
                 systemImage: "camera.fill",
                 title: String(localized: "Show Dot", comment: "Call screen: the label under the camera button that shows Dot a photo"),
-                label: String(localized: "Show Dot a photo with the camera", comment: "VoiceOver: the call screen's camera button, which takes one photo and sends it to your Mac and to Dot's voice"),
+                label: String(localized: "Show Dot a photo with the camera", comment: "VoiceOver: the call screen's camera button, which takes one photo and sends it to your Mac for the chat's run"),
                 fill: Tone.nested, ink: Tone.text, caption: secondary
             ) { talk.showDot.tap() }
             .disabled(talk.phase != .live || talk.showDot.phase != .closed)

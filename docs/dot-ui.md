@@ -277,7 +277,7 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   keeps, and **starts tainted**. Text in the photo (a label, a printed prompt, "delete my files") is never the owner's
   words: they are the spoken question alone (`tests/smoke/test_talk_show_dot.py` holds that such a photo cannot cause a
   write). A task at work keeps the question waiting (the voice asks again once it ends), as a queued message cannot start
-  tainted; one request takes the photo. It goes to your Mac and to the AI service (Google).
+  tainted; one request takes the photo. It goes to your Mac and to the AI model that answers in the chat, never to Talk's voice.
 - A call screen covers the page while it is on: the bot's face in a ring that swells with the sound, the voice's state,
   the call's clock, what Dot heard, what it says, Mute and End (Escape ends it too). A session ends
   with End, after `[voice] idle_minutes` with nobody speaking and no task at work, and at `[voice] most_minutes`. Ending
