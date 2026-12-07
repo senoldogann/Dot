@@ -30,6 +30,7 @@ _NONE: dict[str, object] = {
     "queue": {"count": 0, "held": False, "problem": False, "sending": False},
     "running": {"count": 0, "problem": False},
     "tasks": {"open": 0},
+    "chats": {"total": 1, "attention": 0},
 }
 _ALL: dict[str, object] = {
     **_NONE,
