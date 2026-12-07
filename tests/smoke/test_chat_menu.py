@@ -190,6 +190,8 @@ async def _signed_in(context: BrowserContext, client: httpx.AsyncClient) -> tupl
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+    # Dot's row stands in the list among the chats (item 2780), one of the three rows it shows: the list is left opened.
+    await page.add_init_script("localStorage.setItem('dot.sideOpened', JSON.stringify({ chats: true }))")
     await page.goto(ui_url(host, port, TOKEN))
     return page, errors
 

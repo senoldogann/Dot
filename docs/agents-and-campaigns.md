@@ -111,10 +111,12 @@ routines' rows "<name> is paused" on their one line (see [Memory and schedules](
 now** of one of its routines and the messages of other bots still reach it, and runs already working go on, each with
 its Stop. Saving the bot in the editor, or a restart, keeps the pause; Dot is paused by switching its routines off.
 
-The Bots tab and sidebar use one order (item 2721). Dot stays first. Pinned bots and group chats follow in pin order,
-then the ones that need you, are working or have an unread chat, then the rest. In both unpinned tiers the latest
-activity comes first. The sidebar's row menu pins or unpins a bot or group in this browser without changing a
-chat's own pin. Hidden bots still have their **Hidden** fold at the bottom of the sidebar. As on the phone, a bot's
+The Bots tab and the phone's home use one order (item 2721). Dot stays first. Pinned bots and group chats follow in pin
+order, then the ones that need you, are working or have an unread chat, then the rest. In both unpinned tiers the latest
+activity comes first. The web sidebar has no such section (item 2780): its bots and group chats are rows of the one list
+of the chats, newest first by their newest chat, each with its face, the pinned ones under Pinned first; its row menu
+pins or unpins a bot or group in this browser without changing a chat's own pin. Hidden bots stand under the sidebar's
+one **Hidden** fold, at the very bottom, with the chats you hid. As on the phone, a bot's
 routine, initiative, team hand-off and review chats do not make its row say "Working…" or show the unread dot, and a
 blocked one of them counts as "Needs you" only while a question waits.
 

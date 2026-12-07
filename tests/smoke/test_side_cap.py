@@ -4,6 +4,7 @@ stands in its section wherever it is; a search lists everything it finds. And Do
 as Settings › Appearance chooses (item 2283). Scripted runs, served by a real server, wide and on a phone."""
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -138,6 +139,12 @@ def _list(page: Page) -> Locator:
     return page.locator("#sidebar .side-runs > section.side-group")
 
 
+def _rows(page: Page) -> Locator:
+    """The list's rows: the chats and Dot's row, which stands in it by the time of its newest chat (item 2780), after
+    the chat of that time; the six chats and Dot's are seven rows."""
+    return _list(page).locator("a.side-run, .side-bot")
+
+
 @pytest.mark.parametrize("width", [1280, 390])
 async def test_a_section_shows_three_chats_and_the_rest_behind_show_more(
     browser: Browser, address: str, chats: list[RunRecord], width: int
@@ -145,15 +152,16 @@ async def test_a_section_shows_three_chats_and_the_rest_behind_show_more(
     page: Page = await _page(browser, address, width)
     try:
         chat_list: Locator = _list(page)
-        rows: Locator = chat_list.locator("a.side-run")
+        rows: Locator = _rows(page)
         await expect(rows).to_have_count(3)
         await expect(rows.first).to_contain_text("Call mum")
-        more: Locator = chat_list.get_by_role("button", name="Show 3 more")
+        await expect(rows.nth(1)).to_have_attribute("data-bot", "dot")
+        more: Locator = chat_list.get_by_role("button", name="Show 4 more")
         await expect(more).to_have_attribute("aria-expanded", "false")
         # The chats behind it are unread: the button wears the accent's dot, as a folded section's label does.
         await expect(more.locator(".side-label-dot")).to_be_visible()
         await more.click()
-        await expect(rows).to_have_count(6)
+        await expect(rows).to_have_count(7)
         less: Locator = chat_list.get_by_role("button", name="Show less")
         await expect(less).to_be_focused()
         await expect(less).to_have_attribute("aria-expanded", "true")
@@ -161,13 +169,13 @@ async def test_a_section_shows_three_chats_and_the_rest_behind_show_more(
         await page.reload()
         if width < 720:
             await page.get_by_role("button", name="Show sidebar").first.click()
-        await expect(_list(page).locator("a.side-run")).to_have_count(6)
+        await expect(_rows(page)).to_have_count(7)
         await _list(page).get_by_role("button", name="Show less").click()
-        await expect(_list(page).locator("a.side-run")).to_have_count(3)
+        await expect(_rows(page)).to_have_count(3)
         # A search lists every chat it finds, past the three.
         await page.get_by_role("searchbox", name="Search chats").fill("the")
         await expect(page.locator("a.side-run", has_text="Plan the garden")).to_be_visible()
-        await expect(page.get_by_role("button", name="Show 3 more")).to_have_count(0)
+        await expect(page.get_by_role("button", name=re.compile(r"^Show \d+ more"))).to_have_count(0)
     finally:
         await page.evaluate("localStorage.removeItem('dot.sideOpened')")
         await page.close()
@@ -180,11 +188,11 @@ async def test_the_chat_open_on_the_page_stands_in_its_section_wherever_it_is(
     try:
         oldest: RunRecord = chats[0]
         await page.goto(f"{address}/#/runs/{oldest.id}")
-        rows: Locator = _list(page).locator("a.side-run")
+        rows: Locator = _rows(page)
         await expect(rows).to_have_count(4)
         await expect(rows.last).to_contain_text("Plan the garden")
         await expect(rows.last).to_have_attribute("aria-current", "page")
-        await expect(_list(page).get_by_role("button", name="Show 2 more")).to_be_visible()
+        await expect(_list(page).get_by_role("button", name="Show 3 more")).to_be_visible()
     finally:
         await page.close()
 

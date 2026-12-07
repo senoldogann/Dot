@@ -21,18 +21,20 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   whichever is smaller. Double-click the edge to restore 272 px. The browser remembers the chosen width through reloads
   and when the sidebar is collapsed. Narrow windows keep the drawer at its own width.
 - **The sidebar** (`sidebar.js`, `shell.css`): a head with the title; the search with three small buttons at its right (the
-  bots' menu, a new bot, a message to Dot); **Bots** at the head of the list, as the phone's home lists them (item 2256,
-  `sidebots.js`, `sidebotwords.js`): one list, "Bots and group chats" (item 2721): Dot, then the pinned ones, then those that
-  need you, work or have an unread chat, then the rest by latest activity; a group chat shows two of a team's bots' faces in
+  bots' menu, a new bot, a message to Dot); the bots and the group chats are rows of the one list of the chats, no
+  section of their own (items 2256 and 2780, `sidebots.js`, `sidebotwords.js`): by the time of their newest chat as the
+  chats are (a bot or a group with no chat yet stands where it was made), the pinned ones under Pinned, first, in the order
+  they were pinned, and while a search has words, or chats are being chosen, they stand aside (the search's Bots chip finds
+  them); a group chat shows two of a team's bots' faces in
   one square and its name, to its page, a bot every row its drawn face (living while a chat of it works), its name over
   one line (Needs you, Working…, else its newest chat's last words) and the age of that chat with the unread dot, to its
   conversation; a group chat's row says the same of the chats its team leads (item 2277), and what it is for or who is
   in it while it has no chat in the list; each row has its menu as a chat's row has (item 2326: a right-click, a finger's
   hold, the context-menu key or the "…" at its right, shown where the pointer rests; on a touch screen left to a screen
   reader): a bot's Mark read while one of its chats is unread, Pin or Unpin (kept in this browser), Hide or Unhide (item 2465, `hiding.js`, and a phone's swipe
-  to the left, `rowswipe.js`: a hidden bot stands under a Hidden fold under the others) and Delete… (Dot is never hidden
+  to the left, `rowswipe.js`: a hidden bot stands under Hidden, at the very foot of the sidebar, with the chats the owner hid) and Delete… (Dot is never hidden
   or deleted, and with nothing unread has no menu), a group chat's Mark read, Pin or Unpin, Group settings (its page) and Remove…, each asking as the page of the bot or
-  the team does (`botremoval.js`); a fold of its own, and aside while the search has words. The list is drawn once the bots are read, so
+  the team does (`botremoval.js`); the list is drawn once the bots are read, so
   it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
   the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the others as one list, the latest
@@ -158,6 +160,14 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   `--msg-agent` (the card tone), both at `--radius-bubble` 20 px, as the phone draws them (item 2315). The amber
   `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that reads on it (the
   page's own ink is light in dark); nothing generic takes either.
+- **Attention** (item 2776): what Dot needs from you, or that its work is not verified, stands in one component, the
+  attention block (`js/attentionblock.js`, `.attention` in `css/app.css`): a quiet tint of the theme's own card surface with
+  a hairline and one icon in its warning tone, the answer bubbles' radius (`--radius-bubble`), the interface's face for its
+  title and the answer's voice for the ask. Its colours are `--attention-surface`, `--attention-line`, `--attention-accent`,
+  `--attention-ink` and `--attention-ink-quiet`, made in `themes.css` from the tokens every theme already sets (the card, the
+  warning tone, the text tiers), so the two looks, the palettes and a theme of one's own set it with no value of their own;
+  the text reads on it at 4.5:1 in every theme and scheme (`tests/smoke/test_waiting_answer.py` holds it). A turn says its ask
+  once: the answer's foot says "Waiting on you" in small muted words and the one block after the answer says what Dot needs.
 - **Shape**: a 0.5 rem scale of tokens, one for each kind of box and named for it (`--radius-control`, `--radius`,
   `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-section`, `--radius-xs`; their values
   are in `css/app.css`). A card and a settings group take `--radius-section` (the phone's 24, item 2314), with no line

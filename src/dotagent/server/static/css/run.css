@@ -2616,9 +2616,10 @@ button.context-row {
   color: var(--warn);
 }
 
-.context-needs p {
-  margin: var(--space-1) 0 0;
-  white-space: pre-wrap;
+/* What the run needs from the owner is the attention block, in the panel's own column, not the chat's. */
+.context-outcome > .attention {
+  margin-inline-start: 0;
+  width: auto;
 }
 
 /* A long list's "Show N more" row (item 2765, panels.js capRows): a quiet line at the list's foot, its chevron turned

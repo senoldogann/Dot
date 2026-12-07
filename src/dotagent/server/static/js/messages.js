@@ -3,6 +3,7 @@
 import { dateTimeFull, duration, el, messageTime, setText } from "./dom.js";
 import { actorFace } from "./actors.js";
 import { answerWords } from "./answerwords.js";
+import { attentionBlock, needsBlock } from "./attentionblock.js";
 import { api } from "./api.js";
 import { sentFiles, sentPictures } from "./attachments.js";
 import { copyButton } from "./copybutton.js";
@@ -36,7 +37,7 @@ const OUTCOMES = {
   partial: { label: "outcome.partial", empty: "outcome.partialEmpty" },
 };
 
-/** The amber line over a not verified or partly done answer, by its cause; the phone's run end card says the same
+/** The attention line over a not verified or partly done answer, by its cause; the phone's run end card says the same
  * (`RunEndCards.swift`).
  * @type {Record<string, import("./i18n.js").WordKey>} */
 const UNVERIFIED_ALERTS = {
@@ -50,23 +51,21 @@ const UNVERIFIED_ALERTS = {
 
 export { outcomeOf } from "./runoutcome.js";
 
-/** What a run said, as it ended, it needs from the owner, under its answer. */
+/** What a run said, as it ended, it needs from the owner, after its answer: the one place a turn says its ask (item 2776). */
 export function needsAside(needs) {
-  const head = el("div", { class: "aside-head" }, icon("hand"), el("span", null, t("outcome.needs")));
-  return el("div", { class: "needs", "aria-label": t("outcome.needs") }, head, prose(needs));
+  return needsBlock(needs);
 }
 
-// The line over an answer that did not end done: what went wrong, or what it waits for.
+// The line over an answer that did not end done: what went wrong. A run that waits on the owner has no line over its
+// answer: the answer's foot says "Waiting on you" in small muted words and the attention block after it says the ask,
+// once (item 2776).
 function outcomeAlert(status) {
   if (status === "failed") {
     return el("div", { class: "answer-alert" }, icon("alert"), el("strong", null, t("outcome.failedAlert")));
   }
-  if (status === "waiting") {
-    return el("div", { class: "answer-alert answer-waiting" }, icon("hand"), el("strong", null, t("outcome.waiting")));
-  }
   const unverified = UNVERIFIED_ALERTS[status];
   if (unverified !== undefined) {
-    return el("div", { class: "answer-alert answer-waiting" }, icon("alert"), el("strong", null, t(unverified)));
+    return attentionBlock({ title: t(unverified), iconName: "alert" });
   }
   return null;
 }

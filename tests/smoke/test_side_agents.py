@@ -141,7 +141,19 @@ async def _open_sidebar(browser: Browser, address: str, width: int, scheme: Lite
     await page.goto(ui_url(host, port, TOKEN))
     if width < 860:
         await page.get_by_role("button", name="Show sidebar").click()
+    await _open_the_list(page)
     return page
+
+
+async def _open_the_list(page: Page) -> None:
+    """The bots and the group chats stand in the one list by recency (item 2780), where the list shows three rows and a
+    Show more: open it, as the module's daemon keeps the chats of its other tests."""
+    more: Locator = page.locator(".side-runs .side-show-more[aria-expanded='false']")
+    dot: Locator = page.locator(".side-bot[data-bot='dot']")
+    await page.locator(".side-bot[data-bot='dot'], .side-runs .side-show-more").first.wait_for()
+    while await more.count():
+        await more.first.click()
+    await dot.wait_for()
 
 
 async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_and_all_to_every_agent(
@@ -171,10 +183,10 @@ async def test_the_owners_agents_are_a_menu_beside_the_search_each_to_its_page_a
                     for width, scheme in _SHOTS:
                         page: Page = await _open_sidebar(browser, address, width, scheme)
                         button: Locator = page.get_by_role("button", name="Your bots", exact=True)
-                        # The bots stand at the top as the phone's home lists them (item 2256), Dot first; the menu
+                        # The bots stand in the one list with the chats (items 2256 and 2780), each its face; the menu
                         # stays beside the search.
                         await expect(page.locator(".side-agent-faces, nav.side-links")).to_have_count(0)
-                        await expect(page.locator(".side-bots .side-bot-name").first).to_have_text("Dot")
+                        await expect(page.locator(".side-bot[data-bot='dot'] .side-bot-name")).to_have_text("Dot")
                         await button.click()
                         # A narrow window with a mouse has the menu; a touch screen's sheet is
                         # test_agent_conversation.py's.
@@ -310,28 +322,29 @@ async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
             try:
                 for width, scheme in _SHOTS[::2]:
                     page: Page = await _open_sidebar(browser, address, width, scheme)
-                    row: Locator = page.locator(f".side-bots .side-team[data-team='{team.id}']")
+                    row: Locator = page.locator(f".side-team[data-team='{team.id}']")
                     await expect(row).to_have_attribute("data-state", "working")
                     await expect(row.locator(".side-bot-line")).to_have_text("Working…")
                     # The chat is the team's: Dot's row does not say Working for it.
-                    await expect(page.locator(".side-bots .side-bot[data-bot='dot']")).to_have_attribute(
-                        "data-state", "rest"
+                    await expect(page.locator(".side-bot[data-bot='dot']")).to_have_attribute("data-state", "rest")
+                    # A pinned bot stands under Pinned, in the one list's head; unpinned, it stands by its recency.
+                    pinned_rows: Locator = page.locator(
+                        "section.side-group", has=page.get_by_role("heading", name="Pinned")
                     )
-                    visible_rows: Locator = page.locator(".side-bots .side-bot")
-                    await expect(visible_rows.nth(1)).to_have_attribute("data-team", team.id)
                     idle_bot: Locator = page.locator(f".side-bot[data-bot='{scribe.id}']")
+                    await expect(pinned_rows.locator(".side-bot")).to_have_count(0)
                     await idle_bot.click(button="right")
                     await page.get_by_role("menuitem", name="Pin", exact=True).click()
-                    await expect(visible_rows.nth(1)).to_have_attribute("data-bot", scribe.id)
-                    await expect(visible_rows.nth(2)).to_have_attribute("data-team", team.id)
+                    await expect(pinned_rows.locator(f".side-bot[data-bot='{scribe.id}']")).to_have_count(1)
                     await idle_bot.click(button="right")
                     await page.get_by_role("menuitem", name="Unpin", exact=True).click()
-                    await expect(visible_rows.nth(1)).to_have_attribute("data-team", team.id)
+                    await expect(pinned_rows.locator(".side-bot")).to_have_count(0)
+                    await expect(idle_bot).to_have_count(1)
                     await page.screenshot(path=str(tmp_path / f"team-working-{width}-{scheme}.png"))
                     await page.close()
                 assert await runtime.store.finish_run(run.id, "done", "The launch plan is in plan.md.")
                 page = await _open_sidebar(browser, address, 1280, "light")
-                row = page.locator(f".side-bots .side-team[data-team='{team.id}']")
+                row = page.locator(f".side-team[data-team='{team.id}']")
                 await expect(row).to_have_attribute("data-state", "rest")
                 await expect(row.locator(".side-bot-line")).to_have_text("The launch plan is in plan.md.")
                 await expect(row.locator(".side-bot-unread")).to_have_count(1)
@@ -374,7 +387,7 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
             try:
                 for width, scheme in _SHOTS[1:3]:
                     page: Page = await _open_sidebar(browser, address, width, scheme)
-                    row: Locator = page.locator(f".side-bots .side-team[data-team='{team.id}']")
+                    row: Locator = page.locator(f".side-team[data-team='{team.id}']")
                     await row.click(button="right")
                     menu: Locator = page.get_by_role("menu", name="Desk")
                     await expect(menu.get_by_role("menuitem")).to_have_text(
@@ -387,7 +400,7 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                     await expect(row).to_be_focused()
                     await page.close()
                 page = await _open_sidebar(browser, address, 1280, "light")
-                row = page.locator(f".side-bots .side-team[data-team='{team.id}']")
+                row = page.locator(f".side-team[data-team='{team.id}']")
                 await row.click(button="right")
                 menu = page.get_by_role("menu", name="Desk")
                 await menu.get_by_role("menuitem", name="Mark read").click()
@@ -399,7 +412,7 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                 await menu.get_by_role("menuitem", name="Group settings").click()
                 await expect(page).to_have_url(f"{address}/#/teams/{team.id}")
                 # Dot with nothing unread has no menu.
-                await page.locator(".side-bots .side-bot[data-bot='dot']").click(button="right")
+                await page.locator(".side-bot[data-bot='dot']").click(button="right")
                 await expect(page.get_by_role("menu")).to_have_count(0)
                 await page.mouse.click(5, 5)
                 # The row's "…", where the pointer rests, removes the team as its page does, and its page gives way.
@@ -411,9 +424,9 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                 await dialog.get_by_role("button", name="Remove").click()
                 await expect(page).to_have_url(f"{address}/#/settings/agents")
                 await page.get_by_role("navigation", name="Settings").get_by_role("link", name="Back to chats").click()
-                await expect(page.locator(f".side-bots .side-team[data-team='{team.id}']")).to_have_count(0)
+                await expect(page.locator(f".side-team[data-team='{team.id}']")).to_have_count(0)
                 assert [each.id for each in await runtime.store.list_teams()] == []
-                bot: Locator = page.locator(f".side-bots .side-bot[data-bot='{scribe.id}']")
+                bot: Locator = page.locator(f".side-bot[data-bot='{scribe.id}']")
                 await bot.click(button="right")
                 await page.get_by_role("menu", name="Scribe").get_by_role("menuitem", name="Delete…").click()
                 await expect(dialog).to_contain_text("Delete Scribe?")
