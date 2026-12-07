@@ -358,6 +358,86 @@ async def test_a_waiting_turn_has_one_attention_block_painted_from_the_theme_tok
     assert short == [], short
 
 
+# A run not verified or partly done that also asks the owner for something (item 2837): the page's own timeline draws it
+# as the run ends under the reader's eyes, and the history draws it again from the events of a chat opened later. Each
+# draws one attention block, the status its title over the ask, never one over the answer and one under it.
+_NOT_VERIFIED_ASKS: str = """async ([reason, needs]) => {
+  const { createTimeline } = await import("/js/timeline.js");
+  const { earlierTurns } = await import("/js/history.js");
+  const noop = () => undefined;
+  const callbacks = Object.fromEntries(
+    ["onGrow", "onPlan", "onStats", "onScaffold", "onSetup", "onCalls", "onTool", "onMemory", "onCompacted",
+     "onRunStatus", "onAnswer", "onImage", "onQuestionLeft", "onHeld", "onBrowserStep", "onGoalFiles",
+     "onGoalPicks", "onUseHere", "onAsk", "onAnswered", "onDotReaction", "onReactionHold"]
+      .map((name) => [name, noop]));
+  const blocks = (root) => [...root.querySelectorAll(".attention")].map((block) => ({
+    title: block.querySelector(".attention-title").textContent,
+    words: block.querySelector(".attention-words")?.textContent ?? null,
+    inAnswer: block.parentElement.classList.contains("answer"),
+  }));
+  const finished = { status: "failed", result: "Forms filled.", needs, end_reason: reason };
+  const timeline = createTimeline({
+    rootRunId: "run_a", actorId: "dot", startedAt: 1, revealing: () => false, actor: { name: "Dot" }, ...callbacks });
+  document.body.append(timeline.element);
+  timeline.push({ id: 1, run_id: "run_a", ts: 2, kind: "run_finished", data: finished });
+  const live = blocks(timeline.element);
+  timeline.element.remove();
+  const past = {
+    id: "run_a", thread_id: "thr_1", goal: "Fill the forms", mode: "task", model: "m", status: "failed",
+    created_at: 1, finished_at: 3, result: "Forms filled.", parent_run_id: null, source: "ui", agent_id: null,
+    end_reason: reason };
+  const events = [{ id: 1, run_id: "run_a", ts: 3, kind: "run_finished", data: finished }];
+  const read = new Map([["run_a", { events }]]);
+  const history = earlierTurns(
+    { earlier: [past], read, cut: false, from: null, threadId: "thr_1", ended: [] }, () => null,
+    new AbortController().signal);
+  document.body.append(history);
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  const reopened = blocks(history);
+  history.remove();
+  return { live, reopened };
+}"""
+
+
+async def test_a_turn_not_verified_that_asks_the_owner_has_one_attention_block_live_and_reopened(
+    thread: tuple[str, list[RunRecord], list[RunRecord]],
+) -> None:
+    """One block holds both (item 2837): the status as its title and the ask under it, after the answer, for each way a
+    run ends not verified and for a partly done one, as the run ends and in a chat opened afterwards; with nothing
+    asked, the status stands alone inside the answer as before."""
+    address, _, _ = thread
+    host, port = "127.0.0.1", int(address.rpartition(":")[2])
+    titles: dict[str, str] = {
+        "unverified": "Not verified: Dot could not confirm all of it",
+        "unmet_evidence": "Not verified: the evidence is not enough",
+        "partial": "Partly done",
+    }
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch()
+        try:
+            page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            errors: list[str] = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+            await page.goto(ui_url(host, port, TOKEN))
+            await page.wait_for_selector(".run-main, .home", timeout=15000)
+            for reason, title in titles.items():
+                asked = await page.evaluate(_NOT_VERIFIED_ASKS, [reason, NEEDS])
+                for way in ("live", "reopened"):
+                    drawn = asked[way]
+                    assert len(drawn) == 1, (reason, way, drawn)
+                    assert drawn[0]["title"].startswith(title), (reason, way, drawn)
+                    assert drawn[0]["words"] == NEEDS, (reason, way, drawn)
+                    assert drawn[0]["inAnswer"] is False, (reason, way, drawn)
+                alone = await page.evaluate(_NOT_VERIFIED_ASKS, [reason, ""])
+                for way in ("live", "reopened"):
+                    assert [(b["words"], b["inAnswer"]) for b in alone[way]] == [(None, True)], (reason, way, alone)
+            assert errors == []
+            await page.context.close()
+        finally:
+            await browser.close()
+
+
 # A browser without scroll anchoring, as Safari is up to 26.4 (caniuse.com/css-overflow-anchor): the page keeps the
 # reader's place itself there (item 708).
 _NO_ANCHORING: str = """(() => {

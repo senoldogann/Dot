@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { isPartial, isUnverified, outcomeOf } from "../../src/dotagent/server/static/js/runoutcome.js";
+import { asksWhileUnverified, isPartial, isUnverified, outcomeOf } from "../../src/dotagent/server/static/js/runoutcome.js";
 
 test("a run stored failed with the reason unverified shows not verified, whatever it needs", () => {
   assert.equal(outcomeOf("failed", "", false, "unverified"), "unverified");
@@ -47,4 +47,22 @@ test("a run stored failed with the reason partial shows partly done, never faile
   // Only the stored reason says it: a done run, and a failed one without it, are not partly done.
   assert.equal(isPartial("done", "partial"), false);
   assert.equal(outcomeOf("failed", "", false, null), "failed");
+});
+
+test("an end not verified or partly done that asks the owner for something holds both in one block (item 2837)", () => {
+  const needs = "Press Submit in the four tabs.";
+  // Every way a run ends not verified, and partly done, as the store keeps them.
+  for (const reason of ["unverified", "goal_check_refused", "unmet_evidence", "provider_refusal", "malformed_verdict", "unavailable", "goal_check_unavailable", "partial"]) {
+    const outcome = outcomeOf("failed", needs, false, reason);
+    assert.equal(asksWhileUnverified(outcome, needs), true, reason);
+    // Nothing asked: the status alone stands, as before.
+    assert.equal(asksWhileUnverified(outcome, ""), false, reason);
+    assert.equal(asksWhileUnverified(outcome, "  \n "), false, reason);
+  }
+  // A run that waits on the owner says the ask once already, a failure and a done run are no status block.
+  assert.equal(asksWhileUnverified(outcomeOf("failed", needs, true, null), needs), false);
+  assert.equal(asksWhileUnverified(outcomeOf("failed", "", false, null), needs), false);
+  assert.equal(asksWhileUnverified("done", needs), false);
+  assert.equal(asksWhileUnverified("cancelled", needs), false);
+  assert.equal(asksWhileUnverified("constructor", needs), false);
 });

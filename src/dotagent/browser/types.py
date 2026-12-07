@@ -66,12 +66,12 @@ class Step(BaseModel):
 
     action: StepAction = Field(
         description=(
-            "click | double_click | right_click | hover | fill (replace the value of a field) | type (key by key, for "
-            "autocomplete widgets) | insert (put the text in at once, without keys: long text, editors) | select "
-            "(choose an option by value or label) | press (a key or chord) | check | uncheck | scroll_into_view | "
-            "drag (move the element ref onto to_ref) | click_at (viewport pixel x,y from a screenshot: a canvas, or a "
-            "cross-origin widget like a captcha) | drag_at (press at x,y and move to to_x,to_y: a slider or a "
-            "captcha's drag puzzle, where no ref reaches inside the frame)."
+            "click | double_click | right_click | hover | fill (replace the value of a field) | type (key by key, where"
+            " autocomplete must see the keys) | insert (the text at once, without keys: long text, rich editors such "
+            "as post composers or code editors) | select (an option by value or label) | press (a key or chord) | "
+            "check | uncheck | scroll_into_view | drag (move ref onto to_ref) | click_at (viewport pixel x,y from a "
+            "screenshot: a canvas, or a cross-origin widget like a captcha) | drag_at (press at x,y and move to "
+            "to_x,to_y: a slider or a captcha's drag puzzle, where no ref reaches inside the frame)."
         )
     )
     ref: str | None = Field(default=None, description="Element ref from the latest snapshot, for example e12.")
