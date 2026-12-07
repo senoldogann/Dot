@@ -17,7 +17,7 @@ import { prose } from "./prose.js";
 import { reportNote, taskResultLine, workReportNote } from "./reportnote.js";
 import { workReportOf } from "./workreport.js";
 import { sayFoot, stepMessage } from "./reactions.js";
-import { isUnverified } from "./runoutcome.js";
+import { asksWhileUnverified } from "./runoutcome.js";
 import { GENERATED_PICTURE_TOOL, madePictures, narrates, pictureCard, showPictures, stepGroups, thoughtRow, toolRow } from "./tools.js";
 import { firstWordsPhrase } from "./workstatus.js";
 
@@ -557,10 +557,11 @@ function turn(past, editFromHereOf, known, signal, reactions, bots) {
   const href = `#/runs/${past.id}`;
   const ended = FINISHED.has(past.status);
   const ops = el("div", { class: "turn-ops", hidden: true });
-  const answerAs = (status) =>
+  const answerAs = (status, needs = "") =>
     answerMessage({
       actorId: past.agent_id ?? "dot",
       status,
+      needs,
       text: past.result,
       endedAt: past.finished_at,
       startedAt: past.created_at,
@@ -584,9 +585,11 @@ function turn(past, editFromHereOf, known, signal, reactions, bots) {
     const needs = typeof finished?.data.needs === "string" ? finished.data.needs.trim() : "";
     const waiting = finished?.data.waiting === true;
     const waits = outcomeOf(past.status, needs, waiting, past.end_reason) !== outcomeOf(past.status, "", false, past.end_reason);
-    // A run that ended not verified (item 2096) keeps what it needs from the owner under its answer, as the live page
-    // draws it: its outcome is not verified either way, so the needs are not told by the outcome.
-    const unverifiedNeeds = isUnverified(past.status, past.end_reason) && needs !== "";
+    // A run that ended not verified (item 2096) or partly done (item 2581) keeps what it needs from the owner after its
+    // answer, as the live page draws it: its outcome is not verified either way, so the needs are not told by the
+    // outcome. Both go in one block, the status its title, not in two (item 2837).
+    const stored = outcomeOf(past.status, "", false, past.end_reason);
+    const unverifiedNeeds = asksWhileUnverified(stored, needs);
     // The pictures the run made, in one strip under its answer (item 2432).
     const pictures = madePictures(past.id, events);
     if (!waits && !unverifiedNeeds && pictures.length === 0) {
@@ -594,7 +597,10 @@ function turn(past, editFromHereOf, known, signal, reactions, bots) {
     }
     keepPlace(answer, () => {
       if (unverifiedNeeds) {
-        answer.after(needsAside(needs));
+        // The answer is drawn again without the status block over it: the one block after it says the status and the ask.
+        const askedAnswer = answerAs(stored, needs);
+        answer.replaceWith(askedAnswer, needsAside(needs, stored));
+        answer = askedAnswer;
       }
       if (waits) {
         const waitingAnswer = answerAs(outcomeOf(past.status, needs, waiting, past.end_reason));
