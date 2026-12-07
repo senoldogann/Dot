@@ -70,29 +70,24 @@ def test_what_the_judge_is_sent_has_its_secrets_masked_before_it_is_clipped() ->
 
 
 def test_the_choice_offers_the_models_the_run_can_use_and_main_is_always_among_them() -> None:
-    assert list(route_question(["fast", "main"]).options) == ["fast", "main"]
-    assert list(route_question(["helper", "main", "fast"]).options) == ["fast", "main", "helper"]
+    assert list(route_question(["helper", "main"]).options) == ["main", "helper"]
     question = route_question(["main"])
     assert list(question.options) == ["main"] and "`last_result`" in question.instructions
 
 
-def test_another_model_takes_the_step_only_at_the_threshold_and_the_likelier_one_when_both_reach_it() -> None:
+def test_the_helper_takes_the_step_only_at_the_threshold() -> None:
     def answer(**probabilities: float) -> dict[str, ChoiceAnswer]:
         best: str = max(probabilities, key=probabilities.__getitem__)
         return {"step_model": ChoiceAnswer(choice=best, probabilities=probabilities, confidence=probabilities[best])}
 
-    assert choose(answer(fast=0.7, main=0.2, helper=0.1), 0.6).model == "fast"
-    assert choose(answer(fast=0.5, main=0.4, helper=0.1), 0.6).model == "main"
-    assert choose(answer(fast=0.62, main=0.0, helper=0.38), 0.6).model == "fast"
-    assert choose(answer(fast=0.1, main=0.2, helper=0.7), 0.6).model == "helper"
-    assert choose(answer(fast=0.3, main=0.7), 0.6) == StepChoice(
-        model="main", probabilities={"fast": 0.3, "main": 0.7}, confidence=0.7
-    )
-    assert routed_event(4, "ollama:gpt-oss:20b-cloud", choose(answer(fast=0.81, main=0.19), 0.6)) == {
+    assert choose(answer(main=0.2, helper=0.8), 0.6).model == "helper"
+    assert choose(answer(main=0.5, helper=0.5), 0.6).model == "main"
+    assert choose(answer(main=1.0), 0.6) == StepChoice(model="main", probabilities={"main": 1.0}, confidence=1.0)
+    assert routed_event(4, "openai:helper", choose(answer(main=0.19, helper=0.81), 0.6)) == {
         "step": 4,
-        "model": "ollama:gpt-oss:20b-cloud",
-        "option": "fast",
-        "probabilities": {"fast": 0.81, "main": 0.19},
+        "model": "openai:helper",
+        "option": "helper",
+        "probabilities": {"main": 0.19, "helper": 0.81},
         "confidence": 0.81,
     }
 
@@ -113,9 +108,8 @@ def _candidate(option: StepModel, label: str) -> _Candidate:
 
 
 def test_after_a_move_to_a_standby_model_a_step_goes_to_none_of_the_models_the_run_worked_on() -> None:
-    # The fast model was the standby the run moved to, and the main one stopped answering: neither is a place for a
-    # step any more (the outside audit of 2026-10-17, R3).
-    fast: _Candidate = _candidate("fast", "ollama:fast")
+    # The helper was the standby the run moved to: it is no place for a step any more (the outside audit of 2026-10-17,
+    # R3).
     helper: _Candidate = _candidate("helper", "openai:helper")
-    assert still_routable((fast, helper), frozenset({"openai:main", "ollama:fast"})) == (helper,)
-    assert still_routable((fast, helper), frozenset({"openai:main"})) == (fast, helper)
+    assert still_routable((helper,), frozenset({"openai:main", "openai:helper"})) == ()
+    assert still_routable((helper,), frozenset({"openai:main"})) == (helper,)

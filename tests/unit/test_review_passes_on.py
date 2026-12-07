@@ -1,4 +1,4 @@
-"""A review model that cannot answer for a while (item 649): its quota spent, its rate, its key refused or missing.
+"""A main model that cannot answer for a while (item 649): its quota spent, its rate, its key refused or missing.
 A question of Dot's own learning then goes to the next model, as a declined one does (item 249): the run's own model,
 then the standby models. The router pauses the spent model, and the next question does not ask it while another
 model can answer. An error that says nothing about the model's being able to answer is raised as it comes, and a
@@ -13,7 +13,7 @@ from dotagent.config import load_default_config
 from dotagent.core.errors import ConfigError, DotError, ProviderQuotaError, ProviderTransportError
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.llm.calls import ModelCall
-from dotagent.llm.roles import ModelRoles
+from dotagent.llm.main_model import MainModel
 from dotagent.llm.router import ModelRouter
 from dotagent.llm.types import ChatRequest, DeltaSink, ModelReply, ToolCall, Usage
 
@@ -102,12 +102,12 @@ async def test_an_error_that_says_nothing_of_the_models_quota_is_not_passed_on()
     assert [call.model for call in calls] == ["ollama:broken"]
 
 
-def test_after_the_review_model_come_the_runs_own_model_then_the_standby_models_each_once() -> None:
+def test_after_the_main_model_come_the_runs_own_model_then_the_standby_models_each_once() -> None:
     config = load_default_config()
     models = config.models.model_copy(update={"standby": ["anthropic:claude-sonnet-5-5", "ollama:writer"]})
-    roles: ModelRoles = ModelRoles(models, "", {"proposer": "", "composer": "", "selector": "", "experience": ""})
-    assert roles.after_review(("ollama:writer",)) == ("ollama:writer", "anthropic:claude-sonnet-5-5")
-    assert roles.after_review() == ("anthropic:claude-sonnet-5-5", "ollama:writer")
+    main: MainModel = MainModel(models)
+    assert main.fallbacks(("ollama:writer",)) == ("ollama:writer", "anthropic:claude-sonnet-5-5")
+    assert main.fallbacks() == ("anthropic:claude-sonnet-5-5", "ollama:writer")
 
 
 async def test_a_model_of_no_known_provider_among_the_others_does_not_stop_the_question_before_it_is_asked() -> None:

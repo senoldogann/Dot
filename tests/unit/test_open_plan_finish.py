@@ -30,11 +30,11 @@ _PLAN: ScriptedTurn = _call(
 
 
 async def _play(
-    turns: list[ScriptedTurn], *, goal_mode: bool, review: str | None = None
+    turns: list[ScriptedTurn], *, goal_mode: bool, checker: str | None = None
 ) -> tuple[RunRecord, list[EventRecord]]:
     recording: ScriptedProvider = ScriptedProvider(_PROVIDER, turns)
     base: AppConfig = eval_config(load_default_config())
-    models = base.models if review is None else base.models.model_copy(update={"review": review})
+    models = base.models if checker is None else base.models.model_copy(update={"main": checker})
     config: AppConfig = base.model_copy(
         update={"shell": base.shell.model_copy(update={"sandbox": False}), "models": models}
     )
@@ -97,7 +97,7 @@ async def test_goal_mode_hands_an_open_plan_to_the_checker_once_the_reminders_ar
     ended, events = await _play(
         [_PLAN, *(_finish(f"Still open {n}.") for n in range(5)), verdict],
         goal_mode=True,
-        review=SCRIPTED_MODEL,
+        checker=SCRIPTED_MODEL,
     )
     checks: list[EventRecord] = [event for event in events if event.kind == "goal_check"]
     reminders: list[EventRecord] = [event for event in events if event.kind == "plan_reminder"]

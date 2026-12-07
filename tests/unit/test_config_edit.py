@@ -1,5 +1,5 @@
 """Switching ``[browser] mode``, ``raise_window`` and ``debug_port`` (item 265), the default model (``[models] main``,
-item 199), the models of Dot's own work (``[models] fast``, ``review`` and ``vision``, item 232) and whether the daemon
+item 199), whether the daemon
 resumes the runs it cut off (``[agent] resume``, item 231), and the names of ``[server] reach`` (item 271), in the
 user's config.toml: the comments and the other settings stay as written."""
 
@@ -20,10 +20,8 @@ from dotagent.config_edit import (
     set_embeddings,
     set_judge_provider,
     set_resume,
-    set_role_model,
     set_setting,
     set_shell_sandbox,
-    set_standby_models,
     with_browser_mode,
     with_browser_setting,
 )
@@ -164,12 +162,12 @@ def test_a_raise_window_written_as_a_string_is_replaced_by_the_boolean(tmp_path:
 def test_the_default_model_is_replaced_under_models_and_the_other_tables_stay(tmp_path: Path) -> None:
     path: Path = tmp_path / "config.toml"
     path.write_text(
-        '[browser]\nmain = "x"\n\n[models]\nfast = "ollama:quick"\nmain = "ollama:old"  # the default\n',
+        '[browser]\nmain = "x"\n\n[models]\nhelpers = ["ollama:quick"]\nmain = "ollama:old"  # the default\n',
         encoding="utf-8",
     )
     set_default_model(path, "anthropic:claude-x")
     assert path.read_text(encoding="utf-8") == (
-        '[browser]\nmain = "x"\n\n[models]\nfast = "ollama:quick"\nmain = "anthropic:claude-x"  # the default\n'
+        '[browser]\nmain = "x"\n\n[models]\nhelpers = ["ollama:quick"]\nmain = "anthropic:claude-x"  # the default\n'
     )
 
 
@@ -201,16 +199,6 @@ def test_resume_is_written_under_agent_and_replaced_there_and_the_other_tables_s
     set_resume(path, "off")
     assert path.read_text(encoding="utf-8") == (
         '[agent]\ngoal_mode = true\nresume = "off"  # mine\n\n[models]\nresume = "x"\n'
-    )
-
-
-def test_a_model_of_dots_own_work_is_replaced_under_models_and_the_others_stay(tmp_path: Path) -> None:
-    path: Path = tmp_path / "config.toml"
-    path.write_text('[models]\nmain = "ollama:x"\nreview = "ollama:old"  # mine\n', encoding="utf-8")
-    set_role_model(path, "review", "anthropic:claude-x")
-    set_role_model(path, "vision", "ollama:llava")
-    assert path.read_text(encoding="utf-8") == (
-        '[models]\nvision = "ollama:llava"\nmain = "ollama:x"\nreview = "anthropic:claude-x"  # mine\n'
     )
 
 
@@ -279,18 +267,18 @@ def test_a_name_typed_with_a_quote_or_a_backslash_reads_back_as_it_was_written(t
 
 
 def test_a_list_written_over_several_lines_is_replaced_whole(tmp_path: Path) -> None:
-    """Item 558: ``standby`` and ``reach`` formatted the usual multi-line way were refused, as only the first line of
-    the list was replaced."""
+    """Item 558: a list formatted the usual multi-line way was refused, as only the first line of the list was
+    replaced."""
     path: Path = tmp_path / "config.toml"
     path.write_text(
         '[models]\nmain = "ollama:x"\nstandby = [\n  "ollama:a:cloud",  # the first\n  "ollama:b:cloud",\n]  # mine\n'
         '\n[server]\nreach = [\n  "a.example.ts.net",\n]\nport = 8765\n',
         encoding="utf-8",
     )
-    set_standby_models(path, ["ollama:c:cloud"])
-    set_setting(path, "server", "reach", [])
+    set_setting(path, "server", "reach", ["b.example.ts.net"])
     assert path.read_text(encoding="utf-8") == (
-        '[models]\nmain = "ollama:x"\nstandby = ["ollama:c:cloud"]  # mine\n\n[server]\nreach = []\nport = 8765\n'
+        '[models]\nmain = "ollama:x"\nstandby = [\n  "ollama:a:cloud",  # the first\n  "ollama:b:cloud",\n]  # mine\n'
+        '\n[server]\nreach = ["b.example.ts.net"]\nport = 8765\n'
     )
 
 

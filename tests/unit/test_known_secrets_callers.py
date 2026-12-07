@@ -26,11 +26,11 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     # A reply, a summary, a stream, a record of a step, the tail of a log, the errors of a server: the model's own words
     # and what was done, masked where they are made.
     "agent/aside.py:answer_aside": (True,),
-    # Dot's first words in a chat (item 2018): the fast model's line, which may repeat a key the owner's message holds.
-    # A new chat's title (item 2261): the fast model's words, which may repeat a key the owner's message holds.
+    # Dot's first words in a chat (item 2018): the main model's line, which may repeat a key the owner's message holds.
+    # A new chat's title (item 2261): the main model's words, which may repeat a key the owner's message holds.
     "agent/chat_title.py:_asked_title": (True,),
     "agent/first_words.py:_spoken_line": (True,),
-    # The live line's words (item 2555): the calls' arguments the fast model is shown, then its phrase, which may repeat
+    # The live line's words (item 2555): the calls' arguments the main model is shown, then its phrase, which may repeat
     # a key the owner's message holds.
     "agent/work_words.py:_phrase": (True,),
     "agent/work_words.py:_tell": (True,),
@@ -44,7 +44,7 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "agent/loop.py:emit_evidence_reminder": (True,),
     # The bot instructions writer (item 2150): what the writer model is asked is masked before it leaves the Mac.
     "server/routes_agents.py:agents_router.write_agent_instructions": (True,),
-    # The ready-made bots that fit a need (item 2684): the owner's sentence is masked before the fast model is shown it.
+    # The ready-made bots that fit a need (item 2684): the owner's sentence is masked before the main model is shown it.
     "server/routes_agents.py:agents_router.match_need": (True,),
     # The reply of a run's step, streamed masked (its start asks for the first list in ``_held_and_harness``).
     "agent/loop.py:run_agent": (True,),

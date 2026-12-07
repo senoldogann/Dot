@@ -96,7 +96,7 @@ def test_openrouters_404_for_its_privacy_settings_is_a_refused_access_that_says_
     assert isinstance(error, ProviderAccessError) and error.status == 404
     assert error.message == (
         "OpenRouter's privacy settings for this account leave no provider of the model (ZDR violation; Paid model "
-        "training violation): choose another model in Settings › Models, or change them at "
+        "training violation): choose another model, or change them at "
         "https://openrouter.ai/settings/privacy"
     )
     assert unavailable_reason(error) == "access refused"

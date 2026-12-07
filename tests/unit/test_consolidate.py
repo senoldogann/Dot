@@ -130,7 +130,9 @@ async def _home(
         store=store,
         memory=index,
         router=object(),
-        roles=SimpleNamespace(review=lambda: "scripted:any", after_review=lambda own=(): tuple(own)),
+        main_model=SimpleNamespace(
+            current=lambda: "scripted:any", fallbacks=lambda own=(): tuple(own), standby=lambda: ()
+        ),
         schedule_zone=ZoneInfo("UTC"),
     )
     try:

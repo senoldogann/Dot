@@ -2,7 +2,7 @@
   "$defs": {
     "PlaybookDraft": {
       "additionalProperties": false,
-      "description": "A learned skill as the review model writes it: the kind of work, what it is for, when it fits, the steps as\na later run should do them, and the parameters a later run fills in.",
+      "description": "A learned skill as the main model writes it: the kind of work, what it is for, when it fits, the steps as\na later run should do them, and the parameters a later run fills in.",
       "properties": {
         "description": {
           "description": "One sentence, at most 200 characters, that a later run reads to decide whether this skill fits its goal: what is done and where.",

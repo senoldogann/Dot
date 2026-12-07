@@ -19,7 +19,7 @@ def test_the_tell_names_the_model_the_reason_and_the_providers_words_within_a_te
     tell = told(
         MONEY_TITLE,
         money_text(REF, Pause(reason="not in the plan", until=0.0), words),
-        "#/settings/models",
+        "#/settings/keys",
         "system",
         "",
     )

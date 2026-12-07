@@ -51,19 +51,13 @@ def test_a_cloud_model_of_ollama_is_told_by_its_tag_in_either_form() -> None:
         assert not is_cloud_model(model) and num_ctx_for(model, ollama) == ollama.num_ctx, model
 
 
-def test_the_configured_ollama_models_are_named_once_in_the_order_of_the_roles() -> None:
+def test_the_configured_ollama_models_are_named_once_in_the_order_they_come() -> None:
     base: AppConfig = load_default_config()
     models = base.models.model_copy(
         update={
             "main": "ollama:bonsai-2:9b",
-            "vision": "openai:gpt-5.5",
-            "fast": "ollama:bonsai-2:9b",
-            "review": "ollama:jaahas/qwen3.5-uncensored:9b",
             "helpers": ["ollama:deepseek-v4.1-flash:1017-cloud"],
             "standby": ["ollama:gemma4:cloud", "google:gemini-3.8-flash"],
-            "kinds": {"code": "ollama:qwen3:8b"},
-            "check_other_family": "off",
-            "instructions_writer": "",
         }
     )
     review = base.code_review.model_copy(
@@ -71,10 +65,8 @@ def test_the_configured_ollama_models_are_named_once_in_the_order_of_the_roles()
     )
     assert named_ollama_models(models, review) == (
         "bonsai-2:9b",
-        "jaahas/qwen3.5-uncensored:9b",
         "deepseek-v4.1-flash:1017-cloud",
         "gemma4:cloud",
-        "qwen3:8b",
     )
 
 
@@ -131,12 +123,12 @@ class _Router:
 
 async def _listed(provider: OllamaProvider, main: str) -> ProviderModels:
     config: AppConfig = load_default_config()
-    models = config.models.model_copy(update={"main": main, "helpers": [], "standby": [], "kinds": {}})
+    models = config.models.model_copy(update={"main": main, "helpers": [], "standby": []})
     return await _provider_models(
         _Router(provider),  # type: ignore[arg-type]  # the one method the listing calls
         "ollama",
         config.models.effort,
-        models.model_copy(update={"vision": main, "fast": main, "review": main}),
+        models,
         config.code_review.model_copy(update={"model": "claude_code:opus", "fallback": [], "small_model": ""}),
     )
 

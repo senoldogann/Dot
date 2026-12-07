@@ -542,25 +542,25 @@ def test_the_owners_free_mode_is_never_an_evals() -> None:
     assert eval_config(owner).policy.free is False
 
 
-def test_an_eval_run_needs_the_key_of_the_review_model_when_an_attempt_checks_the_end_of_its_run() -> None:
+def test_an_eval_run_needs_the_key_of_the_main_model_when_an_attempt_checks_the_end_of_its_run() -> None:
     config: AppConfig = eval_config(load_default_config())
     measured: str = "openai:gpt-5.5"
-    review: str = config.models.review
+    main: str = config.models.main
     plain: tuple[EvalTask, ...] = select_tasks(["write-todo-note"])
     assert required_models(config, measured, plain) == (measured,)
-    # The form task runs in goal mode of its own, where the review model checks the end of its run.
+    # The form task runs in goal mode of its own, where the main model checks the end of its run.
     assert required_models(config, measured, select_tasks(["write-todo-note", "newsletter-form-verified"])) == (
         measured,
-        review,
+        main,
     )
     for setting in ("goal_mode", "stall_escalation"):
         on: AppConfig = config.model_copy(update={"agent": config.agent.model_copy(update={setting: True})})
-        assert required_models(on, measured, plain) == (measured, review)
+        assert required_models(on, measured, plain) == (measured, main)
     # A goal that asks to keep going until it is done runs in goal mode whatever was chosen.
     kept: EvalTask = plain[0].model_copy(update={"goal": f"{plain[0].goal} Do not stop until it is done."})
-    assert required_models(config, measured, (kept,)) == (measured, review)
-    # The keys of the models of Dot's own work go to an attempt too, when they are found.
-    assert reached_models(config, measured) == (measured, config.models.fast, review, config.models.vision)
+    assert required_models(config, measured, (kept,)) == (measured, main)
+    # The key of the model of Dot's own work goes to an attempt too, when it is found.
+    assert reached_models(config, measured) == (measured, main)
 
 
 def _metrics(steps: int, tokens: int, tool_calls: int, tool_errors: int) -> RunMetrics:

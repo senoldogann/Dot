@@ -1,5 +1,5 @@
 """Checking the end of a run: the facts the harness keeps from the tool calls, the paths a final answer names and which
-of them are missing, the facts as the goal check reads them, and the doctor row of the review model."""
+of them are missing, the facts as the goal check reads them."""
 
 from pathlib import Path
 
@@ -18,9 +18,7 @@ from dotagent.agent.verify import (
     unopened_addresses,
     with_outcomes,
 )
-from dotagent.config import ModelsConfig, load_default_config
 from dotagent.core.types import JsonObject
-from dotagent.doctor import CheckResult, _review_row
 from dotagent.llm.types import ToolCall
 from dotagent.policy.types import ActionInfo, ActionKind
 from dotagent.tools.base import ToolResult, fail, ok
@@ -216,18 +214,6 @@ def test_the_goal_check_reads_every_section_of_the_facts() -> None:
         "Addresses the final answer names that no call of the run opened:\n- https://example.com/b"
     )
     assert render_facts(new_facts(), (), ()).count(":\nnone") == 7
-
-
-def test_the_doctor_warns_when_the_main_model_is_its_own_review_model() -> None:
-    models: ModelsConfig = load_default_config().models.model_copy(
-        update={"main": "ollama:glm-5.3-flash:cloud", "review": "ollama:glm-5.3-flash:cloud"}
-    )
-    same: CheckResult = _review_row(models, "off")
-    assert (same.name, same.ok, same.required) == ("review model", False, False)
-    assert same.detail.startswith("ollama:glm-5.3-flash:cloud is also the main model")
-    assert "Lessons are approved" not in same.detail
-    other: CheckResult = _review_row(models.model_copy(update={"review": "openai:gpt-5.4"}), "off")
-    assert (other.ok, other.required) == (True, False)
 
 
 def test_a_cut_target_stays_one_line_of_its_list() -> None:
