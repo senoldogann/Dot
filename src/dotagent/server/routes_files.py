@@ -1,7 +1,7 @@
 """The files the panel beside a chat shows (``dotagent.previews``): what it shows of a file named by its path or of an
 attachment, a PDF's pages and an image as pictures, a video or a sound in ranges for a player, an Office file as Quick
-Look draws it, and a document opened in its application on the Mac. Every route finds its file with ``located_file``,
-so none reaches a file outside the places the panel shows."""
+Look draws it, a document opened in its application on the Mac and a file shown in the Finder. Every route finds its
+file with ``located_file``, so none reaches a file outside the places the panel shows."""
 
 import asyncio
 import mimetypes
@@ -195,6 +195,14 @@ def files_router(ctx: ServerContext, looks: QuickLook) -> APIRouter:
         from dotagent.desktop import apps
 
         await asyncio.to_thread(apps.open_document, found)
+
+    @router.post("/files/reveal", status_code=204)
+    async def reveal_file(request: OpenRequest) -> None:
+        """Show the file at ``path`` in the Finder: any file the panel shows, whatever its kind, as nothing is run."""
+        found: Path = await asyncio.to_thread(located, request.path)
+        from dotagent.desktop import apps
+
+        await asyncio.to_thread(apps.reveal_document, found)
 
     return router
 

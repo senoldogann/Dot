@@ -9,7 +9,7 @@
 import { api, blobUrl, query } from "./api.js";
 import { sizeLabel } from "./attachments.js";
 import { copyButton } from "./copybutton.js";
-import { el } from "./dom.js";
+import { copyText, el } from "./dom.js";
 import { icon } from "./icons.js";
 import { segmented } from "./panels.js";
 import { codeView, fileLines } from "./codeview.js";
@@ -398,6 +398,23 @@ const NEAREST_GRAMMAR = {
   rb: "python", ini: "toml", vue: "html", svelte: "html",
 };
 
+/** A switch that wraps the long lines of a code view, as the chat's code boxes have (item 2781): its lines scroll sideways
+ * until it is on. */
+function wrapSwitch(view) {
+  const button = el(
+    "button",
+    { class: "btn ghost sm icon-only file-wrap", type: "button", title: t("code.wrap"), "aria-label": t("code.wrap"), "aria-pressed": "false" },
+    icon("wrapText"),
+  );
+  view.dataset.wrap = "off";
+  button.addEventListener("click", () => {
+    const on = button.getAttribute("aria-pressed") !== "true";
+    button.setAttribute("aria-pressed", String(on));
+    view.dataset.wrap = on ? "on" : "off";
+  });
+  return button;
+}
+
 function codeFileView(file, toolbar, body, cut) {
   const format = changeFormat(file.name);
   const extension = file.name.match(/\.([^.]+)$/)?.[1]?.toLowerCase() ?? "";
@@ -414,6 +431,7 @@ function codeFileView(file, toolbar, body, cut) {
   const text = format.kind === "json" ? (prettyJSON(file.preview.text) ?? file.preview.text) : file.preview.text;
   const view = codeView(fileLines(text.replace(/\r\n?/g, "\n")), language, false);
   view.setAttribute("aria-label", t("filepanel.languageSourceCode", { language: NEAREST_GRAMMAR[extension] === undefined ? (language ?? extension) : extension }));
+  toolbar.firstElementChild?.append(wrapSwitch(view));
   fill(body, view, cut);
 }
 
@@ -494,7 +512,18 @@ function textView(file, views, toolbar, body) {
     fill(body, source(), cut);
     return;
   }
-  const show = (id) => fill(body, id === "formatted" ? markdownBody(file.preview.text, body) : codeView(fileLines(file.preview.text.replace(/\r\n?/g, "\n")), "markdown", false), cut);
+  // The source has the wrap switch beside the tabs, as a source file has (item 2781).
+  const wrap = el("span", { class: "file-wrap-slot" });
+  const show = (id) => {
+    wrap.replaceChildren();
+    if (id === "formatted") {
+      fill(body, markdownBody(file.preview.text, body), cut);
+      return;
+    }
+    const view = codeView(fileLines(file.preview.text.replace(/\r\n?/g, "\n")), "markdown", false);
+    wrap.append(wrapSwitch(view));
+    fill(body, view, cut);
+  };
   const tabs = segmented(
     [
       { id: "formatted", label: t("filepanel.formatted"), hint: t("filepanel.showTheMarkdownFormatted") },
@@ -505,7 +534,7 @@ function textView(file, views, toolbar, body) {
   ).element;
   tabs.classList.add("file-tabs");
   tabs.setAttribute("aria-label", t("filepanel.view"));
-  fill(toolbar, tabs);
+  fill(toolbar, el("div", { class: "file-view-row" }, tabs, wrap));
   show("formatted");
 }
 
@@ -612,6 +641,61 @@ function mediaView(file, kind, keep) {
   return holder;
 }
 
+// ------------------------------------------------------------------------------------------------ keeping a copy
+/** What a copy of the file kept on this device is made of, or null for a file the panel keeps no copy of (a PDF's pages
+ * and an Office file are drawn, not served, and a text cut short is not the file): `{ text }` or `{ address }` of the
+ * route the daemon serves it from.
+ * @returns {{ text: string } | { address: string } | null} */
+function savableCopy(file) {
+  const preview = file.preview;
+  if (preview.kind === "text" && !preview.cut) {
+    return { text: preview.text };
+  }
+  if (preview.kind === "image") {
+    return { address: `/files/image${query({ path: file.path })}` };
+  }
+  if ((preview.kind === "video" || preview.kind === "audio") && file.size <= PLAYED_BYTES) {
+    return { address: `/files/media${query({ path: file.path })}` };
+  }
+  return null;
+}
+
+/** Hand `copy` to the browser as a download named `name`, which is how a page saves a file. */
+function saveCopy(copy, name) {
+  const made = "text" in copy ? Promise.resolve(URL.createObjectURL(new Blob([copy.text], { type: "text/plain;charset=utf-8" }))) : blobUrl(copy.address);
+  made.then(
+    (url) => {
+      const link = el("a", { href: url, download: name });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      // The browser has started the download by the next turn; the copy's memory is let go then.
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+    (error) => toast("error", t("filepanel.couldNotSave", { message: error.message })),
+  );
+}
+
+/** The button that shows `file` in the Finder, for a file the panel cannot show: where it is, to open it with what the
+ * owner has. */
+function finderButton(file) {
+  return el(
+    "button",
+    {
+      class: "btn sm",
+      type: "button",
+      title: t("filepanel.showInFinder"),
+      onclick: () =>
+        api.post("/files/reveal", { path: file.path }).then(
+          () => toast("ok", t("filepanel.shownInFinder", { name: file.name })),
+          (error) => toast("error", t("filepanel.couldNotShowInFinder", { message: error.message })),
+        ),
+    },
+    icon("search"),
+    el("span", null, t("filepanel.showInFinder")),
+  );
+}
+
 // ------------------------------------------------------------------------------------------------ the view
 /** The rows of an Office table as lines of cells set apart by tabs. */
 function tabbed(rows) {
@@ -695,13 +779,48 @@ export function fileView(source, onClose) {
   let textOfFile = null;
   const copy = copyButton(() => textOfFile ?? "", t("filepanel.copyTheText"));
   copy.hidden = true;
+  // The file's path, a press away, and a copy of the file kept on this device (item 2781): what the viewer of a file
+  // gives of it besides its look.
+  const copyPath = el(
+    "button",
+    {
+      class: "btn ghost sm icon-only",
+      type: "button",
+      hidden: true,
+      title: t("filepanel.copyThePath"),
+      "aria-label": t("filepanel.copyThePath"),
+      onclick: () =>
+        copyText(path ?? "").then(
+          () => toast("ok", t("filepanel.pathCopied")),
+          (error) => toast("error", t("copybutton.couldNotCopyMessage", { message: error.message })),
+        ),
+    },
+    icon("link"),
+  );
+  let savable = null;
+  const saveButton = el(
+    "button",
+    {
+      class: "btn ghost sm icon-only",
+      type: "button",
+      hidden: true,
+      title: t("filepanel.saveACopy"),
+      "aria-label": t("filepanel.saveACopy"),
+      onclick: () => {
+        if (savable !== null) {
+          saveCopy(savable, title.textContent ?? "file");
+        }
+      },
+    },
+    icon("download"),
+  );
   const views = el("div", { class: "file-views", hidden: true });
   const toolbar = el("div", { class: "file-toolbar" });
   const body = el("div", { class: "file-body" }, hint(t("filepanel.loading")));
   const element = el(
     "section",
     { class: "file-view", tabindex: "-1", "aria-label": label },
-    el("div", { class: "file-head" }, icon("file"), el("div", { class: "file-heading" }, title, facts), copy, openButton, closeButton),
+    el("div", { class: "file-head" }, icon("file"), el("div", { class: "file-heading" }, title, facts), copy, copyPath, saveButton, openButton, closeButton),
     views,
     toolbar,
     body,
@@ -718,6 +837,9 @@ export function fileView(source, onClose) {
     facts.textContent = `${kind === "text" && WEB_PAGE_NAME.test(file.name) ? t("filepanel.webPage") : KINDS[kind]}, ${sizeLabel(file.size)}`;
     openButton.hidden = !file.opens;
     textOfFile = textOf(file.preview);
+    copyPath.hidden = false;
+    savable = savableCopy(file);
+    saveButton.hidden = savable === null;
     copy.hidden = textOfFile === null;
     copy.title = file.preview.cut ? t("filepanel.copyTheTextShownThe") : t("filepanel.copyTheText");
     switch (kind) {
@@ -732,7 +854,7 @@ export function fileView(source, onClose) {
         body.replaceChildren(mediaView(file, kind, keep));
         break;
       case "other":
-        fill(body, note(null, t("filepanel.notShownKind")), file.opens ? hint(t("filepanel.openItOnTheMac")) : null);
+        fill(body, note(null, t("filepanel.notShownKind")), file.opens ? hint(t("filepanel.openItOnTheMac")) : null, finderButton(file));
         break;
       case "workbook":
       case "document":
@@ -746,7 +868,7 @@ export function fileView(source, onClose) {
         textView(file, views, toolbar, body);
         break;
       default:
-        fill(body, note(null, t("filepanel.thisFileIsNotShown", { reason: file.preview.reason })), file.opens ? hint(t("filepanel.openItOnTheMac")) : null);
+        fill(body, note(null, t("filepanel.thisFileIsNotShown", { reason: file.preview.reason })), file.opens ? hint(t("filepanel.openItOnTheMac")) : null, finderButton(file));
     }
   }
 

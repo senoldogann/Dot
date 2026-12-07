@@ -6,37 +6,17 @@ import { table as tableMarkdown } from "./clipboard.js";
 import { codeBlock } from "./codeblock.js";
 import { copyButton } from "./copybutton.js";
 import { el, requestFile } from "./dom.js";
+import { fileParts, namesFile } from "./filenames.js";
 import { t } from "./i18n.js";
 import { pillFromPart } from "./linkpill.js";
 import { parseBlocks } from "./markdown.js";
 import { markContent } from "./marks.js";
 import { SERVICES } from "./services.js";
 
-// A file in the home folder as an agent names one it made or read: under ~ or /Users/<name>, to a name with a suffix,
-// and no pattern for many files.
-const FILE_PATH = /^(~|\/Users\/[^/\s]+)\/[^\n*?[\]{}$<>|]*[^/\s*?[\]{}$<>|]\.[A-Za-z0-9]{1,8}$/;
-const FILE_PATH_CHARS = 400;
-// A file an agent names by its name or the end of its path, as it names one it made (item 1077), which the daemon
-// finds in the workspace: in code, of a suffix files have and code does not (`os.path` is no file); in words, a
-// document's (`README.md`, `report.pdf`) or a video's or a sound's (`intro.mp4`, item 2671), not a name a text has for
-// other things (`Node.js`, `example.com`).
-const CODE_SUFFIXES = "md|markdown|html?|pdf|txt|csv|tsv|docx?|xlsx?|pptx?|json|ya?ml|toml|png|jpe?g|gif|webp|svg|py|js|mjs|ts|tsx|jsx|css|sh|rs|go|swift|log|mp4|mov|m4v|webm|mp3|m4a|wav";
-const WORD_SUFFIXES = "md|markdown|html?|pdf|txt|csv|docx|xlsx|pptx|mp4|mov|mp3|m4a|wav";
-const NAMED_FILE = new RegExp(`^(?:[\\w-][\\w.-]*/)*[\\w-][\\w.-]*\\.(?:${CODE_SUFFIXES})$`, "i");
-// A path from the home folder or the root may go through folders whose names have words of capitals after spaces, as
-// the Mac's own do (`~/Library/Application Support/Dot/workspace/plan.md`): cut at the space it named no file (item
-// 1088). A path of the workspace has no spaces. Without the `i` flag, which would take any word for a capital's: the
-// suffix is written in either case instead.
-const SPACED_FOLDER = "[\\w-][\\w.-]*(?: [A-Z][\\w.-]*)*/";
-const FILE_WORD = new RegExp(
-  `(?<![\\w./~@:-])((?:~?/(?:${SPACED_FOLDER})*|(?:[\\w-][\\w.-]*/)*)[\\w-][\\w.-]*\\.(?:${WORD_SUFFIXES}|${WORD_SUFFIXES.toUpperCase()}))(?![\\w/-])`,
-  "g",
-);
-
 /** A file's path as a chip of its name (item 832): the whole path in its title and for a screen reader, and in a copy
  * of the message, which takes the text it was written in. */
 function codeNode(value) {
-  if (value.length > FILE_PATH_CHARS || !(FILE_PATH.test(value) || NAMED_FILE.test(value))) {
+  if (!namesFile(value)) {
     return el("code", null, value);
   }
   const name = value.slice(value.lastIndexOf("/") + 1);
@@ -54,36 +34,29 @@ function codeNode(value) {
   );
 }
 
-/** The words `text` with the files they name (`FILE_WORD`) as buttons that show them beside the conversation, in the
- * words' own look but underlined (item 1077); a copy of the message takes them as the words they are. */
+/** The words `text` with the files they name (`fileParts`: a document, a picture, a video or a sound by its name, a file
+ * tagged with `#`, a link whose address is a file) as buttons that show them beside the conversation, in the words' own
+ * look but underlined (item 1077); a copy of the message takes them as the words they were written as. */
 function fileWords(text) {
-  const nodes = [];
-  let last = 0;
-  for (const match of text.matchAll(FILE_WORD)) {
-    if (match[1].length > FILE_PATH_CHARS) {
-      continue;
-    }
-    nodes.push(text.slice(last, match.index));
-    nodes.push(
-      el(
-        "button",
-        {
-          class: "file-word",
-          type: "button",
-          title: t("prose.showTheFileValue", { value: match[1] }),
-          dataset: { path: match[1] },
-          onclick: (event) => requestFile(event.currentTarget),
-        },
-        match[1],
-      ),
-    );
-    last = match.index + match[1].length;
-  }
-  if (last === 0) {
+  const parts = fileParts(text);
+  if (parts.length === 1 && parts[0].type === "text") {
     return text;
   }
-  nodes.push(text.slice(last));
-  return nodes;
+  return parts.map((part) =>
+    part.type === "text"
+      ? part.value
+      : el(
+          "button",
+          {
+            class: "file-word",
+            type: "button",
+            title: t("prose.showTheFileValue", { value: part.path }),
+            dataset: part.written === null ? { path: part.path } : { path: part.path, written: part.written },
+            onclick: (event) => requestFile(event.currentTarget),
+          },
+          part.label,
+        ),
+  );
 }
 
 /** A link in a message: its short label as plain text in a link's colour, no icon, no frame and no fill. A click opens
@@ -115,11 +88,11 @@ function inlineNode(part) {
     case "code":
       return codeNode(part.value);
     case "bold":
-      return el("strong", null, part.value);
+      return el("strong", null, fileWords(part.value));
     case "italic":
-      return el("em", null, part.value);
+      return el("em", null, fileWords(part.value));
     case "strike":
-      return el("del", null, part.value);
+      return el("del", null, fileWords(part.value));
     case "break":
       return el("br");
     case "link":
