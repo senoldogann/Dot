@@ -44,7 +44,7 @@ async def manager(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
         "[browser]\nheadless = true\n\n[agent]\nplaybooks = false\ngoal_mode = false\n"
-        f'max_hops = {_LIMIT}\n\n[models]\nmain = "{SCRIPTED_MODEL}"\nreview = "{SCRIPTED_MODEL}"\n\n'
+        f'max_hops = {_LIMIT}\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n'
         "[memory]\nembed_enabled = false\n",
         encoding="utf-8",
     )
@@ -210,7 +210,7 @@ async def test_a_thing_one_run_put_on_dots_list_is_a_hop_further_for_the_run_tha
     )
     chat = await store.create_thread("Initiative", "initiative")
     # Dot's own initiative runs in yolo: past the limit the run is made, one hand-off further, and nothing is asked.
-    run: RunRecord = await manager.start_own("Do the thing", "Do it.", "task", chat.id, False, None, origin.id)
+    run: RunRecord = await manager.start_own("Do the thing", "Do it.", "task", chat.id, False, origin.id)
     assert run.hops == _LIMIT + 1
     assert await _cards(manager, origin) == []
 

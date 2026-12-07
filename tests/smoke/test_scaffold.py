@@ -54,7 +54,7 @@ _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _TIME_LIMIT_S: float = 120.0
 _MAX_EVENTS: int = 10_000
 _SUMMARY_KEY: str = ":summary"
-_BROKEN_FAST: str = "broken"
+_BROKEN_MAIN: str = "broken"
 # The characters of a page the compacting runs read: about 25,000 tokens, so that a dozen pages pass the point of
 # summary of the one context and the run compacts again within the forty pages it reads.
 _PAGE_CHARS: int = 100_000
@@ -105,8 +105,8 @@ class SummarisingProvider:
         await self._script.aclose()
 
 
-class TellingFastProvider(SummarisingProvider):
-    """The scripted model next to a fast model whose summaries repeat a password and a key Dot holds (``held``)."""
+class TellingMainProvider(SummarisingProvider):
+    """The scripted model next to the main model whose summaries repeat a password and a key Dot holds (``held``)."""
 
     def __init__(self, script: ScriptedProvider, held: str) -> None:
         super().__init__(script)
@@ -168,32 +168,32 @@ def _compacted_at(events: Sequence[EventRecord]) -> tuple[JsonValue, ...]:
     )
 
 
-class BrokenFastProvider(SummarisingProvider):
-    """The scripted model next to a fast model, ``broken``, whose provider answers every call with an error."""
+class BrokenMainProvider(SummarisingProvider):
+    """The scripted model next to the main model, ``broken``, whose provider answers every call with an error."""
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
-        if request.model == _BROKEN_FAST:
-            raise ProviderError("the fast model is down", {"model": request.model})
+        if request.model == _BROKEN_MAIN:
+            raise ProviderError("the main model is down", {"model": request.model})
         return await super().complete(request, sink)
 
 
-class RateLimitedFastProvider(SummarisingProvider):
-    """The scripted model next to a fast model, ``broken``, whose provider answers every call with a rate limit; it
-    counts the calls the fast model gets."""
+class RateLimitedMainProvider(SummarisingProvider):
+    """The scripted model next to the main model, ``broken``, whose provider answers every call with a rate limit; it
+    counts the calls the main model gets."""
 
     def __init__(self, script: ScriptedProvider) -> None:
         super().__init__(script)
-        self.fast_calls: int = 0
+        self.main_calls: int = 0
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
-        if request.model == _BROKEN_FAST:
-            self.fast_calls += 1
-            raise ProviderRateLimitError("the fast model is rate limited", 429, None, {"model": request.model})
+        if request.model == _BROKEN_MAIN:
+            self.main_calls += 1
+            raise ProviderRateLimitError("the main model is rate limited", 429, None, {"model": request.model})
         return await super().complete(request, sink)
 
 
-class ForgetfulFastProvider(SummarisingProvider):
-    """The scripted model next to a fast model that leaves PROBLEMS out of a summary until asked for it by name."""
+class ForgetfulMainProvider(SummarisingProvider):
+    """The scripted model next to the main model that leaves PROBLEMS out of a summary until asked for it by name."""
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
         if request.session_key.endswith(_SUMMARY_KEY) and "lacked the sections PROBLEMS" not in _said(request):
@@ -202,8 +202,8 @@ class ForgetfulFastProvider(SummarisingProvider):
         return await super().complete(request, sink)
 
 
-class RunawayFastProvider(SummarisingProvider):
-    """The scripted model next to a fast model that runs on to the cap of a summary until told it was cut off (item
+class RunawayMainProvider(SummarisingProvider):
+    """The scripted model next to the main model that runs on to the cap of a summary until told it was cut off (item
     1191), as glm-5.3-flash did on the owner's Mac, 35,060 tokens in 400 s."""
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
@@ -213,8 +213,8 @@ class RunawayFastProvider(SummarisingProvider):
         return reply
 
 
-class StubbornFastProvider(SummarisingProvider):
-    """The scripted model next to a fast model that leaves PROBLEMS out of every summary, asked for it or not."""
+class StubbornMainProvider(SummarisingProvider):
+    """The scripted model next to the main model that leaves PROBLEMS out of every summary, asked for it or not."""
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
         reply: ModelReply = await super().complete(request, sink)
@@ -361,11 +361,11 @@ async def test_a_run_that_passes_the_point_of_summary_compacts_to_stay_inside_th
         assert page.endswith("to continue]")
     assert max(len(page) for page in pages) <= _PAGE_CHARS
 
-    # The context is kept by compacting with summaries of the fast model.
+    # The context is kept by compacting with summaries of the main model.
     assert len(played.compactions) > 1
     assert all(compaction["method"] == "model" for compaction in played.compactions)
-    fast: str = parse_model_ref(_config({}, 6).models.fast).label
-    assert all((compaction["model"], compaction["fast_problem"]) == (fast, None) for compaction in played.compactions)
+    main: str = parse_model_ref(_config({}, 6).models.main).label
+    assert all((compaction["model"], compaction["main_problem"]) == (main, None) for compaction in played.compactions)
     assert len(played.summaries) == len(played.compactions) == len(played.compacted_at)
     # Each compaction tells the size of the prompt before it and after it (item 312): smaller after, and at most what a
     # compaction promises to leave standing, so that the room under the point of summary is there for the next steps.
@@ -384,44 +384,44 @@ async def test_a_run_that_passes_the_point_of_summary_compacts_to_stay_inside_th
     assert min(gaps) > 1
 
 
-async def test_a_fast_model_that_fails_leaves_the_summary_to_the_runs_own_model_and_is_named(
+async def test_a_main_model_that_fails_leaves_the_summary_to_the_runs_own_model_and_is_named(
     login_env: dict[str, str],
 ) -> None:
     config: AppConfig = _compacting(40)
     broken: AppConfig = config.model_copy(
-        update={"models": config.models.model_copy(update={"fast": f"{_PROVIDER}:{_BROKEN_FAST}"})}
+        update={"models": config.models.model_copy(update={"main": f"{_PROVIDER}:{_BROKEN_MAIN}"})}
     )
-    played: Played = await _play_with(broken, login_env, BrokenFastProvider(ScriptedProvider(_PROVIDER, _reading(40))))
+    played: Played = await _play_with(broken, login_env, BrokenMainProvider(ScriptedProvider(_PROVIDER, _reading(40))))
     assert played.record.status == "done"
     assert len(played.compactions) > 1
     own: str = parse_model_ref(SCRIPTED_MODEL).label
     for compaction in played.compactions:
         assert (compaction["method"], compaction["model"]) == ("model", own)
-        assert compaction["fast_problem"] == "the fast model is down"
+        assert compaction["main_problem"] == "the main model is down"
 
 
-async def test_a_fast_model_paused_after_a_rate_limit_is_not_asked_again_and_the_runs_own_model_writes_at_once(
+async def test_a_main_model_paused_after_a_rate_limit_is_not_asked_again_and_the_runs_own_model_writes_at_once(
     login_env: dict[str, str],
 ) -> None:
     config: AppConfig = _compacting(40)
     limited: AppConfig = config.model_copy(
-        update={"models": config.models.model_copy(update={"fast": f"{_PROVIDER}:{_BROKEN_FAST}"})}
+        update={"models": config.models.model_copy(update={"main": f"{_PROVIDER}:{_BROKEN_MAIN}"})}
     )
-    model: RateLimitedFastProvider = RateLimitedFastProvider(ScriptedProvider(_PROVIDER, _reading(40)))
+    model: RateLimitedMainProvider = RateLimitedMainProvider(ScriptedProvider(_PROVIDER, _reading(40)))
     played: Played = await _play_with(limited, login_env, model)
     assert played.record.status == "done"
     assert len(played.compactions) > 1
-    # The first compaction met the rate limit, which paused the fast model; the later ones did not ask it (item 240).
-    assert model.fast_calls == 1
+    # The first compaction met the rate limit, which paused the main model; the later ones did not ask it (item 240).
+    assert model.main_calls == 1
     own: str = parse_model_ref(SCRIPTED_MODEL).label
     first, *later = played.compactions
-    assert (first["method"], first["model"], first["fast_problem"]) == ("model", own, "the fast model is rate limited")
+    assert (first["method"], first["model"], first["main_problem"]) == ("model", own, "the main model is rate limited")
     for compaction in later:
         assert (compaction["method"], compaction["model"]) == ("model", own)
-        problem: JsonValue = compaction["fast_problem"]
+        problem: JsonValue = compaction["main_problem"]
         assert isinstance(problem, str)
         assert re.fullmatch(
-            rf"{_PROVIDER}:{_BROKEN_FAST} \(rate limited until (\d{{4}}-\d\d-\d\d )?\d\d:\d\d\) cannot answer now",
+            rf"{_PROVIDER}:{_BROKEN_MAIN} \(rate limited until (\d{{4}}-\d\d-\d\d )?\d\d:\d\d\) cannot answer now",
             problem,
         ), problem
 
@@ -430,7 +430,7 @@ async def test_a_summary_that_lacks_a_section_is_asked_for_again_with_the_sectio
     login_env: dict[str, str],
 ) -> None:
     played: Played = await _play_with(
-        _compacting(40), login_env, ForgetfulFastProvider(ScriptedProvider(_PROVIDER, _reading(40)))
+        _compacting(40), login_env, ForgetfulMainProvider(ScriptedProvider(_PROVIDER, _reading(40)))
     )
     assert played.record.status == "done"
     assert len(played.compactions) > 1
@@ -451,7 +451,7 @@ async def test_a_summary_cut_off_at_its_cap_is_asked_for_again_whole_and_shorter
     once more, whole and under its word limit, so that a writer that runs on holds its run for the cap at most."""
     with capture_logs() as logs:
         played: Played = await _play_with(
-            _compacting(40), login_env, RunawayFastProvider(ScriptedProvider(_PROVIDER, _reading(40)))
+            _compacting(40), login_env, RunawayMainProvider(ScriptedProvider(_PROVIDER, _reading(40)))
         )
     assert played.record.status == "done"
     assert played.compactions
@@ -476,7 +476,7 @@ async def test_a_summary_that_still_lacks_a_section_keeps_its_heading_empty_and_
     heading; the check and the note name the section, and the log says it was left empty."""
     with capture_logs() as logs:
         played: Played = await _play_with(
-            _compacting(40), login_env, StubbornFastProvider(ScriptedProvider(_PROVIDER, _reading(40)))
+            _compacting(40), login_env, StubbornMainProvider(ScriptedProvider(_PROVIDER, _reading(40)))
         )
     assert played.record.status == "done"
     assert played.compactions
@@ -502,10 +502,10 @@ async def test_every_model_call_of_a_run_leaves_its_seconds_and_tokens_and_the_t
     assert purposes.count("step") == played.record.steps == len(played.steps) == len(played.assistants)
     assert purposes.count("compaction") == len(played.compactions) == len(played.summaries)
     assert set(purposes) == {"step", "compaction"}
-    fast: str = parse_model_ref(_config({}, 6).models.fast).label
+    main: str = parse_model_ref(_config({}, 6).models.main).label
     for call in played.calls:
-        # A step runs on the run's model; a compaction's summary is the fast model's side work.
-        assert call["model"] == (fast if call["purpose"] == "compaction" else SCRIPTED_MODEL)
+        # A step runs on the run's model; a compaction's summary is the main model's side work.
+        assert call["model"] == (main if call["purpose"] == "compaction" else SCRIPTED_MODEL)
         assert call["error"] is None
         assert isinstance(call["seconds"], float) and call["seconds"] >= 0.0
     # The run's totals hold the tokens of the summaries too, not only those of its steps.
@@ -551,7 +551,7 @@ async def test_a_summary_keeps_no_secret_dot_holds_nor_one_of_a_known_form(
     monkeypatch.setenv("DOT_TEST_SUMMARY_KEY", held)
     assert resolve_secret("DOT_TEST_SUMMARY_KEY") == held
     played: Played = await _play_with(
-        _compacting(40), login_env, TellingFastProvider(ScriptedProvider(_PROVIDER, _reading(40)), held)
+        _compacting(40), login_env, TellingMainProvider(ScriptedProvider(_PROVIDER, _reading(40)), held)
     )
     assert played.record.status == "done"
     assert played.compactions and all(compaction["method"] == "model" for compaction in played.compactions)

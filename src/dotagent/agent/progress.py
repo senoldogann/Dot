@@ -8,7 +8,7 @@ model, a question to the user and, at the top, a stop that says what was tried. 
 down again, so hiccups hours apart do not add up to a stop.
 
 Everything here is pure: the state goes in and a new state comes out, and the texts the run is given are built here too.
-The loop does what an alert asks for (stores the note, limits the next step, calls the review model, ends the run).
+The loop does what an alert asks for (stores the note, limits the next step, calls the main model, ends the run).
 """
 
 import hashlib
@@ -346,7 +346,7 @@ def advance(
 def checkpoint_due(acted: int, every: int) -> bool:
     """Whether the run's ``acted``-th acting step is a checkpoint (item 909): every ``every`` of them, none when
     ``every`` is 0. A pattern of the steps answers what it sees at once; a run that changes its steps without getting
-    closer, or works on what the goal does not ask for, shows no pattern, and the checkpoint asks the review model."""
+    closer, or works on what the goal does not ask for, shows no pattern, and the checkpoint asks the main model."""
     return every > 0 and acted > 0 and acted % every == 0
 
 

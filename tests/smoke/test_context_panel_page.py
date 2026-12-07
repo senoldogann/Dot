@@ -121,7 +121,7 @@ def _config() -> AppConfig:
     config: AppConfig = site_config(eval_config(load_default_config()))
     return config.model_copy(
         update={
-            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL, "fast": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "providers": config.providers.model_copy(
                 update={"ollama": config.providers.ollama.model_copy(update={"base_url": "http://127.0.0.1:9"})}
             ),

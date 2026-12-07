@@ -85,17 +85,17 @@ if TYPE_CHECKING:
 
 log = get_logger(__name__)
 
-# What the review model is told of a step yolo's taint check asks it about (item 525).
+# What the main model is told of a step yolo's taint check asks it about (item 525).
 _TAINT_CHECK_REASON: str = (
     "this run read outside content, and the step is one an instruction planted there would be after; a yolo run "
     "asks the owner nothing, so a step their instructions do not call for is refused"
 )
-# How a run goes on past a step yolo's check refused as too long for the review model to read whole (K3-01).
+# How a run goes on past a step yolo's check refused as too long for the main model to read whole (K3-01).
 _TOO_LONG_FOR_TAINT_CHECK: str = (
     "a step it did not read is not cleared; split it into shorter steps (a long text into a file first, then a short "
     "step that uses it)"
 )
-# Why a step goes to the owner without the review model (item 1947): their instructions are longer than it reads
+# Why a step goes to the owner without the main model (item 1947): their instructions are longer than it reads
 # together, and one it left out could forbid the step.
 _INSTRUCTIONS_UNREAD: str = (
     "Your instructions in this chat are too long for the review model to read all of them with this step, so you "
@@ -155,7 +155,7 @@ def _describe(info: ActionInfo) -> JsonObject:
 def masked_action(info: ActionInfo, known: Sequence[str]) -> ActionInfo:
     """``info`` as the records of its step show it (its ``tool_result`` and ``policy`` events, its approval and the card
     of it): the secrets Dot holds (``known``) and keys of a known form masked in its summary and its target, as they are
-    in the arguments of its call (item 551). The policy and the review model weigh the step as it is."""
+    in the arguments of its call (item 551). The policy and the main model weigh the step as it is."""
     return info.model_copy(
         update={
             "summary": redact_known(info.summary, known),
@@ -217,7 +217,7 @@ class RunGate:
     """Authorises the actions of one run and remembers whether untrusted content has been seen.
 
     ``approval_mode`` says who answers a question the policy raises: the user (``supervised``, which also asks before
-    every change the policy lets through, and ``ask``), the review model (``auto``) or nobody (``yolo``: the action runs
+    every change the policy lets through, and ``ask``), the main model (``auto``) or nobody (``yolo``: the action runs
     and only a record is kept). A yolo run asks nothing but a payment (items 443 and 2140; and, when ``spoken``, a
     message, a post, a release or a deletion, item 2652) — the guard of credentials,
     messages and posts of item 429 included, and the refusal of secrets and exfiltration of item 433 — and the record of
@@ -281,7 +281,7 @@ class RunGate:
         # The chat whose "don't ask again" yeses answer this run's questions (item 866): its own chat's, or for a
         # delegated run its parent's; ``None``: none answer them.
         self.chat_id: str | None = chat_id
-        # Whether a yolo run that read outside content has the review model check the steps an instruction planted in
+        # Whether a yolo run that read outside content has the main model check the steps an instruction planted in
         # that content is after, before it does them (item 525, ``[policy] yolo_taint_check``).
         self._taint_check: bool = taint_check
         self._bus: EventBus = bus
@@ -473,9 +473,9 @@ class RunGate:
         records, shows or asks is of ``info``."""
         await self._keep_seal(info)
         await self._refuse_carried_secret(info, {} if arguments is None else arguments)
-        # Before the locks of a site's pace and spend: the review model may take a while, and the other runs' steps
+        # Before the locks of a site's pace and spend: the main model may take a while, and the other runs' steps
         # on the same site would wait for it (item 525).
-        # A step the run's mode refuses anyway (a research run's change) is not put to the review model first.
+        # A step the run's mode refuses anyway (a research run's change) is not put to the main model first.
         if (
             self._mode_now() == "yolo"
             and self._taint_check
@@ -670,8 +670,8 @@ class RunGate:
         unkept: bool,
         owners: bool,
     ) -> tuple[str, Answerer]:
-        """What the decision means in this approval mode: a waiver, a refusal, the review model or the user; with the
-        owner's note and who answered (item 468). ``tainted`` is the taint the policy weighed: the review model reads
+        """What the decision means in this approval mode: a waiver, a refusal, the main model or the user; with the
+        owner's note and who answered (item 468). ``tainted`` is the taint the policy weighed: the main model reads
         it, and the policy event keeps it (item 474), however long an answer takes."""
         if decision.verdict == "allow":
             return "", "policy"
@@ -685,7 +685,7 @@ class RunGate:
             shown, said = await _shown(info, decision)
             await self._emit_policy(shown, said, tainted)
             raise PolicyDenied(decision.reason, {"action": _describe(shown), "source": decision.source})
-        # An action the owner refused is not put to them, nor to the review model, again until they write (item 456);
+        # An action the owner refused is not put to them, nor to the main model, again until they write (item 456);
         # the policy's event is its record, as a step the owner refuses has (item 474).
         earlier: Declined | None = still_declined(self._declined, declined_key(info), len(self._words))
         if earlier is not None:
@@ -723,8 +723,8 @@ class RunGate:
         route: Route = "user" if owners else route_for(decision, self._mode_now())
         if route == "waived":
             return await self._waive(info, decision), "yolo"
-        # The owner's yes for the kind in this chat answers before the review model would (item 866: in `auto`, and a
-        # schedule's message in their chat, the review model's pass-on had shown the box and then ignored its yes).
+        # The owner's yes for the kind in this chat answers before the main model would (item 866: in `auto`, and a
+        # schedule's message in their chat, the main model's pass-on had shown the box and then ignored its yes).
         if await self._permitted_in_chat(info, decision):
             return "", "user"
         if route == "reviewer":
@@ -938,9 +938,9 @@ class RunGate:
 
     async def _check_taint(self, info: ActionInfo) -> None:
         """Yolo's check of a step an instruction planted in outside content is after, once the run read such content
-        (item 525): the review model judges it against the owner's instructions, and nobody is asked. Its refusal
+        (item 525): the main model judges it against the owner's instructions, and nobody is asked. Its refusal
         stands, as a refusal of the policy does in yolo; any other answer leaves the step to yolo, which does it. A
-        review model that cannot answer fails the step with its error. A step too long for the model to read whole,
+        main model that cannot answer fails the step with its error. A step too long for the model to read whole,
         even in parts, is refused too, with how to go on (split it): what the model did not read, it did not clear (the
         code review of 2026-11-19, K3-01: such a step passed unread before)."""
         verdict: ReviewVerdict = await self._reviewer(
@@ -1022,7 +1022,7 @@ class RunGate:
         raise PolicyDenied(decision.reason, {"action": _describe(shown), "source": decision.source})
 
     async def _review(self, info: ActionInfo, decision: Decision, tainted: bool, unkept: bool) -> tuple[str, Answerer]:
-        """Auto: the review model answers from the user's instructions; what it cannot tell goes to the user, who then
+        """Auto: the main model answers from the user's instructions; what it cannot tell goes to the user, who then
         answered. Instructions too long to read together with the step go to the user unasked (item 1947): what the
         model did not read could forbid the step."""
         if not review_reads_instructions(self.instructions):

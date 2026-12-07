@@ -132,7 +132,6 @@ const refreshSoon = debounce(() => {
 }, 120);
 
 let modelsPending = null;
-let modelsLoaded = false;
 
 /** The models each provider offers; asked once, because providers can be slow to answer. */
 export function loadModels() {
@@ -140,9 +139,6 @@ export function loadModels() {
     // The names the providers give their models are kept for every page that names one (item 1054).
     const reading = api.get("/models").then((providers) => {
       rememberModelLabels(providers.flatMap((provider) => provider.models.map((model) => [model.ref, model.label])));
-      if (modelsPending === reading) {
-        modelsLoaded = true;
-      }
       return providers;
     });
     modelsPending = reading;
@@ -157,29 +153,6 @@ export function loadModels() {
 
 export function forgetModels() {
   modelsPending = null;
-  modelsLoaded = false;
-}
-
-/** Ask for the latest list, sharing a provider scan in progress while this view is open.
- * @param {AbortSignal} signal
- */
-export async function refreshModels(signal) {
-  if (signal.aborted) {
-    throw signal.reason;
-  }
-  if (modelsLoaded) {
-    forgetModels();
-  }
-  let stop = () => undefined;
-  const left = new Promise((_, reject) => {
-    stop = () => reject(signal.reason);
-    signal.addEventListener("abort", stop, { once: true });
-  });
-  try {
-    return await Promise.race([loadModels(), left]);
-  } finally {
-    signal.removeEventListener("abort", stop);
-  }
 }
 
 // Until when the page settles after a break or a return into view (`SETTLE_MS`).

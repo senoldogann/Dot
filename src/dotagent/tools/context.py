@@ -128,7 +128,7 @@ class Spawner(Protocol):
         wait: bool = True,
         plan_step: int | None = None,
     ) -> DelegateOutcome:
-        """Run ``goal`` on ``model`` or, for ``None``, the task-kind model or parent's current model. If ``agent_id``
+        """Run ``goal`` on ``model`` or, for ``None``, the parent's current model. If ``agent_id``
         names an agent, use its instructions, tools and bounds (item 87). ``thread_id`` is the chat of an earlier
         piece of that agent's work the run goes on in, reading its history (item 2718: only a return of the same work
         order does), ``None`` for a chat of its own, a fresh start. Wait until the run ends and report how it ended.
@@ -226,7 +226,7 @@ class ToolContext:
     # that goes on from them, as Dot decided when the run started (``RunGate.unattended``), never a model. Its
     # processes start in the sandbox in every mode (:func:`run_sandbox`). ``False`` outside a run of the loop.
     unattended: bool = False
-    # Whether the call was put to the owner or the review model and they said yes (item 2647), on a card that named
+    # Whether the call was put to the owner or the main model and they said yes (item 2647), on a card that named
     # what it acts on: handed to the tool by the executor for the call. ``browser_act`` checks then, right before a
     # step acts, that its element still has the name the card showed. ``False`` for a call the policy let through,
     # every call of a yolo run and while free mode is on, and outside a run of the loop.

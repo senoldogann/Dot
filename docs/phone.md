@@ -98,8 +98,7 @@ kept as you write them; then **Notes about you** (item 2297, as on the Mac): a n
 **Forget** sends it to the trash. Settings › Access's row and its Memory row say how many wait ("1 to check").
 **Skills › From other AI apps** (item 2212, `PUT /api/skills/elsewhere`) adds or takes back a skill of the Mac's other
 agents; their connected apps are listed, and one is added on the Mac alone (Dot runs its command outside the sandbox,
-item 678), though one added can be taken back here. **Models › The night's learning** chooses when the night's
-self-improvement runs or turns it off (item 2213, `PUT /api/harness/schedule`), and **Maintenance › Snapshots** switches
+item 678), though one added can be taken back here. **Maintenance › Snapshots** switches
 the Mac's window captures and their capture and feedback settings (`POST /api/snapshots/settings`). **Maintenance ›
 Speed** and **Open source licences** (item 2214) show the Mac's Speed table for the last day or week and the licences of
 what Dot uses, read only; Speed's **Day by day** (item 2305) shows each day's numbers of the last 14 days as the web's
@@ -127,7 +126,7 @@ Keychain and are never read back (the eye of `POST /api/vault/items/<id>/reveal`
 a saved one's box stands empty and keeps it unless something is written in it; a card's number is checked as it is
 typed, as the web's form checks it, and grouped in fours (an expiry takes its slash) as each key lands, however fast
 they come (item 2279); VoiceOver hears the brand with the box's name ("Card number, Visa"). Importing a CSV export stays on the Mac.
-Its **AI services** (item 2054, beside Models) lists each model provider with
+Its **AI services** (item 2054) lists each model provider with
 the state of its key (connected with its last four characters, none, refused at its last check) and adds, replaces,
 checks and removes a key, write-only: the key goes to the Mac and never comes back ([Models](models.md)). Dot Next's composer records your voice (item 1802): the
 microphone turns it into a recorder (✕, a live waveform, a clock, ✓) and ✓ puts the words in the box; they are written
@@ -195,8 +194,8 @@ check from the simulator with no Google key. The same by hand:
    chat list's rows swipe the same way, to the left for Hide where they offered Delete, which stays in the row's menu
    with its confirmation, the hidden chats behind the list's own **Hidden (N)** row, `PATCH /api/threads/{id}`
    `hidden`, sent through the outbox and shown at once), "+" making a new agent that greets in its chat (from its name, what it
-   should do and its instructions, which **Write instructions**, or Create with them left empty, has the Mac's bot
-   instructions writer write to be read and edited before a second Create saves the bot, item 2150, or
+   should do and its instructions, which **Write instructions**, or Create with them left empty, has the Mac's main
+   model write to be read and edited before a second Create saves the bot, item 2150, or
    from a template, item 2061: `GET /api/agent-templates`, its questions answered and its suggested schedule added switched
    off, as the web's Agents page makes one; Dot's own first, then the catalogue's by category with a search, item 2286,
    `GET /api/agent-templates/catalogue`, a catalogue bot's page saying where it comes from and the actions it starts
@@ -259,7 +258,7 @@ check from the simulator with no Google key. The same by hand:
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Work is its bots' together (a
    message between two of its bots listed once), its Set up the group holds Bots (each opening its own profile),
    Routines (the schedules whose chat is one of the team's, by their `thread_id`; one is made by asking in a chat of
-   it), Model (Dot's, opening Settings › Models) and Activity (the runs of its chats and what its bots did for them,
+   it), Model (Dot's, opening the model picker, which makes the model picked the default) and Activity (the runs of its chats and what its bots did for them,
    by the rows' `thread_id` and `root_thread_id`), its Notifications switch counts by the team's id, its notice says
    when no bot is left, and its Edit renames it, says again what it is for and names its bots in their order, dragged,
    taken out or put in (`PUT /api/teams/{id}`); Pause, a model of its own, the manager review (of all the bots, made
@@ -418,14 +417,14 @@ the name of a plugin is not cut by an ellipsis while there is room for it, which
 
 On a phone the settings open on one sheet (item 995, the owner's ask of 2026-11-05 for one plain sheet; before, a list
 of seven sections, items 330 and 845), which Settings at the foot of the sidebar leads to (item 1328; before, your initials at the top of the home): Access
-(item 2623), General, Appearance and Snapshots, then the groups Agents (Agents, Models, Web search, Scheduled tasks,
+(item 2623), General, Appearance and Snapshots, then the groups Agents (Agents, Web search, Scheduled tasks,
 Self-improvement; the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors,
 Skills, AI services, Channels, Hooks), Maintenance (System, Problems, Diagnostics, Speed) and About (Open source licences), and under them the first
 steps while one is left (item 996: over the rows they came late and pushed a row from under a finger). The pages Access
 holds (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649) are opened from Access's rows; the sheet's search
 shows each as a row while it matches, and a phone's Back from one opened by its address leads to Access.
 A row is one tab, its name over a line that says what it holds, with what it holds at its right (the theme on screen,
-the notes about you to check on Access; Models no model's name, item 852). A row opens its tab on its
+the notes about you to check on Access). A row opens its tab on its
 own, the bar naming the tab, with no row of the section's tabs over it, and a card's name stands over the
 card, as a section's title does on the redrawn tabs (item 576); a card that folds keeps its name on its ground. In a
 Mac's window the sidebar is the settings' nav while they are open, the same rows by their names (items 562 and 999); see
@@ -441,7 +440,7 @@ larger (item 1328, after the reference app's): the search at the top with three 
 menu, a new agent (item 1259: its face, its name, what it should do and its instructions, item 2150, then its
 conversation) and a message to Dot), the chats as rows of three
 lines (the agent's badge and name, the title, the last line; item 1327), the dock of **Working** and **Settled** under them
-and, at the foot under the thumb, four small buttons: Settings, Connect apps (item 492), Watch the Mac and Models. The agents
+and, at the foot under the thumb, three small buttons: Settings, Connect apps (item 492) and Watch the Mac. The agents
 are the menu behind the first button, not rows of faces (until item 1328, the agents you worked with last stood as rows of
 44 px faces, item 1265): each its badge, its name and how many chats it has, to its conversation (its page while it has
 none), then All agents and New agent. A conversation with an agent is a row among the days like any chat
@@ -496,7 +495,7 @@ then reads older turns from the Mac, and Find in chat looks through all of them.
 alone, never the conversation (item 2633). The first chat opened after the iPhone app starts opens as fast as the
 ones after it: half a second after launch the app makes the chat screen once, unseen (item 2637).
 The window never scrolls and does not stretch past its ends;
-on the pages that scroll (the chats, Settings, Models, Memory) the window alone scrolls, with no box of the page beside it
+on the pages that scroll (the chats, Settings, Memory) the window alone scrolls, with no box of the page beside it
 (`tests/smoke/test_chat_one_scroller.py`). The composer stands at the conversation's foot on the page's own surface, a rounded box with a hairline edge (item 1330: the
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour
 behind it, and the conversation scrolls under the dock, its last line kept clear of the bar however tall the composer grows.
@@ -1310,7 +1309,7 @@ is a 422); the daemon takes it within the last seven days and never after now. R
   `cancelled`, or a state of a run that works (`queued`, `running`, `blocked`, `ending`); `answer` is the first line of its
   answer with its secrets masked (200 characters at most). The counts are of every such run since the moment, `runs` is
   the newest fifty, and the view carries no summary and no arguments of an approval.
-- `decisions` and `decision_runs` count the approvals the review model and `yolo` answered for you in those runs and
+- `decisions` and `decision_runs` count the approvals the main model and `yolo` answered for you in those runs and
   their helpers (the ten runs with the most); `drafts` is how many drafts they wrote that still wait for you.
 
 `GET /api/away/read` answers 200 `{"read_at": 1764003000.0}` (`null` before any device marked it). `POST

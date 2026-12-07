@@ -78,9 +78,7 @@ async def _daemon(
     monkeypatch: pytest.MonkeyPatch, calls: list[str]
 ) -> AsyncIterator[tuple[RunManager, httpx.AsyncClient]]:
     config: AppConfig = eval_config(load_default_config())
-    config = config.model_copy(
-        update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL, "review": SCRIPTED_MODEL})}
-    )
+    config = config.model_copy(update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL})})
     login_env: dict[str, str] = await read_login_env(config.shell.login_env_timeout_s, ())
     monkeypatch.setattr(manager_module, "run_in_opencode", _whole_run_stand_in(calls))
     monkeypatch.setattr(manager_module, "run_in_claude_code", _whole_run_stand_in(calls))

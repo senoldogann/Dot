@@ -445,7 +445,7 @@ class Initiative:
                 )
             )
             run: RunRecord = await self._start(
-                todo.title, _DO_GOAL.format(title=todo.title), opening, "task", todo.tainted, None, todo.source_run_id
+                todo.title, _DO_GOAL.format(title=todo.title), opening, "task", todo.tainted, todo.source_run_id
             )
         except HopLimitReached as exc:
             # A thing that a chain of hand-offs put here, past the limit: it is let go, with the reason, and the owner
@@ -578,16 +578,12 @@ class Initiative:
         ]
         carried: tuple[str, ...] = tuple(dict.fromkeys(run_id for part in parts for run_id in part.run_ids))
         tainted: bool = await self._carries_taint(carried)
-        # The look judges what is worth doing, on a model of its own when one is set (item 910); its things are done on
-        # the configured one.
-        model: str | None = self._runtime.roles.look() or None
         run: RunRecord = await self._start(
             LOOK_TITLE,
             _LOOK_GOAL,
             _LOOK_OPENING.format(record="\n".join(lines), review_file=REVIEW_FILE),
             "research",
             tainted,
-            model,
             None,
         )
         await note_look(store, now)
@@ -601,7 +597,6 @@ class Initiative:
         opening: str,
         mode: RunMode,
         tainted: bool,
-        model: str | None = None,
         origin_run_id: str | None = None,
     ) -> RunRecord:
         """Start one of its runs in its chat named ``title``: the one of that name it used last, when no run works there
@@ -618,7 +613,7 @@ class Initiative:
         )
         thread = kept if kept is not None and free else await store.create_thread(titled, INITIATIVE_SOURCE)
         try:
-            return await self._manager.start_own(goal, opening, mode, thread.id, tainted, model, origin_run_id)
+            return await self._manager.start_own(goal, opening, mode, thread.id, tainted, origin_run_id)
         except DotError:
             self._failed_at = time.monotonic()
             if thread is not kept:

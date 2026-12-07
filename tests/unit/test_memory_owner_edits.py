@@ -77,7 +77,7 @@ async def test_lines_saved_while_the_reflection_writes_are_kept(
         runtime = SimpleNamespace(
             store=store,
             router=None,
-            roles=SimpleNamespace(review=lambda: "review", after_review=lambda _models: ()),
+            main_model=SimpleNamespace(current=lambda: "review", fallbacks=lambda _models: (), standby=lambda: ()),
             config=SimpleNamespace(
                 agent=SimpleNamespace(model_call_timeout_s=30.0),
                 memory=SimpleNamespace(owner_chars=1500),

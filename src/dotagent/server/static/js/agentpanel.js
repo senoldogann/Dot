@@ -71,7 +71,7 @@ export function agentPanel({ agent }) {
       el(
         "dl",
         { class: "kv kv-rows agent-panel-facts" },
-        fact(t("agentpanel.model"), settingsLink("models", modelWords(""))),
+        fact(t("agentpanel.model"), modelWords("")),
         fact(t("agentpanel.nameAndLook"), settingsLink("general", t("agentpanel.general"))),
         fact(t("agentpanel.rules"), settingsLink("rules", t("agentpanel.rules"))),
         fact(t("agentpanel.memory"), settingsLink("memory", notes === null ? t("agentpanel.notes") : tCount(notes, "agentpanel.countNote", "agentpanel.countNotes"))),

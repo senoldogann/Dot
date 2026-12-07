@@ -3,7 +3,7 @@ server`), in the OpenCode session of its chat, which the agent keeps from run to
 models since the session last saw it comes with the run's first message. Dot shows what the agent does as its own runs
 show theirs: the model's text and thinking as they come, each tool call and its result, each step with its tokens. Each
 permission the agent asks for is decided as a tool of Dot's own is (:meth:`dotagent.agent.gate.RunGate.authorize`): by
-the owner's rules and preset, the review model or the owner, as the run's approval mode says; a refusal tells the agent
+the owner's rules and preset, the main model or the owner, as the run's approval mode says; a refusal tells the agent
 why, and it goes on. The owner's messages go to the agent while it works, and a stop of the run stops it. The run ends
 done with the agent's last answer once the agent has nothing left to do, and failed when its session fails, when its
 last reply was cut short (the model's output limit), when its session says nothing for ``[providers.opencode]
@@ -343,7 +343,7 @@ def _worst(actions: Sequence[ActionInfo]) -> ActionInfo:
     if len(actions) == 1:
         return worst
     shown: str = truncate_middle(", ".join(action.target for action in actions), _PREVIEW_CHARS)
-    # Every file in the target, one a line, so that a rule of the owner's and the review model read each of them, not
+    # Every file in the target, one a line, so that a rule of the owner's and the main model read each of them, not
     # the worst alone (the code review of item 677).
     targets: str = "\n".join(action.target for action in actions)
     summary: str = f"Write {len(actions)} files: {shown}"

@@ -1,7 +1,7 @@
-"""The live line's words (item 2555): as a run the owner started changes its step, the fast model sums up what it is
+"""The live line's words (item 2555): as a run the owner started changes its step, the main model sums up what it is
 doing in a few words, at most once a gap, beside the run and never in its way. Played by a real runtime and run
 manager, the scripted model standing for the run's own model, whose steps are each held until the test lets them go,
-and for the fast model.
+and for the main model.
 
 No network and no model service is used."""
 
@@ -45,8 +45,8 @@ _TURNS: tuple[ScriptedTurn, ...] = (
 
 
 class _Model(ScriptedProvider):
-    """The run's steps, each held until its event in ``held`` is set, and the fast model's phrases, one a call in turn
-    (the last one again after them; ``None``: the call fails). ``asked``: the requests of the fast model."""
+    """The run's steps, each held until its event in ``held`` is set, and the main model's phrases, one a call in turn
+    (the last one again after them; ``None``: the call fails). ``asked``: the requests of the main model."""
 
     def __init__(self, phrases: list[str | None]) -> None:
         super().__init__(_PROVIDER, _TURNS)
@@ -79,7 +79,7 @@ def _config(on: bool) -> AppConfig:
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"work_words": on, "goal_mode": False}),
-            "models": config.models.model_copy(update={"fast": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 
@@ -137,7 +137,7 @@ async def test_a_step_is_summed_up_from_the_goal_its_words_and_its_call_and_coun
         events: list[EventRecord] = await _until(runtime, run.id, WORK_WORDS_EVENT, 1)
         (told,) = [event for event in events if event.kind == WORK_WORDS_EVENT]
         assert told.data == {"text": FIRST, "model": parse_model_ref(SCRIPTED_MODEL).label}
-        # The fast model is shown the goal, what the step said and its call, each in a fence, and asked for no tool.
+        # The main model is shown the goal, what the step said and its call, each in a fence, and asked for no tool.
         (asked,) = model.asked
         shown: str = asked.messages[-1].content
         assert asked.tools == ()

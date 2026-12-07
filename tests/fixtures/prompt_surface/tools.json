@@ -1227,7 +1227,7 @@
           "type": "string"
         },
         "model": {
-          "description": "One of the helper models named in your instructions, for a part that suits a stronger or a cheaper model; leave it out to use the owner's task-kind mapping or your own model.",
+          "description": "One of the helper models named in your instructions, for a part that suits a stronger or a cheaper model; leave it out to use your own model.",
           "type": "string"
         },
         "step": {
@@ -4331,7 +4331,7 @@
     }
   },
   {
-    "description": "Pull named fields out of pages or files as JSON on the fast model, so the pages never enter your context: per source, each field's value and the words it comes from, checked against the source.",
+    "description": "Pull named fields out of pages or files as JSON on the main model, so the pages never enter your context: per source, each field's value and the words it comes from, checked against the source.",
     "name": "web_extract",
     "parameters": {
       "additionalProperties": false,

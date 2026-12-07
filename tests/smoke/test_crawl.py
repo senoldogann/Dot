@@ -170,7 +170,7 @@ def site() -> Iterator[str]:
 def settings(tmp_path_factory: pytest.TempPathFactory) -> Path:
     path: Path = tmp_path_factory.mktemp("settings") / "config.toml"
     path.write_text(
-        f'[models]\nfast = "{SCRIPTED_MODEL}"\n\n[web]\nallow_private_hosts = true\n\n[web.crawl]\n'
+        f'[models]\nmain = "{SCRIPTED_MODEL}"\n\n[web]\nallow_private_hosts = true\n\n[web.crawl]\n'
         "per_host_spacing_s = 0.0\n\n[browser]\nheadless = true\n",
         encoding="utf-8",
     )
@@ -283,7 +283,7 @@ async def test_a_crawl_that_does_not_fit_one_result_is_written_to_files_the_extr
 
 
 class _ByPage(ScriptedProvider):
-    """The fast model, answering each product's page with that product's turn, whichever page comes first: the
+    """The main model, answering each product's page with that product's turn, whichever page comes first: the
     sources are read at once (item 773)."""
 
     def __init__(self, turns: dict[int, ScriptedTurn]) -> None:
@@ -390,7 +390,7 @@ async def test_a_file_of_the_workspace_is_read_even_when_its_name_looks_like_a_h
 
 
 class _RateLimited(ScriptedProvider):
-    """The fast model's provider, answering every call with a rate limit; it counts the calls."""
+    """The main model's provider, answering every call with a rate limit; it counts the calls."""
 
     def __init__(self) -> None:
         super().__init__("ollama", [])
@@ -423,7 +423,7 @@ async def test_a_fast_model_paused_after_a_rate_limit_is_not_asked_again_and_the
         again, _ = await _call(offline, "web_extract", arguments, 200_000)
     finally:
         await router.aclose()
-    # The sources read at once (item 773) may have been sent as the rate limit came, which paused the fast model; none
+    # The sources read at once (item 773) may have been sent as the rate limit came, which paused the main model; none
     # after it was (item 240), and none of the next call.
     assert 1 <= asked <= web_tools._EXTRACT_AT_ONCE and limited.calls == asked
     assert first.is_error and again.is_error

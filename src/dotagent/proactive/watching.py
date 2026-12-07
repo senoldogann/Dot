@@ -2,7 +2,7 @@
 tells the owner what is new and is theirs, and keeps its place so that a restart neither repeats nor misses.
 
 A look is :func:`look_at`. It reads the new items of its kind (:mod:`dotagent.proactive.looks`), judges the mail and the
-notifications the owner gave words for against those words, one question of the fast model for each
+notifications the owner gave words for against those words, one question of the main model for each
 (:mod:`dotagent.proactive.judge`), and tells what fits through :func:`dotagent.notify.owner.tell_owner`, keeping a line
 of it in the chat "Watchers". A watcher set to start a run does that for each item it told, within its limit. Each item
 is dealt with in turn, the oldest first: judged, told and written down as handled before the next is asked about (item
@@ -51,10 +51,10 @@ log = get_logger(__name__)
 # the reading of the provider and each question to the model: an item being told is told and written down first, and
 # what a cut look had finished stays (the next look takes the rest).
 LOOK_TIMEOUT_S: float = 180.0
-# One question of a watcher to the fast model, a verdict on one item. It has a limit of its own, under the look's, and
+# One question of a watcher to the main model, a verdict on one item. It has a limit of its own, under the look's, and
 # not the run's ``[agent] model_call_timeout_s`` (420 s), which is for a step that may think for minutes: with that one
 # a single stalled answer outlasted the look and ended it, and an item the model does not answer for could never be
-# told as one it could not judge. The question is a few lines in and one tool call out, which a fast model answers in
+# told as one it could not judge. The question is a few lines in and one tool call out, which a model answers in
 # seconds; a call that takes half a minute is a stalled one, and six of them fill a look.
 JUDGE_TIMEOUT_S: float = 30.0
 # A look that failed is tried again no sooner than this.
@@ -151,7 +151,7 @@ async def _verdict(runtime: Runtime, watcher: WatcherRecord, item: Item) -> Chos
     """The item as the owner is to be told of it, or ``None`` when it is not theirs by their words. A model that cannot
     judge (no key, a pause, a failure, a reply that does not come within :data:`JUDGE_TIMEOUT_S` or holds no verdict)
     makes the item one to tell, saying so: it is told, not dropped."""
-    fast: str = runtime.roles.fast()
+    fast: str = runtime.main_model.current()
     try:
         verdict: Verdict = await judge(
             runtime.router,
@@ -169,7 +169,7 @@ async def _verdict(runtime: Runtime, watcher: WatcherRecord, item: Item) -> Chos
 
 
 def _judged(watcher: WatcherRecord) -> bool:
-    """Whether the fast model judges the items of ``watcher`` against the owner's words. The calendar and a GitHub
+    """Whether the main model judges the items of ``watcher`` against the owner's words. The calendar and a GitHub
     watcher without words judge nothing, nor does a check without them (item 1855): what its look found is what it
     tells."""
     return not (watcher.kind == "calendar" or (watcher.kind in ("github", "check") and watcher.words == ""))

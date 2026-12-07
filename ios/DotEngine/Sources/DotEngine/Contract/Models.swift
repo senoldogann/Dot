@@ -793,14 +793,9 @@ public struct ModelOption: Codable, Sendable, Hashable {
     public let tools: Bool?
     /// The provider serves it at no cost.
     public let free: Bool?
-    /// It can see images: the vision model must (item 232).
-    public let vision: Bool?
-    /// The model's lineage (`llm/families.py`), which an other-family check needs; `nil` when unknown or from an older
-    /// daemon.
-    public let family: String?
 
     enum CodingKeys: String, CodingKey {
-        case ref, label, efforts, tools, free, vision, family
+        case ref, label, efforts, tools, free
         case defaultEffort = "default_effort"
         case fastMode = "fast_mode"
     }

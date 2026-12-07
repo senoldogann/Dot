@@ -58,9 +58,9 @@ def login_env() -> dict[str, str]:
 
 
 def _config() -> AppConfig:
-    """An eval configuration whose review model, and so every role, is the scripted model."""
+    """An eval configuration whose main model, and so every role, is the scripted model."""
     config: AppConfig = eval_config(load_default_config())
-    return config.model_copy(update={"models": config.models.model_copy(update={"review": SCRIPTED_MODEL})})
+    return config.model_copy(update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL})})
 
 
 @asynccontextmanager

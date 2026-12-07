@@ -105,7 +105,6 @@ struct SettingsSheet: View {
                 PageRow(page: .channels, systemImage: "message", title: String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), description: String(localized: "iMessage and progress messages", comment: "Settings: the line under Channels"), detail: nil)
             }
             GroupedSection(header: nil, footer: nil) {
-                PageRow(page: .models, systemImage: "cpu", title: String(localized: "Models", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .keys, systemImage: "key", title: String(localized: "AI services", comment: "Settings row: the model providers and their API keys"), description: nil, detail: nil)
                 PageRow(page: .webSearch, systemImage: "magnifyingglass", title: String(localized: "Web search", comment: "Settings row: the engines Dot searches the web with"), description: nil, detail: nil)
                 PageRow(page: .notifications, systemImage: "bell", title: String(localized: "Notifications", comment: "Settings row"), description: nil, detail: nil)
@@ -207,7 +206,6 @@ struct SettingsDestination: View {
         case .appearance: AppearancePage()
         case .chat: ChatSettingsPage()
         case .voice: VoicePage()
-        case .models: ModelsPage()
         case .schedules: SchedulesPage(editsFirst: start.editsFirstSchedule, scope: .all)
         case .rules: RulesPage()
         case .memory: MemoryPage()
@@ -298,9 +296,6 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
         entry(
             "voice", String(localized: "Voice", comment: "Settings row: voice typing"), "", "voice dictation microphone transcribe speech bluetooth airpods carplay",
             String(localized: "voice dictation microphone transcribe speech", comment: "Settings search synonyms of Voice (space separated)"), .voice),
-        entry(
-            "models", String(localized: "Models", comment: "Settings row"), "", "model llm main review vision fast code review fallback provider night learning self-improvement harness",
-            String(localized: "model main review vision code review night learning", comment: "Settings search synonyms of Models (space separated)"), .models),
         entry(
             "schedules", String(localized: "Scheduled tasks", comment: "Settings row"), agents, "schedules cron repeat morning brief loops automations",
             String(localized: "schedules repeat morning brief", comment: "Settings search synonyms of Scheduled tasks (space separated)"), .schedules),

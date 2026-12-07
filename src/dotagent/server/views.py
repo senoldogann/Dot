@@ -38,7 +38,6 @@ from dotagent.config import (
     ModelsConfig,
     ResumeMode,
     SnapshotSound,
-    TaskKind,
 )
 from dotagent.config_edit import ReactionsSetting
 from dotagent.connections.catalogue import ConnectionKind
@@ -49,7 +48,6 @@ from dotagent.core.types import FrozenModel
 from dotagent.desktop.perms import Pane
 from dotagent.desktop.snapshot_models import SnapshotTaken
 from dotagent.help.elsewhere import FoundElsewhere
-from dotagent.llm.roles import LearningRole, ModelRole
 from dotagent.llm.types import Effort, OneMessage, Speed
 from dotagent.mcp.catalogue import ServiceKind
 from dotagent.mcp.types import McpFailure, McpPrompt, McpResource
@@ -905,7 +903,7 @@ class RulesUsageQuery(FrozenModel):
 
 
 class RuleDraftRequest(FrozenModel):
-    """A rule in the owner's own words, for the review model to draft (item 110)."""
+    """A rule in the owner's own words, for the main model to draft (item 110)."""
 
     sentence: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
@@ -1020,33 +1018,6 @@ class MainModelRequest(FrozenModel):
     model: ModelReference
 
 
-class RoleModelRequest(FrozenModel):
-    """The model for a part of Dot's own work (item 232): the ``fast``, the ``review`` or the ``vision`` model."""
-
-    role: ModelRole
-    model: ModelReference
-
-
-class KindModelRequest(FrozenModel):
-    """The model a run of a kind of task starts on when none is chosen for it (item 1889): ``model`` "" leaves the
-    kind to the default model."""
-
-    kind: TaskKind
-    model: Literal[""] | ModelReference
-
-
-class AlternateCheckRequest(FrozenModel):
-    """The other-family check model: "" picks one per run (item 2114), "off" turns the check off."""
-
-    model: Literal["", "off"] | ModelReference
-
-
-class InstructionsWriterRequest(FrozenModel):
-    """The model that writes new bots' instructions (item 2149), or "" for the main model."""
-
-    model: Literal[""] | ModelReference
-
-
 class BotInstructionsRequest(FrozenModel):
     """``POST /api/agents/instructions`` (item 2150): a new bot's name, the owner's role line and brief (either may be
     empty), the actions it may use (``None`` for every action) and the language the owner reads, named in English."""
@@ -1062,35 +1033,6 @@ class RestartRequest(FrozenModel):
     """The model the owner picked to start a run's task again on (item 1889)."""
 
     model: ModelReference
-
-
-class LearningModelRequest(FrozenModel):
-    """The model of a role of the improvement loop (item 1033): ``model`` "" plays it on the review model."""
-
-    role: LearningRole
-    model: str
-
-
-class LearningModels(FrozenModel):
-    """The model named for each role of the improvement loop, "" where it plays on the review model (item 1033), and
-    the review model it then plays on."""
-
-    proposer: str
-    composer: str
-    selector: str
-    experience: str
-    review: str
-
-
-# How many standby models Settings › Models keeps at most (item 478): a run takes each once at most.
-MAX_STANDBY_MODELS: int = 8
-
-
-class StandbyModelsRequest(FrozenModel):
-    """The models a run moves to, in their order, when its own model cannot answer (item 478): ``[models] standby``;
-    none moves no run."""
-
-    models: tuple[ModelReference, ...] = Field(max_length=MAX_STANDBY_MODELS)
 
 
 class ResumeRequest(FrozenModel):
@@ -1957,10 +1899,9 @@ class ModelOption(FrozenModel):
     """A model as the pickers show it. ``efforts`` are its reasoning levels, lowest first (fewer than two: no choice);
     ``default_effort`` is the level the configured default effort selects on it; ``free``: served at no cost;
     ``learns``: its provider may use what is sent to it to improve its models (some of Zen's free models, item 283);
-    ``fast_mode``: it has fast mode (item 223); ``label``: its name as people know it, which the pages show ("Opus 5.5"
-    for the Claude plan's ``opus``, item 1054), else its id."""
+    ``fast_mode``: it has fast mode (item 223); ``label``: its name as people know it, which the pages show
+    ("Opus 5.5" for the Claude plan's ``opus``, item 1054), else its id."""
 
-    family: str | None = None
     ref: str
     label: str
     vision: bool
@@ -2754,7 +2695,7 @@ class AwayRun(FrozenModel):
 
 
 class AwayDecisions(FrozenModel):
-    """The approvals answered for the owner in those runs (item 466): by the review model and by yolo, approved and
+    """The approvals answered for the owner in those runs (item 466): by the main model and by yolo, approved and
     denied."""
 
     reviewer_approved: int

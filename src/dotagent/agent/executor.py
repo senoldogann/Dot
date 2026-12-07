@@ -202,7 +202,7 @@ def _may_hold_outside_words(exc: Exception) -> bool:
 
 
 class _GateTime:
-    """The seconds one call spends at the gate: its own question (the gate's checks, an approval, the review model's
+    """The seconds one call spends at the gate: its own question (the gate's checks, an approval, the main model's
     answer) and the questions its tool asks while it runs."""
 
     def __init__(self) -> None:
@@ -389,7 +389,7 @@ def run_nested_calls(
 
 
 def answered_yes(decision: StepDecision | None) -> bool:
-    """Whether the step was put to the owner or the review model and they said yes (item 2647), as
+    """Whether the step was put to the owner or the main model and they said yes (item 2647), as
     :attr:`ToolContext.approved` hands it to the tool: not a step the policy let through, nor one a yolo run or free
     mode waived."""
     return decision is not None and decision.answered_by in ("user", "reviewer")

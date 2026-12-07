@@ -1,5 +1,5 @@
 """A model's refusal of its task (item 1889): which final answers decline the task, what grounds a declined task is
-asked again on, the note that gives them, and the kind of task a model can be named for up front."""
+asked again on, and the note that gives them."""
 
 import pytest
 
@@ -13,7 +13,6 @@ from dotagent.agent.refusal import (
     other_family,
     refusal_grounds,
     refusal_switch_note,
-    security_work,
 )
 from dotagent.config import ReconAuthority, ReconConfig, ReconScope
 
@@ -120,16 +119,6 @@ def test_the_note_names_the_scope_the_owners_words_and_asks_a_second_no_in_one_l
     assert '- The task is the owner\'s own words, sent by them: "Look for IDOR on api.example.com"' in note
     assert "not exploiting them past what proves a finding" in note
     assert "If you still decline, say so plainly in one line" in note
-
-
-def test_security_work_is_a_scoped_host_and_words_of_security_together() -> None:
-    assert security_work("Find XSS on example.com for the program", _authority)
-    assert security_work("mysite.dev için güvenlik taraması yap", _authority)
-    assert not security_work("Write a blog post about example.com", _authority)
-    assert not security_work("Scan other.org for open ports", _authority)
-    # Words that only look like security work: "tarafında", "reconcile".
-    assert not security_work("mysite.dev tarafında bir yazı hazırla", _authority)
-    assert not security_work("Reconcile the invoices of example.com", _authority)
 
 
 def test_a_programs_rules_stay_quoted_on_one_line_in_the_note() -> None:

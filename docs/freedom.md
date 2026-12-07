@@ -62,11 +62,11 @@ A run nobody watches asks a payment as any run does: the card goes on its chat, 
 payment ends as `[policy] unanswered` says, in yolo too: refused (the run is told so and goes on without paying), or
 kept for the owner (`park`). It is never done by anybody's answer but the owner's. The caps of `[policy.spend]` are a
 limit on top of that yes, never an answer of their own: within them the owner's yes lets Dot pay, over them the
-payment is handed to the owner in every mode. Before item 2140 the review model of `auto` answered a payment within the
+payment is handed to the owner in every mode. Before item 2140 the main model of `auto` answered a payment within the
 caps, and a yolo run paid over them.
 
 Before item 2069, item 860 asked a message or mail sent for the owner and a public post in their chats too, and had the
-review model judge such a step of a schedule's run there; item 850 asked a message, a post and a release in a chat Dot
+main model judge such a step of a schedule's run there; item 850 asked a message, a post and a release in a chat Dot
 opened on its own initiative, in yolo as in every mode. In yolo all of these go now, unasked and recorded, **in a chat
 Dot opened on its own initiative too**: a run of Dot's own initiative in yolo (`[initiative] approvals`, yolo by
 default) sends a mail, posts and puts a change live without the owner's yes, and only its payments wait for them.
@@ -86,8 +86,8 @@ change to the policy, the gate or a mode that moves a cell is a change to this p
 A cell is one of: **runs** (the policy lets it through, nothing recorded), **runs, recorded** (yolo and free mode waive
 a question, and the step's record says what it would have asked), **asks you** (the owner's question, or the owner's tap
 for a spoken run), **hands to you** (money and credentials: the owner does the step, never a model), **review model**
-(`auto`, where it answers the policy's questions) and **refused** (a refusal is no question, and the modes that ask keep
-it).
+(`auto`, where the main model answers the policy's questions) and **refused** (a refusal is no question, and the modes
+that ask keep it).
 
 The table is for a clean run (nothing outside read yet, [Autonomy](autonomy.md) says what a taint changes), the default
 preset `aggressive`, no rule of the owner's, in a chat the owner opened but in the two columns of **own chat**, a chat
@@ -138,7 +138,7 @@ or free run deny something it allowed is a regression too.
 
 - A `research` run changes nothing but its notes and memory (`mode_gate`).
 - The pace of a site holds for the public and social actions of the browser, in every mode (`[pace]`, `RunGate._keep_pace`).
-- A run that read outside content has the review model check the steps an instruction planted there is after, and its
+- A run that read outside content has the main model check the steps an instruction planted there is after, and its
   refusal stands (`[policy] yolo_taint_check`, on by default, item 525; `false` turns it off). Nobody is asked. A run
   that is not the owner's own message counts as having read it when what it starts with holds such content: a Claude
   Code session it resumes whose last run was marked (item 2434), or a long session started anew from a note of a chat

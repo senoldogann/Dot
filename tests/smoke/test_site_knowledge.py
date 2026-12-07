@@ -96,9 +96,9 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     """A throw-away home where every model role is the scripted one, a run's instructions list one skill, and no
     model service can be reached."""
     home: Path = tmp_path_factory.mktemp("home")
-    roles: str = "".join(f'{role} = "{SCRIPTED_MODEL}"\n' for role in ("main", "fast", "review", "vision"))
+    main: str = f'main = "{SCRIPTED_MODEL}"\n'
     (home / "config.toml").write_text(
-        f"[browser]\nheadless = true\n\n[models]\n{roles}\n[memory]\nembed_enabled = false\n\n"
+        f"[browser]\nheadless = true\n\n[models]\n{main}\n[memory]\nembed_enabled = false\n\n"
         '[skills]\nlisted = 1\nelsewhere = false\n\n[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n',
         encoding="utf-8",
     )

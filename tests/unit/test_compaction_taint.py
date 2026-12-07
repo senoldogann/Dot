@@ -43,7 +43,7 @@ def test_the_compaction_event_carries_the_mark_so_a_resumed_run_starts_untrusted
     ledger = new_ledger("Do the thing.")
     data: dict[str, object] = _compaction_event(
         Compaction.model_construct(
-            note="x", method="model", model="ollama:test", attempts=1, problem=None, fast_problem=None, check=None
+            note="x", method="model", model="ollama:test", attempts=1, problem=None, main_problem=None, check=None
         ),
         3,
         ledger,

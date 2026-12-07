@@ -198,7 +198,7 @@ async def test_only_untainted_owner_message_goals_reach_the_owner_writer(
         runtime = SimpleNamespace(
             store=store,
             router=None,
-            roles=SimpleNamespace(review=lambda: "review", after_review=lambda _models: ()),
+            main_model=SimpleNamespace(current=lambda: "review", fallbacks=lambda _models: (), standby=lambda: ()),
             config=SimpleNamespace(
                 agent=SimpleNamespace(model_call_timeout_s=30.0),
                 memory=SimpleNamespace(owner_chars=1500),

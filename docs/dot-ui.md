@@ -48,8 +48,8 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
   while an unread chat stands behind it; a
   search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. And at the
-  foot four small buttons: Settings, Connect
-  apps, Watch the Mac and Models (there is no account usage page, so the fourth leads to Settings › Models). The bots
+  foot three small buttons: Settings, Connect
+  apps and Watch the Mac. The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
   page, then All bots, New bot and Ready-made bots (item 2327, `#/settings/agents?ready=bots`: the Bots page with the
   single ready-made bots open and in sight). Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
@@ -110,7 +110,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 |---|---|---|
 | Home | `runs.js` | The new chat (item 2733): the composer alone in the middle of the page, a roomy box with no border, and nothing else before the first message but the setup card (only while the default model cannot answer) and, once the bot has a chat, the way back into it with Start fresh; one conversation at a time. A part that arrives over the composer while you write in it (the setup card) scrolls the page so that the composer and its open panel stay in sight. Settings › General › Chat › Show the day in a new chat (`presence.js`) adds the now line and the Today strip. |
 | One run | `run.js` | A run as a conversation: the question, the steps, the answer and the queued message. |
-| Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions, tools and model. |
+| Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions, tools and model; under the list, the usage of the runs and their spend caps (`usagesection.js`). |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |
 | A bot's work | `agentwork.js` | A bot's work orders, objectives or hand-offs, scoped to it (`botwork.js`) as the phone's bot profile scopes them (item 2035). |
 | One team | `teams.js` | A team's bots, its name and purpose, and a box to message it; under it a bot's page's sections in a bot's page's order (item 2289, the one profile standard below): its work, the schedules of its chats (by their `thread_id`) and its chats. |

@@ -171,7 +171,7 @@ async def _until_recorded(manager: RunManager, run_id: str) -> None:
 async def close_here(manager: RunManager, runtime: Runtime) -> None:
     """Close the runtime of this process once the runs that ended are over (:meth:`RunManager.finish_ended`, at most
     ``_QUIT_WAIT_S``: a second Ctrl-C quits as soon as the stop is recorded, while the run still tidies up, item 2443)
-    and the learning still drawn from them (a skill's question to the review model, which a run's end starts in the
+    and the learning still drawn from them (a skill's question to the main model, which a run's end starts in the
     background) is dropped (item 1284), so that what they record, such as a cut-off model call, reaches a store that is
     open. Closed the other way round, the work was cut once the process ended, into a closed store. Only the learning is
     dropped: a run a second Ctrl-C left working keeps the command no longer than ``_QUIT_WAIT_S`` and keeps the end its

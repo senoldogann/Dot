@@ -1832,7 +1832,7 @@
     },
     "RunLessons": {
       "additionalProperties": false,
-      "description": "What became of the lessons of a run: each lesson the review model proposed with what was done with it,\n``tainted`` when the run read content third parties can author, and ``error`` when drawing, checking or saving\nthem failed.",
+      "description": "What became of the lessons of a run: each lesson the main model proposed with what was done with it,\n``tainted`` when the run read content third parties can author, and ``error`` when drawing, checking or saving\nthem failed.",
       "properties": {
         "error": {
           "anyOf": [

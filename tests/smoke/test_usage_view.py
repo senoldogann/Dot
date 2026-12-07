@@ -162,7 +162,7 @@ async def test_the_api_sums_the_runs_by_day_and_gives_the_last_window_of_each_ki
     ]
 
 
-async def test_settings_models_draws_the_usage_wide_and_on_a_phone_with_the_plans_window(
+async def test_settings_agents_draws_the_usage_wide_and_on_a_phone_with_the_plans_window(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
     _, address = served
@@ -177,7 +177,7 @@ async def test_settings_models_draws_the_usage_wide_and_on_a_phone_with_the_plan
                 page: Page = await browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
                 await page.goto(ui_url("127.0.0.1", port, TOKEN))
-                await page.goto(f"{address}/#/settings/models")
+                await page.goto(f"{address}/#/settings/agents")
                 usage: Locator = page.locator("section[data-section='usage']")
                 await expect(usage.locator(".set-section-title")).to_have_text("Usage")
                 # Seven days, the newest first, each with its bar; today's two tasks added up.
@@ -197,9 +197,7 @@ async def test_settings_models_draws_the_usage_wide_and_on_a_phone_with_the_plan
                 await expect(window.locator(".set-row-lead")).to_contain_text(
                     re.compile(r"^62% used · resets in 1h (?:19|20)m · seen ")
                 )
-                # The section stands before the long list of every model; tasks on the Claude plan have no price.
-                titles: list[str] = await page.locator(".set-section-title").all_inner_texts()
-                assert titles.index("Usage") < titles.index("Every model, by service"), titles
+                # Tasks on the Claude plan have no price.
                 assert "$" not in await usage.inner_text()
                 # The costliest tasks, each opening its task, .
                 costliest: Locator = page.locator("section[data-section='usage-top'] [data-usage-top]")

@@ -150,7 +150,7 @@ struct BotProfile: View {
 
     @ViewBuilder private func modelRow(_ bot: Bot) -> some View {
         if bot.isDot {
-            NavigationRow(systemImage: "cpu", title: String(localized: "Model", comment: "Bot profile: the bot's model"), description: nil, detail: nil) { ModelsPage() }
+            DotModelRow(description: nil)
         } else {
             NavigationRow(
                 systemImage: "cpu", title: String(localized: "Model", comment: "Bot profile: the bot's model"), description: nil,
@@ -222,11 +222,49 @@ struct BotProfile: View {
     }
 }
 
+/// Dot's own model, the one every task and chat starts on when none was chosen for it (`POST /api/models/main`, the web's
+/// "Make default"): the row shows it, a tap picks another on the app's model picker, which writes it to the Mac.
+struct DotModelRow: View {
+    let description: String?
+    @Environment(AppModel.self) private var model: AppModel
+    @State private var picking: ModelPick?
+
+    var body: some View {
+        Button { Task { await pickModel() } } label: {
+            ListRow(
+                systemImage: "cpu", title: String(localized: "Model", comment: "Bot profile: the bot's model"), description: description,
+                accessory: model.chatDefaults.map { RowAccessory.detailAndChevron(modelLabel($0.model, in: model.models)) } ?? .chevron)
+        }
+        .buttonStyle(RowPressStyle())
+        .accessibilityIdentifier("profile.model")
+        .sheet(item: $picking) { pick in ModelPickerSheet(pick: pick, defaultRef: model.chatDefaults?.model ?? "") }
+    }
+
+    private func pickModel() async {
+        await model.loadModels()
+        picking = ModelPick(
+            id: "dot.model", title: String(localized: "Model", comment: "Bot profile: the bot's model"), current: model.chatDefaults?.model ?? "", effort: nil,
+            candidates: modelCandidates(model.models), none: nil
+        ) { ref, _ in await change(to: ref) }
+    }
+
+    private func change(to ref: String) async -> SettingsFailure? {
+        switch await model.write({ api throws(DaemonRequestError) in try await api.setMainModel(ref) }) {
+        case .success(let config):
+            if let defaults = model.chatDefaults {
+                model.chatDefaults = ChatDefaults(model: config.main, approvals: defaults.approvals, goalMode: defaults.goalMode)
+            }
+            return nil
+        case .failure(let box): return box.failure
+        }
+    }
+}
+
 /// An agent's model: the configured main model or one of the daemon's, on the app's one model catalog
-/// (`ModelCatalog`, as the chat's settings and Settings › Models draw it; the owner's report of 2026-11-28): "Main
+/// (`ModelCatalog`, as the chat's settings draw it; the owner's report of 2026-11-28): "Main
 /// model" on top, then the recent models and the providers as groups that fold, the chosen model's open, each model
-/// with its mark and ✓, and the search with its filter at the foot. Read as Settings › Models reads them (the failure
-/// and its Retry when the Mac cannot be asked). `choose` takes `""` for the main model; which model a run uses is not
+/// with its mark and ✓, and the search with its filter at the foot. Its failure comes with its Retry when the Mac
+/// cannot be asked). `choose` takes `""` for the main model; which model a run uses is not
 /// this page's (`choose` writes the agent's own choice only).
 struct AgentModelPage: View {
     let current: String

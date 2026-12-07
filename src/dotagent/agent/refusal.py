@@ -2,7 +2,7 @@
 
 A model that declines in-scope work may lack what the owner knows: that the target is in a bug bounty program's scope,
 or that the task is the owner's own words. A refusal does not end the owner's run (the owner's word, 2026-11-29, item
-2201): the step is asked again once on a standby or review model of another family (:func:`other_family`), with the
+2201): the step is asked again once on a standby or main model of another family (:func:`other_family`), with the
 grounds of the task given openly (:func:`refusal_switch_note`); with no such model, the same model is told them once
 (:func:`grounds_note`). A model that still declines is asked to say so in one line and do every part it can
 (:data:`NARROW_NOTE`); a third no ends the run with the model's words, and the owner picks the model to restart on. Dot
@@ -58,15 +58,6 @@ _OPENING_CHARS: int = 400
 # owner's list covers count, so a file name that looks like one ("report.md") counts for nothing.
 _HOST: re.Pattern[str] = re.compile(
     r"(?<![\w@.-])(?:https?://)?((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24})\b", re.IGNORECASE
-)
-
-# The words a goal of security work holds, for the kind a run is routed by (`[models] kinds`).
-_SECURITY_WORDS: re.Pattern[str] = re.compile(
-    r"\b(?:security|vuln\w*|pentest\w*|penetration|bug ?bount\w*|recon|reconnaissance|scan|scans|"
-    r"scanning|xss|sqli|sql injection|idor|ssrf|"
-    r"csrf|rce|exploit\w*|cve|disclos\w*|güvenlik\w*|zafiyet\w*|açığ\w*|açıkları\w*|sızma\w*|"
-    r"taraması\w*|tarama|taramak|tarayıp|tara)\b",
-    re.IGNORECASE,
 )
 
 # The most of the owner's words the note quotes.
@@ -194,12 +185,6 @@ def other_family(declined: str, candidate: str) -> bool:
     if first is None or second is None:
         return candidate != declined
     return first != second
-
-
-def security_work(goal: str, authority: Authority) -> bool:
-    """Whether ``goal`` is security research within a scope: it names a host a scope or the owner's list covers, and
-    speaks of security work. The kind ``security`` of ``[models] kinds``."""
-    return _SECURITY_WORDS.search(goal) is not None and bool(scoped_hosts(goal, authority))
 
 
 # The run asked its model once more with the grounds of its task (``model``, ``hosts``, ``owner_words``).

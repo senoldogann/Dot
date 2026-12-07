@@ -139,8 +139,7 @@ def _models_config(root: str) -> str:
     """Models of OpenAI and OpenCode Go alone, whose services are the stand-in at ``root``; every other key is one no
     source has, so nothing else is asked."""
     return (
-        '[models]\nmain = "openai:gpt-missing"\nvision = "openai:gpt-5.5"\nfast = "openai:gpt-5.5-mini"\n'
-        'review = "opencode_go:kimi-k2"\nhelpers = ["openai:gpt-missing", "openai:gpt-5.5"]\n'
+        '[models]\nmain = "openai:gpt-missing"\nhelpers = ["openai:gpt-missing", "openai:gpt-5.5"]\n'
         'standby = ["opencode_go:kimi-k2"]\n\n'
         f'[providers.ollama]\nbase_url = "{root}"\napi_key_env = "{UNSET_SECRET}"\n\n'
         f'[providers.openai]\nbase_url = "{root}/v1"\napi_key_env = "{OPENAI_KEY_ENV}"\n'
@@ -169,20 +168,19 @@ async def test_a_model_its_provider_does_not_serve_fails_and_one_whose_list_was_
             row.name: row for row in await _service_checks(load_config(tmp_path / "config.toml"))
         }
     assert (rows["openai api"].ok, rows["openai api"].detail) == (True, "2 chat models are available to this key")
-    main, vision, fast, review = (rows[f"model {role}"] for role in ("main", "vision", "fast", "review"))
+    main: CheckResult = rows["model main"]
     assert (main.ok, main.required) == (False, True)
     assert main.detail == (
         "openai:gpt-missing: not among the 2 models openai serves to this key (dotx models openai lists them)"
     )
-    assert (vision.ok, fast.ok) == (True, True)
-    assert (review.ok, review.required) == (False, False)
-    assert review.detail.startswith(
+    standby: CheckResult = rows["standby"]
+    assert (standby.ok, standby.required) == (False, False)
+    assert standby.detail.startswith(
         "opencode_go:kimi-k2: not checked, as the list of the models opencode_go serves could not be read (provider "
         "answered HTTP 404"
     )
     assert (rows["helpers"].ok, rows["helpers"].required) == (True, False)
     assert rows["helpers"].detail == f"{main.detail}; openai:gpt-5.5 ready"
-    assert (rows["standby"].ok, rows["standby"].required, rows["standby"].detail) == (False, False, review.detail)
 
 
 class _OpenRouterHandler(BaseHTTPRequestHandler):
@@ -228,11 +226,10 @@ def _openrouter_service() -> Iterator[str]:
 
 
 def _openrouter_config(root: str, model: str) -> str:
-    """Every role on one OpenRouter model, whose service is the stand-in at ``root``: it has no OpenRouter routes, so
+    """The main model an OpenRouter model, whose service is the stand-in at ``root``: it has no OpenRouter routes, so
     the list of OpenRouter's models and its key both answer 404. Every other key is one no source has."""
-    roles: str = "".join(f'{role} = "{model}"\n' for role in ("main", "vision", "fast", "review"))
     return (
-        f"[models]\n{roles}\n"
+        f'[models]\nmain = "{model}"\n\n'
         f'[providers.ollama]\nbase_url = "{root}"\napi_key_env = "{UNSET_SECRET}"\n\n'
         f'[providers.openai]\napi_key_env = "{UNSET_SECRET}"\norganization_env = "{UNSET_SECRET}"\n'
         f'project_env = "{UNSET_SECRET}"\n\n'
@@ -301,16 +298,8 @@ async def test_an_ollama_server_that_is_not_running_is_reported_at_once(
     monkeypatch.setenv("DOT_HOME", str(tmp_path))
     monkeypatch.delenv(UNSET_SECRET, raising=False)
     root: str = f"http://127.0.0.1:{_closed_port()}"
-    roles: dict[str, str] = {
-        "main": "ollama:qwen3",
-        "vision": "ollama:qwen3",
-        "fast": "ollama:qwen3",
-        "review": "ollama:gemma3",
-    }
     (tmp_path / "config.toml").write_text(
-        "[models]\n"
-        + "".join(f'{role} = "{reference}"\n' for role, reference in roles.items())
-        + 'helpers = ["ollama:gemma3"]\n\n'
+        '[models]\nmain = "ollama:qwen3"\nhelpers = ["ollama:gemma3"]\n\n'
         f'[providers.ollama]\nbase_url = "{root}"\napi_key_env = "{UNSET_SECRET}"\n\n'
         f'[providers.openai]\napi_key_env = "{UNSET_SECRET}"\n\n'
         f'[providers.opencode_go]\napi_key_env = "{UNSET_SECRET}"\n\n'
@@ -337,9 +326,8 @@ async def test_an_ollama_server_that_is_not_running_is_reported_at_once(
         True,
         f"the embedding models cannot be listed, as {server.detail}",
     )
-    for role, reference in roles.items():
-        row: CheckResult = rows[f"model {role}"]
-        assert (row.ok, row.required, row.detail) == (False, False, f"{reference}: not checked, as {server.detail}")
+    main: CheckResult = rows["model main"]
+    assert (main.ok, main.required, main.detail) == (False, False, f"ollama:qwen3: not checked, as {server.detail}")
     assert (rows["helpers"].ok, rows["helpers"].detail) == (False, f"ollama:gemma3: not checked, as {server.detail}")
 
 
@@ -386,7 +374,7 @@ async def test_a_retired_model_only_helpers_and_standby_name_has_its_row_naming_
         root: str = f"http://127.0.0.1:{server.server_address[1]}"
         fine: str = "ollama:gemma4:cloud"
         (tmp_path / "config.toml").write_text(
-            f'[models]\nmain = "{fine}"\nvision = "{fine}"\nfast = "{fine}"\nreview = "ollama:qwen3:cloud"\n'
+            f'[models]\nmain = "{fine}"\n'
             f'helpers = ["ollama:{_RETIRED_MODEL}"]\nstandby = ["{fine}", "ollama:{_RETIRED_MODEL}"]\n\n'
             f'[providers.ollama]\nbase_url = "{root}"\napi_key_env = "{UNSET_SECRET}"\n\n'
             f'[providers.openai]\napi_key_env = "{UNSET_SECRET}"\n\n'

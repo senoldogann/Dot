@@ -12,16 +12,15 @@ from dotagent.cli_doctor import check_line
 from dotagent.cli_models import cmd_auth_set
 from dotagent.cli_ui import read_line
 from dotagent.config import AppConfig, MemoryConfig, load_user_config
-from dotagent.config_edit import set_default_model, set_embeddings, set_role_model
+from dotagent.config_edit import set_default_model, set_embeddings
 from dotagent.core.errors import ConfigError, DotError, InvalidValueError, MissingSecretError
 from dotagent.core.paths import config_path
 from dotagent.core.types import FrozenModel
 from dotagent.doctor import CheckResult, model_is_installed, setup_checks
 from dotagent.llm.calls import log_model_call
 from dotagent.llm.ollama import OllamaProvider
-from dotagent.llm.roles import ModelRole
 from dotagent.llm.router import ModelRef, ModelRouter, parse_model_ref
-from dotagent.llm.types import WHOLE_RUN_AGENTS, ChatProvider, ModelInfo, answers_role
+from dotagent.llm.types import WHOLE_RUN_AGENTS, ChatProvider, ModelInfo, answers_single_question
 from dotagent.secrets import resolve_secret
 from dotagent.server.links import base_url
 
@@ -46,15 +45,12 @@ CHOICES: tuple[ProviderChoice, ...] = (
         label="Google",
         needs="a Google AI Studio API key (the Gemini models, free within their daily limits)",
     ),
-    ProviderChoice(
-        provider="opencode", label="OpenCode Zen's free models", needs="no key; OpenCode (brew install opencode)"
-    ),
 )
 
 
 def _key_name(config: AppConfig, provider: str) -> str | None:
     """The variable that holds the API key of ``provider``'s models, or ``None`` when they need none: Ollama's server
-    runs them, and OpenCode's own agent serves Zen's free models."""
+    runs them."""
     match provider:
         case "openai":
             return config.providers.openai.api_key_env
@@ -75,8 +71,6 @@ def _unread_fix(provider: str) -> str:
     match provider:
         case "ollama":
             return "install Ollama (ollama.com) and open it, then run 'dotx setup' again"
-        case "opencode":
-            return "install OpenCode (brew install opencode), then run 'dotx setup' again"
         case _:
             return "check the network and the key; 'dotx setup --key-stdin' stores another key"
 
@@ -119,7 +113,7 @@ async def _pick(question: str, options: Sequence[str], suggested: int) -> int:
 
 
 async def _listed(config: AppConfig, provider: str) -> tuple[ModelInfo, ...]:
-    """The models ``provider`` lists to its key, as Settings › Models shows them."""
+    """The models ``provider`` lists to its key."""
     router: ModelRouter = ModelRouter(config, log_model_call, os.environ)
     try:
         return await (await router.provider(provider)).list_models()
@@ -147,22 +141,24 @@ def _served(ref: ModelRef, listed: Sequence[ModelInfo]) -> ModelInfo:
     return found
 
 
-def _write_models(ref: ModelRef, info: ModelInfo) -> tuple[ModelRole, ...]:
-    """Make ``ref`` the model new chats start on, and the model of Dot's own work: the fast and the review model, and
-    the vision model when it sees images. Returns the roles written. One of Zen's free models answers only as OpenCode's
-    own agent, so no single call of Dot's (a summary, a review, a read of an image) can use it: it is the main model
-    alone, and the other roles keep the models they have (item 558); so is a model of the owner's Claude plan, which
-    answers only as Claude Code (item 1013)."""
+def _refuse_whole_run_agent(provider: str, label: str) -> None:
+    """Refuse ``label``, a model or a provider, when it answers only as its own agent: one of Zen's free models answers
+    only as OpenCode's own agent, so no single call of Dot's (a summary, a review) can use it, and it cannot be the main
+    model (item 2725)."""
+    if not answers_single_question(provider):
+        raise ConfigError(
+            f"{label} answers only as {WHOLE_RUN_AGENTS[provider]}, so it cannot do Dot's own work",
+            {"model": label, "fix": "choose another model, and pick this one in the message box for a task"},
+        )
+
+
+def _write_models(ref: ModelRef) -> None:
+    """Make ``ref`` the model new chats start on, and the model of Dot's own work (item 2725: one model for every
+    task); one that answers only as its own agent is refused (:func:`_refuse_whole_run_agent`)."""
+    _refuse_whole_run_agent(ref.provider, ref.label)
     set_default_model(config_path(), ref.label)
-    if ref.provider in WHOLE_RUN_AGENTS:
-        return ()
-    roles: tuple[ModelRole, ...] = ("fast", "review", "vision") if info.vision else ("fast", "review")
-    for role in roles:
-        set_role_model(config_path(), role, ref.label)
-    return roles
 
 
-_ROLES: tuple[ModelRole, ...] = ("fast", "review", "vision")
 # The embedding model to name when the notes are to be embedded by OpenAI instead.
 _OPENAI_EMBEDDER: str = "text-embedding-3-small"
 
@@ -199,37 +195,6 @@ async def _keep_notes_working(config: AppConfig, provider: str, ollama: tuple[st
         f'embed_enabled = true, or set embed_provider = "openai" and embed_model = "{_OPENAI_EMBEDDER}" '
         "(OpenAI is then sent the text of every note and search).\n"
     )
-
-
-def _models_lines(config: AppConfig, ref: ModelRef, roles: Sequence[ModelRole], ollama_down: bool) -> str:
-    """What setup says of the models: the main one, and for each role the model it has now. A role that is not written
-    keeps the model it had, with why and, where that model cannot do the work (one that answers only as its own agent,
-    Zen's or Claude Code's, or one of an Ollama that does not answer on this Mac), where to choose another (item
-    558)."""
-    kept: dict[ModelRole, str] = {
-        "fast": config.models.fast,
-        "review": config.models.review,
-        "vision": config.models.vision,
-    }
-    lines: list[str] = [f"\nModels\n  main      {ref.label}\n"]
-    for role in _ROLES:
-        if role in roles:
-            lines.append(f"  {role:<9} {ref.label}\n")
-            continue
-        model: str = kept[role]
-        why: str = (
-            f"{ref.label} answers only as its own agent"
-            if ref.provider in WHOLE_RUN_AGENTS
-            else f"{ref.label} sees no images"
-        )
-        owner: str = parse_model_ref(model).provider
-        problem: str = ""
-        if not answers_role(role, owner):
-            problem = f"; but {model} answers only as its own agent and cannot do this work, so choose another"
-        elif owner == "ollama" and ollama_down:
-            problem = "; but it runs on Ollama, which does not answer on this Mac, so choose another"
-        lines.append(f"  {role:<9} {model} (kept: {why}{problem})\n")
-    return "".join(lines)
 
 
 async def _choose_provider(asked: ModelRef | None) -> str:
@@ -283,6 +248,8 @@ async def cmd_setup(command: SetupCommand) -> int:
         return 1
     config: AppConfig = load_user_config()
     provider: str = await _choose_provider(asked)
+    # Before a key is kept or a model listed: none of the provider's models could be the main model.
+    _refuse_whole_run_agent(provider, provider if asked is None else asked.label)
     key: str | None = _key_name(config, provider)
     if key is None and command.key_stdin:
         raise ConfigError("the models of this provider need no key", {"provider": provider, "flag": "--key-stdin"})
@@ -292,10 +259,9 @@ async def cmd_setup(command: SetupCommand) -> int:
         await _keep_key(key)
     info: ModelInfo = await _choose_model(config, provider, asked)
     ref: ModelRef = ModelRef(provider=provider, model=info.id)
-    roles: tuple[ModelRole, ...] = await asyncio.to_thread(_write_models, ref, info)
+    await asyncio.to_thread(_write_models, ref)
     ollama: tuple[str, ...] | None = None if provider == "ollama" else await _ollama_models(config)
-    sys.stdout.write(_models_lines(config, ref, roles, ollama_down=provider != "ollama" and ollama is None))
-    sys.stdout.write("Settings › Models in the web UI chooses each of them.\n")
+    sys.stdout.write(f"\nModels\n  main      {ref.label}\n")
     notes: str | None = await _keep_notes_working(config, provider, ollama)
     if notes is not None:
         sys.stdout.write(notes)

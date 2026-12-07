@@ -258,7 +258,7 @@ def providers_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/docs")
     async def fill_from_docs(request: DocsRequest, http: Request) -> DocsProposal:
-        """Propose a provider's fields from its documentation page: Dot reads the page, and asks the fast model once
+        """Propose a provider's fields from its documentation page: Dot reads the page, and asks the main model once
         only for what the page does not state plainly. Nothing is saved."""
         refuse_from_a_phone(http.scope, "read a provider's documentation")
         document: FetchedDocument = await ctx.runtime.web.get(request.url, _DOCS_BYTES)
@@ -268,6 +268,8 @@ def providers_router(ctx: ServerContext) -> APIRouter:
             )
         text: str = page_text(document)
         timeout_s: float = ctx.runtime.config.agent.model_call_timeout_s
-        return await propose_with_model(ctx.runtime.router, ctx.runtime.roles.fast(), timeout_s, document.url, text)
+        return await propose_with_model(
+            ctx.runtime.router, ctx.runtime.main_model.current(), timeout_s, document.url, text
+        )
 
     return router

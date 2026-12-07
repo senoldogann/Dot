@@ -88,22 +88,6 @@ final class SettingsLiveUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["E2E brief edited"].waitForExistence(timeout: 10))
         back(app)
 
-        // Models: the code review's reasoning, from the phone (item 1770).
-        open(app, "Models")
-        let review: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Code review model")).firstMatch
-        XCTAssertTrue(review.waitForExistence(timeout: 10))
-        review.tap()
-        // The level is the menu of the model catalog's picker (one picker for the app, item 1801; a menu since item 2023).
-        let level: XCUIElement = app.descendants(matching: .any).matching(identifier: "modelPicker.reasoning").firstMatch
-        for _ in 0..<6 where !level.isHittable { app.swipeUp() }
-        level.tap()
-        let high: XCUIElement = app.buttons["High"].firstMatch
-        XCTAssertTrue(high.waitForExistence(timeout: 5), "the menu of levels opened")
-        high.tap()
-        app.buttons["Save"].tap()
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "High")).firstMatch.waitForExistence(timeout: 10))
-        back(app)
-
         // Access › How Dot asks (the approval mode and the rules, items 1881-1885 and 2649): free mode, switched on on the
         // Mac, switched off from the phone (a phone may).
         open(app, "Access")

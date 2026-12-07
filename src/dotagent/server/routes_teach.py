@@ -1,5 +1,5 @@
 """Routes of a task the owner shows Dot once (item 423): the recording of their steps in a chat's tab, the steps as
-they come, the skill the review model drafts from them, and its saving or discarding. The live view of the tab is the
+they come, the skill the main model drafts from them, and its saving or discarding. The live view of the tab is the
 same screencast the browser's own page shows, read while the recording goes on.
 
 A recording belongs to one chat and to one tab, and only the last one started is kept (:mod:`dotagent.browser.teach`):
@@ -108,7 +108,7 @@ def teach_router(ctx: ServerContext) -> APIRouter:
 
     @router.post("/teach/{thread_id}/draft")
     async def draft_skill(thread_id: str, request: WordsRequest) -> JsonValue:
-        """Ask the review model for the skill of the recording and its words, and show it as the owner will keep it: the
+        """Ask the main model for the skill of the recording and its words, and show it as the owner will keep it: the
         kind of work, when it fits, its steps and parameters, and the steps they showed. Nothing is saved yet."""
         recording: Recording = _stopped(thread_id)
         skill: TaughtSkill = await draft_taught_skill(ctx.runtime, recording, request.words)

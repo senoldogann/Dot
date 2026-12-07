@@ -31,9 +31,9 @@ _ENGLISH: str = "The weekly report is written in British English."
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
-    roles: str = "".join(f'{role} = "{SCRIPTED_MODEL}"\n' for role in ("main", "fast", "review", "vision"))
+    main: str = f'main = "{SCRIPTED_MODEL}"\n'
     (home / "config.toml").write_text(
-        f"[browser]\nheadless = true\n\n[models]\n{roles}\n[memory]\nembed_enabled = false\n\n"
+        f"[browser]\nheadless = true\n\n[models]\n{main}\n[memory]\nembed_enabled = false\n\n"
         '[agent]\nlessons = "off"\n\n[skills]\nelsewhere = false\n\n[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n',
         encoding="utf-8",
     )

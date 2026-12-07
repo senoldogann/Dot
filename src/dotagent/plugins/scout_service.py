@@ -102,7 +102,7 @@ async def night(runtime: "Runtime", now: float) -> ScoutState:
                 github=github,
                 fetch=download_archive,
                 router=runtime.router,
-                model=config.models.review,
+                model=runtime.main_model.current(),
                 review_timeout_s=config.scout.review_timeout_s,
                 embedder=runtime.memory.embedder,
                 goals=await owner_goals(runtime.store),

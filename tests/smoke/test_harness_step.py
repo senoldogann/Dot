@@ -76,7 +76,7 @@ def _config(more: dict[str, object]) -> AppConfig:
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "harness": config.harness.model_copy(
                 update={
                     "scoring_tasks": TASKS,
@@ -723,7 +723,7 @@ _PROSE: ScriptedTurn = ScriptedTurn(text="I would add a habit about reading file
 
 
 async def test_a_proposer_that_fails_in_one_scope_leaves_the_other_scope_played(login_env: dict[str, str]) -> None:
-    """2026-10-24: the review model answered the proposer in words, twice, and the night was lost (item 718). The other
+    """2026-10-24: the main model answered the proposer in words, twice, and the night was lost (item 718). The other
     scope is still proposed and played; the step records the answer as unusable (item 1015) and adopts nothing."""
     turns: list[ScriptedTurn] = [_FINISH, _PROSE, _PROSE, _PROSE, _guidance(), _effects(1)]
     async with _session(login_env, turns, {"adopt": "auto", "step_repeats": 2}) as (runtime, manager):

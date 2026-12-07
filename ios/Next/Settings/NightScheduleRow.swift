@@ -2,8 +2,8 @@ import DotEngine
 import SwiftUI
 
 /// When the night's self-improvement runs (item 2213), the phone's side of the web's Self-improvement › When it runs:
-/// a time of day or Off, kept on the Mac (where it wins over `[harness] step_time`). A row of Models' night's learning
-/// section that reads its own route once; a daemon before it shows nothing.
+/// a time of day or Off, kept on the Mac (where it wins over `[harness] step_time`). A row of Maintenance that reads its
+/// own route once; a daemon before it shows nothing.
 struct NightScheduleRow: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var schedule: HarnessSchedule?
@@ -17,13 +17,13 @@ struct NightScheduleRow: View {
                     Text(String(localized: "Off", comment: "A switch's off state")).tag("off")
                     ForEach(nightTimes(current: schedule.stepTime), id: \.self) { time in Text(verbatim: time).tag(time) }
                 } label: {
-                    Text(String(localized: "Runs at night", comment: "Models: when the night's self-improvement runs (item 2213)"))
+                    Text(String(localized: "Runs at night", comment: "Maintenance: when the night's self-improvement runs (item 2213)"))
                         .textRole(.body).foregroundStyle(Tone.text)
                 }
                 .pickerStyle(.menu)
                 .padding(.horizontal, Space.groupedGutter).frame(minHeight: Metric.row)
                 .disabled(busy)
-                .accessibilityIdentifier("models.nightTime")
+                .accessibilityIdentifier("maintenance.nightTime")
             }
             if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Settings › Self-improvement", comment: "Where on the Mac: the Self-improvement page"), retry: nil) }
         }

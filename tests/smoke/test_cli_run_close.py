@@ -1,5 +1,5 @@
 """A ``dotx run`` that works in its own process closes its run manager before its runtime (item 1284): the skill work a
-run's end starts in the background, whose question to the review model may still be waiting, is cut while the store
+run's end starts in the background, whose question to the main model may still be waiting, is cut while the store
 is open, so its cut-off model call is recorded. Closed the other way round, the work was cut once the process ended,
 into a closed store, and each such call was logged as ``model_call_not_recorded``.
 
@@ -77,12 +77,12 @@ async def login_env() -> dict[str, str]:
 
 def _config() -> AppConfig:
     """An eval run's configuration with learned skills on after three acting steps, lessons off, and the scripted
-    model as the review model too."""
+    model as the main model too."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"playbooks": True, "skill_min_steps": 3, "lessons": "off"}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

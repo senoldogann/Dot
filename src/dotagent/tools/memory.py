@@ -215,7 +215,7 @@ class SaveArgs(ToolArgs):
             "same subject replaces the older. Omit for facts that add up."
         ),
     )
-    # What the note is (item 1975, :mod:`dotagent.store.kinds`); without it the store's rules tell, or the fast model.
+    # What the note is (item 1975, :mod:`dotagent.store.kinds`); without it the store's rules tell, or the main model.
     kind: MemoryKind | None = Field(default=None, description="What the note is.")
 
 

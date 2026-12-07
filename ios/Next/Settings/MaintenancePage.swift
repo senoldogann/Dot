@@ -74,7 +74,7 @@ struct PerformanceRow: Identifiable, Equatable, Sendable {
 
 /// Settings › System › Maintenance (the owner's T3 reference): the Mac, with Dot's version and the provider programs'
 /// against what Dot was measured on, and whether interrupted tasks continue after an update or a restart (`[agent]
-/// resume`). There is no switch to check provider updates: Dot reads each provider's models live when Models opens, and
+/// resume`). There is no switch to check provider updates: Dot reads each provider's models live when a model list opens, and
 /// it never updates a provider's program on its own (Claude Code updates itself).
 struct MaintenancePage: View {
     @Environment(AppModel.self) private var model: AppModel
@@ -95,11 +95,12 @@ struct MaintenancePage: View {
                 }
                 GroupedSection(
                     header: String(localized: "Updates", comment: "Maintenance section: updates and restarts"),
-                    footer: String(localized: "New models appear when Models opens: Dot asks each AI service then. Dot never updates an AI program on its own; Claude Code updates itself.", comment: "Maintenance: why there is no switch to check provider updates")
+                    footer: String(localized: "New models appear when a model list opens: Dot asks each AI service then. Dot never updates an AI program on its own; Claude Code updates itself.", comment: "Maintenance: why there is no switch to check provider updates")
                 ) {
                     ToggleRow(
                         systemImage: "arrow.uturn.forward", title: String(localized: "Continue after restart", comment: "Maintenance: resume interrupted tasks after a restart"),
                         description: String(localized: "Resume interrupted tasks after an update or restart.", comment: "Maintenance: what continue after restart does"), isOn: resumeBinding(picture))
+                    NightScheduleRow()
                 }
                 DesktopAppSection()
                 GroupedSection(header: nil, footer: nil) {

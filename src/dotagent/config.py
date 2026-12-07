@@ -17,9 +17,13 @@ from dotagent.core.learned_text import LINE_BREAKS, hidden_character
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import config_path
 from dotagent.core.types import FrozenModel, JsonObject
-from dotagent.llm.families import model_family
 from dotagent.llm.traits import is_known_label
-from dotagent.llm.types import KNOWN_PROVIDERS, Effort, answers_role, custom_provider_name, split_model_ref
+from dotagent.llm.types import (
+    KNOWN_PROVIDERS,
+    Effort,
+    custom_provider_name,
+    split_model_ref,
+)
 from dotagent.phone.types import TakeRule
 from dotagent.policy.types import ApprovalMode, Preset, QuestionMode
 from dotagent.store.models import BrowserMode, NotifyLevel
@@ -484,49 +488,16 @@ class ProvidersConfig(FrozenModel):
         return self
 
 
-# The kinds of task a model can be named for up front (item 1889, `[models] kinds`): ``security`` is security research
-# within a scope, a goal that names a host a scope covers and speaks of security work (dotagent.agent.refusal).
-type TaskKind = Literal["security", "quick", "deep", "writing", "code"]
-TASK_KINDS: tuple[TaskKind, ...] = ("security", "quick", "deep", "writing", "code")
-
-
 class ModelsConfig(FrozenModel):
     main: ModelReference
-    vision: ModelReference
-    fast: ModelReference
-    review: ModelReference
     # The Anthropic model that relays a web search through the API's own search tool (item 69); "anthropic:" only.
     search: ModelReference
     effort: Effort
     helpers: list[ModelReference]
+    # The models a run moves to when its own model cannot answer; config only (docs/models.md).
     standby: list[ModelReference]
     # At most a day, the longest pause of the router (dotagent.llm.router.MAX_PAUSE_S).
     helper_cooldown_s: float = Field(gt=0, le=86_400, allow_inf_nan=False)
-    # The model a run of a kind starts on when none is chosen for it (item 1889); Settings › Models sets it.
-    kinds: dict[TaskKind, ModelReference] = Field(default_factory=dict)
-    # A model of another family checks a run's goal and a helper's result (item 1929): "" picks one per run from the
-    # owner's models (item 2114, dotagent.llm.roles.other_family_chain), "off" turns it off, a model is the one asked.
-    check_other_family: Literal["", "off"] | ModelReference = ""
-    # The model that writes a new bot's instructions from its name and brief (item 2149), "" for the main model.
-    instructions_writer: Literal[""] | ModelReference = ""
-
-    @field_validator("check_other_family")
-    @classmethod
-    def _independent_checker(cls, value: str) -> str:
-        if value not in ("", "off"):
-            provider: str = value.partition(":")[0].strip()
-            if model_family(value) is None or not answers_role("review", provider):
-                raise ValueError(
-                    "check_other_family must name a model of a known family that can answer review questions"
-                )
-        return value
-
-    @field_validator("instructions_writer")
-    @classmethod
-    def _a_single_question_model(cls, value: str) -> str:
-        if value != "" and not answers_role("review", value.partition(":")[0].strip()):
-            raise ValueError("instructions_writer must name a model that answers a single question")
-        return value
 
     @field_validator("search")
     @classmethod
@@ -576,20 +547,20 @@ class AgentConfig(FrozenModel):
     stall_escalation: bool
     failure_streak: int = Field(ge=1)
     revisit_window: int = Field(ge=2)
-    # Every this many acting steps of a run, the review model judges whether it is still on track (item 909); 0: never.
+    # Every this many acting steps of a run, the main model judges whether it is still on track (item 909); 0: never.
     checkpoint_steps: int = Field(ge=0)
     # A message the owner sends a chat at work, a request of its own, starts at once in a chat of its own (item 915).
     busy_parallel: bool
-    # A run the owner starts in a chat says its first words at once, then the fast model's line of what it looks at
+    # A run the owner starts in a chat says its first words at once, then the main model's line of what it looks at
     # first while its own first step has said nothing yet (item 2018, ``agent/first_words.py``).
     first_words: bool
-    # The live line says what a run the owner started in a chat is doing in a few words of the fast model's, written as
+    # The live line says what a run the owner started in a chat is doing in a few words of the main model's, written as
     # its step changes (item 2555, ``agent/work_words.py``).
     work_words: bool
     # A chat keeps the instructions it began with, and what they list that changed since is told under the message
     # (item 2268, ``agent/prompt_pin.py``); off, every run's instructions are written from the state of the moment.
     pinned_instructions: bool
-    # The first run of a new chat the owner started asks the fast model for the chat's title (item 2261,
+    # The first run of a new chat the owner started asks the main model for the chat's title (item 2261,
     # ``agent/chat_title.py``).
     chat_titles: bool
     # How many tasks work at once in one chat, the chat itself included (item 1984): above 1, a request of its own sent
@@ -634,7 +605,7 @@ class AgentConfig(FrozenModel):
     skill_min_steps: int = Field(ge=1)
     # After how many days that no run read a learned skill it rests (item 585): not offered to a run, shown as resting.
     skill_rest_days: int = Field(ge=1)
-    # How close (cosine of the embeddings of their kinds) two learned skills must be for the review model to be asked
+    # How close (cosine of the embeddings of their kinds) two learned skills must be for the main model to be asked
     # whether they are one procedure, and the most merges it proposes to the owner in a night (0 for none).
     skill_merge_similarity: float = Field(gt=0, le=1)
     skill_proposals_per_night: int = Field(ge=0)
@@ -930,7 +901,7 @@ class MemoryConfig(FrozenModel):
     score_min_uses: int = Field(ge=1)
     # The most characters Dot's part of the owner section (what it knows about you) holds.
     owner_chars: int = Field(ge=100)
-    # The nightly merge of near-duplicate notes (item 584): how close two notes must be (cosine) for the review model to
+    # The nightly merge of near-duplicate notes (item 584): how close two notes must be (cosine) for the main model to
     # be asked whether they say the same thing, and the most merges a night makes (0 for none).
     merge_similarity: float = Field(gt=0, le=1)
     merges_per_night: int = Field(ge=0)
@@ -947,11 +918,6 @@ class HarnessConfig(FrozenModel):
     habits_chars: int = Field(ge=0)
     tool_guidance_chars: int = Field(ge=0)
     component_lines: int = Field(ge=1)
-    # The models of the roles of the improvement loop (item 390): a model reference each, "" for [models] review.
-    proposer: str
-    composer: str
-    selector: str
-    experience: str
     # When the night runs (HH:MM in [scheduler] timezone, or "off"; a digest of real runs since item 987), and for the
     # step run by hand (item 391, `dotx harness step`) the scoring set and the
     # final set (eval task ids, no task in both: item 589), how many times each task is played, how many passes more
@@ -979,11 +945,6 @@ class HarnessConfig(FrozenModel):
     regression_tasks: int = Field(ge=0)
     headroom_least: int = Field(ge=1)
     calibrate_tasks: int = Field(ge=0)
-
-    @field_validator("proposer", "composer", "selector", "experience")
-    @classmethod
-    def _model_or_review(cls, value: str) -> str:
-        return value if value == "" else _model_reference(value)
 
     @field_validator("step_time")
     @classmethod
@@ -1133,18 +1094,11 @@ class InitiativeConfig(FrozenModel):
     # The hours of a weekday, in UTC, from the first to the second, in which none of its runs starts but an urgent thing
     # of the owner's (item 826): a provider's dearer hours. Empty: none.
     peak_hours_utc: tuple[int, ...] = ()
-    # The model of the run that looks for work (item 910): the judgement of what is worth doing; "" is [models] main.
-    look_model: str = ""
     # A try that spent more tokens than this and did not do its thing is a costly one; a second in a row lets the thing
     # go (items 913 and 916); 0: no such bound.
     retry_under_tokens: int = Field(default=0, ge=0)
     # How many days apart a run counts what Dot's own work came to (item 914); 0: never.
     review_every_days: float = Field(default=0.0, ge=0, le=60, allow_inf_nan=False)
-
-    @field_validator("look_model")
-    @classmethod
-    def _model_or_main(cls, value: str) -> str:
-        return value if value == "" else _model_reference(value)
 
     @field_validator("peak_hours_utc")
     @classmethod
@@ -1798,29 +1752,18 @@ class AppConfig(FrozenModel):
 
 def model_references(config: AppConfig) -> list[tuple[str, str]]:
     """Every model reference the configuration names, with the setting that names it (one left empty is left out):
-    the roles of ``[models]``, its helpers, standby models and kinds, the pre-push review's models, the
-    improvement loop's roles and the model that looks for work."""
+    ``[models]``'s main, search, helpers and standby models, and the pre-push review's models."""
     models: ModelsConfig = config.models
-    harness: HarnessConfig = config.harness
     review: CodeReviewConfig = config.code_review
     named: list[tuple[str, str]] = [
         ("models.main", models.main),
-        ("models.vision", models.vision),
-        ("models.fast", models.fast),
-        ("models.review", models.review),
         ("models.search", models.search),
         *(("models.helpers", model) for model in models.helpers),
         *(("models.standby", model) for model in models.standby),
-        *((f"models.kinds.{kind}", model) for kind, model in models.kinds.items()),
         ("code_review.model", review.model),
         *(("code_review.fallback", model) for model in review.fallback),
         *(("code_review.high_risk", model) for model in review.high_risk),
         ("code_review.small_model", review.small_model),
-        ("harness.proposer", harness.proposer),
-        ("harness.composer", harness.composer),
-        ("harness.selector", harness.selector),
-        ("harness.experience", harness.experience),
-        ("initiative.look_model", config.initiative.look_model),
     ]
     return [(setting, reference) for setting, reference in named if reference != ""]
 
@@ -1895,6 +1838,18 @@ _REMOVED_KEYS: tuple[tuple[str, str], ...] = (
     ("agent", "context_most_tokens"),
     ("models", "context"),
     ("memory", "inject_share"),
+    # One model for every task (item 2725): the roles, the task kinds and the other-family check are gone.
+    ("models", "vision"),
+    ("models", "fast"),
+    ("models", "review"),
+    ("models", "kinds"),
+    ("models", "check_other_family"),
+    ("models", "instructions_writer"),
+    ("harness", "proposer"),
+    ("harness", "composer"),
+    ("harness", "selector"),
+    ("harness", "experience"),
+    ("initiative", "look_model"),
 )
 
 

@@ -2,7 +2,7 @@
 not exist is sent back once, and in goal mode the goal check reads the facts the harness measured next to its digest,
 a notification the run showed the owner among them.
 
-No network and no model service is used: the scripted model plays the run and answers for the review model too.
+No network and no model service is used: the scripted model plays the run and answers for the main model too.
 """
 
 import asyncio
@@ -87,12 +87,12 @@ async def login_env() -> dict[str, str]:
 
 
 def _config(verify_answer_paths: bool) -> AppConfig:
-    """The configuration of an eval run, with the scripted model as the review model too."""
+    """The configuration of an eval run, with the scripted model as the main model too."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"verify_answer_paths": verify_answer_paths}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 

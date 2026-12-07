@@ -5,8 +5,7 @@
 // The focus stays in the search: the arrows move the active row, Enter picks it, ⌘1 to ⌘9 pick the rows that show
 // those keys, ⌘D stars the active row, and the left arrow (on an empty search) goes to the rail, the right arrow back.
 // The default's row has Change (item 209): the list then chooses the daemon's default instead of the chat's model.
-// Settings › Models opens the same menu from each of its roles (item 1044), with no Change, and with the providers
-// whose models cannot play the role on the rail all the same, their view saying why.
+// The restart line opens the same menu with no Change.
 
 import { el, foldSearch, modelName } from "./dom.js";
 import { t } from "./i18n.js";
@@ -151,7 +150,7 @@ function keepFocus(event) {
  * here has none and `why` says so, null otherwise), `chosen` the reference picked ("" for the blank row), `fallback` the
  * model the blank row stands for (null while it is not known) and `blank` the blank row's words (null for no blank
  * row); `onPick(ref)` runs when a row is picked ("" for the blank one). With `onMakeDefault` (the composer's menu, null
- * in Settings), Change on the blank row turns the list to choosing the daemon's default: a row picked then goes to
+ * in the restart line's), Change on the blank row turns the list to choosing the daemon's default: a row picked then goes to
  * `onMakeDefault(ref)`, which resolves to whether the daemon took it, and the list goes back to the chat's model once
  * it did; Escape or Cancel goes back at once, and the menu stays open. A menu opened anew starts on its opening view
  * with an empty search; one built again while it is open (a repaint) keeps its search, its view and what it chooses.

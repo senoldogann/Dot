@@ -41,7 +41,7 @@ def _path_problem(path: str) -> str | None:
 
 def _final_call(task: EvalTask) -> ScriptedCall | None:
     """The last tool call of the reference solution, leaving out the verdicts of the goal check that follow the finish
-    of a goal-mode task (the scripted model plays the review model there too)."""
+    of a goal-mode task (the scripted model plays the main model there too)."""
     for turn in reversed(task.reference):
         calls: list[ScriptedCall] = [call for call in turn.calls if call.tool != GOAL_TOOL]
         if calls:

@@ -6,12 +6,12 @@ checks and their decisions, its tokens and minutes.
 It is a live measure: it calls the model on the owner's plan through the installed ``claude`` program, and the web
 task reaches the internet. It runs in a throwaway Dot home of its own (a temporary folder: its own store, workspace,
 logs and Chrome profile), never the owner's Dot or its daemon, at effort low, in goal mode with ``claude_code:haiku``
-as the review model, approvals ``yolo`` (nobody watches it), and prints one JSON object. Run it on ``main`` and on a
-branch to compare:
+as the default model (the one that checks the end of a run), approvals ``yolo`` (nobody watches it), and prints one
+JSON object. Run it on ``main`` and on a branch to compare:
 
     uv run python scripts/harness_parity_probe.py claude_code:sonnet > after.json
 
-Usage: uv run python scripts/harness_parity_probe.py <model> [review_model]
+Usage: uv run python scripts/harness_parity_probe.py <model> [default_model]
 """
 
 import asyncio
@@ -54,17 +54,17 @@ class Measured:
     result: str
 
 
-def _config(home: Path, review: str) -> str:
-    """The throwaway home's config: goal mode on, ``review`` as the review model, no embedding service, a headless
+def _config(home: Path, default: str) -> str:
+    """The throwaway home's config: goal mode on, ``default`` as the default model, no embedding service, a headless
     browser."""
     return (
-        '[browser]\nheadless = true\n\n[agent]\ngoal_mode = true\n\n[models]\nreview = "'
-        + review
+        '[browser]\nheadless = true\n\n[agent]\ngoal_mode = true\n\n[models]\nmain = "'
+        + default
         + '"\n\n[memory]\nembed_enabled = false\n'
     )
 
 
-async def _probe(model: str, review: str, home: Path) -> list[Measured]:
+async def _probe(model: str, default: str, home: Path) -> list[Measured]:
     # Imported once the throwaway home is set, so that nothing of Dot's reads the owner's.
     from dotagent.agent.manager import RunManager
     from dotagent.config import load_config
@@ -72,7 +72,7 @@ async def _probe(model: str, review: str, home: Path) -> list[Measured]:
     from dotagent.runtime import Runtime, build_runtime, close_runtime
     from dotagent.store.models import EventRecord, RunRecord
 
-    (home / "config.toml").write_text(_config(home, review), encoding="utf-8")
+    (home / "config.toml").write_text(_config(home, default), encoding="utf-8")
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
     manager: RunManager = RunManager(runtime)
     measured: list[Measured] = []
@@ -112,16 +112,16 @@ async def _probe(model: str, review: str, home: Path) -> list[Measured]:
 
 def main() -> None:
     if len(sys.argv) not in (2, 3) or not sys.argv[1].startswith("claude_code:"):
-        sys.exit("usage: uv run python scripts/harness_parity_probe.py claude_code:<model> [review_model]")
+        sys.exit("usage: uv run python scripts/harness_parity_probe.py claude_code:<model> [default_model]")
     model: str = sys.argv[1]
-    review: str = sys.argv[2] if len(sys.argv) == 3 else "claude_code:haiku"
+    default: str = sys.argv[2] if len(sys.argv) == 3 else "claude_code:haiku"
     with tempfile.TemporaryDirectory(prefix="dot-parity-") as root:
         base: Path = Path(os.path.realpath(root))
         for name, folder in (("DOT_HOME", "home"), ("DOT_LOG_DIR", "logs"), ("DOT_CHROME_DIR", "chrome")):
             (base / folder).mkdir()
             os.environ[name] = str(base / folder)
-        measured: list[Measured] = asyncio.run(_probe(model, review, base / "home"))
-    print(json.dumps({"model": model, "review": review, "runs": [asdict(one) for one in measured]}, indent=2))
+        measured: list[Measured] = asyncio.run(_probe(model, default, base / "home"))
+    print(json.dumps({"model": model, "default": default, "runs": [asdict(one) for one in measured]}, indent=2))
 
 
 if __name__ == "__main__":

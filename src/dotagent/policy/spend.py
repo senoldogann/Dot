@@ -7,7 +7,7 @@ so that the one amount is the amount of the one payment. A step whose amount can
 both caps the policy asks the owner instead of handing the step to them, and their yes lets Dot make that one payment;
 over either cap it is handed to them. The caps are a limit on top of the owner's yes, never an answer of their own: in
 every approval mode and free mode, a run nobody watches included, the question is the owner's, never the review
-model's, and no mode waives it (item 2140; before it ``auto`` let the review model answer and ``yolo`` paid unasked).
+model's, and no mode waives it (item 2140; before it ``auto`` let the main model answer and ``yolo`` paid unasked).
 The spend is recorded once the step goes ahead on the owner's yes, and counts against the site's day. The caps are plain
 numbers compared with the number on the page, whatever its currency: set caps for sites that bill in one currency.
 """

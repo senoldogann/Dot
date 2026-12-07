@@ -1,9 +1,9 @@
-"""The fast model's pass over the notes whose kind the fixed rules could not tell (item 1975,
+"""The main model's pass over the notes whose kind the fixed rules could not tell (item 1975,
 :mod:`dotagent.store.kinds`): one question a note, answered with one word, recorded on the note as the model's.
 
 The scheduler runs it off the request path, at most once an hour (``dotagent.scheduler.runner``). A provider's error
 or an answer that is not one of the kinds is raised after it is logged: the note keeps no kind, and the next pass asks
-again. A note's text goes to the fast model as the run's notes go to the run's model; the answer can only be a kind.
+again. A note's text goes to the main model as the run's notes go to the run's model; the answer can only be a kind.
 """
 
 import asyncio
@@ -34,7 +34,7 @@ _PROMPT: str = (
 
 
 class NotAKindError(ProviderProtocolError):
-    """The fast model answered a note's kind with a word that is no kind."""
+    """The main model answered a note's kind with a word that is no kind."""
 
 
 def parse_kind(answer: str, memory_id: str) -> MemoryKind:
@@ -45,7 +45,7 @@ def parse_kind(answer: str, memory_id: str) -> MemoryKind:
         if word == kind:
             return kind
     raise NotAKindError(
-        "the fast model's answer is not one of the kinds of a note",
+        "the main model's answer is not one of the kinds of a note",
         {"memory_id": memory_id, "answer": answer[:200], "kinds": list(MEMORY_KINDS)},
     )
 
@@ -55,7 +55,7 @@ async def _discard(delta: StreamDelta) -> None:
 
 
 async def ask_kind(router: ModelRouter, ref: ModelRef, note: MemoryRecord, timeout_s: float) -> MemoryKind:
-    """The kind the fast model ``ref`` tells of ``note``; a provider's error, a timeout (as a ProviderError) or an
+    """The kind the main model ``ref`` tells of ``note``; a provider's error, a timeout (as a ProviderError) or an
     answer that is no kind is raised."""
     request: ChatRequest = ChatRequest(
         model=ref.model,
@@ -74,13 +74,13 @@ async def ask_kind(router: ModelRouter, ref: ModelRef, note: MemoryRecord, timeo
             reply: ModelReply = await router.complete(ref, request, _discard, CallOrigin(run_id=None, purpose="memory"))
     except TimeoutError as error:
         raise ProviderProtocolError(
-            "the fast model did not tell a note's kind in time", {"model": ref.label, "memory_id": note.id}
+            "the main model did not tell a note's kind in time", {"model": ref.label, "memory_id": note.id}
         ) from error
     return parse_kind(reply.text, note.id)
 
 
 async def classify_untold(store: Store, router: ModelRouter, ref: ModelRef, timeout_s: float) -> int:
-    """Ask the fast model ``ref`` the kind of each note the rules could not tell, up to :data:`KIND_PASS_NOTES`, and
+    """Ask the main model ``ref`` the kind of each note the rules could not tell, up to :data:`KIND_PASS_NOTES`, and
     record each answer on its note as the model's; returns how many it recorded. A note answered with a word that is
     no kind is logged and keeps none, for the next pass; any other error of the model is raised, after what was
     recorded before it stays."""

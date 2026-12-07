@@ -3,8 +3,7 @@ import SwiftUI
 
 /// Dot's own initiative (item 715, the web's `initiativecard.js`): the switch, the mode its tasks start in, and the
 /// list of what Dot means to do on its own while the Mac is idle: a thing to do can be taken off, one let go put back,
-/// one being done or done opens its chat, and the owner adds one at the foot. Which model looks for work is chosen on
-/// the Mac (Settings › Models).
+/// one being done or done opens its chat, and the owner adds one at the foot.
 struct InitiativePage: View {
     let actions: ActivityActions
     @Environment(AppModel.self) private var model: AppModel

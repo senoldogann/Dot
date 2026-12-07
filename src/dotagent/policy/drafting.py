@@ -1,4 +1,4 @@
-"""A rule in the owner's own words (item 110): the review model drafts its parts, the pattern is written here.
+"""A rule in the owner's own words (item 110): the main model drafts its parts, the pattern is written here.
 
 The model names the tool, the answer and what an action must say for the rule to apply: for the shell, the commands the
 rule is about; for any tool, words or addresses the action mentions (:class:`RuleDraft`, asked for by
@@ -52,7 +52,7 @@ _ANSWER_TEXT: dict[Behavior, str] = {
 
 
 class RuleDraft(FrozenModel):
-    """The parts of a rule as the review model drafts them from the owner's words."""
+    """The parts of a rule as the main model drafts them from the owner's words."""
 
     tool: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = Field(
         description=(

@@ -1,6 +1,6 @@
 """The review of a plugin the scout found (item 710), and how well it fits the owner's own work.
 
-The review model reads the plugin's skills as the owner's agent would, in a fence of their own (the text is a
+The main model reads the plugin's skills as the owner's agent would, in a fence of their own (the text is a
 stranger's, and a skill is made of instructions: it says nothing to the reviewer): each ``SKILL.md`` and the text of the
 files beside it, the scripts first, which a run would run or read; with the static scan's findings beside them, and
 answers with one call of one tool: how risky it is, whether to refuse it outright, what it does and why the risk is what

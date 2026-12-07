@@ -1,13 +1,12 @@
 """Changing one setting of the user's ``config.toml`` in place: a ``[browser]`` one (the mode, or whether Chrome is
-raised), the default model, ``[models] main`` (item 199), a model of Dot's own work, ``[models] fast``, ``review`` or
-``vision`` (item 232), whether the daemon resumes on its own the runs it cut off, ``[agent] resume`` (item 231), whether
-the typed judge answers, ``[judge] provider`` (item 255), whether a run's processes start in the macOS sandbox,
-``[shell] sandbox`` (item 262), or the names the daemon answers to and whether it keeps the Mac awake, ``[server]
-reach`` and ``keep_awake`` (item 271), or whether the notes are found by meaning, ``[memory] embed_enabled`` (item 558),
-whether a messaging app of the owner reaches Dot, ``[channels] imessage`` (item 572) and ``progress`` (item 618), what
-a reaction on Dot's message does once its run has ended, ``[reactions]`` (item 586), or whether an MCP server that comes
-with Dot is started, a switch of ``[builtin_mcp]`` (item 583), or the model that looks for work on Dot's own initiative,
-``[initiative] look_model`` (item 916), so the comments and the other settings stay as written."""
+raised), the default model, ``[models] main`` (item 199), whether the daemon resumes on its own the runs it cut off,
+``[agent] resume`` (item 231), whether the typed judge answers, ``[judge] provider`` (item 255), whether a run's
+processes start in the macOS sandbox, ``[shell] sandbox`` (item 262), or the names the
+daemon answers to and whether it keeps the Mac awake, ``[server] reach`` and ``keep_awake`` (item 271), or whether the
+notes are found by meaning, ``[memory] embed_enabled`` (item 558), whether a messaging app of the owner reaches Dot,
+``[channels] imessage`` (item 572) and ``progress`` (item 618), what a reaction on Dot's message does once its run
+has ended, ``[reactions]`` (item 586), or whether an MCP server that comes with Dot is started, a switch of
+``[builtin_mcp]`` (item 583), so the comments and the other settings stay as written."""
 
 import os
 import re
@@ -20,18 +19,15 @@ from typing import Literal
 
 from pydantic import JsonValue
 
-from dotagent.config import CustomProviderConfig, JudgeProvider, ResumeMode, TaskKind
+from dotagent.config import CustomProviderConfig, JudgeProvider, ResumeMode
 from dotagent.core.errors import ConfigError
 from dotagent.core.files import link_target
 from dotagent.core.types import JsonObject
-from dotagent.llm.roles import ModelRole
 from dotagent.store.models import BrowserMode
 
 _TABLE_HEADER: re.Pattern[str] = re.compile(r"^\s*\[")
 # A key TOML takes without quotes; any other (a model reference has a colon) is written in double quotes.
 _BARE_KEY: re.Pattern[str] = re.compile(r"[A-Za-z0-9_-]+")
-# The table of the models named for a kind of task (item 1889).
-_KINDS_TABLE: str = "models.kinds"
 _FILE_MODE: int = 0o600
 # One edit at a time in this process: each reads the file, edits it and replaces it, so two at once (the browser mode
 # and raise_window changed together from the web UI) would keep only the later one.
@@ -44,10 +40,7 @@ type ConfigTable = Literal[
     "browser",
     "builtin_mcp",
     "channels",
-    "code_review",
     "desktop_app",
-    "harness",
-    "initiative",
     "judge",
     "memory",
     "models",
@@ -64,9 +57,6 @@ type ConfigTable = Literal[
 type AgentSetting = Literal["resume"]
 type AssistantSetting = Literal["name", "owner"]
 type ChannelsSetting = Literal["imessage", "progress"]
-type CodeReviewSetting = Literal[
-    "model", "effort", "fallback", "fallback_effort", "high_risk", "small_model", "small_max_lines", "max_minutes"
-]
 type BrowserSetting = Literal[
     "mode",
     "raise_window",
@@ -82,12 +72,10 @@ type BrowserSetting = Literal[
 ]
 type BuiltinMcpSetting = Literal["web_research"]
 type DesktopAppSetting = Literal["start_at_login", "language"]
-type HarnessSetting = Literal["proposer", "composer", "selector", "experience"]
-type InitiativeSetting = Literal["look_model"]
 type JudgeSetting = Literal["provider"]
 type VoiceSetting = Literal["live"]
 type MemorySetting = Literal["embed_enabled"]
-type ModelsSetting = Literal["main", "fast", "review", "vision", "standby", "check_other_family", "instructions_writer"]
+type ModelsSetting = Literal["main"]
 type PhoneSetting = Literal["take"]
 type PolicySetting = Literal["free"]
 type ReconSetting = Literal["runs_add_scopes"]
@@ -102,10 +90,7 @@ type SettingKey = (
     | BrowserSetting
     | BuiltinMcpSetting
     | ChannelsSetting
-    | CodeReviewSetting
     | DesktopAppSetting
-    | HarnessSetting
-    | InitiativeSetting
     | JudgeSetting
     | MemorySetting
     | ModelsSetting
@@ -272,14 +257,6 @@ def with_setting(text: str, table: ConfigTable, key: SettingKey, value: SettingV
     return _with_value(text, table, key, _literal(value))
 
 
-def with_kind_model(text: str, kind: TaskKind, model: str) -> str:
-    """``text`` with the model of ``kind`` in ``[models.kinds]`` set to ``model``, or left out for ``""``; nothing else
-    changes."""
-    if model == "":
-        return _without_value(text, _KINDS_TABLE, kind)
-    return _with_value(text, _KINDS_TABLE, kind, _literal(model))
-
-
 def with_browser_setting(text: str, key: BrowserSetting, value: SettingValue) -> str:
     """``text`` with ``[browser] key`` set to ``value``; nothing else changes."""
     return with_setting(text, "browser", key, value)
@@ -344,18 +321,6 @@ def set_default_model(path: Path, model: str) -> None:
     set_setting(path, "models", "main", model)
 
 
-def set_role_model(path: Path, role: ModelRole, model: str) -> None:
-    """Write ``[models] fast``, ``review`` or ``vision``, the model of that part of Dot's own work, into the config file
-    at ``path`` (see :func:`set_setting`)."""
-    set_setting(path, "models", role, model)
-
-
-def set_standby_models(path: Path, models: list[str]) -> None:
-    """Write ``[models] standby``, the models a run moves to in their order when its own model cannot answer (item
-    478), into the config file at ``path`` (see :func:`set_setting`)."""
-    set_setting(path, "models", "standby", models)
-
-
 def set_search_order(path: Path, order: list[str]) -> None:
     """Write ``[web] search_order``, the engines web_search asks in turn (item 655), into the config file at ``path``
     (see :func:`set_setting`); an empty list leaves the ladder to ``search_backend``."""
@@ -366,18 +331,6 @@ def set_embeddings(path: Path, on: bool) -> None:
     """Write ``[memory] embed_enabled``, whether the notes are found by meaning as well as by their words (item 558),
     into the config file at ``path`` (see :func:`set_setting`)."""
     set_setting(path, "memory", "embed_enabled", on)
-
-
-def set_look_model(path: Path, model: str) -> None:
-    """Write ``[initiative] look_model``, the model of the run that looks for work on Dot's own initiative ("" for the
-    default model, items 910 and 916), into the config file at ``path`` (see :func:`set_setting`)."""
-    set_setting(path, "initiative", "look_model", model)
-
-
-def set_learning_model(path: Path, role: HarnessSetting, model: str) -> None:
-    """Write ``[harness] <role>``, the model of a role of the improvement loop ("" for the review model, item 1033),
-    into the config file at ``path`` (see :func:`set_setting`)."""
-    set_setting(path, "harness", role, model)
 
 
 def set_resume(path: Path, mode: ResumeMode) -> None:
@@ -435,18 +388,6 @@ def set_setting(path: Path, table: ConfigTable, key: SettingKey, value: SettingV
     )
 
 
-def set_kind_model(path: Path, kind: TaskKind, model: str) -> None:
-    """Write the model a run of ``kind`` starts on into ``[models.kinds]`` of the config file at ``path`` (created when
-    missing), or take it out for ``""`` (item 1889); the result is checked as :func:`set_setting` checks its own."""
-    _edit(
-        path,
-        ("models", "kinds", kind),
-        None if model == "" else model,
-        lambda text: with_kind_model(text, kind, model),
-        f"remove {kind} from [{_KINDS_TABLE}]" if model == "" else f'add {kind} = "{model}" under [{_KINDS_TABLE}]',
-    )
-
-
 def _edit(
     path: Path, keys: tuple[str, ...], value: SettingValue | None, change: Callable[[str], str], by_hand: str
 ) -> None:
@@ -465,23 +406,6 @@ def set_browser_settings(path: Path, settings: tuple[tuple[BrowserSetting, Setti
         lambda text: _with_all(text, settings),
         "set " + ", ".join(f"{key} = {_literal(value)}" for key, value in settings) + " under [browser]",
     )
-
-
-def set_code_review(path: Path, settings: tuple[tuple[CodeReviewSetting, SettingValue], ...]) -> None:
-    """Write each ``[code_review] key = value`` of ``settings`` (item 1663, the models of the pre-push review) into
-    the config file at ``path`` in one edit: all of them are written, or, when one cannot be, none."""
-    _edit_all(
-        path,
-        tuple((("code_review", key), value) for key, value in settings),
-        lambda text: _with_code_review(text, settings),
-        "set " + ", ".join(f"{key} = {_literal(value)}" for key, value in settings) + " under [code_review]",
-    )
-
-
-def _with_code_review(text: str, settings: tuple[tuple[CodeReviewSetting, SettingValue], ...]) -> str:
-    for key, value in settings:
-        text = with_setting(text, "code_review", key, value)
-    return text
 
 
 def _with_all(text: str, settings: tuple[tuple[BrowserSetting, SettingValue], ...]) -> str:

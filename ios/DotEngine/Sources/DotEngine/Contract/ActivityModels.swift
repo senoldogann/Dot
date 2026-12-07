@@ -373,7 +373,7 @@ public struct InitiativeTodo: Codable, Sendable, Hashable, Identifiable {
 
 /// `GET/PUT /api/initiative`: whether Dot works on its own list while the Mac is idle, and the list. `idleReadable`
 /// false: macOS does not say how long the Mac has been idle, so nothing starts; `approvals` is the mode its runs start
-/// in; `peakHoursUtc` the weekday hours (UTC) none starts in; `lookModel` the model that looks for work ("" default).
+/// in; `peakHoursUtc` the weekday hours (UTC) none starts in.
 public struct InitiativeView: Codable, Sendable, Hashable {
     public let enabled: Bool
     public let lookedAt: Double?
@@ -381,16 +381,14 @@ public struct InitiativeView: Codable, Sendable, Hashable {
     public let idleReadable: Bool
     public let approvals: String
     public let peakHoursUtc: [Int]
-    public let lookModel: String
 
-    public init(enabled: Bool, lookedAt: Double?, todos: [InitiativeTodo], idleReadable: Bool, approvals: String, peakHoursUtc: [Int], lookModel: String) {
+    public init(enabled: Bool, lookedAt: Double?, todos: [InitiativeTodo], idleReadable: Bool, approvals: String, peakHoursUtc: [Int]) {
         self.enabled = enabled
         self.lookedAt = lookedAt
         self.todos = todos
         self.idleReadable = idleReadable
         self.approvals = approvals
         self.peakHoursUtc = peakHoursUtc
-        self.lookModel = lookModel
     }
 
     enum CodingKeys: String, CodingKey {
@@ -398,7 +396,6 @@ public struct InitiativeView: Codable, Sendable, Hashable {
         case lookedAt = "looked_at"
         case idleReadable = "idle_readable"
         case peakHoursUtc = "peak_hours_utc"
-        case lookModel = "look_model"
     }
 
     /// The things being done or to do.

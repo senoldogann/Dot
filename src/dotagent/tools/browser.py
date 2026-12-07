@@ -890,7 +890,7 @@ def named_on_card(
 
 def checks_approved(ctx: ToolContext) -> bool:
     """Whether a batch checks, right before each step acts, that its elements still have the names its card showed
-    (item 2647): when the owner or the review model said yes to it, outside yolo and free mode, which stay as they were
+    (item 2647): when the owner or the main model said yes to it, outside yolo and free mode, which stay as they were
     (the freedom contract) though a payment asks there."""
     return ctx.approved and ctx.approvals != "yolo" and not ctx.runtime.approvals.free
 
@@ -960,7 +960,7 @@ def _act_tool() -> RegisteredTool:
                 secret_refs.add(field.ref)
             await checked(field, text)
 
-        # A step the owner or the review model said yes to on a card that named its element acts only while the
+        # A step the owner or the main model said yes to on a card that named its element acts only while the
         # element still has that name (item 2647).
         approved: dict[str, Element] = on_cards.get(id(args), {}) if checks_approved(ctx) else {}
         outcome: ActOutcome = (
@@ -2221,7 +2221,7 @@ def masked_tool(tool: RegisteredTool) -> RegisteredTool:
     """``tool``, one that reads pages in Dot's Chrome (the browser tools, the web tools), with the values filled into
     its chat's pages from the password manager (item 493) and the cookies its scripts ran with (item 533) taken out of
     what it gives back and of what it tells the gate: its result's text, an error it raises (its words and its context),
-    and the action's summary and target, which the approvals, the policy's events and the review model read. A page's
+    and the action's summary and target, which the approvals, the policy's events and the main model read. A page's
     address holds them once a form sent by GET put them there, or a script wrote one into the address.
 
     The step is *shown* masked and *decided* as it is: the unmasked action goes along as ``weighed``, and the owner's

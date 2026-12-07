@@ -3,7 +3,7 @@ frames are taken at, the pieces its sound is written down in, the caption track 
 track, and the text the model reads.
 
 No model takes a video: Claude takes pictures and text, and so does every model Dot runs (a model that cannot see has
-the pictures described by the vision model, :mod:`dotagent.agent.vision`). So a video is given as both: frames of the
+the pictures described by the main model, :mod:`dotagent.agent.vision`). So a video is given as both: frames of the
 part looked at, one or more in each of its scenes (:func:`frame_plan`, item 1214), each with its moment, and what is
 said, by the minute.
 """

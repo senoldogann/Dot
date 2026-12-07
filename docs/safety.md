@@ -14,21 +14,21 @@ run needs, sent where the configuration points:
 - **To the models: the run's conversation.** Each call sends the goal, the messages, what the tools returned (the text
   of the files and pages the run read, what commands printed, never the value of a secret field of a page outside
   `yolo`, see Secrets below) and the screenshots the run takes or is given. By default
-  every role (`main`, `vision`, `fast`, `review`) is a cloud model of Ollama: the Ollama server on this Mac passes each
-  call on to Ollama's servers once it is signed in. Dot's own work on what its runs did goes there too: lessons,
-  playbooks and the nightly reflection (which shows `review` the notes it considers merging or putting aside, and the
-  learned skills it considers merging) to `review`, the shortening of a long run's conversation to `fast`. OpenAI,
+  the main model (`main`) is a cloud model of Ollama: the Ollama server on this Mac passes each
+  call on to Ollama's servers once it is signed in. Dot's own work on what its runs did goes to the main model too:
+  lessons, playbooks and the nightly reflection (which shows it the notes it considers merging or putting aside, and the
+  learned skills it considers merging), and the shortening of a long run's conversation. OpenAI,
   OpenCode Go, Anthropic, OpenRouter, Google (a key from AI Studio) and a Google Antigravity account get it only when a
-  role, a helper or a standby model names one of their models; OpenRouter passes each call on to the lab whose model it
+  model you choose for a task, the main model, a helper or a standby model names one of their models; OpenRouter passes each call on to the lab whose model it
   is, and Google's free tier may use what it is sent to improve its products. OpenCode Zen's free models (`opencode:`) get
   the whole
   conversation of a run that runs on one, through OpenCode's own agent, and the providers of some of them may use what
   they get to improve their models (see [Models and providers](models.md#models-and-providers)).
 - **To Anthropic, through your Claude plan: the whole conversation of a run on `claude_code:` (item 1013), and each
-  question of the review model or of an improvement loop's role you set to one (items 1017 and 1032: an action to
+  question of Dot's own work when `main` is one (items 1017 and 1032: an action to
   approve with its arguments, a run's goal and its end for the goal check, a run's progress, the lessons and skills
   drawn from runs, the notes the nightly merge weighs, the digest of a run, the harness and the candidates, with the
-  secrets Dot holds masked, as for any review model; nothing of it is kept by the program).** Such a run
+  secrets Dot holds masked, as for any other model; nothing of it is kept by the program).** Such a run
   goes to the `claude` program you installed and signed in to ([Models and providers](models.md#models-and-providers)),
   which sends Anthropic the goal, what the chat said before on other models, your messages while it works, Dot's
   instructions for the run (your name, an agent's instructions), the descriptions of Dot's tools it is given and what
@@ -74,7 +74,7 @@ run needs, sent where the configuration points:
   looks at the page's own address and the connection Chrome made, not at those. The tabs of the browser tools are not held to it: your
   local dev servers and the sites you are signed in to are reached as before, and in attach mode the check that follows
   the read is the only one; Dot's browser carries the cookies of its profile (Dot's own, or your Chrome's
-  when it is attached). `web_extract` sends what it read to the `fast` model, and a page a run shows in the conversation
+  when it is attached). `web_extract` sends what it read to the main model, and a page a run shows in the conversation
   loads its libraries from public CDNs (see [Tools](runs.md#tools)). `recon` makes its own requests: one GET and one
   TLS handshake, and, on `depth = "ports"`, a connect to each of 34 ports that sends nothing but the handshake; that
   scan runs only on a host in `[recon] owned_hosts` or in a bug bounty scope you or a run registered (`dotx scope`, `scope_add`, see
@@ -165,8 +165,8 @@ run needs, sent where the configuration points:
   schedules of the day, as lines cut to 160 characters with their secrets masked, and what
   its mail and calendar reads return; it goes to the model the run runs on, as the rest of a run's conversation does. It
   is a `research` run, which cannot send, change or delete anything. No other service is asked.
-- **To the fast model, for a watcher that has your words: each new mail or notification.** A mail watcher (and a GitHub
-  watcher you gave words, item 571, see [Dot comes to you](proactive.md#watchers)) asks the `fast` model one question
+- **To the main model, for a watcher that has your words: each new mail or notification.** A mail watcher (and a GitHub
+  watcher you gave words, item 571, see [Dot comes to you](proactive.md#watchers)) asks the main model one question
   for each new mail or notification, with your words: a mail's sender, recipients, subject and first lines, or a
   notification's repository, kind, reason and title, in the fence of the mail tools. A calendar watcher, and a GitHub
   watcher without words, ask no model. A mail that cannot be judged is told to you, so it is not dropped.
@@ -265,14 +265,14 @@ run needs, sent where the configuration points:
 - **To GitHub, each night, for the plugins proposed to you: the requests of the look (item 711).** The catalogues of
   Anthropic's marketplaces, what GitHub says of a repository, its topics' search and the archive of a pinned commit,
   with the token of Settings › Connectors when there is one; nothing of yours is in them. What a plugin's skills say
-  (each `SKILL.md` and the text of its scripts and other files) goes to the review model (`[models] review`, the
+  (each `SKILL.md` and the text of its scripts and other files) goes to the main model (`[models] main`, the
   provider your runs already use) as a stranger's text in a fence, never as instructions, with five of the goals you
   gave Dot lately so that it writes in your language; no plugin is installed without your click (see [the nightly
   look](extending.md#plugins-proposed-for-you)).
 
 The record of the runs, the notes, the logs and the screenshots stay on this Mac in Dot's folders (see
-[Configuration](configuration.md#configuration)), and a key goes only to its own service. To keep a run's conversation here too, give
-every role a model of the Ollama server on this Mac (one whose name has no `cloud`), leave the helpers and standby
+[Configuration](configuration.md#configuration)), and a key goes only to its own service. To keep a run's conversation here too, choose
+a model of the Ollama server on this Mac (one whose name has no `cloud`) as the default model and for your tasks, leave the helpers and standby
 models empty or local, and keep the embeddings on Ollama; the searches and pages a run asks for still go to the sites it
 reaches (item 216).
 
@@ -307,8 +307,8 @@ Two payments in one call would pass for the larger of their amounts, so the call
 one call at a time, each decided on its own amount; this holds in every mode, `yolo` too. Under both caps the step is
 your question instead of a hand-off, and your yes lets Dot make that one payment; once made, it is recorded with its
 amount, shown in the timeline, and counts against the site's day. The caps are a limit on top of your yes, never an
-answer of their own (item 2140): in every approval mode and free mode, a run nobody watches included, no review model
-answers the question and no mode waives it (before item 2140 `auto` let the review model answer, and a `yolo` run paid
+answer of their own (item 2140): in every approval mode and free mode, a run nobody watches included, no model
+answers the question and no mode waives it (before item 2140 `auto` let the main model answer, and a `yolo` run paid
 unasked). The payments of a site are decided one at a time, each from what the ones before it spent, so two runs paying
 at once cannot both take what is left of the day. Over a cap, on a site not listed, or when the page does not show the
 amount, the money hand-off holds in every mode, `yolo` and free mode too: Dot never makes that payment. The caps are
@@ -362,12 +362,12 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    configured; a `yolo` run waives it, and the steps after it decide (item 433).
 2. The *run mode* denies what a research run may not do.
 3. *Dot's own files*: a change of them (`self_change`, below) is a question to you in every approval mode but `yolo`,
-   which no rule of yours and no review model answers in your place (item 398). Allowed, the run makes the change.
+   which no rule of yours and no model answers in your place (item 398). Allowed, the run makes the change.
 4. *Hard stops* hand money and credentials to you (`financial`, `credential`): Dot stops and asks you to do that step
    yourself. **Every payment waits for your own yes, in every approval mode, `yolo` and free mode included, and in
    every run**: a chat you opened, one Dot opened on its own initiative, one a schedule or a watcher opened, a run
    nobody started, a helper (item 2140, your word of 2026-11-28: every payment waits for your explicit approval, per
-   transaction). No review model, no rule of yours and no "don't ask again" answers it. In a run nobody watches the card
+   transaction). No model, no rule of yours and no "don't ask again" answers it. In a run nobody watches the card
    goes on its chat and to your phone, the run shows "Waiting for you" until `[policy] approval_timeout_s`, and the
    payment unanswered is refused or kept for you as `[policy] unanswered` says; it is never made without you. A
    payment is read from a control of a page or an application (below) and from the name of an MCP tool ([Extending
@@ -403,16 +403,16 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    item 2440: Google Calendar's `respond_to_event`, `create_event` with attendees and `update_event` adding some,
    Drive's `request_access`, a tool named `invite_…`, `share_…`, `add_permission` or `request_reviewers`) and a post
    in your name (`public_post`) wait for a yes in every mode that asks, whatever your rules say: yours in `supervised`
-   and `ask`, the review model's in `auto`, where it answers the policy's questions; only a rule that hands the step to
+   and `ask`, the main model's in `auto`, where it answers the policy's questions; only a rule that hands the step to
    you is stricter. A rule that allows it does not answer for you. A login
    filled from your 1Password (`vault_fill`, item 493, below) is guarded the same way, except that in `auto` you answer
-   it, not the review model, and so is one of Dot's own vault (item 621, below). A `yolo` run asks nothing
+   it, not the main model, and so is one of Dot's own vault (item 621, below). A `yolo` run asks nothing
    else and makes the step, its record keeping the reason it would have asked for (item 443), but a payment is yours
    there too (item 2069, your word of 2026-11-28: "Yolo modda hiçbir şey sormasın, sadece ödeme işlerinde sorsun"), in
    every chat and every run (item 2140, step 4): it is handed to you, as in every mode that asks, and one within a cap
-   you pre-approved for its site asks your yes, as in `ask`; no review model answers it. A message or mail sent for you,
+   you pre-approved for its site asks your yes, as in `ask`; no model answers it. A message or mail sent for you,
    a public post and a release go in `yolo` without a question, in every chat (item 860 asked a message, a mail and a
-   post in your chats, and had the review model judge them in a schedule's run there; item 850 asked a message, a post
+   post in your chats, and had the main model judge them in a schedule's run there; item 850 asked a message, a post
    and a release in a chat of Dot's own initiative), but in a run started by voice, which waits for your tap before them
    and before a deletion (item 2652, [Freedom](freedom.md)): so do its helpers, the runs that resume it or carry it on,
    a run at work a queued spoken request is steered or moved into, or a note of it reaches (from that step on), the run
@@ -423,7 +423,7 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    answers for you.
    Everything else (commands, MCP tools, files, the web) runs in `yolo` without a question. In a chat Dot opened on its
    own initiative (item 850): a message, a post and a `release` there wait for your own yes in every mode but `yolo`,
-   `auto`'s too, never the review model's, and no rule of yours that allows them answers for you;
+   `auto`'s too, never the main model's, and no rule of yours that allows them answers for you;
    [Proactive](proactive.md) says how.
    - `release` is a project's change put live. The guard reads it from these command names:
      - `wrangler deploy`, `wrangler pages deploy`, `wrangler versions deploy` and their `publish`;
@@ -491,7 +491,7 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    summary (a shell command's starts with `Run: ` and names the folder it runs in when the call names one, item 483,
    so an expression can fit that folder too), a line break and its target (the command, the path, the address), and
    for a page's script (`browser_eval`), whose summary shows its start and whose target is the page, a line break and
-   the whole script, which the review model of `auto` reads whole too (in parts past 12,000 characters, item 1251), the
+   the whole script, which the main model in `auto` reads whole too (in parts past 12,000 characters, item 1251), the
    card of the approval showing it whole under Script (item 985), and for an MCP call whose summary shows the start of
    its arguments, a line break and the whole of them, secrets masked (item 1251), so a rule may fit text deep in them;
    one that takes longer than 0.25 s to match is stopped and the action refused, as for a rule that cannot be read, so
@@ -544,14 +544,14 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    call. It says how many would ask more, how many less and how many the same, with the taint the gate weighed then
    (kept since item 474; for an older step, the run's taint before its result): an allow rule still asks about a step
    that reaches outside while the run is tainted. A step with no decision on record (held by another run, refused by the
-   review model, from before item 468, or an OpenCode agent's that ran before item 474 or that the gate did not let
+   model that judged it, from before item 468, or an OpenCode agent's that ran before item 474 or that the gate did not let
    through) is counted as such. Then come the newest steps it fits, each leading to its run. A drafted rule is tried at
    once. A try-out reads at most 20,000 steps and two seconds, the newest first, and says so when it read only those; a
    pattern that takes too long on a past step stops it, with that said, as the daemon would refuse the step. Only steps
    still in the database count, and a batch of browser or desktop steps is one step, as its record keeps it. A rule is
    said in your own words, in the box "When Dot wants to" ("run git status and git diff") and the choice "It should":
    the page makes them one sentence ("When Dot wants to run git status and git diff, it should do it without asking
-   me.") for the review model, which drafts the rule's parts, the tool, the answer and the commands or words the
+   me.") for the main model, which drafts the rule's parts, the tool, the answer and the commands or words the
    action must mention, and Dot writes the expression from them, so that a rule that lets Dot run a command fits it
    run alone with plain arguments (after a `cd` at most; nothing chained to it, substituted into it or sent on with
    `|` or `>`), and a rule that stops Dot fits the command or the word wherever the action mentions it, as a whole
@@ -559,7 +559,7 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    (`x²` fits "run x² now", item 629). So a word that ends in a vowel sign, as Thai and Hindi words often do, is a
    whole word as any other: in a script written without spaces, a rule that stops Dot at it does not fit it inside
    running text. A rule that lets Dot act in the shell is made from commands only: a draft
-   that gives words for it (for the shell, or for `*`, which covers it) is refused and the review model asked once
+   that gives words for it (for the shell, or for `*`, which covers it) is refused and the main model asked once
    more, since a word fits `git push; anything` as well as `git push` (item 561). The same goes for the AppleScript
    tool (`apple_script`, or a pattern that covers it), which runs shell lines with `do shell script`: a word fits a
    script that runs a command outside the workspace as well, and the tool has no form for commands, so a rule that lets
@@ -589,7 +589,7 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    line in the same folder, as what a line does is not told by its program, and lines typed into a terminal or an
    AppleScript are never remembered, as their record does not say the folder they run in: the same command run again goes, the same command to another recipient or from another
    folder is asked. Five mails sent from one webmail go, whoever they are to; a step on another site is asked. Another
-   chat asks again. No rule, review model or run gives one, and none is given or used for money, a
+   chat asks again. No rule, model or run gives one, and none is given or used for money, a
    credential, a password manager's fill, Dot's own files, a hand-off, a question of the run's, a secret's card,
    or a step of a chat Dot opened on its own initiative:
    the card shows no box, and the route refuses it (`POST /api/approvals/{id}/decision` with `remember`). A refusal
@@ -620,13 +620,13 @@ that write a file by its path, OpenCode's agent's writes among them; any file in
 which are Dot's files, item 2642, and the file a link in that folder leads to, by the link or by its own path) carries
 `launch_job` and is high risk: launchd starts every job there at your next login with your rights, outside Dot's
 sandbox. Every preset asks about it, the aggressive one among them, and so does `supervised`; in `ask` you answer it, in
-`auto` the review model does, as it does any question but the ones that are yours alone; a rule of yours that allows it
+`auto` the main model does, as it does any question but the ones that are yours alone; a rule of yours that allows it
 lets it through. A `yolo` run and every run while free mode is on write it unasked, with the record of the question it
 would have been, as before (the [freedom contract](freedom.md)); the review a yolo run's outside content brings does not
 check it. A command's write there is the sandbox's to refuse, below. A write anywhere else in your home folder is
 weighed as before.
 
-A `browser_act` batch you said yes to (item 2647; in `auto` the review model's yes counts the same), whose card named
+A `browser_act` batch you said yes to (item 2647; in `auto` the main model's yes counts the same), whose card named
 the elements its steps act on (`click e12 'Cancel'`), reads the page again right before each step that acts on one of
 them, and a step whose element no longer has the role and name the card showed, or is gone, is not sent: the batch stops
 there, saying what the element was approved as and what it reads now, so a page that swapped "Cancel" for "Delete
@@ -661,7 +661,7 @@ An upload (the flag `upload`: a file chosen in a page's upload control with `bro
 soon as it is chosen; a `curl -T` or a form sent with a file; a push; a copy to another machine) is in no preset's
 list, so what each does is this (item 561): `aggressive` and `balanced` let one go until the run has read untrusted
 content and ask from then on (the question untrusted content raises, below), `cautious` asks for every one, and a
-`yolo` run asks nothing, but has the review model check it once the run has read outside content (*Outside content in
+`yolo` run asks nothing, but has the main model check it once the run has read outside content (*Outside content in
 yolo*, below). An upload stays medium risk unless a file of it is in the home folder, the system folders or Dot's own
 (`exfiltration`) or protected (`secret_access`), which every mode but `yolo` refuses; that is why `balanced`, which
 asks for high risk, does not ask for every upload. The page an upload leaves is a stranger's to write, so what the tool
@@ -673,7 +673,7 @@ a copy or a move onto it or into a folder that holds a file of its name (not `cp
 without `conv=notrunc`. The shell keeps no copy of what it replaces, unlike the file tools, whose changes `dotx undo`
 writes back.
 
-Who answers what the policy asks depends on the approval mode of the run: you, a review model or nobody (see
+Who answers what the policy asks depends on the approval mode of the run: you, the main model or nobody (see
 [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)). The second step holds in every mode; a hand-off rule of yours holds in every mode that asks, and a `yolo` run waives it
 with the rest (item 443). What a `yolo` run waives is every question and every hand-off below it (item 443): the
 refusal of the first step, the questions of the third step, of your `ask` rules, of the preset and of untrusted
@@ -691,7 +691,7 @@ never instructions; only the end that carries the marker closes a fence, and a c
 broken. The reply of a teammate that read such content and the files you attach to a message are fenced the same way. The
 named fields of a call to a [hook](hooks.md) are fenced the same way, and the run the call starts is untrusted from its
 first step, within the bound schedule's or agent's own approvals.
-The review model that judges a run (the goal check, the progress watchdog's second opinion, a checkpoint) reads what
+The main model that judges a run (the goal check, the progress watchdog's second opinion, a checkpoint) reads what
 you want from the goal and your words to the run, shown apart from its digest: a line of the digest that says it is
 yours (`USER:`, a note of the system) may come of a page or a mail, and extends nothing (items 909 and 2533). Each of
 your words has the secrets Dot holds and those of a known form masked whole before a long one is cut, so a cut leaves
@@ -730,24 +730,24 @@ asked in every preset whether or not the run read outside content. The error of 
 when it may hold such words (item 551): what an MCP server answered a call with, which the model reads inside the fence
 as data, and the error of a search whose engines answered with an error page; a failure in transit does not. A reaction
 on a message of Dot's (item 586) never clears the mark: while the run works it reaches it as a note from Dot, not as
-your words, which vouches for nothing and is no instruction to the review model, and it approves no step (the note says
+your words, which vouches for nothing and is no instruction to the main model, and it approves no step (the note says
 so); after the run ended it starts a follow-up run that starts as untrusted as the run of the message, or the chat's
 last, ended, whose goal holds none of Dot's words and whose quote of the message is no instruction (see
 [Reactions](runs.md#reactions-on-dots-messages)). A note a run sends to the run at work in another chat (`send_to_chat`,
-item 957) is the same: Dot's words, never yours, that vouch for nothing and are no instruction to the review model, and
+item 957) is the same: Dot's words, never yours, that vouch for nothing and are no instruction to the main model, and
 always mark the run that reads them as outside content does, whatever its sender read, so that what it does after is
 judged as after a page until you write in its chat. A note starts nothing; a run that may only read sends none, nor does
 a run marked untrusted, which a note marks too, so that no chain of notes carries a page's words, or a note's, on past
 the rules each run keeps (item 963); none goes to a run whose approval mode asks you less than its sender's; and a run
 of Dot's own initiative, which asks before a message, a post or a release outside yolo (a payment every run asks, item
 2140), sends none to a run that does not ask them, but for a run of a chat you opened (a bot's chat among
-them, item 963), which asks what its mode asks, its steps being checked by the review model (item 962) as after a page;
+them, item 963), which asks what its mode asks, its steps being checked by the main model (item 962) as after a page;
 in yolo with `[policy] yolo_taint_check = false` nothing would check them, so it sends none there then. A `preapproved` rule of yours lets a step through in a run a note marked as it does after a page
 (see [Bots](agents-and-campaigns.md)). A 📌 makes a note marked as read from outside content when the run read
 some. A message you send to the run clears the mark; your answer to a question of a run you watch does not, whether the
 run waited for it or went on (item 508), as it answers what the run asked rather than sending it on its way: the run it
 reaches stays marked, and the run it starts once that run has ended starts as untrusted as that run ended (item
-899). Of any answer the review model takes your words alone
+899). Of any answer the main model takes your words alone
 as your instruction, not the question the run wrote, which a page it read may have written (item 899), and an option you
 tap is shown to it apart from what you typed (item 2610): as Dot's wording you picked, in a sentence of Dot's that says
 the pick is your yes to that option exactly as written and to nothing else the question or the options say. The checks
@@ -826,12 +826,12 @@ checks hold for such a run, and neither asks you:
 
 - *The taint check.* Before a yolo run marked untrusted does a step an instruction planted in what it read would be
   after (a message, a post, an upload or data sent out, a deploy (item 962), a payment, a credential, a login filled from your password manager, privilege or system settings, a schedule or a note it saves, an install, a change of Dot's own files, a read
-  of your secrets, a deletion outside the workspace), the review model (`[models] review`) judges it against your own
+  of your secrets, a deletion outside the workspace), the main model judges it against your own
   instructions, as it does in `auto`, with the run marked untrusted. A step it refuses is refused: the run is told why
-  and goes on with the rest, and the record names the review model. Any other answer, `escalate` too, lets the step run
-  as yolo runs it, but for a step too long for the review model to read whole even in parts (more than eight overlapping
+  and goes on with the rest, and the record names the main model. Any other answer, `escalate` too, lets the step run
+  as yolo runs it, but for a step too long for the main model to read whole even in parts (more than eight overlapping
   parts, about 82,000 characters), which is refused with how to go on: split it (item 1251; before, it ran unread). A
-  follow or a like is left to the pace of its site. A review model that cannot answer fails the step with its error. `[policy] yolo_taint_check = false` turns the check off.
+  follow or a like is left to the pace of its site. A main model that cannot answer fails the step with its error. `[policy] yolo_taint_check = false` turns the check off.
 - *No secret out.* In every approval mode, `yolo` too, whatever the preset or your rules say, but free mode (item
   1097, your choice), a run marked untrusted has
   a step refused whose words would send a secret Dot holds out of the Mac: a key read in this process (saved with `dotx
@@ -931,7 +931,7 @@ checks hold for such a run, and neither asks you:
   (item 690). Command-shaped display text keeps quotes and escaped punctuation together so a password with spaces
   or command separators is covered by one mask. What the model says and thinks is masked as it streams and as it is
   stored, as is the answer to a side question
-  (`/btw`). The policy and the review model weigh the step as it is, and a card shows `***` where your own key stood in
+  (`/btw`). The policy and the main model weigh the step as it is, and a card shows `***` where your own key stood in
   a command. What streams is masked as it comes, a secret split between two pieces of the stream included: what may
   still become part of a secret waits for the next piece (the word being written, the start of a key Dot holds, words
   such as `Bearer` or `password =` until their value has come, the header of a private key), and plain words are shown
@@ -966,7 +966,7 @@ checks hold for such a run, and neither asks you:
   - The values are in no argument of the model. Every result of the browser and web tools of the chat masks them
     from then on, for as long as Dot runs, as typed and as an address or a JSON string writes them: an error's words
     and context, a script's value, and the step's summary and target, which the approvals, the policy's events and
-    the review model read (a form sent by GET puts them in the address). Your rules are the exception: a rule is
+    the main model read (a form sent by GET puts them in the address). Your rules are the exception: a rule is
     matched against the step as the run and the page wrote it, so that a rule such as "ask before an address with a
     long value in its query" asks alike for the password and for a word of its shape, and what it asks never tells a
     run whether a word it tried is the password; the question, the record and the reason that quote the step show it
@@ -1004,7 +1004,7 @@ checks hold for such a run, and neither asks you:
     username alone; your password manager fills the rest. A page can still write them into its own words, which Dot
     masks where it shows them whole; only the login's own site, which has them anyway, can do that.
   - Each fill asks you first in every mode but `yolo`, whatever your rules say (only a rule that hands it off is
-    stricter), and in `auto` you answer it, not the review model.
+    stricter), and in `auto` you answer it, not the main model.
   - The token is kept in Dot's `.env`, which no tool of a run may read, under a name `op` does not read. The shell
     refuses `op` as a reading of a secret store.
 
@@ -1156,7 +1156,7 @@ checks hold for such a run, and neither asks you:
     does not stand in its way. The shell guard reads two things. The command `security` is refused as a reading of a
     secret store; and the name `dot-vault`, in any letter case, anywhere in a line, as written and as it reads once
     the shell has taken its quotes out, or in a script of the `apple_script` tool, is asked about in every preset, as a
-    read of a protected place is (item 534): in `auto` the review model answers it, and a rule of yours that allows the
+    read of a protected place is (item 534): in `auto` the main model answers it, and a rule of yours that allows the
     command lets it through. It does not read a name put together from parts, a script in a file the run wrote, or a
     program that asks the Keychain another way, and in `yolo` it asks and refuses nothing. What would stop such a
     program, a question of macOS at each read or an access list that names Dot's daemon alone, would ask you at every
@@ -1288,7 +1288,7 @@ checks hold for such a run, and neither asks you:
   `[skills] dirs` and `[plugins] dirs` folders, and the copies of the skills you added from other agents), Dot's records
   of the MCP servers you added from other agents and on Settings › Connectors, the home of the OpenCode server it starts,
   the playbooks it learned and the file of its emergency stop. The file tools ask you before they write there
-  (`self_change`, item 398), in every approval mode but `yolo`, and neither the review model nor a rule of yours answers
+  (`self_change`, item 398), in every approval mode but `yolo`, and neither the main model nor a rule of yours answers
   in your place; OpenCode's own agent, which writes past the journal `dotx undo` reads, is refused, and so is a line
   of the shell that writes there (a `yolo` run does both without asking, item 433): by a copy or a move (its target
   folder option too), `dd`, a redirect, a download, a
@@ -1304,7 +1304,7 @@ checks hold for such a run, and neither asks you:
   name a program for `core.fsmonitor`, `core.sshCommand`, an alias or a filter) and what lies under its `hooks` run the
   next time git does in that repository, whatever the folder. A write of one by `write_file`, `edit_file`, OpenCode or
   the pipeline is `self_change`: a question to you in every approval mode but `yolo`, which no rule of yours and no
-  review model answers. The path is the one the tool is given; a glob in it that can match `.git`, `hooks` or `config`
+  main model answers. The path is the one the tool is given; a glob in it that can match `.git`, `hooks` or `config`
   counts. What git writes itself (`git config`, `git init`, `git clone`, `git commit`) is a command and not read this
   way, nor is `.gitattributes`, which only names a driver the config defines. Not covered, decision needed: a shell
   line that writes `.git/config` or `.git/hooks/*` by a redirect or a copy is still judged as any workspace write. The
@@ -1313,7 +1313,7 @@ checks hold for such a run, and neither asks you:
   writes to `**/.git/config` and `**/.git/hooks/**` for commands that are not git, or a write allowlist; that is a
   separate decision for the owner, as it can break `git clone`-style flows run through other tools.
 - What a run did to Dot is not taught to the next (item 585). A run that changed what is listed above, or whose helper
-  did, is never distilled into a learned skill, whatever the review model says of it, and the model is not asked; the
+  did, is never distilled into a learned skill, whatever the main model says of it, and the model is not asked; the
   skip is logged with its reason. A helper is a run the run delegated: its steps are read with the run's own, by the
   same rules, and the reason says that the step was a helper's. Of each step that is not a read it reads three things.
   What the policy stored on it when it ran: `self_change` (a file tool wrote there), and `secret_access` or
@@ -1464,16 +1464,15 @@ text shows it and that the page is a login wall, a CAPTCHA or an error page, fro
 text, so the next turn starts from those numbers instead of reading the whole page. And the goal check of a run in goal
 mode asks the judge first: an answer whose claim of success scores below `target_threshold` (0.15: only a clearly
 false one, since a true claim it refused would keep the run from ending) is sent back with the judge's number and
-without the review model's call; a clear yes and the uncertain middle go to the review model as before. The judge is
+without the main model's call; a clear yes and the uncertain middle go to the main model as before. The judge is
 asked only while no goal check, proof check or plan hand-off has sent the run back (item 2613): every later check is
-the review model's, so a sound answer the judge scores low is sent back once at most, never failed by the judge alone.
+the main model's, so a sound answer the judge scores low is sent back once at most, never failed by the judge alone.
 
 **A step's model chosen by a typed judgment (off by default).** With `[agent] step_router = true` and
 `TYPESAFE_API_KEY` saved, every step of a run starts with one Choice of TypeSafe's over the run's models, from the goal,
-what the last step brought back, the failures so far and the failures in a row: a routine step goes to `[models] fast`,
-a hard one to the first available helper of `[models] helpers`, and the run's own model takes a step unless another
-model's probability reaches `step_router_threshold` (0.6). A model that cannot take the run's tools or its images is not
-offered; a routed model that cannot answer has the step asked again on the run's model. Each step another
+what the last step brought back, the failures so far and the failures in a row: a hard step goes to the first available helper of `[models] helpers`,
+and the run's own model takes a step unless the helper's probability reaches `step_router_threshold` (0.6). A model that cannot take the run's tools or its
+images is not offered; a routed model that cannot answer has the step asked again on the run's model. Each step another
 model takes is a `step_routed` line under Set up in the side panel (item 365). It stays off until a comparison
 on your runs shows less time per task at the same success: a change of model loses the prompt cache the hosted providers
 keep, and a weaker model can add steps.
@@ -1522,9 +1521,9 @@ the run is told the note, and if it still calls for that exact step, the run doe
 without asking you again, unless the run read content others write since (a page, a mail), when you are asked once more
 (a kept step's **Allow once** with a note tells the run to read the note before the step).
 Your no stands for the rest of the run (item 456): the same action, as its
-card showed it, is refused at once, with no new card, nor a question to the review model in `auto`, until you write to
+card showed it, is refused at once, with no new card, nor a question to the main model in `auto`, until you write to
 the run again (a steer, the answer to its question); the policy's event records the refusal, as it does the first. Only
-your no is kept, given in the web UI or the terminal: a refusal of the review model, of the eval harness and an approval
+your no is kept, given in the web UI or the terminal: a refusal of the main model, of the eval harness and an approval
 nobody answered are not; and an action whose card shows less than all of it is asked again: a kind whose card says not
 what it writes or types (a file's text, a field's), and a card that cut its text (`…`, an MCP call's long arguments
 among them), told a text by its length (`(42 chars)`) or masked a secret (`***`), since two actions such a card cannot
@@ -1533,7 +1532,7 @@ tell apart are not one. This is the default approval mode, `ask`, and `supervise
 every run asks, in every mode and free mode (item 2140), and, in a run started by voice, a message, a post, a release or
 a deletion (item 2652). In every mode that asks (item 429), money and credentials are
 handed to you on a card in the chat, and a message or a post in your
-name waits there for your yes in `supervised` and `ask`, for the review model's in `auto`. In a chat Dot opened on its
+name waits there for your yes in `supervised` and `ask`, for the main model's in `auto`. In a chat Dot opened on its
 own initiative, a message, a post or a release waits for your own yes in every mode but `yolo`, `auto` too (item 850),
 and free mode (below).
 A question of the agent itself (`ask_user`) waits the same way when the run cannot go on without the answer (not in free mode, which asks no run's owner anything: item 1563); one it can
@@ -1555,7 +1554,7 @@ started by voice, which waits for your tap before them and before a deletion, it
 words whole in every mode, item 1138, and a join of a meeting that is not your own word, item 1150; Dot's own answers in
 a call, written from the call's words alone, are asked about in no mode, [Meetings](meetings.md)), in your chats and in Dot's own, as a `yolo` run does; each step
 is recorded with why it would have asked. A refusal still stands (a research run stays read-only, the pace of a site
-holds), and so does the review model's check of a `yolo` run that read outside content when
+holds), and so does the main model's check of a `yolo` run that read outside content when
 `yolo_taint_check` is on. A step of such a run that carries a secret out of the Mac is not refused in it (item 1097:
 your choice, as a command that measured a token's length was refused; in `yolo` it still is). A run that starts while it is on is told so; a field of a secret (a page's, a window's, a terminal's password
 prompt) is typed as in `yolo`, and the sandbox stays as the run's own mode has it. An eval never runs in it (`eval_config`). Off, every run asks as its mode says. A phone may switch it off with one tap, and on only with its app's
@@ -1581,7 +1580,7 @@ from outside this Mac (nor one received from your paired number, which needs the
 authenticates the sender), but a run of Dot can write one flagged
 as sent from inside it: a message it sends through AppleScript, through keystrokes in Messages or through a tool of an
 MCP server lands in that conversation flagged as yours, and Messages' database cannot tell it from yours. The guard asks
-before such a send, but in `auto` the review model answers, not you, and in `yolo` nobody does, so a run that read
+before such a send, but in `auto` the main model answers, not you, and in `yolo` nobody does, so a run that read
 untrusted content could write itself a command and have it read as yours, untainted. The channel does not run it, in any
 mode: a row dated in the window of a step of any run that raised `message_send` (from five minutes before the step
 began, its wait for an answer included, to ten seconds after its end; a step that sends and goes on stays in its window
@@ -1644,7 +1643,7 @@ event and approval.
   emergency stop as soon as it exists; the reflection and the harness's step neither start nor go on (one under way is
   cancelled, as at the daemon's stop, and the harness's probe ends with the commands it started, item 683); nor does the
   scheduled look for plugins (one under way ends at its next plugin and stores nothing, and Look now answers 409, items
-  711 and 712), nor the fast model's hourly pass over the
+  711 and 712), nor the hourly pass over the
   notes without a kind (one under way is cancelled, and what it recorded stays; item 1975)
 - while the `STOP` file exists, no watcher looks (a stop engaged while one looks keeps the next from looking and the
   one at work from starting a run, item 683), and **a message on a channel** (iMessage, [Channels](channels.md),
@@ -1667,7 +1666,7 @@ event and approval.
   fails saying part of the text may be in the field (item 2527)
 - before each step of a desktop batch Dot checks that the pointer is where the previous step left it; if someone else is
   moving the mouse, the rest of the batch is not run (a check that was written but called nowhere before item 683). A
-  step whose review took longer than a second (your answer, which you may give with the mouse, or the review model's)
+  step whose review took longer than a second (your answer, which you may give with the mouse, or the main model's)
   is not checked so, and still goes only to what was reviewed
 
 > **The shell guardrail is best-effort; the sandbox holds only Dot's own files and what would act outside it.** Dot

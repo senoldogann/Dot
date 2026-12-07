@@ -91,9 +91,9 @@ _EXTRACT_TIMEOUT_S: float = 600.0
 # What web_extract keeps of its own time for the result, and the least a source is begun with (item 554).
 _EXTRACT_MARGIN_S: float = 15.0
 _EXTRACT_MIN_SOURCE_S: float = 5.0
-# How many sources web_extract reads and hands to the fast model at once (item 773): six job lists of the owner's,
-# one after the other, took 200 s, each answer of the fast model 16 to 46 s long. The provider's own max_concurrent
-# bounds the calls of the fast model as well.
+# How many sources web_extract reads and hands to the main model at once (item 773): six job lists of the owner's,
+# one after the other, took 200 s, each answer of the main model 16 to 46 s long. The provider's own max_concurrent
+# bounds the calls of the main model as well.
 _EXTRACT_AT_ONCE: int = 4
 _TIME_RAN_OUT: str = "not extracted: the call's time ran out; ask for these sources in another call"
 _MAX_SOURCES: int = 20
@@ -939,7 +939,7 @@ def _source_files(sources: list[str], ctx: ToolContext) -> tuple[str, ...]:
 
 
 def _source_flags(sources: list[str], ctx: ToolContext) -> tuple[Flag, ...]:
-    """The flags of reading ``sources``: a file's are those of read_file (its text goes to the fast model, so a file in
+    """The flags of reading ``sources``: a file's are those of read_file (its text goes to the main model, so a file in
     a protected location is a secret's), an address's those of web_fetch (:func:`checked_address`: refused where Dot
     does not go, and ``exfiltration`` for one that is very long or holds a key, item 679)."""
     flags: set[Flag] = set()
@@ -984,7 +984,7 @@ async def _source_text(source: str, ctx: ToolContext, authorized: ActionInfo) ->
 
 def render_extractions(extractions: tuple[Extraction, ...], problems: tuple[tuple[str, str], ...], nonce: str) -> str:
     """The extractions as JSON, one object per source with every field's value, quote and whether the quote is in
-    the source, then the sources that could not be read or extracted. The JSON is the fast model's words about pages
+    the source, then the sources that could not be read or extracted. The JSON is the main model's words about pages
     third parties wrote, values and verbatim quotes, so it stands in a ``<web_content>`` fence (item 554)."""
     data: list[JsonObject] = [
         {
@@ -1015,7 +1015,7 @@ def render_extractions(extractions: tuple[Extraction, ...], problems: tuple[tupl
 
 
 def _paused_text(paused: Unavailable, now: float) -> str:
-    """Why a source was not extracted while the fast model is paused (item 240)."""
+    """Why a source was not extracted while the main model is paused (item 240)."""
     return f"{unavailable_text(paused, now)} cannot answer now; read it with web_fetch or read_file"
 
 
@@ -1047,7 +1047,7 @@ def _extract_tool() -> RegisteredTool:
         fields: tuple[FieldSpec, ...] = tuple(
             FieldSpec(name=field.name, description=field.description) for field in args.fields
         )
-        fast: str = ctx.runtime.roles.fast()
+        fast: str = ctx.runtime.main_model.current()
         # The call ends at its own time, with what was extracted (item 554): the executor would cancel it at
         # ``_EXTRACT_TIMEOUT_S`` and lose every extraction already paid for, so the time left bounds each source, and
         # the sources it does not reach are listed as not extracted. Sources are read ``_EXTRACT_AT_ONCE`` at a time
@@ -1060,7 +1060,7 @@ def _extract_tool() -> RegisteredTool:
                 left: float = ends_at - time.monotonic()
                 if left < _EXTRACT_MIN_SOURCE_S:
                     return (source, _TIME_RAN_OUT)
-                # A fast model the router has paused is not asked, nor the source read, until the pause ends (item 240).
+                # A model the router has paused is not asked, nor the source read, until the pause ends (item 240).
                 now: float = time.time()
                 paused: Unavailable | None = paused_model(ctx.runtime.router, parse_model_ref(fast).label, now)
                 if paused is not None:
@@ -1100,7 +1100,7 @@ def _extract_tool() -> RegisteredTool:
     return make_path_tool(
         name="web_extract",
         description=(
-            "Pull named fields out of pages or files as JSON on the fast model, so the pages never enter your "
+            "Pull named fields out of pages or files as JSON on the main model, so the pages never enter your "
             "context: per source, each field's value and the words it comes from, checked against the source."
         ),
         args_model=ExtractArgs,

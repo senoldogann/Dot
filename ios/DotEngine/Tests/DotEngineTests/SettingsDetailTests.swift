@@ -20,18 +20,6 @@ final class SettingsDetailTests: XCTestCase {
         XCTAssertEqual(off["confirmed"] as? Bool, false)
     }
 
-    func testTheCodeReviewChangeSendsBothEfforts() throws {
-        let config: CodeReviewConfig = try decode(
-            CodeReviewConfig.self,
-            #"{"model":"claude_code:opus","effort":"medium","fallback":["opencode_go:deepseek-v4.1-flash"],"fallback_effort":"high","small_model":"","small_max_lines":150,"max_minutes":15}"#)
-        var change: CodeReviewChange = CodeReviewChange(config)
-        change.effort = "high"
-        let body: [String: Any] = try object(change)
-        XCTAssertEqual(Set(body.keys), ["model", "effort", "fallback", "fallback_effort", "small_model", "small_max_lines", "max_minutes"])
-        XCTAssertEqual(body["effort"] as? String, "high")
-        XCTAssertEqual(body["fallback_effort"] as? String, "high")
-    }
-
     func testANotesPageDecodesAndAnEditSendsWordsAndTags() throws {
         let record: String =
             #"{"id":"m1","content":"Short answers.","tags":["owner"],"created_at":1,"updated_at":2,"source_run":"reflection","agent_id":null,"used_count":4,"last_used_at":3,"expires_at":null,"replaced_by":null,"tainted":false,"merged_into":null,"merged_from":[],"pinned_at":null,"rested_at":null,"edited_by":null,"proposed":null}"#

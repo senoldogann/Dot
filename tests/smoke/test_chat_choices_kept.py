@@ -1,9 +1,9 @@
 """A chat's own choices for a message that leaves them out (item 2071): the iPhone's follow-up names no model, and a
 chat whose settings showed Claude Haiku 5.5 ran three times on the daemon's default model. Each path that starts a run
 in such a chat starts it on the chat's model: a queued follow-up (an agent's chat too, as the owner's was), a message
-that names its chat, a message whose words a model is named for (``[models] kinds``), and a resume. A model the message
-names, the daemon's default (``null``) among them, stays the message's own; a chat whose model's provider has no key
-refuses the message plainly and starts nothing. Scripted models only; nothing leaves this Mac."""
+that names its chat, and a resume. A model the message names, the daemon's default (``null``) among them, stays the
+message's own; a chat whose model's provider has no key refuses the message plainly and starts nothing. Scripted
+models only; nothing leaves this Mac."""
 
 import asyncio
 import time
@@ -49,15 +49,15 @@ def _kept(model: str | None, effort: Effort | None) -> ChatChoices:
     return ChatChoices(mode="auto", model=model, effort=effort, speed="standard", approvals="yolo", goal_mode=False)
 
 
-def _config(kinds: dict[str, str]) -> AppConfig:
+def _config() -> AppConfig:
     config: AppConfig = eval_config(load_default_config())
-    models = config.models.model_copy(update={"main": MAIN, "review": SCRIPTED_MODEL, "kinds": kinds})
+    models = config.models.model_copy(update={"main": MAIN})
     return config.model_copy(update={"models": models})
 
 
 @asynccontextmanager
-async def _daemon(kinds: dict[str, str]) -> AsyncIterator[tuple[Runtime, RunManager, httpx.AsyncClient]]:
-    config: AppConfig = _config(kinds)
+async def _daemon() -> AsyncIterator[tuple[Runtime, RunManager, httpx.AsyncClient]]:
+    config: AppConfig = _config()
     login_env: dict[str, str] = await read_login_env(config.shell.login_env_timeout_s, ())
     with scratch_home() as home, eval_environment(home, {config.providers.anthropic.api_key_env: _STAND_IN_KEY}):
         runtime: Runtime = await open_runtime(config, login_env)
@@ -108,7 +108,7 @@ async def _newest(runtime: Runtime, manager: RunManager, thread_id: str) -> RunR
 
 
 async def test_a_follow_up_that_names_no_choice_starts_on_the_chats_model_in_an_agents_chat_too() -> None:
-    async with _daemon({}) as (runtime, manager, client):
+    async with _daemon() as (runtime, manager, client):
         agent: AgentRecord = await runtime.store.create_agent(
             "JobHunter", "Finds jobs", "", "", None, None, (), None, None
         )
@@ -125,9 +125,9 @@ async def test_a_follow_up_that_names_no_choice_starts_on_the_chats_model_in_an_
             assert (run.model, run.approvals, run.agent_id, run.status) == (CHOSEN, "yolo", agent_id, "done"), run
 
 
-async def test_a_message_to_a_chat_keeps_the_chats_model_over_a_kind_and_its_own_model_over_the_chats() -> None:
-    # Code work is named a model of its own; a chat that keeps one still starts on it.
-    async with _daemon({"code": MAIN}) as (runtime, manager, client):
+async def test_a_message_to_a_chat_keeps_the_chats_model_and_its_own_model_over_the_chats() -> None:
+    # Code work gets no model of its own: a chat that keeps one starts on it.
+    async with _daemon() as (runtime, manager, client):
         thread, _ = await _chat(runtime, _kept(CHOSEN, None), None, "done")
         goal: str = "Fix the failing tests in the repo."
         named_none: httpx.Response = await client.post("/api/runs", json={"goal": goal, "thread_id": thread.id})
@@ -146,7 +146,7 @@ async def test_a_message_to_a_chat_keeps_the_chats_model_over_a_kind_and_its_own
 
 
 async def test_a_resume_starts_on_the_model_the_chat_names_since() -> None:
-    async with _daemon({}) as (runtime, manager, client):
+    async with _daemon() as (runtime, manager, client):
         thread, failed = await _chat(runtime, _kept(CHOSEN, None), None, "failed")
         resumed: httpx.Response = await client.post(f"/api/runs/{failed.id}/resume")
         assert resumed.status_code == 201, resumed.text
@@ -156,7 +156,7 @@ async def test_a_resume_starts_on_the_model_the_chat_names_since() -> None:
 
 
 async def test_a_chat_whose_models_provider_has_no_key_refuses_the_message_plainly() -> None:
-    async with _daemon({}) as (runtime, _manager, client):
+    async with _daemon() as (runtime, _manager, client):
         # A chat that kept a level too (the owner's kept "medium") is refused by name all the same.
         thread, first = await _chat(runtime, _kept(KEYLESS, "medium"), None, "done")
         sent: httpx.Response = await client.post(
@@ -180,7 +180,7 @@ async def test_a_chat_whose_models_provider_has_no_key_refuses_the_message_plain
 async def test_a_level_the_chat_kept_is_left_out_for_a_model_that_offers_none() -> None:
     # A chat keeps the level its first run resolved; the scripted model offers none, and a message that names neither
     # its model nor its level starts there without it, as the composer would send it, not refused.
-    async with _daemon({}) as (runtime, manager, client):
+    async with _daemon() as (runtime, manager, client):
         thread, first = await _chat(runtime, _kept(CHOSEN, "medium"), None, "done")
         sent: httpx.Response = await client.post(
             f"/api/threads/{thread.id}/queue", json={"text": "Apply to them.", "key": f"phone-follow-up-{token_hex(8)}"}

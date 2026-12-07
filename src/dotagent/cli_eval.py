@@ -215,7 +215,7 @@ async def play_and_save(command: EvalRunCommand) -> tuple[EvalReport, Path]:
     used: int = await asyncio.to_thread(weekly.used)
     sys.stdout.write(f"Live eval week for {weekly.provider}: {used:,} / {weekly.cap:,} tokens used.\n")
     weekly.ensure_available(used)
-    # Attempts run under eval_config, which keeps goal mode off unless a task opts in. The review model is required
+    # Attempts run under eval_config, which keeps goal mode off unless a task opts in. The main model is required
     # for that, not because the owner's task default is on.
     run_config: AppConfig = eval_config(config)
     needed: tuple[str, ...] = required_models(run_config, model, tasks)

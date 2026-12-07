@@ -31,7 +31,7 @@ reads it as `[name]`, which the fence gives, and the template is never filled wi
 the template is the run's goal; for a routine it comes before the routine's goal and may be empty.
 
 **The run starts untrusted**, as a run that read a web page does: what reaches other people or lasts asks first in
-every mode that asks, and in `yolo` the review model checks each step (see [Safety](safety.md)).
+every mode that asks, and in `yolo` the main model checks each step (see [Safety](safety.md)).
 
 ## Calling a hook
 

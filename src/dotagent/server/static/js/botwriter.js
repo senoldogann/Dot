@@ -1,4 +1,4 @@
-// The writer of a bot's instructions (item 2150): one model call, on the bot instructions writer of Settings › Models,
+// The writer of a bot's instructions (item 2150): one model call, on the default model,
 // turns the bot's name, what the owner says it should do and the actions it may use into an instruction set the owner
 // reads and edits before the bot is saved. The new-bot dialog and the agent editor share this field.
 

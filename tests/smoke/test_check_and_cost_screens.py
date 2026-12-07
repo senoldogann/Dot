@@ -50,8 +50,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     """A runtime in a throw-away home whose models all answer from the scripted provider, with a price list kept."""
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\nfast = "{SCRIPTED_MODEL}"\n'
-        f'review = "{SCRIPTED_MODEL}"\nvision = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false\n',
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false\n',
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
@@ -185,7 +184,7 @@ async def test_the_check_and_the_dollars_are_shown_wide_and_on_a_phone(
                 await expect(page.locator('[title="The check it runs, in Dot\'s checks folder"]')).to_have_text(_CHECK)
                 await _fits(page)
                 # The usage: today's dollars.
-                await page.goto(f"{address}/#/settings/models")
+                await page.goto(f"{address}/#/settings/agents")
                 today: Locator = page.locator("section[data-section='usage'] [data-usage-day]").first
                 await expect(today.locator(".set-row-lead")).to_contain_text(re.compile(r" · ~\$0\.38 · "))
                 await today.scroll_into_view_if_needed()

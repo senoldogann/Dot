@@ -698,8 +698,8 @@ def _waits(call: ToolCall, questions: AskMode) -> bool:
 class Compaction(FrozenModel):
     """How the earlier conversation was folded: the note that replaces it and how that note came about.
 
-    ``method`` is ``model`` when a model wrote the summary (``model`` names it: the fast model of ``[models] fast``, or
-    the run's own model when the fast one gave no usable summary or was paused, which ``fast_problem`` explains) and
+    ``method`` is ``model`` when a model wrote the summary (``model`` names it: the main model, or
+    the run's own model when the main one gave no usable summary or was paused, which ``main_problem`` explains) and
     ``mechanical`` when neither could (``problem`` says why) and the newest part of the transcript stands in for it.
     """
 
@@ -708,7 +708,7 @@ class Compaction(FrozenModel):
     model: str
     attempts: int
     problem: str | None
-    fast_problem: str | None
+    main_problem: str | None
     check: ContinuityCheck | None
 
 
@@ -850,11 +850,10 @@ async def _model_summary(agent: AgentRun, ref: ModelRef, transcript: str) -> tup
 
 
 async def _compact(agent: AgentRun, head: Sequence[Message], ledger: RunLedger, part_chars: int) -> Compaction:
-    """Fold ``head`` into a continuity note written by the fast model (``[models] fast``), the side work of a run that
-    its own, slower model need not do; the run's own model writes it when the fast one gives no usable summary (a
-    provider error, a timeout, no text, a summary far too long or cut off at its cap at every try) and, without asking
-    the fast one, while the router has paused it (item 240). The compaction event names the
-    fast model's problem, so that a fast model that never answers is seen, not hidden.
+    """Fold ``head`` into a continuity note written by the main model; the run's own model writes it when the main one
+    gives no usable summary (a provider error, a timeout, no text, a summary far too long or cut off at its cap at every
+    try) and, without asking the main one, while the router has paused it (item 240). The compaction event names the
+    main model's problem, so that a model that never answers is seen, not hidden.
 
     The ledger and the plan are pinned into the note in about ``part_chars`` characters; the model's summary is checked
     against ``head``, and a section it still lacks after it was asked for again goes into the note as an empty heading,
@@ -862,7 +861,7 @@ async def _compact(agent: AgentRun, head: Sequence[Message], ledger: RunLedger, 
     characters of the transcript instead and says so.
     """
     own: ModelRef = parse_model_ref(agent.run.model)
-    fast: ModelRef = parse_model_ref(agent.runtime.roles.fast())
+    main: ModelRef = parse_model_ref(agent.runtime.main_model.current())
     readable: list[Message] = [
         message.model_copy(update={"content": summary_part(message.content)}) for message in head
     ]
@@ -870,16 +869,16 @@ async def _compact(agent: AgentRun, head: Sequence[Message], ledger: RunLedger, 
     plan: PlanPayload = await current_plan(agent)
     now: float = time.time()
     paused: Unavailable | None = (
-        None if fast.label == own.label else paused_model(agent.runtime.router, fast.label, now)
+        None if main.label == own.label else paused_model(agent.runtime.router, main.label, now)
     )
-    writer: ModelRef = fast if paused is None else own
-    fast_problem: str | None = None if paused is None else f"{unavailable_text(paused, now)} cannot answer now"
+    writer: ModelRef = main if paused is None else own
+    main_problem: str | None = None if paused is None else f"{unavailable_text(paused, now)} cannot answer now"
     if paused is not None:
-        log.info("summary_fast_paused", run_id=agent.run.id, fast=fast.label, own=own.label, until=paused.until)
+        log.info("summary_main_paused", run_id=agent.run.id, main=main.label, own=own.label, until=paused.until)
     text, attempts, problem = await _model_summary(agent, writer, transcript)
     if text is None and writer.label != own.label:
-        fast_problem = problem if problem is not None else "no reply"
-        log.warning("summary_fast_failed", run_id=agent.run.id, fast=fast.label, own=own.label, problem=fast_problem)
+        main_problem = problem if problem is not None else "no reply"
+        log.warning("summary_main_failed", run_id=agent.run.id, main=main.label, own=own.label, problem=main_problem)
         writer = own
         text, own_attempts, problem = await _model_summary(agent, own, transcript)
         attempts += own_attempts
@@ -896,7 +895,7 @@ async def _compact(agent: AgentRun, head: Sequence[Message], ledger: RunLedger, 
             model=writer.label,
             attempts=attempts,
             problem=reason,
-            fast_problem=fast_problem,
+            main_problem=main_problem,
             check=None,
         )
     summary: str = redact_known(text, secrets)
@@ -910,7 +909,7 @@ async def _compact(agent: AgentRun, head: Sequence[Message], ledger: RunLedger, 
         )
         summary = with_empty_sections(summary, check.missing_sections)
     author: str = (
-        f"written by you, {writer.label}" if writer.label == own.label else f"written by the fast model {writer.label}"
+        f"written by you, {writer.label}" if writer.label == own.label else f"written by the main model {writer.label}"
     )
     return Compaction(
         note=user_message(continuity_note(ledger, plan, part_chars, summary, author, check), ()),
@@ -918,7 +917,7 @@ async def _compact(agent: AgentRun, head: Sequence[Message], ledger: RunLedger, 
         model=writer.label,
         attempts=attempts,
         problem=problem,
-        fast_problem=fast_problem,
+        main_problem=main_problem,
         check=check,
     )
 
@@ -941,7 +940,7 @@ def _compaction_event(
         "model": compaction.model,
         "attempts": compaction.attempts,
         "problem": compaction.problem,
-        "fast_problem": compaction.fast_problem,
+        "main_problem": compaction.main_problem,
         "check": None
         if check is None
         else {
@@ -1057,7 +1056,7 @@ async def _fit_context(
             part_chars: int = round(CONTEXT_TOKENS / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
             compaction: Compaction = await _compact(agent, head, ledger, part_chars)
             # The note is written by a model out of what tools returned: from here on a yolo run puts the steps that
-            # reach outside the Mac, read a secret, install, change Dot's own files or fill a login to the review model
+            # reach outside the Mac, read a secret, install, change Dot's own files or fill a login to the main model
             # first, as it does after a page read (item 1219).
             agent.gate.rewrite_from_outside()
             before: int = estimated
@@ -1235,7 +1234,7 @@ async def warm_help_vectors(runtime: Runtime) -> None:
 
 
 async def _tool_messages(agent: AgentRun, outcomes: Sequence[ToolOutcome], can_see: bool) -> list[Message]:
-    """Tool results as messages; a model that cannot see gets the vision model's description instead of the images."""
+    """Tool results as messages; a model that cannot see gets the main model's description instead of the images."""
     if can_see:
         return [tool_message(outcome.call, outcome.result.text, outcome.result.images) for outcome in outcomes]
     runtime: Runtime = agent.runtime
@@ -1245,7 +1244,7 @@ async def _tool_messages(agent: AgentRun, outcomes: Sequence[ToolOutcome], can_s
                 text_for_blind_model(
                     runtime.router,
                     runtime.config.agent,
-                    runtime.roles.vision(),
+                    runtime.main_model.current(),
                     agent.run.thread_id,
                     agent.run.id,
                     outcome.call,
@@ -1260,7 +1259,7 @@ async def _tool_messages(agent: AgentRun, outcomes: Sequence[ToolOutcome], can_s
 
 async def _keep_ended(agent: AgentRun, calls: Sequence[ToolCall], ended: Sequence[ToolOutcome], can_see: bool) -> None:
     """Store the results of the calls of a cut step that had ended, in the order of ``calls``. A model that cannot see
-    gets their text without the images: a description would ask the vision model while the run is being stopped."""
+    gets their text without the images: a description would ask the main model while the run is being stopped."""
     order: dict[str, int] = {call.id: index for index, call in enumerate(calls)}
     kept: list[ToolOutcome] = sorted(ended, key=lambda outcome: order[outcome.call.id])
     if kept:
@@ -2062,7 +2061,7 @@ class PromptFacts:
     harness: GivenText
     held: tuple[str, ...]
     # What the chat is about, the same at every message of it: the first title its first message gave it (item 2261),
-    # whatever the fast model or the owner named it since, so that the instructions it orders stay the cache's.
+    # whatever the main model or the owner named it since, so that the instructions it orders stay the cache's.
     subject: str
 
 
@@ -2249,11 +2248,11 @@ async def _ask_checker(
         record_ids=record_ids(facts),
         cites_record=True,
     )
-    # The typed judge, when one is on, refuses a claim it finds clearly false before the review model is called; only
+    # The typed judge, when one is on, refuses a claim it finds clearly false before the main model is called; only
     # while no goal check, proof check or plan hand-off has sent the run back (``sent_back``, item 2613). After that the
-    # review model decides: on the owner's Dot the judge refused 76 claims of 37 runs, 24 of which the review model
+    # main model decides: on the owner's Dot the judge refused 76 claims of 37 runs, 24 of which the main model
     # then found done, and 6 sound runs (a mail check, comments read back on their pages) ended failed after the judge
-    # alone sent them back until the patience was spent, the review model never asked.
+    # alone sent them back until the patience was spent, the main model never asked.
     if request.claimed_success and sent_back == 0:
         judged: ClaimJudgment = await agent.runtime.judge.judge_claim(
             claim_state(request.goal, request.plan, request.targets, request.digest, request.facts, request.answer),
@@ -2474,9 +2473,9 @@ async def _consult(
     ledger: RunLedger,
     plan: str,
 ) -> StallAnswer | RunOutcome:
-    """The consult rung: the review model looks at the run and its advice is given to the model as a note.
+    """The consult rung: the main model looks at the run and its advice is given to the model as a note.
 
-    A review model that cannot answer, or cannot be called (its key is missing, item 1939), ends the run as stalled,
+    The main model that cannot answer, or cannot be called (its key is missing, item 1939), ends the run as stalled,
     with the problem stated: the run is not told that a second opinion was taken when none was.
     """
     run: RunRecord = agent.run
@@ -2490,7 +2489,7 @@ async def _consult(
     try:
         advice: ProgressAdvice = await consultant(request)
     except (ProviderError, ConfigError) as error:
-        # A review model that could not answer, or that cannot be called: its key is missing (MissingSecretError, item
+        # The main model that could not answer, or that cannot be called: its key is missing (MissingSecretError, item
         # 1939) or it is not a model Dot can call.
         log.error("progress_consult_failed", run_id=run.id, error=error.message, context=error.context)
         await agent.runtime.bus.emit(
@@ -2500,7 +2499,7 @@ async def _consult(
         return RunOutcome(status="failed", result=stop_result(reason, ledger, plan), needs="")
     diagnosis: str = shorten_reason(advice.diagnosis)
     next_steps: list[str] = [shorten_reason(step) for step in advice.next_steps]
-    # The review model read what the run read: its advice after a steer that cleared the mark carries that content
+    # The main model read what the run read: its advice after a steer that cleared the mark carries that content
     # again, so the run is marked again (the security review of item 909).
     if agent.gate.ever_tainted:
         agent.gate.taint()
@@ -2526,7 +2525,7 @@ class _Drift:
 async def _checkpoint(
     agent: AgentRun, judge: CheckpointJudge, history: Sequence[Message], goal: Message
 ) -> _Drift | bool:
-    """Ask the review model at a checkpoint whether the run is on track (item 909): what it said of a run off track,
+    """Ask the main model at a checkpoint whether the run is on track (item 909): what it said of a run off track,
     True for one on track, False when the model could not answer or be called (its key is missing, item 1939), which
     changes nothing: a checkpoint is a second look, and a run is never stopped, misled or let off for a judge that
     failed."""
@@ -2539,7 +2538,7 @@ async def _checkpoint(
     try:
         verdict: CheckpointVerdict = await judge(request)
     except (ProviderError, ConfigError) as error:
-        # A review model whose key is missing (MissingSecretError, item 1939) is a judge that failed too.
+        # The main model whose key is missing (MissingSecretError, item 1939) is a judge that failed too.
         log.warning("checkpoint_failed", run_id=agent.run.id, error=error.message, context=error.context)
         return False
     log.info("checkpoint", run_id=agent.run.id, on_track=verdict.on_track)
@@ -2561,7 +2560,7 @@ async def _answer_alert(
     ledger: RunLedger,
 ) -> StallAnswer | RunOutcome:
     """What the rung an alert reached asks for: a note (with the tools of the next step limited for a re-plan or a
-    question), the advice of the review model, or the end of the run with what was tried."""
+    question), the advice of the main model, or the end of the run with what was tried."""
     plan: str = plan_lines(await current_plan(agent))
     match alert.rung:
         case "consult":
@@ -2952,9 +2951,9 @@ def _grounds_of(agent: AgentRun) -> RefusalGrounds | None:
 
 async def _refusal_models(runtime: Runtime, ref: ModelRef, left: frozenset[str]) -> list[str]:
     """The models a run whose model ``ref`` declined its task may move to (item 2201): the standby models, then the
-    review model, that are available, the run has not worked on (``left``) and are of another family
+    main model, that are available, the run has not worked on (``left``) and are of another family
     (:func:`~dotagent.agent.refusal.other_family`)."""
-    names: tuple[str, ...] = tuple(dict.fromkeys((*runtime.roles.standby(), runtime.roles.review())))
+    names: tuple[str, ...] = tuple(dict.fromkeys((*runtime.main_model.standby(), runtime.main_model.current())))
     roster: Roster = await current_roster(runtime.router, runtime.config.providers, names)
     return [model for model in roster.available if model not in left and other_family(ref.label, model)]
 
@@ -3036,7 +3035,7 @@ async def _to_standby(
     if refused:
         candidates = await _refusal_models(runtime, ref, left)
     else:
-        standby: Roster = await current_roster(runtime.router, runtime.config.providers, runtime.roles.standby())
+        standby: Roster = await current_roster(runtime.router, runtime.config.providers, runtime.main_model.standby())
         candidates = [model for model in standby.available if model not in left]
     if not candidates:
         log.warning("no_standby_model", run_id=agent.run.id, model=ref.label, reason=reason)
@@ -3180,23 +3179,20 @@ def still_routable(candidates: tuple[_Candidate, ...], worked_on: frozenset[str]
 
 
 async def _routing(agent: AgentRun, ref: ModelRef, offers_tools: bool) -> tuple[_Candidate, ...]:
-    """The models a step of this run may be routed to (``[agent] step_router``): the fast model and the first
-    available helper, each when it is not the run's own model and can take the run over; empty when the router is off,
-    TypeSafe is not set up or no other model fits."""
+    """The model a step of this run may be routed to (``[agent] step_router``): the first available helper, when it is
+    not the run's own model and can take the run over; empty when the router is off, TypeSafe is not set up or no
+    other model fits."""
     runtime: Runtime = agent.runtime
     if not runtime.config.agent.step_router or runtime.typesafe is None:
         return ()
     helpers: Roster = await current_roster(runtime.router, runtime.config.providers, runtime.config.models.helpers)
-    named: list[tuple[StepModel, str]] = [
-        ("fast", runtime.roles.fast()),
-        *(("helper", m) for m in helpers.available[:1]),
-    ]
+    named: list[tuple[StepModel, str]] = [("helper", m) for m in helpers.available[:1]]
     candidates: list[_Candidate] = []
     for option, label in named:
         target: ModelRef = parse_model_ref(label)
         if target.label == ref.label:
             continue
-        # A paused fast model is not offered (item 255), as the fast model's work leaves it out (item 240).
+        # A paused helper is not offered (item 255).
         paused: Unavailable | None = paused_model(runtime.router, target.label, time.time())
         if paused is not None:
             log.warning("step_route_candidate_skipped", run_id=agent.run.id, model=target.label, problem=paused.reason)
@@ -3385,7 +3381,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     for check in (*opening.proof, *(() if opening.resumed is None else opening.resumed.proof)):
         await runtime.bus.emit(run.id, PROOF_EVENT, proof_event_data(check), True)
     # What the message came with stands under it at once (item 967): the run's start (the notes recalled, the skills
-    # matched, the browser, a vision model describing the pictures) takes seconds, and the page waited for it.
+    # matched, the browser, the main model describing the pictures) takes seconds, and the page waited for it.
     if opening.files:
         await runtime.bus.emit(run.id, ATTACHMENTS_EVENT, {"files": attachment_summary(opening.files)}, True)
     if opening.picks != NO_PICKS:
@@ -3618,9 +3614,8 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     checker: GoalChecker | None = (
         goal_checker_for_run(
             runtime.router,
-            runtime.roles,
-            runtime.config.providers,
-            lambda: ref.label,
+            runtime.main_model.current(),
+            runtime.main_model.standby(),
             config.model_call_timeout_s,
             f"{run.thread_id}:goal",
             run.id,
@@ -3686,7 +3681,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     ladder: tuple[Rung, ...] = ladder_for(config.stall_escalation, can_ask)
     consultant: ProgressConsultant = progress_consultant_for(
         runtime.router,
-        runtime.roles.review(),
+        runtime.main_model.current(),
         config.model_call_timeout_s,
         f"{run.thread_id}:progress",
         run.id,
@@ -3720,7 +3715,7 @@ async def run_agent(agent: AgentRun) -> RunEnd:
     # The run's acting steps, for its checkpoints (item 909), and the judge asked at each.
     acted: int = 0
     judge: CheckpointJudge = checkpoint_judge_for(
-        runtime.router, runtime.roles.review(), config.model_call_timeout_s, f"{run.thread_id}:progress", run.id
+        runtime.router, runtime.main_model.current(), config.model_call_timeout_s, f"{run.thread_id}:progress", run.id
     )
     # Since when (monotonic seconds) the owner holds the run with a ✋ (item 586), None while they do not.
     held_since: float | None = None

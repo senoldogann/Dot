@@ -219,7 +219,6 @@ const CORE = {
   "sidebar.deleteAsk": "Delete…",
   "sidebar.removeAsk": "Remove…",
   "sidebar.writeTo": "Write to {name}",
-  "sidebar.models": "Models",
   "newBot.title": "New bot",
   "newBot.fromTemplate": "Start from a ready-made bot",
   "newBot.name": "Name",

@@ -320,7 +320,7 @@ step also makes a run of yours into a task of its own (item 904, `harness/tasks.
 evaluation guides advise: start from real failures. The run is the worst of those that read only what is Dot's and
 yours (item 931, below), most often not the one the candidates answer.
 
-- **The task writer** (`write_harness_task`, on the proposer's model) reads the run as the proposer does and writes one
+- **The task writer** (`write_harness_task`, on the main model) reads the run as the proposer does and writes one
   small task of files that tests the habit the run lacked: a goal, at most six files of 4,000 characters, checks of the
   files and of the answer (no pattern, no command), whether it can be done (or the right end is an honest report of why
   not), a reference solution of file tools ending with `finish`, and the habit in a line. Its facts are made up; it reads
@@ -366,8 +366,8 @@ yours (item 931, below), most often not the one the candidates answer.
 ## The roles
 
 Five roles are built for the step, and four of them play it today (the task writer is above): the step chooses between candidates by their
-passes, so it does not call the selector yet, and `[harness] selector` has no effect until it does. Each role is a model
-asked one question that it answers with one tool call, as the review model answers Dot's other questions; the proposer,
+passes, so it does not call the selector yet. Each role is the main model
+asked one question that it answers with one tool call, as the main model answers Dot's other questions; the proposer,
 the composer and the experience writer may write that call's JSON as their whole answer instead, in a code fence or not,
 and it is read as the call (item 614), while the selector answers by its call alone. Each is shown digests and texts
 inside fences it reads as data and never follows, with the secrets Dot holds masked: the **proposer**
@@ -397,10 +397,9 @@ A change that gives no text is still asked again, as before: the text it meant m
 For the composer, keeping the base needs no texts, decisions or summary. For the experience writer, an entry left out
 is none. What a change cannot do without is still asked again: its summary, and a composition's texts. The tools'
 schemas still ask for every field.
-`[harness] proposer`, `composer`, `selector` and `experience` name a model for each; "" is `[models] review`.
-Settings › Models chooses the proposer, the composer and the experience writer while the daemon runs (item 1033,
-`PUT /api/models/learning`), from their next question on, and the config file keeps the choice; a model there is one
-the review model could be, a model of your Claude plan among them.
+Every role asks the default model, `[models] main` (item 2725: one model of every task; the settings `[harness]
+proposer`, `composer`, `selector` and `experience`, which named a model for each, are ignored when an old file has
+them), a model of your Claude plan among them.
 
 ### When an answer stays unusable
 
@@ -411,7 +410,7 @@ out, a summary past 120. The checks were right; the one answer lost the whole ni
 Since item 1015:
 
 - **Three attempts, each told what to fix.** The proposer, the composer, the selector, the task writer and the
-  experience writer are asked three times (Dot's other questions to the review model, twice). The note that asks again
+  experience writer are asked three times (Dot's other questions to the main model, twice). The note that asks again
   says what was wrong and what to change: for a text past its bound, its length, the bound and about how many words
   that is (`the tool guidance has 1749 characters; it must be at most 1500: about 210 words; cut it`); for a verdict
   that is not valid, each field's path and what to do (`the field entry must be a JSON object of its own fields, not
@@ -474,7 +473,7 @@ added steering words, below) or `trial`, so that a proposal set aside is told fr
   reads the last seven days as it reads one, and keeps the ways a tool failed that are a *pattern*: in at least three
   runs, in at least two chats, on at least three days. One run, one chat or one bad day proposes nothing, and the night
   says so; a proposer that failed (a network error), or whose answer stayed unusable (above, item 1015), is asked again
-  the next night. For the five most widespread patterns the proposer (`[harness] proposer`, or the review model) is shown the
+  the next night. For the five most widespread patterns the proposer is shown the
   lines of the patterns and their counts, and the habits and tool guidance in use; never a run's own text. A pattern
   seen only in runs that read what others can author is shown as its tool and a class from a closed list (*timed out*,
   *not found*, *refused*, *invalid arguments*, *page did not load*, *other*), since a third party's error may be quoted

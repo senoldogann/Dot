@@ -5,7 +5,7 @@
 // choice kept per browser (`dot.fold.initiative`), open the first time.
 
 import { api } from "./api.js";
-import { clip, el, modelName } from "./dom.js";
+import { clip, el } from "./dom.js";
 import { icon } from "./icons.js";
 import { foldState, inlineError } from "./panels.js";
 import { attempt, toast } from "./ui.js";
@@ -96,10 +96,9 @@ export function mountInitiative() {
   );
   // The weekday hours its runs wait in (item 826), told in the Mac's own time.
   const peak = el("p", { class: "hint initiative-peak", hidden: true });
-  // The model that decides what to do and what a costly try comes to (item 916).
-  const lookName = el("a", { href: "#/settings/models", title: t("initiativecard.chooseItInSettingsModels") }, t("initiativecard.theDefaultModel"));
+  // What a costly try comes to (item 916).
   const costly = el("span");
-  const judge = el("p", { class: "hint initiative-judge" }, t("initiativecard.itDecidesWhatIsWorth"), lookName, ". ", costly);
+  const judge = el("p", { class: "hint initiative-judge" }, t("initiativecard.itDecidesWhatIsWorth"), costly);
   const idleNote = el("div", { class: "note warn initiative-idle", hidden: true, role: "status" }, icon("alert"), el("span", null, t("initiativecard.macosDoesNotSayHow")));
   const holder = el("div", { class: "initiative-list" }, el("div", { class: "hint" }, t("initiativecard.readingTheList")));
   const input = el("input", { class: "input", type: "text", maxlength: String(TITLE_CHARS), placeholder: t("initiativecard.somethingDotCanDoFor"), "aria-label": t("initiativecard.aThingForDotS") });
@@ -145,7 +144,6 @@ export function mountInitiative() {
     if (hours.length === 2) {
       peak.textContent = t("initiativecard.onWeekdaysByUtcIt", { localHour: localHour(hours[0]), localHour2: localHour(hours[1]) });
     }
-    lookName.textContent = view.look_model === "" ? t("initiativecard.theDefaultModel") : modelName(view.look_model);
     costly.textContent =
       view.costly_tokens > 0
         ? t("initiativecard.workThatGetsDoneIs", { toLocaleString: (view.costly_tokens / 1_000_000).toLocaleString() })

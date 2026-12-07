@@ -5,10 +5,6 @@ import Foundation
 // shows the failure and its Retry (a settings write is the owner's own tap, said again by tapping again).
 
 private struct ModelBody: Encodable { let model: String }
-private struct RoleBody: Encodable {
-    let role: String
-    let model: String
-}
 private struct ReactionSettingBody: Encodable {
     let key: String
     let value: JSONValue
@@ -41,17 +37,6 @@ extension DaemonAPI {
 
     public func setMainModel(_ model: String) async throws(DaemonRequestError) -> ModelsConfig {
         try await send("POST", "/api/models/main", body: Self.json(ModelBody(model: model)))
-    }
-
-    public func setRole(_ role: ModelRole, model: String) async throws(DaemonRequestError) -> ModelsConfig {
-        try await send("POST", "/api/models/roles", body: Self.json(RoleBody(role: role.rawValue, model: model)))
-    }
-
-    public func codeReview() async throws(DaemonRequestError) -> CodeReviewConfig { try await get("/api/code-review", query: []) }
-
-    /// `PUT /api/code-review` (item 1770): the whole table, written all or none; a model the daemon cannot review with is a 422.
-    public func changeCodeReview(_ change: CodeReviewChange) async throws(DaemonRequestError) -> CodeReviewConfig {
-        try await send("PUT", "/api/code-review", body: Self.json(change))
     }
 
     public func usage(days: Int) async throws(DaemonRequestError) -> UsageView {

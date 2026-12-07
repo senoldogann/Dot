@@ -1,24 +1,22 @@
 """The page of a run whose model declined its task (item 1889), on a served daemon: the timeline says the model
 declined, the line over the composer offers Restart on…, whose menu is the model menu without the model that declined,
-and the model picked starts the task again in the chat; Settings › Models chooses the security research model. Wide and
-on a phone, light and dark. The models are scripted."""
+and the model picked starts the task again in the chat. Wide and on a phone, light and dark. The models are scripted."""
 
 import asyncio
 import re
 import time
-import tomllib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
 import pytest
-from model_menu import expect_chosen, open_menu, pick
+from model_menu import open_menu
 from playwright.async_api import Locator, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
-from dotagent.core.paths import config_path, ensure_layout
+from dotagent.core.paths import ensure_layout
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
 from dotagent.llm.types import ModelInfo
@@ -99,7 +97,7 @@ async def _served(home: Path) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
 
 
 async def test_a_refused_run_offers_a_restart_on_a_model_the_owner_picks(own_home: Path, tmp_path: Path) -> None:
-    async with _served(own_home) as (runtime, manager, address), async_playwright() as playwright:
+    async with _served(own_home) as (_runtime, manager, address), async_playwright() as playwright:
         # A run Dot began itself has no grounds to give: the model's no stands at once.
         refused: RunRecord = await manager.start(
             GOAL, "task", None, None, "test", None, None, "standard", None, "yolo", False, ()
@@ -147,60 +145,5 @@ async def test_a_refused_run_offers_a_restart_on_a_model_the_owner_picks(own_hom
             assert (restarted.model, restarted.goal, restarted.thread_id) == (OTHER, GOAL, refused.thread_id)
             # The chat's last words stand in its sidebar row too: the answer is read in the conversation.
             await expect(page.get_by_role("main").get_by_text("The notes, in short.")).to_be_visible()
-
-            # Settings › Models: the model of security research within a scope.
-            await page.goto(f"{address}/#/settings/models")
-            await pick(page, "Security research model", OTHER)
-            await expect(page.get_by_role("button", name=re.compile(r"^Security research model: "))).to_have_attribute(
-                "title", OTHER
-            )
-            await page.screenshot(path=str(tmp_path / "settings-models.png"))
         finally:
             await browser.close()
-    kept: dict[str, object] = tomllib.loads(config_path().read_text(encoding="utf-8"))
-    assert kept["models"] == {"main": DECLINING, "kinds": {"security": OTHER}}
-    assert runtime.roles.kind_model("security") == OTHER
-
-
-async def test_settings_persists_task_and_independent_check_models(own_home: Path, tmp_path: Path) -> None:
-    async with _served(own_home) as (runtime, _manager, address), async_playwright() as playwright:
-        port: int = int(address.rpartition(":")[2])
-        browser = await playwright.chromium.launch(headless=True)
-        try:
-            page: Page = await browser.new_page(viewport={"width": 390, "height": 900}, is_mobile=True, has_touch=True)
-            await page.goto(ui_url("127.0.0.1", port, TOKEN))
-            await page.goto(f"{address}/#/settings/models")
-            for label in (
-                "Quick task model",
-                "Deep task model",
-                "Writing model",
-                "Coding model",
-                "Other-family check model",
-            ):
-                await expect_chosen(page, label, "")
-                await pick(page, label, OTHER)
-                await expect_chosen(page, label, OTHER)
-            await page.reload()
-            await expect_chosen(page, "Coding model", OTHER)
-            await expect_chosen(page, "Other-family check model", OTHER)
-            await pick(page, "Other-family check model", "")
-            await expect_chosen(page, "Other-family check model", "")
-            assert load_config(config_path()).models.check_other_family == ""
-            # Automatic (item 2114): the note says what it asks for tasks on the main model, here of no known family.
-            await expect(page.locator(".models-check-note")).to_contain_text("cannot tell which family")
-            await page.screenshot(path=str(tmp_path / "settings-check-automatic.png"), full_page=True)
-            switch = page.get_by_role("switch", name="Check with another model family")
-            await expect(switch).to_have_attribute("aria-checked", "true")
-            await switch.click()
-            await expect(switch).to_have_attribute("aria-checked", "false")
-            await expect(page.get_by_role("button", name=re.compile(r"^Other-family check model: "))).to_be_hidden()
-            await expect(page.locator(".models-check-note")).to_be_hidden()
-        finally:
-            await browser.close()
-    assert runtime.roles.applied(load_config(config_path()).models).kinds == {
-        "quick": OTHER,
-        "deep": OTHER,
-        "writing": OTHER,
-        "code": OTHER,
-    }
-    assert load_config(config_path()).models.check_other_family == "off"

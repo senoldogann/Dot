@@ -1,5 +1,5 @@
 """What a note is (item 1975): the fixed rules that tell its kind, the plans that rank a run's starting notes by kind
-for where the run came from, and the fast model's pass over what the rules cannot tell (a stand-in answers: no model
+for where the run came from, and the main model's pass over what the rules cannot tell (a stand-in answers: no model
 is called)."""
 
 from pathlib import Path

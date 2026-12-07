@@ -3,7 +3,7 @@ in a real headless Chrome. Personal holds the owner's own skills (seven, so the 
 one imported from Claude Code and the learned ones; System the skills that come with Dot and one of a plugin. The
 search finds one skill by its name; the cards stand two a row on a wide page and one on a phone; the settings' old
 Skills address leads here. Save from a chat writes the skill of a chat that ended done after one acting step, through
-the review model; Share offers an agent's learned skill to every run; Drop removes a learned skill and Remove an
+the main model; Share offers an agent's learned skill to every run; Drop removes a learned skill and Remove an
 imported one, which is then found again on this Mac."""
 
 import asyncio
@@ -35,7 +35,7 @@ _OWN: tuple[str, ...] = tuple(f"own-skill-{number}" for number in range(1, 8))
 _PLUGIN: str = "acme"
 _PLUGIN_SKILL: str = "acme-brief"
 _FOUND: str = "pdf-tools"
-# A kind as long as the review model may write one (60 characters at most): its chip keeps to the card (review A2).
+# A kind as long as the main model may write one (60 characters at most): its chip keeps to the card (review A2).
 _SHARED_KIND: str = "Prepare the weekly status report from the project tracker"
 _SHARED: str = playbook_name(_SHARED_KIND)
 _WAIT_S: float = 60.0
@@ -59,12 +59,12 @@ def _skill(folder: Path, name: str, description: str) -> None:
 
 def _config() -> AppConfig:
     """An eval run's configuration with learned skills on (after more acting steps than the run here takes), the
-    scripted model as the review model too, and the skills of the Mac's other agents looked for."""
+    scripted model as the main model too, and the skills of the Mac's other agents looked for."""
     config: AppConfig = eval_config(load_default_config())
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"playbooks": True, "skill_min_steps": 10}),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "skills": config.skills.model_copy(update={"elsewhere": True}),
         }
     )
@@ -238,7 +238,7 @@ async def test_skills_are_in_their_tabs_and_are_saved_shared_and_removed_from_th
                             timeout=_AT_ONCE_MS
                         )
                         await page.unroute("**/api/palette")
-                        # Save from a chat: the chat that ended done, its skill written by the review model.
+                        # Save from a chat: the chat that ended done, its skill written by the main model.
                         await page.get_by_role("button", name="Save from a chat").click()
                         dialog: Locator = page.locator("dialog.chat-skill-dialog")
                         # A chat with no acting step is refused in the dialog, which stays for another choice

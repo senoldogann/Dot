@@ -79,19 +79,12 @@ def unfinished_pull(state: PullState, now: float) -> PullState:
 
 
 def named_ollama_models(models: ModelsConfig, review: CodeReviewConfig) -> tuple[str, ...]:
-    """The Ollama models Dot's configuration names, by their name on the server, each once, in the order the roles
-    come: the main model, the vision, fast and review models, the helpers, the standby models, the models of the
-    kinds, the other-family check, the instructions writer and the pre-push review's."""
+    """The Ollama models Dot's configuration names, by their name on the server, each once, in the order they come: the
+    main model, the helpers, the standby models and the pre-push review's."""
     refs: list[str] = [
         models.main,
-        models.vision,
-        models.fast,
-        models.review,
         *models.helpers,
         *models.standby,
-        *models.kinds.values(),
-        models.check_other_family,
-        models.instructions_writer,
         review.model,
         *review.fallback,
         *review.high_risk,

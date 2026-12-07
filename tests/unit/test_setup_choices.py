@@ -1,7 +1,8 @@
-"""What ``dotx setup`` leaves in the config for the parts of Dot that follow its model choice (item 558): one of Zen's
-free models is the main model alone (Dot's own calls cannot use one), and the models of another provider on a Mac
-whose Ollama does not serve the embedding model switch the notes to be found by their words, unless the owner chose
-their embedder already. Ollama's answer is the argument of these functions, so no server is asked."""
+"""What ``dotx setup`` leaves in the config for the parts of Dot that follow its model choice (item 558): the model
+chosen is the one model of every task (item 2725), a model that answers only as its own agent (one of Zen's free
+models) cannot be it, and the models of another provider on a Mac whose Ollama does not serve the embedding model
+switch the notes to be found by their words, unless the owner chose their embedder already. Ollama's answer is the
+argument of these functions, so no server is asked."""
 
 import socket
 from pathlib import Path
@@ -9,20 +10,9 @@ from pathlib import Path
 import pytest
 
 from dotagent import cli_setup
-from dotagent.config import AppConfig, ModelsConfig, load_config
+from dotagent.config import AppConfig, load_config
+from dotagent.core.errors import ConfigError
 from dotagent.llm.router import ModelRef
-from dotagent.llm.types import ModelInfo
-
-
-def _info(vision: bool) -> ModelInfo:
-    return ModelInfo(
-        id="big-pickle",
-        vision=vision,
-        tools=True,
-        thinking=False,
-        efforts=(),
-        free=True,
-    )
 
 
 @pytest.fixture
@@ -38,44 +28,24 @@ def _closed_port() -> int:
         return int(sock.getsockname()[1])
 
 
-def test_a_pick_of_zens_free_models_is_the_main_model_alone(home: Path) -> None:
+def test_the_model_chosen_in_setup_is_the_one_model_of_every_task_and_the_rest_of_the_file_stays(home: Path) -> None:
     path: Path = home / "config.toml"
-    path.write_text('[models]\nfast = "openai:gpt-5.5-mini"\n', encoding="utf-8")
-    before: ModelsConfig = load_config(path).models
-    written = cli_setup._write_models(ModelRef(provider="opencode", model="big-pickle"), _info(vision=True))
-    assert written == ()
-    after: ModelsConfig = load_config(path).models
-    assert after.main == "opencode:big-pickle"
-    assert (after.fast, after.review, after.vision) == (before.fast, before.review, before.vision)
-    assert after.fast == "openai:gpt-5.5-mini"
-
-
-@pytest.mark.parametrize(("vision", "roles"), [(True, ("fast", "review", "vision")), (False, ("fast", "review"))])
-def test_another_provider_is_the_model_of_dots_own_work_too(home: Path, vision: bool, roles: tuple[str, ...]) -> None:
+    path.write_text('[models]\nmain = "ollama:old"  # mine\nstandby = ["openai:gpt-5.5-mini"]\n', encoding="utf-8")
     ref: ModelRef = ModelRef(provider="openai", model="gpt-5.5")
-    assert cli_setup._write_models(ref, _info(vision)) == roles
-    models: ModelsConfig = load_config(home / "config.toml").models
-    assert models.main == ref.label
-    assert all(getattr(models, role) == ref.label for role in roles)
+    cli_setup._write_models(ref)
+    models = load_config(path).models
+    assert models.main == ref.label and models.standby == ["openai:gpt-5.5-mini"]
+    assert "# mine" in path.read_text(encoding="utf-8")
 
 
-def test_setup_says_which_roles_keep_their_models_and_where_one_cannot_do_the_work(home: Path) -> None:
-    (home / "config.toml").write_text('[models]\nfast = "opencode:big-pickle"\n', encoding="utf-8")
-    config: AppConfig = load_config(home / "config.toml")
+def test_a_model_that_answers_only_as_its_own_agent_cannot_be_the_model_of_dots_own_work(home: Path) -> None:
     ref: ModelRef = ModelRef(provider="opencode", model="big-pickle")
-    said: str = cli_setup._models_lines(config, ref, (), ollama_down=True)
-    assert "main      opencode:big-pickle\n" in said
-    fast, review, vision = (
-        line for line in said.splitlines() if line.lstrip().startswith(("fast", "review", "vision"))
-    )
-    assert "opencode:big-pickle answers only as its own agent" in fast and "choose another" in fast
-    # The review and vision models are Ollama's by default: setup says that this Mac has none to run them.
-    assert "does not answer on this Mac" in review and "does not answer on this Mac" in vision
-    # A model that sees no images leaves the vision model, and the others are written.
-    openai: ModelRef = ModelRef(provider="openai", model="gpt-5.5")
-    said = cli_setup._models_lines(config, openai, ("fast", "review"), ollama_down=False)
-    assert "fast      openai:gpt-5.5\n" in said and "review    openai:gpt-5.5\n" in said
-    assert f"vision    {config.models.vision} (kept: openai:gpt-5.5 sees no images)" in said
+    with pytest.raises(ConfigError, match="cannot do Dot's own work"):
+        cli_setup._write_models(ref)
+    assert not (home / "config.toml").exists()
+    # The Claude plan answers a single question (a summary, a check), so its model can be the one.
+    cli_setup._write_models(ModelRef(provider="claude_code", model="sonnet"))
+    assert load_config(home / "config.toml").models.main == "claude_code:sonnet"
 
 
 def _config(home: Path, text: str) -> AppConfig:
@@ -121,16 +91,3 @@ async def test_an_ollama_that_does_not_answer_is_none(home: Path) -> None:
     ollama: str = f'base_url = "http://127.0.0.1:{_closed_port()}"\napi_key_env = "DOT_TEST_SURELY_UNSET_SECRET"\n'
     config: AppConfig = _config(home, f"[providers.ollama]\n{ollama}")
     assert await cli_setup._ollama_models(config) is None
-
-
-def test_setup_keeps_a_review_model_of_the_claude_plan_and_says_a_fast_one_cannot_do_the_work(home: Path) -> None:
-    """Item 1032: the plan answers the review model's single questions, not the fast model's steps."""
-    (home / "config.toml").write_text(
-        '[models]\nfast = "claude_code:sonnet"\nreview = "claude_code:opus"\n', encoding="utf-8"
-    )
-    config: AppConfig = load_config(home / "config.toml")
-    ref: ModelRef = ModelRef(provider="claude_code", model="opus")
-    said: str = cli_setup._models_lines(config, ref, (), ollama_down=False)
-    fast, review = (line for line in said.splitlines() if line.lstrip().startswith(("fast", "review")))
-    assert "claude_code:sonnet answers only as its own agent and cannot do this work" in fast, fast
-    assert "claude_code:opus" in review and "cannot do this work" not in review, review

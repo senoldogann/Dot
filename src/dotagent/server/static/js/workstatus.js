@@ -15,7 +15,7 @@ import { icon } from "./icons.js";
 // rise in turn in the face's place, and "Typing…". The model's own thinking, when it streams one, is "Thinking…" beside
 // the face, as before.
 //
-// While the run is at its own work, the fast model's few words of what it is doing (a `work_words` event, items 2555 and
+// While the run is at its own work, the model's few words of what it is doing (a `work_words` event, items 2555 and
 // 2556, written as its step changes: "Gistsmith için kanal araştırıyor") stand in place of the step's own words, as Grok
 // Bot's line says the work rather than the call at hand; a run with none says the step's words as before.
 //
@@ -62,7 +62,7 @@ const UNSAID_TOOLS = new Set(["finish", "react"]);
 // (`question_left`) is no wait: the run goes on, and its next event says what it does.
 // How much of what a call is about the line says, so that it stays one line on a phone.
 const DETAIL_CHARS = 48;
-// How much of the fast model's words the line says, as the phone's line says them (90).
+// How much of the model's words the line says, as the phone's line says them (90).
 const SUMMARY_CHARS = 90;
 // How much of what a step waits on the waiting line says (the phone's 90).
 const WAITING_CHARS = 90;
@@ -93,7 +93,7 @@ export function callPhrase(tool, args) {
   return t(PHRASES[kind] ?? PHRASES.other);
 }
 
-/** Dot's first words in a chat (a `first_words` event, item 2018): the fast model's line, or the words said at once
+/** Dot's first words in a chat (a `first_words` event, item 2018): the model's line, or the words said at once
  * when it has none ("Looking into it…"). */
 export function firstWordsPhrase(text) {
   const line = text.trim();
@@ -239,7 +239,7 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   // What the run's latest message said it does next (item 1131), "" once a step says nothing: the line says it while
   // the step's calls run and the model is asked again, as the message folded with the steps.
   let told = "";
-  // The fast model's few words of what the run is doing (a `work_words` event), "" until it has written some.
+  // The main model's few words of what the run is doing (a `work_words` event), "" until it has written some.
   let summary = "";
   // The state last said to a screen reader, so that each is said once.
   let said = "";
@@ -277,7 +277,7 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     if (now === "away") {
       return t("work.awayWaiting");
     }
-    // At its own work, the fast model's words say what the run is doing (item 2556), whichever call is at hand.
+    // At its own work, the model's words say what the run is doing (item 2556), whichever call is at hand.
     if (summary !== "") {
       return clip(summary, SUMMARY_CHARS);
     }
@@ -476,7 +476,7 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     }
     // The model is asked again once the last of the step's calls came back, and `model_call` is told when an answer
     // came: in between the run waits for the model, which is it typing. Only a call of the run's own steps says so: a
-    // side call of the run (the fast model's words of item 2555, which come at every change of step) leaves a call at
+    // side call of the run (the model's words of item 2555, which come at every change of step) leaves a call at
     // work and a wait for the owner as they are.
     if (record.kind === "assistant") {
       const text = typeof data.text === "string" ? data.text : "";

@@ -390,7 +390,7 @@ def responses_reply(state: ResponsesState) -> ModelReply:
     texts: list[str] = [_message_text(item) for item in kept if get_str(item, "type") == "message"]
     thoughts: list[str] = [_reasoning_text(item) for item in kept if get_str(item, "type") == "reasoning"]
     # A model that declined and made no call has not answered: its reply ends as the Messages codec ends Anthropic's
-    # refusal, so that a run does not end done with a refusal for its result and the review model's refusal is known
+    # refusal, so that a run does not end done with a refusal for its result and the main model's refusal is known
     # for one (item 552).
     declined: bool = not calls and (
         state.refused or any(_refusal_of(item) for item in kept if get_str(item, "type") == "message")

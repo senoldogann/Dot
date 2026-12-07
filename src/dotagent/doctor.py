@@ -33,10 +33,8 @@ from dotagent.config import (
     CustomProviderConfig,
     DesktopConfig,
     JudgeConfig,
-    LessonsMode,
     McpServerConfig,
     MemoryConfig,
-    ModelsConfig,
     ProvidersConfig,
 )
 from dotagent.core.errors import (
@@ -68,6 +66,7 @@ from dotagent.dot_app import LAUNCHER_ENV, has_kept_launcher
 from dotagent.help.apps import APP_ROOTS
 from dotagent.llm.calls import log_model_call
 from dotagent.llm.custom import CallCheck, check_call
+from dotagent.llm.main_model import whole_run_agent
 from dotagent.llm.ollama import RETIRED, OllamaProvider, Retirement
 from dotagent.llm.opencode_go import GoUsage, OpenCodeGoProvider
 from dotagent.llm.openrouter import KeyStatus, OpenRouterProvider, listed_id
@@ -181,13 +180,10 @@ def _served_by(ref: ModelRef, listing: Served) -> bool:
 def _retired_rows(config: AppConfig) -> list[CheckResult]:
     """One row for each cloud model Ollama's service retired that this process has learned of (item 1309: from the
     model list the daemon read, or the answer a configured model got), with the model its words suggest instead and,
-    when a role in the configuration names it, which: the row then fails, as that role cannot run. Dot does not
+    when the configuration names it, in which setting: the row then fails, as that model cannot run. Dot does not
     rewrite the configuration."""
     pins: list[tuple[str, str]] = [
         ("main", config.models.main),
-        ("vision", config.models.vision),
-        ("fast", config.models.fast),
-        ("review", config.models.review),
         *((f"helpers {index}", reference) for index, reference in enumerate(config.models.helpers, start=1)),
         *((f"standby {index}", reference) for index, reference in enumerate(config.models.standby, start=1)),
     ]
@@ -210,6 +206,23 @@ def _retired_row(retirement: Retirement, roles: Sequence[str]) -> CheckResult:
             "([models] in config.toml): change it there",
         )
     return _result(name, True, False, f"retired by Ollama's service and left out of the model list{use}")
+
+
+async def _main_row(
+    router: ModelRouter, reference: str, served: Mapping[str, Served], down: Mapping[str, str]
+) -> CheckResult:
+    """The row of the main model: :func:`_check_model`, and a failure for one that answers only as its own agent (item
+    2725), which an older Dot let be the main model and which no question of Dot's own work can reach."""
+    agent: str | None = whole_run_agent(reference)
+    if agent is not None:
+        return _result(
+            "model main",
+            False,
+            True,
+            f"{reference} answers only as {agent}, so Dot's own work (summaries, titles, checks) cannot ask it: choose "
+            "another default model in the message box's model menu or with dotx setup; a task can still run on it",
+        )
+    return await _check_model(router, "main", reference, served, down)
 
 
 async def _check_model(
@@ -254,24 +267,6 @@ async def _check_model(
         if present
     )
     return _result(f"model {role}", True, True, f"{reference} ({capabilities or 'text only'})")
-
-
-def _review_row(models: ModelsConfig, lessons: LessonsMode) -> CheckResult:
-    """The review model checks the main model's work (goal checks, second opinions, auto approvals). A main model that
-    is its own review model is worth a warning, never a failure; with ``lessons`` on auto the same model also approves
-    the lessons, so the warning says so."""
-    if models.review.strip() == models.main.strip():
-        detail: str = (
-            f"{models.review} is also the main model, so it checks its own work and independent checking is weaker; "
-            "a review model of another family is better"
-        )
-        if lessons == "auto":
-            detail += (
-                ". Lessons are approved by the run's own model; give [models] review another model for an independent "
-                "check"
-            )
-        return _result("review model", False, False, detail)
-    return _result("review model", True, False, f"{models.review} is not the main model")
 
 
 async def _models_row(
@@ -1051,13 +1046,7 @@ async def _machine_checks(config: AppConfig) -> list[CheckResult]:
 
 async def _service_checks(config: AppConfig) -> list[CheckResult]:
     """The model services and the memory embedder. A failing check never stops the others."""
-    configured: tuple[tuple[str, str], ...] = (
-        ("main", config.models.main),
-        ("vision", config.models.vision),
-        ("fast", config.models.fast),
-        ("review", config.models.review),
-    )
-    used: set[str] = {reference.partition(":")[0] for _, reference in configured}
+    used: set[str] = {config.models.main.partition(":")[0]}
     router: ModelRouter = ModelRouter(config, log_model_call, os.environ)
     openai_present: bool = await asyncio.to_thread(_has_secret, config.providers.openai.api_key_env)
     go_present: bool = await asyncio.to_thread(_has_secret, config.providers.opencode_go.api_key_env)
@@ -1116,16 +1105,14 @@ async def _service_checks(config: AppConfig) -> list[CheckResult]:
         results.append(_antigravity_login_row(config.providers.antigravity, "antigravity" in used))
         results.append(await _claude_code_row(config, "claude_code" in used))
         results.append(await _check_memory(router, config, down))
-        for role, reference in configured:
-            results.append(await _check_model(router, role, reference, served, down))
-        results.append(_review_row(config.models, config.agent.lessons))
+        results.append(await _main_row(router, config.models.main, served, down))
         for name, setting, models in (
             ("helpers", "[models] helpers", config.models.helpers),
             ("standby", "[models] standby", config.models.standby),
         ):
             results.append(await _models_row(name, setting, models, config.providers, router, served, down))
-        # Last of the model rows: a retirement is learned from the answer a model gets, so the rows of every role,
-        # helpers and standby too, are asked before it is read (item 1309).
+        # Last of the model rows: a retirement is learned from the answer a model gets, so the rows of the main
+        # model, helpers and standby too, are asked before it is read (item 1309).
         results.extend(_retired_rows(config))
     finally:
         await router.aclose()

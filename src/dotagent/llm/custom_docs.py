@@ -2,7 +2,7 @@
 
 :func:`propose_from_text` reads what the page states plainly: the address its examples call (the part before
 ``/chat/completions``, ``/responses``, ``/messages`` or ``/models``), the protocol those examples speak, and the model
-ids they name. Where it finds no address or no protocol, :func:`propose_with_model` asks the fast model, once, through
+ids they name. Where it finds no address or no protocol, :func:`propose_with_model` asks the main model, once, through
 the checked extraction of :mod:`dotagent.web.extract`; an address or a model id the model gives that the page does not
 hold is dropped. A proposal is only that: the owner reviews it in Settings and saves it, or not."""
 
@@ -42,13 +42,13 @@ _MODEL_ARGUMENT: re.Pattern[str] = re.compile(
 # Hosts whose addresses are never a provider's API: where code and packages are kept.
 _NOT_AN_API: tuple[str, ...] = ("github.com", "githubusercontent.com", "pypi.org", "npmjs.com", "w3.org")
 _MODELS_PROPOSED: int = 20
-# The text the fast model is given of a page.
+# The text the main model is given of a page.
 _PAGE_CHARS: int = 60_000
 
 
 class DocsProposal(FrozenModel):
     """What a documentation page says of a provider: its base address, protocol and models (``None`` and empty where
-    it says nothing), ``source`` how they were found (``page``: in its text alone; ``model``: the fast model helped),
+    it says nothing), ``source`` how they were found (``page``: in its text alone; ``model``: the main model helped),
     and ``notes`` what the owner should check."""
 
     base_url: str | None
@@ -137,7 +137,7 @@ def propose_from_text(page: str, text: str) -> DocsProposal:
     return DocsProposal(base_url=base, protocol=protocol, models=models, source="page", notes=notes)
 
 
-# What the fast model is asked for when the page does not state the address or the protocol plainly.
+# What the main model is asked for when the page does not state the address or the protocol plainly.
 DOCS_FIELDS: tuple[FieldSpec, ...] = (
     FieldSpec(
         name="base_url",
@@ -153,12 +153,12 @@ DOCS_FIELDS: tuple[FieldSpec, ...] = (
 )
 
 
-# The protocols by the word the fast model answers with.
+# The protocols by the word the main model answers with.
 _PROTOCOLS: dict[str, CustomProtocol] = {"chat": "chat", "responses": "responses", "messages": "messages"}
 
 
 def merged_proposal(page_proposal: DocsProposal, extraction: Extraction, text: str) -> DocsProposal:
-    """``page_proposal`` with what the fast model found where it had nothing: an address or a model id only when the
+    """``page_proposal`` with what the main model found where it had nothing: an address or a model id only when the
     page's text holds it, a protocol only when it is one of the three."""
     fields = extraction.fields
     said_base: str = fields["base_url"].value.strip() if "base_url" in fields else ""
@@ -177,7 +177,7 @@ def merged_proposal(page_proposal: DocsProposal, extraction: Extraction, text: s
         )[:_MODELS_PROPOSED]
     )
     notes: list[str] = [
-        "Dot's fast model read the page for what it does not state plainly: check each field.",
+        "Dot's main model read the page for what it does not state plainly: check each field.",
         *(["Still no API address: type it from the page."] if base is None else []),
         *(["Still no protocol: choose the one the page describes."] if protocol is None else []),
     ]
@@ -185,7 +185,7 @@ def merged_proposal(page_proposal: DocsProposal, extraction: Extraction, text: s
 
 
 def needs_model(proposal: DocsProposal) -> bool:
-    """Whether the page left the address or the protocol unsaid, which the fast model is then asked for."""
+    """Whether the page left the address or the protocol unsaid, which the main model is then asked for."""
     return proposal.base_url is None or proposal.protocol is None
 
 

@@ -1,4 +1,4 @@
-"""A single call of Dot's on the owner's Claude plan (item 1017): a question the review model's roles ask (the harness's
+"""A single call of Dot's on the owner's Claude plan (item 1017): a question the main model's roles ask (the harness's
 proposer and composer among them), answered by ``claude -p`` in one go, with no tool of the program's own, of Dot's or
 of an MCP server. A question that gives the model a tool to answer by has its parameters as the program's
 ``--json-schema``: the program's ``StructuredOutput`` is then the one tool the model has, and what it gives is the

@@ -151,7 +151,7 @@ def _config(surface: ToolSurface) -> AppConfig:
             "agent": config.agent.model_copy(
                 update={"tool_surface": surface, "playbooks": True, "skill_min_steps": 10}
             ),
-            "models": config.models.model_copy(update={"review": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "mcp": [McpServerConfig(name=SERVER, command=sys.executable, args=[str(FIXTURE)])],
         }
     )

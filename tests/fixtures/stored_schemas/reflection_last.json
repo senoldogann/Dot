@@ -1,6 +1,6 @@
 {
   "additionalProperties": false,
-  "description": "What a reflection did: it read the runs that ended between ``since`` and ``at``, ``lessons_written`` lessons\nwere proposed or saved from them, ``merged`` lesson notes were folded into another, ``retired`` were rested,\n``outdated`` notes were put aside for newer ones that made them outdated (item 306), and ``journal`` is the id of\nthe day's journal note (``None`` when nothing happened). ``merged`` counts the notes the review model had merged too\n(item 584); ``to_forget`` is how many notes wait for the owner to forget or keep them, ``purged`` how many notes\nof the trash were deleted for good and ``skills_proposed`` how many merges of learned skills were proposed to the\nowner (item 585).",
+  "description": "What a reflection did: it read the runs that ended between ``since`` and ``at``, ``lessons_written`` lessons\nwere proposed or saved from them, ``merged`` lesson notes were folded into another, ``retired`` were rested,\n``outdated`` notes were put aside for newer ones that made them outdated (item 306), and ``journal`` is the id of\nthe day's journal note (``None`` when nothing happened). ``merged`` counts the notes the main model had merged too\n(item 584); ``to_forget`` is how many notes wait for the owner to forget or keep them, ``purged`` how many notes\nof the trash were deleted for good and ``skills_proposed`` how many merges of learned skills were proposed to the\nowner (item 585).",
   "properties": {
     "at": {
       "title": "At",

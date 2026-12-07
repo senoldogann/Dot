@@ -135,7 +135,7 @@ async def current_roster(router: ModelRouter, providers: ProvidersConfig, models
 
 def paused_model(router: ModelRouter, model: str, now: float) -> Unavailable | None:
     """``model`` (a label) as unavailable while ``router`` has it paused at ``now``, with why and until when; ``None``
-    when it is not paused. Dot's own work on the fast model asks first and leaves a paused one out (item 240): a call
+    when it is not paused. Dot's own work on the main model asks first and leaves a paused one out (item 240): a call
     to it would spend the connector's retries on an answer its provider has refused already."""
     pause: Pause | None = router.paused(now).get(model)
     return None if pause is None else Unavailable(model=model, reason=pause.reason, until=pause.until)

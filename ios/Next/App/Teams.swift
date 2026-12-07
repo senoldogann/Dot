@@ -104,12 +104,7 @@ struct GroupProfile: View {
         ) { SchedulesPage(editsFirst: false, scope: .chats(chatIds)) }
         .accessibilityIdentifier("profile.routines")
         // Dot leads every chat of the team, on its own model unless a chat chose one.
-        NavigationRow(
-            systemImage: "cpu", title: String(localized: "Model", comment: "Bot profile: the bot's model"),
-            description: String(localized: "Dot's model", comment: "Group profile: its chats run on Dot's model, unless a chat chose its own"),
-            detail: model.chatDefaults.map { modelLabel($0.model, in: model.models) }
-        ) { ModelsPage() }
-        .accessibilityIdentifier("profile.model")
+        DotModelRow(description: String(localized: "Dot's model", comment: "Group profile: its chats run on Dot's model, unless a chat chose its own"))
         NavigationRow(
             systemImage: "clock.arrow.circlepath", title: String(localized: "Activity", comment: "Tab bar: what Dot did while the owner was away"),
             description: String(localized: "What its chats did", comment: "Group profile: the Activity row"), detail: nil

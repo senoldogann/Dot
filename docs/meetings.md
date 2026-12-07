@@ -41,7 +41,7 @@ Say "join my call https://meet.google.com/abc-defg-hij" in a chat. Then:
    or is a chat message with `@Dot`; someone who only says "Hey Dot" asks with their next line. "Dot com", "the dot",
    "Dot'un notları", "let's ask Dot" and a name further into a line speak of Dot, not to it (but "what is it like,
    Dot?", the name after a comma, speaks to it). The answer comes in the call's chat, in writing, in the language asked,
-   without asking you, in every mode. It is written by the fast model with no tool, from
+   without asking you, in every mode. It is written by the main model with no tool, from
    the call's own lines and your and Dot's names: nothing of yours (no files, mail, calendar, memory, vault or task)
    reaches it, so whatever someone in the call says, all Dot can put in the call is what was said there and what the
    model knows of the world. A question that needs your things is answered with a line that you can ask Dot for it in
@@ -57,7 +57,7 @@ Say "join my call https://meet.google.com/abc-defg-hij" in a chat. Then:
    - Dot's own messages (Meet names them "You") and its answers are never questions;
    - each answer is a line of the meeting (kind `dot`): the notes, `meeting_read` and the summary see what Dot said.
    Set `[meetings] name` to the name Dot's account shows if it is not "Dot": it is the name a question starts with.
-6. **The notes.** Every `[meetings] notes_minutes` (3) while new lines come, the fast model writes the notes of the call
+6. **The notes.** Every `[meetings] notes_minutes` (3) while new lines come, the main model writes the notes of the call
    so far. It has no tool but its answer's, so whatever someone in the call says cannot make it act; the notes are
    shown as plain words. `meeting_read` gives a run the notes and the newest lines, as third parties' words: the run
    reads them as it reads a web page.

@@ -4,7 +4,7 @@ are ranked by kind for where the run came from. Every function here is pure.
 A note is one of six kinds: about the owner (``profile``), about another person (``people``), how something is done
 (``workflow``), what must or must not be done, a preference or a decision (``rule``), what is so now, a project's state
 or a measurement (``fact``), and what a run learned (``lesson``). The store gives a new note the kind the rules tell
-(:func:`rule_kind`) as it writes it; a note the rules cannot tell has none until the fast model's pass tells it
+(:func:`rule_kind`) as it writes it; a note the rules cannot tell has none until the main model's pass tells it
 (:mod:`dotagent.memory.kinds`), and a run may name the kind of a note it saves. ``kind_by`` records which of them did.
 """
 
@@ -15,7 +15,7 @@ from dotagent.core.text import fold_search
 from dotagent.core.types import FrozenModel
 
 type MemoryKind = Literal["profile", "people", "workflow", "rule", "fact", "lesson"]
-# Who told a note's kind: the fixed rules, the fast model, the run that saved it, or the owner.
+# Who told a note's kind: the fixed rules, the main model, the run that saved it, or the owner.
 type KindBy = Literal["rule", "model", "run", "owner"]
 
 MEMORY_KINDS: tuple[MemoryKind, ...] = ("profile", "people", "workflow", "rule", "fact", "lesson")

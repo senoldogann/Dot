@@ -14,8 +14,8 @@ from dotagent.notify.owner import tell_owner
 
 # A provider is told about again after this long while its money stays spent.
 RETELL_S: float = 86_400.0
-# Where the tell opens: the models page, where the model of the runs is chosen.
-MODELS_ROUTE: str = "#/settings/models"
+# Where the tell opens: the AI services page, where the provider's key is kept.
+KEYS_ROUTE: str = "#/settings/keys"
 # The title of every such tell: one fixed line, which the channels say in the owner's language
 # (:mod:`dotagent.channels.words`), the model and the provider's words in the text.
 MONEY_TITLE: str = "A model cannot answer: payment needed"
@@ -50,7 +50,7 @@ class MoneyTeller:
         before: float | None = self._told.get(ref.provider)
         self._told[ref.provider] = now
         try:
-            await tell_owner(self._bus, MONEY_TITLE, money_text(ref, pause, words), MODELS_ROUTE, "system", "")
+            await tell_owner(self._bus, MONEY_TITLE, money_text(ref, pause, words), KEYS_ROUTE, "system", "")
         except BaseException:
             if before is None:
                 self._told.pop(ref.provider, None)

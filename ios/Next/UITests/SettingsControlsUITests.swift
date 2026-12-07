@@ -59,7 +59,7 @@ final class SettingsControlsUITests: XCTestCase {
 
     /// Whether a menu is open over the page. iOS 26 draws a SwiftUI `Menu` as a collection view of its own named nothing,
     /// a popover narrower than the window (250 pt on a 402 pt phone), where a page drawn as a list fills the window's
-    /// width: a menu left open covered the next row (the Models page's "Reasoning" and "Fast mode", 2026-11-27).
+    /// width: a menu left open covered the next row (a former page's "Reasoning" and "Fast mode", 2026-11-27).
     private var menuIsOpen: Bool {
         if app.menuItems.firstMatch.exists || app.collectionViews["menu"].exists { return true }
         let window: CGFloat = app.windows.firstMatch.frame.width
@@ -133,7 +133,7 @@ final class SettingsControlsUITests: XCTestCase {
         // (item 2649), "Access" before the row's name.
         let pages: [(String, String)] = [
             ("Access › Devices", "This Mac"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
-            ("Models", "Models"), ("AI services", "AI services"), ("Scheduled tasks", "Scheduled tasks"), ("Access › How Dot asks", "Rules"),
+            ("AI services", "AI services"), ("Scheduled tasks", "Scheduled tasks"), ("Access › How Dot asks", "Rules"),
             ("Access › Memory", "Memory"), ("Agents", "Agents"), ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]
         var dead: [String] = []

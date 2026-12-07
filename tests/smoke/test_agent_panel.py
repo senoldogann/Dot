@@ -178,11 +178,13 @@ async def test_a_chat_with_dot_shows_dots_settings_each_a_link_to_where_it_is_se
             await expect(card.locator(".agent-panel-name")).to_have_text("Dot")
             facts: Locator = card.locator(".agent-panel-facts")
             await expect(facts.locator("dt")).to_have_text(["Model", "Name and look", "Rules", "Memory"])
-            await expect(facts.get_by_role("link")).to_have_count(4)
+            # The model is words, not a link: there is no page of models to lead to (item 2725).
+            await expect(facts.locator("dd").first).to_contain_text("Default")
+            await expect(facts.get_by_role("link")).to_have_count(3)
             hrefs: list[str] = await facts.get_by_role("link").evaluate_all(
                 "(links) => links.map((a) => a.getAttribute('href'))"
             )
-            assert hrefs == ["#/settings/models", "#/settings/general", "#/settings/rules", "#/settings/memory"], hrefs
+            assert hrefs == ["#/settings/general", "#/settings/rules", "#/settings/memory"], hrefs
             await expect(facts.get_by_role("link").last).to_have_text("0 notes")
             await expect(card.get_by_role("button", name="Edit")).to_have_count(0)
             await page.close()

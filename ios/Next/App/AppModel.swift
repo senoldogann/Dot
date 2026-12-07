@@ -875,7 +875,7 @@ extension AppModel {
     /// which no row is marked chosen or Default.
     func loadModels() async {
         guard let api: DaemonAPI = settingsAPI else { return }
-        let place: String = String(localized: "Settings › Models", comment: "Where on the Mac: the Models page")
+        let place: String = String(localized: "Settings › AI services", comment: "Where on the Mac: the AI services page")
         var problem: String?
         if models.isEmpty {
             do {

@@ -112,7 +112,7 @@ final class ActivityWordsTests: XCTestCase {
             InitiativeTodo(id: status, title: "t", why: "", source: "owner", status: status, attempts: 0, runId: nil, note: "", updatedAt: 0)
         }
         let view: InitiativeView = InitiativeView(
-            enabled: true, lookedAt: nil, todos: ["doing", "open", "done", "dropped"].map(todo), idleReadable: true, approvals: "yolo", peakHoursUtc: [], lookModel: "")
+            enabled: true, lookedAt: nil, todos: ["doing", "open", "done", "dropped"].map(todo), idleReadable: true, approvals: "yolo", peakHoursUtc: [])
         XCTAssertEqual(view.waiting, 2)
     }
 }

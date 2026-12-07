@@ -38,7 +38,7 @@ final class RealDaemonWalkUITests: XCTestCase {
         // Each row of the settings sheet (PLAN §27) and the title of the page it opens; those Access holds (item 2649)
         // through it, its row named after the comma.
         let pages: [(String, String)] = [
-            ("settings.profile", "Profile"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"), ("Models", "Models"),
+            ("settings.profile", "Profile"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
             ("Scheduled tasks", "Scheduled tasks"), ("settings.access,How Dot asks", "Rules"), ("settings.access,Memory", "Memory"),
             ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]

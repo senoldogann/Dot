@@ -145,7 +145,7 @@ class OpenTask(FrozenModel):
 
 
 class RouteVerdict(FrozenModel):
-    """Where the fast model sends a message: ``task`` is the 1-based number of an open task, ``0`` a new task; ``None``
+    """Where the main model sends a message: ``task`` is the 1-based number of an open task, ``0`` a new task; ``None``
     when no verdict could be had."""
 
     task: int | None

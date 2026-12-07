@@ -7,7 +7,7 @@ belongs to a thread go to the worker of that thread. Here the chat a mail was se
 to, when it was sent (:meth:`dotagent.agent.gate.RunGate._note_correspondents`), and this tool finds it by the sender
 of a reply: the code decides where the reply goes, not the model. It starts a run there that reads where the reply came
 from and what the run that found it said of it, and goes on with that chat's work. That run starts as untrusted as the
-run that found the reply, nobody watches it, and in the owner's chat the review model judges what it would send. A
+run that found the reply, nobody watches it, and in the owner's chat the main model judges what it would send. A
 reply from an address no chat wrote to in the last :data:`_SINCE_DAYS` days is the finding run's to deal with, and one
 from the same sender handed in the last :data:`_AGAIN_HOURS` hours is not handed again. A research run has no such
 tool (item 2537): the run it would start acts.

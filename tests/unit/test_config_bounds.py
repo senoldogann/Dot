@@ -170,8 +170,8 @@ def test_a_model_of_a_provider_neither_built_in_nor_configured_is_refused_by_its
     """Item 1949: a lower-case name may be a custom provider's, so the whole configuration says whether one of
     ``[providers.custom]`` has it, and the message names the setting."""
     with pytest.raises(ValidationError) as refused:
-        AppConfig.model_validate(_with(("models", "fast"), "olama:gpt-oss:20b"))
-    assert "models.fast names olama:gpt-oss:20b" in str(refused.value)
+        AppConfig.model_validate(_with(("models", "main"), "olama:gpt-oss:20b"))
+    assert "models.main names olama:gpt-oss:20b" in str(refused.value)
 
 
 @pytest.mark.parametrize("site", ["www.example.com", "https://example.com", "Example.com", "example.com/shop"])

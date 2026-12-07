@@ -3,7 +3,7 @@ replay is not replayable.
 
 The events a run wrote are the only source: its replies (``assistant``), its calls and their results (``tool_call`` and
 ``tool_result``, paired by ``call_id``), the reminder of its open acts (``evidence_reminder``), the owner's words and
-answers, the review model's verdicts, its compactions and its end. Nothing is read from a runtime, a tool or a model,
+answers, the main model's verdicts, its compactions and its end. Nothing is read from a runtime, a tool or a model,
 and no recorded answer authorizes anything: an approval on record is fixture data, never a yes to a real step.
 
 What the trace keeps, per call: its id, tool, masked arguments (each string cut in the middle past 4,000 chars), the

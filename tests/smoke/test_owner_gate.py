@@ -61,7 +61,7 @@ def login_env() -> dict[str, str]:
 
 def _config() -> AppConfig:
     config: AppConfig = eval_config(load_default_config())
-    return config.model_copy(update={"models": config.models.model_copy(update={"review": SCRIPTED_MODEL})})
+    return config.model_copy(update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL})})
 
 
 class _Recording(ScriptedProvider):

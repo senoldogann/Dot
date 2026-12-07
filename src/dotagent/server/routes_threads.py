@@ -150,7 +150,7 @@ def threads_router(ctx: ServerContext) -> APIRouter:
     @router.post("/threads/{thread_id}/send-result")
     async def send_result(thread_id: str) -> TaskResultSent:
         """**Send to the chat** (item 2759): the result of the task's newest run goes to the chat it is a task of (a
-        lane's chat, or the chat the fast model's split started it from), to the run at work there, else to that chat's
+        lane's chat, or the chat the main model's split started it from), to the run at work there, else to that chat's
         next run. Sent once: again, it answers ``already_sent``. 404 for no chat, 409 while the task works, 422 for a
         chat that is no task of another, a helper's or a review's, or one with no result yet."""
         return await ctx.manager.send_task_result(thread_id)

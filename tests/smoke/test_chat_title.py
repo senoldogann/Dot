@@ -1,4 +1,4 @@
-"""A new chat's title written by the fast model (item 2261): the first run of a chat the owner started, typed or spoken
+"""A new chat's title written by the main model (item 2261): the first run of a chat the owner started, typed or spoken
 (item 2675), asks it once, with the owner's message alone in a fence, and the chat takes the title while it still bears
 its first line; a name the owner typed meanwhile stands, and a helper's or a follow-up's run asks nothing."""
 
@@ -34,7 +34,7 @@ _FINISH: ScriptedTurn = ScriptedTurn(
 
 
 class _Model(ScriptedProvider):
-    """The run's steps, held until ``step`` is set, and the fast model's title, held until ``title`` is set.
+    """The run's steps, held until ``step`` is set, and the main model's title, held until ``title`` is set.
     ``asked``: the requests of the title."""
 
     def __init__(self) -> None:
@@ -61,7 +61,7 @@ def _config() -> AppConfig:
     return config.model_copy(
         update={
             "agent": config.agent.model_copy(update={"goal_mode": False, "chat_titles": True}),
-            "models": config.models.model_copy(update={"fast": SCRIPTED_MODEL}),
+            "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
         }
     )
 
@@ -113,7 +113,7 @@ async def test_a_new_chat_takes_the_fast_models_title_in_place_of_its_first_line
         # The quotes and the full stop around the answer are not the title's.
         assert titled[0].data == {"thread_id": run.thread_id, "title": TITLE}
         assert (await runtime.store.get_thread(run.thread_id)).title == TITLE
-        # The fast model is shown the owner's message alone, in a fence, and asked for no tool.
+        # The main model is shown the owner's message alone, in a fence, and asked for no tool.
         assert len(model.asked) == 1 and model.asked[0].tools == ()
         assert GOAL in model.asked[0].messages[-1].content and "<<REQUEST" in model.asked[0].messages[-1].content
         model.step.set()
@@ -129,7 +129,7 @@ async def test_a_spoken_first_message_titles_its_new_chat_as_a_typed_one_does(lo
         titled: list[EventRecord] = await _titled(runtime, run.id)
         assert titled[0].data == {"thread_id": run.thread_id, "title": TITLE}
         assert (await runtime.store.get_thread(run.thread_id)).title == TITLE
-        # The fast model is asked once, with the owner's words alone, as for a typed message.
+        # The main model is asked once, with the owner's words alone, as for a typed message.
         assert len(model.asked) == 1 and model.asked[0].tools == ()
         model.step.set()
         assert (await manager.wait(run.id)).status == "done"

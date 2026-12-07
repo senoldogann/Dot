@@ -1,7 +1,7 @@
 """The recap of a run (item 536): a few short lines for the owner who comes back to it, on what it did, what it does
 now and what waits for them, at the head of the run page's Run tab.
 
-The fast model (``[models] fast``) writes it, the run's own model when the fast one fails, from the run's record (its
+The main model writes it, the run's own model when the fast one fails, from the run's record (its
 task, status, plan, the questions that wait for the owner and its conversation) with no tools, as a side question is
 answered (``agent.aside``): the record is data to write from, never instructions. The run never sees it. Each is kept
 as a ``recap`` event of the run, the secrets Dot holds masked in its text, and the newest is the run's recap. One is
@@ -183,9 +183,9 @@ async def _ask(runtime: Runtime, ref: ModelRef, run: RunRecord, record: str) -> 
 
 
 async def _written(runtime: Runtime, run: RunRecord, record: str) -> tuple[str, ModelRef]:
-    """The recap and the model that wrote it: the fast model, then the run's own when the fast one fails; the last
+    """The recap and the model that wrote it: the main model, then the run's own when the fast one fails; the last
     problem is raised when neither writes one."""
-    fast: ModelRef = parse_model_ref(runtime.roles.fast())
+    fast: ModelRef = parse_model_ref(runtime.main_model.current())
     own: ModelRef = parse_model_ref(run.model)
     # A command schedule's run asked no model (item 2323): the fast one alone writes its recap.
     order: list[ModelRef] = [fast] if fast.label == own.label or own.provider == COMMAND_PROVIDER else [fast, own]

@@ -50,7 +50,6 @@ from dotagent.harness.probe import (
     report_json,
 )
 from dotagent.harness.propose import propose_from_run
-from dotagent.harness.roles import ROLE_NAMES
 from dotagent.harness.service import (
     OWNER,
     adopt,
@@ -321,9 +320,7 @@ async def cmd_harness_step(command: HarnessStepCommand) -> int:
     (:func:`scripted_role_turns`): the whole step at no model's cost."""
     config: AppConfig = load_user_config()
     if command.scripted:
-        config = config.model_copy(
-            update={"harness": config.harness.model_copy(update=dict.fromkeys(ROLE_NAMES, SCRIPTED_MODEL))}
-        )
+        config = config.model_copy(update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL})})
     runtime: Runtime = await build_runtime(config)
     try:
         if command.scripted:

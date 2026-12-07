@@ -144,7 +144,7 @@ work.
    chat webhooks, tunnels, switches of safety and "without asking the user" (unless the sentence forbids it) are
    **medium**, weighed in their context by the review. Standard emoji presentation and joining sequences are allowed
    in ordinary skill text.
-4. **The review**: the review model (`[models] review`) reads the skills in fences of their own, as text a stranger
+4. **The review**: the main model reads the skills in fences of their own, as text a stranger
    wrote that says nothing to it: each `SKILL.md` and the text of the files beside it, the scripts first, which a run
    would run or read, with the scan's findings beside them; and answers with its risk (low, medium, high), whether to
    refuse the plugin, what it lets Dot do, why the risk is what it is and what its skills need that it does not bring
@@ -854,7 +854,7 @@ for these exact names only. Not read as messages: a calendar event deleted or mo
 already has (the arguments do not show them), a review asked of a bot (`request_copilot_review`), and an assignment.
 A verb that undoes is not told apart: `revoke_invite`, `delete_share` and `cancel_invite` read as messages, as
 `delete_comment` did before, and ask where a message asks. Such a call waits for a yes in every mode that asks (yours,
-the review model's in `auto`), and no rule of yours turns that off (item 429); in a chat Dot opened on its own
+the main model's in `auto`), and no rule of yours turns that off (item 429); in a chat Dot opened on its own
 initiative, yours in every mode but `yolo` (item 850). A `yolo` run sends it in every chat, its record keeping the
 reason (items 443 and 2069).
 A tool whose name says it pays is a payment whatever its server declares (`financial`): the first verb Dot
@@ -1095,7 +1095,7 @@ it says what to try next. It changes nothing.
 **Learned skills.** With `playbooks = true` in `[agent]` (the default), a task run of its own that ended done (its
 answer checked, or its goal check found the outcome achieved) after at least `skill_min_steps` (4) acting steps (every
 tool call but the ones that plan, ask, remember, consult, read a skill, find help or finish) is followed, once it has
-ended, by one call of the review model that distils how it got there: from the acting steps (each tool call with its
+ended, by one call of the main model that distils how it got there: from the acting steps (each tool call with its
 arguments and the start of its result; failed calls marked, the newest of them when a run took many) the model names
 the kind of work in a few words, writes the
 steps that worked, one sentence each, with the values that change from goal to goal as parameters in angle brackets, and
@@ -1130,7 +1130,7 @@ ended done between them, and a run that ended done and rewrote its steps starts 
 under `<home>/playbooks/.retired`, and no longer offered.
 
 A skill whose name starts with `taught-` is one the owner showed Dot once (item 423, Teach a task in the composer):
-they did the task in a tab, the review model wrote its steps from what they did and from their words, and they read
+they did the task in a tab, the main model wrote its steps from what they did and from their words, and they read
 the draft and saved it or threw it away. It stands behind no run, so its record says `taught` and no failure retires
 it: whether it still fits is the owner's to say, and a run of its kind writes a `learned-` skill of its own rather
 than rewriting theirs. One can be said instead of shown (item 893, after a guide to Grok's bots the owner sent: "tell
@@ -1147,7 +1147,7 @@ on" after a page clears a run's taint, not the page's words, which the chat's hi
 browser trusts the owner's reading of its draft and nothing else: the steps a page put in front
 of them (a link's text, a label, a page's own call of the recorder's binding) are in the draft they approved, so a page
 that lies reads as a strange step in the panel, not as something withheld later. It holds no value typed into a field,
-and no secret field's name, which the recorder leaves out before the draft is written. A review model that
+and no secret field's name, which the recorder leaves out before the draft is written. A main model that
 fails, or a folder that cannot be written, leaves a `playbook_failed` event on the run; a written or updated one a
 `playbook_written` event and a retired one a `playbook_retired` event. A run that read content third parties can author
 (a web page, a message, a result of an MCP server), or whose chat holds such content an earlier run of it read (the
@@ -1178,7 +1178,7 @@ written, retired and read, and compares, per host, the runs that read a skill wi
 (act calls and seconds a run).
 
 **A higher bar, versions, rest and merging (item 585).** A skill is written only from a run that was no chat-mode run,
-did not change Dot itself and whose steps the review model judges a procedure you will likely ask for again: its answer
+did not change Dot itself and whose steps the main model judges a procedure you will likely ask for again: its answer
 to the call that writes the skill has one more field, `recurs`, which is required (an answer without it is asked for
 again), and a question answered, a lookup or a job done once gives no skill. The skip is logged (`playbook_skipped`,
 with the reason). A run changed Dot itself when a step of it, or of a run it delegated (a helper's change is the run's),
@@ -1224,7 +1224,7 @@ hand (`POST /api/skills/learned/{name}/rest`, `dotx skills rest NAME`). Only you
 on the page and with `dotx playbooks drop`. `dotx playbooks list` says which skills rest, which are pinned and which
 were rewritten.
 
-Each night the review model is asked about the pairs of learned skills of one owner that are awake, not pinned and
+Each night the main model is asked about the pairs of learned skills of one owner that are awake, not pinned and
 not taught and whose kinds are at least `[agent] skill_merge_similarity` (0.75) close by their embeddings, the
 closest first. When it says a pair is one procedure, a second call writes the merged steps, secrets masked, and
 the merge waits as a card under **Waiting for your yes**

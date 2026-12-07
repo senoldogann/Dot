@@ -59,7 +59,6 @@ curl -fsS -H "$main" "$base/api/assistant" | check "Profile: Dot's name is Nokta
 curl -fsS -H "$main" "$base/api/reactions/settings" | check "Chat: reactions start no follow-up" 'd["follow_ups"] is False'
 curl -fsS -H "$main" "$base/api/schedules" | check "Scheduled tasks: paused and renamed, its rhythm kept" \
     'd[0]["record"]["enabled"] is False and d[0]["record"]["name"] == "E2E brief edited" and d[0]["record"]["cron"] == "0 8 * * *"'
-curl -fsS -H "$main" "$base/api/code-review" | check "Models: the code review's reasoning set from the phone" 'd["effort"] == "high"'
 curl -fsS -H "$main" "$base/api/policy/free" | check "Rules: free mode switched off from the phone" 'd["free"] is False'
 curl -fsS -H "$main" "$base/api/agents" | check "Agents: the agent's first chat opened from the phone" 'any(a["record"]["name"] == "E2E Scout" and a["home"] is not None for a in d)'
 curl -fsS -H "$main" "$base/api/memories?limit=50" | check "Memory: the note edited from the phone" 'any("Edited." in m["content"] for m in d["items"])'

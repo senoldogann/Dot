@@ -118,10 +118,10 @@ class MeetingError(DotError):
 
 type Notice = Callable[[str, str, str], Awaitable[None]]
 # The note maker: the notes of a meeting from its lines, its earlier notes and its id
-# (:func:`dotagent.meetings.notes.make_notes`, with the daemon's router and fast model).
+# (:func:`dotagent.meetings.notes.make_notes`, with the daemon's router and main model).
 type Noter = Callable[[Sequence[MeetingLineRecord], MeetingNotes, str], Awaitable[MeetingNotes]]
 # The answerer: the line Dot says in the chat to the line that spoke to it, from the meeting's lines and its id; empty
-# to say nothing (:func:`dotagent.meetings.answers.make_answer`, with the daemon's router and fast model).
+# to say nothing (:func:`dotagent.meetings.answers.make_answer`, with the daemon's router and main model).
 type Answerer = Callable[[Sequence[MeetingLineRecord], MeetingLine, str], Awaitable[str]]
 
 

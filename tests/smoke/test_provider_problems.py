@@ -1,6 +1,6 @@
-"""The problems of the providers in Settings › Models (item 185): a provider that refused access (HTTP 403) says so,
-with its words, and has no link to the keys, which would not help; one that refused its key (HTTP 401) says that and
-links to Providers; one without a key says it has none. Served by a real server, wide and on a phone, light and dark;
+"""The problems of the providers in Settings › AI services (items 185 and 2725): a provider that refused access
+(HTTP 403) says so, with its words under Details; one that refused its key (HTTP 401) says that; one without a key says
+it has none. Served by a real server, wide and on a phone, light and dark;
 the screenshots are the record of the look. The providers are stand-ins: no network and no model service is used."""
 
 import asyncio
@@ -104,9 +104,13 @@ async def served(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[tupl
         patch.undo()
 
 
-def _provider(page: Page, name: str) -> Locator:
-    """The fold of the provider ``name`` in Settings › Models."""
-    return page.locator(".fold-group", has=page.locator(f"#fold-system-models-{name}"))
+async def _open(page: Page, label: str) -> None:
+    """Open the provider ``label`` in Settings › AI services; a phone shows one provider's page at a time, so its way
+    back to the list is taken first."""
+    back: Locator = page.locator(".provider-back")
+    if await back.is_visible():
+        await back.click()
+    await page.locator(".provider-item").filter(has=page.locator(".provider-name", has_text=label)).click()
 
 
 async def test_a_provider_that_refused_access_says_so_apart_from_one_that_refused_its_key(
@@ -119,17 +123,19 @@ async def test_a_provider_that_refused_access_says_so_apart_from_one_that_refuse
             for width, scheme in _SHOTS:
                 page: Page = await browser.new_page(viewport={"width": width, "height": 900}, color_scheme=scheme)
                 await page.goto(ui_url(host, port, TOKEN))
-                await page.goto(f"http://{host}:{port}/#/settings/models")
+                await page.goto(f"http://{host}:{port}/#/settings/keys")
                 # The opening plays once per tab (item 114); the shots show the page once it has ended.
                 await expect(page.locator("html")).not_to_have_attribute("data-opening", re.compile(r".+"))
-                access: Locator = _provider(page, "openai")
-                await expect(access.locator(".badge")).to_have_text("access refused")
-                await expect(access).to_contain_text(ACCESS)
-                await expect(access.get_by_role("link", name="Check the key")).to_have_count(0)
-                key: Locator = _provider(page, "anthropic")
-                await expect(key.locator(".badge")).to_have_text("key refused")
-                await expect(key.get_by_role("link", name="Check the key")).to_have_count(1)
-                await expect(_provider(page, "opencode_go").locator(".badge")).to_have_text("no key")
+                await _open(page, "OpenAI")
+                await expect(page.get_by_text("The service does not let this account list its models.")).to_be_visible()
+                await expect(page.get_by_text(ACCESS)).to_have_count(1)
+                await _open(page, "Anthropic")
+                await expect(
+                    page.get_by_text("The service refused the key. Check it and add it again.")
+                ).to_be_visible()
+                await expect(page.get_by_text(KEY)).to_have_count(1)
+                await _open(page, "OpenCode Go")
+                await expect(page.get_by_text("No key yet, so its models cannot be listed. Add a key.")).to_be_visible()
                 await page.screenshot(path=str(tmp_path / f"providers-{width}-{scheme}.png"), full_page=True)
                 await page.close()
         finally:
