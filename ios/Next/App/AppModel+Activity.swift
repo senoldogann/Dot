@@ -1,3 +1,4 @@
+// The activity half of the app model.
 import DotEngine
 import Foundation
 
