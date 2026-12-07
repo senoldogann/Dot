@@ -71,6 +71,12 @@ public struct ThreadSummary: Codable, Sendable, Hashable {
     /// The bot whose main chat this is (item 2608): an agent's id, or `dot` for Dot's; `nil` for any other chat and from
     /// an older daemon.
     public var mainOf: String? = nil
+    /// The chat's tasks (its lanes, item 2013) the owner has not seen since they ended, by their threads' ids (item
+    /// 2756): no list holds a lane, so its chat carries them; `nil` from an older daemon.
+    public var unreadTasks: [String]? = nil
+
+    /// Whether the chat holds anything the owner has not seen (item 2756): its own newest run, or one of its tasks'.
+    public var hasUnread: Bool { unread || !(unreadTasks ?? []).isEmpty }
 
     enum CodingKeys: String, CodingKey {
         case id, title, source, unread
@@ -87,6 +93,7 @@ public struct ThreadSummary: Codable, Sendable, Hashable {
         case latestEndReason = "latest_end_reason"
         case hiddenAt = "hidden_at"
         case mainOf = "main_of"
+        case unreadTasks = "unread_tasks"
     }
 }
 
@@ -419,20 +426,23 @@ public struct ChatTaskView: Codable, Sendable, Hashable, Identifiable {
     public let status: String
     public let state: String
     public let own: Bool
+    /// Its newest run ended after the owner last saw it (item 2756); `nil` from an older daemon.
+    public var unread: Bool? = nil
 
-    public init(threadId: String, title: String, runId: String, status: String, state: String, own: Bool) {
+    public init(threadId: String, title: String, runId: String, status: String, state: String, own: Bool, unread: Bool?) {
         self.threadId = threadId
         self.title = title
         self.runId = runId
         self.status = status
         self.state = state
         self.own = own
+        self.unread = unread
     }
 
     public var id: String { threadId }
 
     enum CodingKeys: String, CodingKey {
-        case title, status, state, own
+        case title, status, state, own, unread
         case threadId = "thread_id"
         case runId = "run_id"
     }

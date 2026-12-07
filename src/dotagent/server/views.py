@@ -667,8 +667,8 @@ TaskState = Literal["working", "waits", "ended"]
 
 class ChatTaskView(FrozenModel):
     """A task of a chat with several (item 2013), as the pages and the phone list it: its thread (the chat's own, or
-    a lane), its title, its newest run and that run's status, whether it works, waits for the owner or ended, and
-    whether it is the chat's own."""
+    a lane), its title, its newest run and that run's status, whether it works, waits for the owner or ended, whether
+    it is the chat's own, and whether its newest run ended after the owner last saw it (``unread``, item 2756)."""
 
     thread_id: str
     title: str
@@ -676,6 +676,7 @@ class ChatTaskView(FrozenModel):
     status: RunStatus
     state: TaskState
     own: bool
+    unread: bool = False
 
 
 class TasksView(FrozenModel):

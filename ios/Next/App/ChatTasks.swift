@@ -82,17 +82,25 @@ struct TasksSheet: View {
 
     private func row(_ task: ChatTaskView) -> some View {
         let phase: TaskPhase = taskPhase(task)
+        let unread: Bool = task.unread == true && !task.own
         return HStack(spacing: Space.s) {
             Button { open(task.threadId) } label: {
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(taskTitleWords(task)).textRole(.body).foregroundStyle(Tone.text).lineLimit(2)
-                    Text(taskPhaseWords(phase)).textRole(.label)
-                        .foregroundStyle(phase == .waits ? ChatStatus.waitingOnYou.tone.color : phase == .failed ? Tone.failure : Tone.secondary)
+                HStack(spacing: Space.s) {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text(taskTitleWords(task)).textRole(.body).fontWeight(unread ? .semibold : .regular).foregroundStyle(Tone.text).lineLimit(2)
+                        Text(taskPhaseWords(phase)).textRole(.label)
+                            .foregroundStyle(phase == .waits ? ChatStatus.waitingOnYou.tone.color : phase == .failed ? Tone.failure : Tone.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // A task whose end the owner has not seen (item 2756): its chat's row is unread for it until it opens.
+                    if unread { Circle().fill(Tone.action).frame(width: 10, height: 10) }
                 }
                 .frame(maxWidth: .infinity, minHeight: Metric.hit, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityValue(unread ? String(localized: "task.unread", defaultValue: "Unread", comment: "Tasks sheet and capsule: a task whose end the owner has not seen") : "")
             if phase == .working {
                 Button(String(localized: "Stop", comment: "Chat toolbar: stops the run at work")) {
                     model.perform(.stop(run: task.runId, thread: task.threadId))

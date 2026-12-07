@@ -23,7 +23,8 @@ const RHYTHM_CHARS = 18;
  *   the one loop repeats, in few words
  * @property {{ count: number, held: boolean, problem: boolean, sending: boolean }} queue the messages queued for after the run
  * @property {{ count: number, problem: boolean }} running the commands at work in the chat
- * @property {{ open: number }} tasks the tasks of a chat with several that work or wait for the owner (item 2013)
+ * @property {{ open: number, unread: number }} tasks the tasks of a chat with several that work or wait for the owner (item
+ *   2013), or ended unseen; `unread`, how many of them ended unseen (item 2756)
  * @property {{ total: number, attention: number }} chats the chats of the bot this chat is with (this one among them), and
  *   how many of the others work, wait for the owner or are unread (item 2722)
  */
@@ -35,7 +36,7 @@ const RHYTHM_CHARS = 18;
  * @property {string} label the words at the roomiest width
  * @property {string} short what stays of them when the capsule is tight: a count, a time
  * @property {string} name what a screen reader says
- * @property {"work" | "waiting" | "warn" | "quiet"} tone how it is drawn
+ * @property {"work" | "waiting" | "warn" | "quiet" | "unread"} tone how it is drawn
  * @property {boolean} sheet whether a tap opens a sheet of its own
  */
 
@@ -103,10 +104,12 @@ export function dockSegments(state) {
     const detail = waitedFor > 0 ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany");
     segments.push({ id: "helpers", label, short: String(live), name: `${label}. ${detail}`, tone: "quiet", sheet: true });
   }
-  // The tasks of a chat with several (item 2013): how many work or wait for the owner; a tap opens their rows.
+  // The tasks of a chat with several (item 2013): how many work or wait for the owner, or ended unseen (item 2756); a
+  // tap opens their rows.
   if (state.tasks.open > 0) {
     const label = tCount(state.tasks.open, "tasks.one", "tasks.many");
-    segments.push({ id: "tasks", label, short: String(state.tasks.open), name: label, tone: "quiet", sheet: true });
+    const name = state.tasks.unread > 0 ? `${label}. ${t("dock.chatUnread")}` : label;
+    segments.push({ id: "tasks", label, short: String(state.tasks.open), name, tone: state.tasks.unread > 0 ? "unread" : "quiet", sheet: true });
   }
   const { loops } = state;
   if (loops.count > 0 || loops.problem) {

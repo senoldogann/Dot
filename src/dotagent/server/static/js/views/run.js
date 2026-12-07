@@ -53,7 +53,7 @@ import { icon } from "../icons.js";
 import { createInspector } from "../inspector.js";
 import { chatLoops, LOOP_HOW, LOOP_WORD, loopOf } from "../loops.js";
 import { chatTasks } from "../tasks.js";
-import { openTasks, routedWords } from "../taskwords.js";
+import { capsuleTasks, routedWords, unreadTasks } from "../taskwords.js";
 import { splitQuote } from "../quotebutton.js";
 import { createQueue } from "../queue.js";
 import { recapSection } from "../recap.js";
@@ -1783,7 +1783,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       loops: loopsNow,
       queue: queueNow,
       running: runningNow,
-      tasks: { open: tasksNow === null ? 0 : openTasks(tasksNow.tasks) },
+      tasks: { open: tasksNow === null ? 0 : capsuleTasks(tasksNow.tasks), unread: tasksNow === null ? 0 : unreadTasks(tasksNow.tasks) },
       chats: { total: botChats.total(), attention: botChats.attention() },
     });
     sheets.repaint("helpers");

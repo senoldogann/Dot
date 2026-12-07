@@ -674,6 +674,7 @@ def _summary(row: aiosqlite.Row) -> ThreadSummary:
         latest_created_at=row["latest_created_at"],
         latest_end_reason=row["latest_end_reason"],
         unread=bool(row["unread"]),
+        unread_tasks=_lane_ids(parse_json_value(row["unread_tasks"], "unread tasks")),
         actor_id=row["actor_id"],
         last_message=answer if answer != "" else plain_line(row["latest_goal"], _LAST_MESSAGE_CHARS),
         last_role="assistant" if answer != "" else "user",
@@ -904,6 +905,13 @@ def _agent_ids(value: object) -> tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
         raise StoreError("a stored team has an agent list that is not a list of ids", {"agents": repr(value)})
     return tuple(value)
+
+
+def _lane_ids(value: object) -> list[str]:
+    """The unread tasks of a chat as its summary reads them (item 2756): a JSON array of the lanes' ids."""
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise StoreError("a chat's unread tasks are not a list of ids", {"unread_tasks": repr(value)})
+    return [item for item in value if isinstance(item, str)]
 
 
 def _team(row: aiosqlite.Row) -> TeamRecord:
@@ -2252,6 +2260,15 @@ _OWNS_POINTED_SQL: str = (
 )
 
 
+# Whether the lane ``l`` is unread (item 2756): its newest run of the owner's ended after they last saw it, as a chat's
+# ``unread`` says (item 131).
+_LANE_UNREAD_SQL: str = (
+    "(SELECT lr.finished_at IS NOT NULL AND (l.seen_at IS NULL OR lr.finished_at > l.seen_at) FROM runs AS lr"
+    " WHERE lr.thread_id = l.id AND lr.parent_run_id IS NULL AND lr.rewound_at IS NULL"
+    " ORDER BY lr.created_at DESC, lr.rowid DESC LIMIT 1)"
+)
+
+
 def _thread_summaries_sql(where: str, order: str) -> str:
     """The query of the chats' summaries (``Store.list_thread_summaries``), with ``where`` after its joins (its own
     marks after the seven of the query) and ``order`` after its ORDER BY."""
@@ -2270,6 +2287,10 @@ def _thread_summaries_sql(where: str, order: str) -> str:
         "  r.mode AS latest_mode,"
         "  r.created_at AS latest_created_at, latest.end_reason AS latest_end_reason,"
         "  r.finished_at IS NOT NULL AND (t.seen_at IS NULL OR r.finished_at > t.seen_at) AS unread,"
+        # The chat's tasks (its lanes, item 2013) the owner has not seen since they ended, by the same rule: no list
+        # holds a lane, so its chat carries it (item 2756).
+        f"  (SELECT json_group_array(l.id) FROM threads AS l WHERE l.lane_of = t.id AND {_LANE_UNREAD_SQL})"
+        "  AS unread_tasks,"
         "  COALESCE(latest.agent_id, team.id) AS actor_id,"
         "  team.id AS team_id, team.name AS team_name, team.agents AS team_agents,"
         "  t.agent_id AS bound_agent,"
@@ -2411,6 +2432,18 @@ class Store:
             named,
         )
         return {str(row["chat"]): int(row["revision"]) for row in rows}
+
+    async def unread_threads(self, thread_ids: Sequence[str]) -> set[str]:
+        """Those of ``thread_ids`` whose newest run of the owner's ended after they last saw it (item 131), a chat's or
+        a lane's alike (item 2756)."""
+        named: tuple[str, ...] = tuple(thread_ids)
+        if not named:
+            return set()
+        rows: list[aiosqlite.Row] = await self._all(
+            f"SELECT l.id FROM threads AS l WHERE l.id IN ({', '.join('?' for _ in named)}) AND {_LANE_UNREAD_SQL}",
+            named,
+        )
+        return {str(row["id"]) for row in rows}
 
     async def thread_summary(self, thread_id: str, same_chat: bool) -> ThreadSummary | None:
         """The chat as :meth:`list_thread_summaries` lists it, ``None`` for a thread that is no chat (one that holds a

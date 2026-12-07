@@ -181,9 +181,11 @@ export function buildShell({ homeRoute }) {
     type: "button",
     hidden: true,
     onclick: () => {
-      sidebar.showUnread();
-      setOpen(true);
-      sidebar.focusClose();
+      // One unread chat opens in place (item 2756); several open the list narrowed to them.
+      if (sidebar.showUnread()) {
+        setOpen(true);
+        sidebar.focusClose();
+      }
     },
   });
   function paintUnreadCount() {

@@ -1,8 +1,8 @@
 """Unread chats (item 131): a chat whose latest run ends while it is out of sight shows an accent dot and says unread
 until it is opened; a run that ends in the open chat while the page is in view leaves no dot; Mark unread in a chat's
 menu brings the dot back, which the daemon keeps while another chat is opened and over a reload, and Mark read clears
-it. Item 2731: on a phone the number of unread chats beside the way back opens the list narrowed to them, and an unread
-chat whose work ended says Done."""
+it. Item 2731: on a phone the number of unread chats beside the way back opens the list narrowed to them (with
+several; item 2756: one opens in place), and an unread chat whose work ended says Done."""
 
 import asyncio
 import re
@@ -37,8 +37,8 @@ SHELVES: str = "Label the shelves."
 # The menu of a read chat whose run is over.
 _MENU: list[str] = ["Pin", "Mark unread", "Rename", "Copy link", "Select", "Hide", "Delete"]
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
-# Six runs, each finished at its first step.
-_RUNS: int = 6
+# Seven runs, each finished at its first step.
+_RUNS: int = 7
 _RUN_WAIT_S: float = 30.0
 _MARK_WAIT_S: float = 10.0
 
@@ -270,6 +270,8 @@ async def test_the_unread_count_beside_the_way_back_lists_the_unread_chats_and_a
     host, port = "127.0.0.1", int(address.rpartition(":")[2])
     boxes_run: RunRecord = await _ended(manager, "Pack the boxes.", None)
     await _ended(manager, "Tape the lids.", None)
+    # Two unread besides the one opened: one alone opens in place (item 2756), and the tap is to open the list.
+    await _ended(manager, "Seal the crates.", None)
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:

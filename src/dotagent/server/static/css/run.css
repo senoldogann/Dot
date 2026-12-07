@@ -980,6 +980,12 @@
     color: var(--warn);
   }
 
+  /* A task of the chat that ended unseen (item 2756): the tasks segment in the accent of an unread chat's dot. */
+  .dock-seg[data-tone="unread"],
+  .dock-seg[data-tone="unread"] .icon {
+    color: var(--accent-strong);
+  }
+
   .dock-short {
     display: none;
   }

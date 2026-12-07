@@ -7,7 +7,7 @@ import XCTest
 /// count and the toast of a routed message.
 final class ChatTasksTests: XCTestCase {
     private func task(_ thread: String, _ title: String, state: String, status: String, own: Bool) -> ChatTaskView {
-        ChatTaskView(threadId: thread, title: title, runId: "run_\(thread)", status: status, state: state, own: own)
+        ChatTaskView(threadId: thread, title: title, runId: "run_\(thread)", status: status, state: state, own: own, unread: nil)
     }
 
     private var tasks: TasksView {

@@ -20,6 +20,8 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2756: a task whose end the owner has not seen.
+    "task.unread": "Okunmamış",
     # Item 2754: the X that ends a wait_until at work.
     "End the wait and go on": "Beklemeyi bitir ve devam et",
     "the chat on the Mac": "Mac'teki sohbet",

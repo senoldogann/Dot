@@ -219,6 +219,10 @@ class ThreadSummary(FrozenModel):
     # The bot whose main chat this is (item 2608): an agent's id, or ``"dot"`` for Dot's; ``None`` for any other chat.
     # A bot opens on its main chat, and Start fresh moves the bot's pointer away from it.
     main_of: str | None = None
+    # The chat's tasks (its lanes, item 2013) whose newest run ended after the owner last saw them, by their threads'
+    # ids (item 2756): no list holds a lane, so its chat carries what of it is unread, as a mark on its row and on its
+    # Tasks; opening the task marks it seen.
+    unread_tasks: list[str] = Field(default_factory=list)
 
 
 class MentionChat(FrozenModel):

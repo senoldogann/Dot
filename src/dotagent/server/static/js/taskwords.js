@@ -12,6 +12,7 @@ import { t } from "./i18n.js";
  * @property {string} status
  * @property {"working" | "waits" | "ended"} state
  * @property {boolean} own
+ * @property {boolean} [unread] its newest run ended after the owner last saw it (item 2756); absent from an older daemon
  */
 
 /**
@@ -42,7 +43,24 @@ export function taskStateWords(task) {
 }
 
 /**
- * How many tasks of the chat are open: at work, or waiting for you. The capsule and the line count these.
+ * How many tasks of the chat want a look: at work, waiting for you, or a task of its own that ended unseen (item 2756:
+ * the way to it, as the phone's `capsuleTaskCount`). The phone's capsule counts these.
+ * @param {ChatTask[]} tasks
+ */
+export function capsuleTasks(tasks) {
+  return tasks.filter((task) => task.state !== "ended" || (task.unread === true && !task.own)).length;
+}
+
+/**
+ * How many of the chat's own tasks (not the chat itself) ended unseen (item 2756): the capsule's segment says so.
+ * @param {ChatTask[]} tasks
+ */
+export function unreadTasks(tasks) {
+  return tasks.filter((task) => task.unread === true && !task.own).length;
+}
+
+/**
+ * How many tasks of the chat are open: at work, or waiting for you. The line counts these.
  * @param {ChatTask[]} tasks
  */
 export function openTasks(tasks) {
