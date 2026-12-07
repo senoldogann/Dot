@@ -1,6 +1,5 @@
-"""The scaffold of a run: the budget that follows the model's window (with the window of an application it is shown),
-the tier that follows its refused tool calls, the reminders of a weak model, and the profile those come from, read from
-a real database file."""
+"""The scaffold of a run: the one context every model has, the tier that follows its refused tool calls, the reminders
+of a weak model, and the profile those come from, read from a real database file."""
 
 import sqlite3
 import time
@@ -10,49 +9,24 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 
-from dotagent.agent.scaffold import (
-    Scaffold,
-    choose_tier,
-    most_bound,
-    output_budget,
-    reminder_due,
-    require_room,
-    scaffold_event,
-    scaffold_for,
-)
+from dotagent.agent.scaffold import Scaffold, choose_tier, reminder_due, scaffold_event, scaffold_for, summarise_point
 from dotagent.cli_profile import render_profile
-from dotagent.config import AgentConfig, AppConfig, OllamaConfig, load_default_config
-from dotagent.core.errors import ConfigError
+from dotagent.config import CONTEXT_TOKENS, AgentConfig, AppConfig, OllamaConfig, load_default_config
 from dotagent.core.types import JsonObject
 from dotagent.desktop.render import render_snapshot
 from dotagent.desktop.types import AppView, Node, Snapshot, SnapshotView
 from dotagent.desktop.views import ViewRequest, build_view
-from dotagent.llm.ollama import num_ctx_for, parse_model_details
-from dotagent.llm.types import INVALID_ARGUMENTS_KEY, ModelInfo
+from dotagent.llm.ollama import num_ctx_for
+from dotagent.llm.types import INVALID_ARGUMENTS_KEY
 from dotagent.store.db import Store
 from dotagent.store.models import RunRecord
 from dotagent.store.stats import ModelProfile, RunEventCounts, read_model_profile, read_profile_runs, read_run_counts
 from dotagent.tools.desktop import snapshot_budget
 
-# The packaged defaults: context_tokens "most", tool_output_chars 12 000, scaffold "fixed", profile_min_calls 50,
-# weak_refusal_share 0.1, reminder_every 6.
+# The packaged defaults: tool_output_chars 12 000, scaffold "fixed", profile_min_calls 50, weak_refusal_share 0.1,
+# reminder_every 6.
 DEFAULTS: AgentConfig = load_default_config().agent
 MEASURED: AgentConfig = DEFAULTS.model_copy(update={"scaffold": "measured"})
-NUMBERED: AgentConfig = DEFAULTS.model_copy(update={"context_tokens": 96_000})
-
-
-def _info(window: int | None) -> ModelInfo:
-    return ModelInfo(
-        id="m",
-        vision=False,
-        tools=True,
-        thinking=False,
-        context_length=window,
-        own_context_length=None,
-        window_source=None if window is None else "published",
-        efforts=(),
-        free=False,
-    )
 
 
 def _profile(model: str, tool_calls: int, refused_calls: int) -> ModelProfile:
@@ -70,44 +44,23 @@ def _profile(model: str, tool_calls: int, refused_calls: int) -> ModelProfile:
     )
 
 
-def test_the_budget_follows_a_small_window_and_the_tool_output_shrinks_with_it() -> None:
+def test_every_model_has_the_one_context_and_a_run_summarises_at_its_share() -> None:
     quiet: ModelProfile = _profile("ollama:a", 0, 0)
-    small: Scaffold = scaffold_for(DEFAULTS, _info(32768), quiet, None)
-    assert (small.window, small.context_tokens, small.tool_output_chars) == (32768, 24576, 3072)
-    # Tool output never shrinks below 2000 characters.
-    tiny: Scaffold = scaffold_for(DEFAULTS, _info(8192), quiet, None)
-    assert (tiny.context_tokens, tiny.tool_output_chars) == (6144, 2000)
-    # A large window gives a run three quarters of it (item 396) up to [agent] context_most_tokens, 200,000 (item
-    # 732), and none reported 96,000; the tool output keeps its most, and no window cut the budget.
-    for window, budget in ((128_000, 96_000), (200_000, 150_000), (1_048_576, 200_000), (None, 96_000)):
-        roomy: Scaffold = scaffold_for(DEFAULTS, _info(window), quiet, None)
-        assert (roomy.context_tokens, roomy.tool_output_chars) == (budget, 12000)
-        assert scaffold_event(roomy, DEFAULTS)["cut_to_window"] is False
-    # Without that bound, the most of the window; a bound under 96,000 gives 96,000, the budget the tool output is
-    # sized for, and says so.
-    whole: AgentConfig = DEFAULTS.model_copy(update={"context_most_tokens": 0})
-    assert scaffold_for(whole, _info(1_048_576), quiet, None).context_tokens == 786_432
-    assert (most_bound(DEFAULTS), most_bound(whole), most_bound(NUMBERED)) == (200_000, None, None)
-    low: AgentConfig = DEFAULTS.model_copy(update={"context_most_tokens": 50_000})
-    assert (most_bound(low), scaffold_for(low, _info(1_048_576), quiet, None).context_tokens) == (96_000, 96_000)
-    # A number in [agent] context_tokens is every model's budget, and the small window cuts it as "most" is cut.
-    assert scaffold_for(NUMBERED, _info(1_048_576), quiet, None).context_tokens == 96_000
-    assert scaffold_event(scaffold_for(NUMBERED, _info(32768), quiet, None), NUMBERED) == scaffold_event(
-        small, DEFAULTS
-    )
-    assert scaffold_event(small, DEFAULTS) == {
+    scaffold: Scaffold = scaffold_for(DEFAULTS, quiet)
+    assert (CONTEXT_TOKENS, scaffold.tool_output_chars) == (400_000, 12000)
+    assert summarise_point(DEFAULTS) == 340_000
+    assert scaffold_event(scaffold, DEFAULTS) == {
         "model": "ollama:a",
-        "window": 32768,
-        "chosen": None,
-        "context_tokens": 24576,
-        # A budget that small has no share to spare: the run summarises when it is full.
-        "summarise_at": 24576,
-        "tool_output_chars": 3072,
-        "cut_to_window": True,
+        "context_tokens": 400_000,
+        "summarise_at": 340_000,
+        "tool_output_chars": 12000,
         "tier": "standard",
         "reason": '[agent] scaffold is "fixed"',
         "reminder_every": None,
     }
+    # The point follows [agent] context_summarise_share, of the same context for every model.
+    early: AgentConfig = DEFAULTS.model_copy(update={"context_summarise_share": 0.5})
+    assert summarise_point(early) == 200_000
 
 
 def test_the_text_of_a_desktop_window_keeps_half_of_a_small_tool_result() -> None:
@@ -117,10 +70,11 @@ def test_the_text_of_a_desktop_window_keeps_half_of_a_small_tool_result() -> Non
     assert snapshot_budget(config, 3000) == 1500
 
 
-def test_a_window_shown_to_a_run_with_a_small_model_window_fits_in_one_of_its_tool_results() -> None:
+def test_a_window_shown_to_a_run_with_the_least_tool_output_fits_in_one_of_its_tool_results() -> None:
+    # The least [agent] tool_output_chars may be set to: 2000 characters.
     config: AppConfig = load_default_config()
-    # A window of 16 000 tokens lowers the run's tool results to their floor of 2000 characters.
-    output_chars: int = output_budget(config.agent, 16_000)
+    least: AgentConfig = config.agent.model_copy(update={"tool_output_chars": 2000})
+    output_chars: int = scaffold_for(least, _profile("ollama:a", 0, 0)).tool_output_chars
     rows: tuple[Node, ...] = tuple(
         Node(
             ref=ref,
@@ -166,40 +120,25 @@ def test_the_tier_is_measured_only_when_asked_and_a_hand_set_tier_always_wins() 
     assert choose_tier(by_hand, _profile("ollama:a", 0, 0)) == ("weak", "set by hand in [agent] tiers")
     measured_by_hand: AgentConfig = by_hand.model_copy(update={"scaffold": "measured"})
     assert choose_tier(measured_by_hand, _profile("ollama:b", 100, 90))[0] == "standard"
-    assert scaffold_for(by_hand, _info(None), _profile("ollama:a", 0, 0), None).reminder_every == 6
-    assert scaffold_for(by_hand, _info(None), _profile("ollama:b", 0, 0), None).reminder_every is None
+    assert scaffold_for(by_hand, _profile("ollama:a", 0, 0)).reminder_every == 6
+    assert scaffold_for(by_hand, _profile("ollama:b", 0, 0)).reminder_every is None
 
 
 def test_a_weak_model_is_reminded_every_few_steps_of_a_task_or_research_run() -> None:
-    weak: Scaffold = scaffold_for(MEASURED, _info(None), _profile("ollama:a", 100, 50), None)
+    weak: Scaffold = scaffold_for(MEASURED, _profile("ollama:a", 100, 50))
     assert not reminder_due(weak, "task", 5, 0)
     assert reminder_due(weak, "task", 6, 0)
     assert not reminder_due(weak, "task", 11, 6)
     assert reminder_due(weak, "task", 12, 6)
     assert reminder_due(weak, "research", 6, 0)
     assert not reminder_due(weak, "chat", 6, 0)
-    standard: Scaffold = scaffold_for(MEASURED, _info(None), _profile("ollama:a", 100, 0), None)
+    standard: Scaffold = scaffold_for(MEASURED, _profile("ollama:a", 100, 0))
     assert not reminder_due(standard, "task", 60, 0)
 
 
-def test_a_window_that_cannot_hold_the_fixed_part_of_the_prompt_refuses_the_run() -> None:
-    tiny: Scaffold = scaffold_for(DEFAULTS, _info(8192), _profile("ollama:a", 0, 0), None)
-    require_room(tiny, 6143)
-    with pytest.raises(ConfigError, match="window is too small"):
-        require_room(tiny, 6144)
-
-
-def test_ollama_reports_the_smaller_of_the_model_window_and_num_ctx() -> None:
-    shown: JsonObject = {"capabilities": ["completion", "tools"], "model_info": {"gptoss.context_length": 131072}}
-    assert parse_model_details("gpt-oss:20b", shown, 65536).info.context_length == 65536
-    assert parse_model_details("gpt-oss:20b", shown, 262144).info.context_length == 131072
-    # A model that does not say its window gets the one every request is sent with.
-    assert parse_model_details("m", {"capabilities": ["tools"]}, 65536).info.context_length == 65536
-    # A cloud model is asked for the cloud window, a model on this Mac for num_ctx (item 55).
+def test_a_cloud_model_is_asked_for_the_cloud_window_and_a_model_on_this_mac_for_num_ctx() -> None:
     ollama: OllamaConfig = load_default_config().providers.ollama
     assert (num_ctx_for("gpt-oss:20b", ollama), num_ctx_for("deepseek-v4.1-flash:cloud", ollama)) == (65536, 262144)
-    cloud: JsonObject = {"capabilities": ["tools"], "model_info": {"deepseek_v41.context_length": 1_048_576}}
-    assert parse_model_details("deepseek-v4.1-flash:cloud", cloud, 262144).info.context_length == 262144
 
 
 def _call(call_id: str, args: JsonObject) -> tuple[str, JsonObject]:
@@ -277,22 +216,22 @@ def test_the_profile_counts_the_newest_finished_runs_of_one_model(database: Path
 
 def test_a_profile_and_the_scaffold_of_the_next_run_are_rendered_in_plain_words(database: Path) -> None:
     profile: ModelProfile = read_model_profile(database, "ollama:a", 30)
-    assert render_profile(profile, scaffold_for(MEASURED, _info(32768), profile, None)) == [
+    assert render_profile(profile, scaffold_for(MEASURED, profile)) == [
         "ollama:a, its newest 2 finished runs: 13 steps",
         "  tools: 4 calls, 3 failed (75 %), 2 refused before they ran (50 %), 1 with arguments that were not valid "
         "JSON",
         "  replies with neither text nor a tool call 1, stalls 1, compactions 1",
         "Its next run:",
-        "  window 32,768 tokens, context budget 24,576 tokens, tool output up to 3,072 characters",
+        "  context 400,000 tokens, tool output up to 12,000 characters",
         "  tier standard: 4 tool calls measured, 50 needed for a judgement",
         "  no reminders of the goal",
     ]
     unknown: ModelProfile = read_model_profile(database, "ollama:none", 30)
     weak: AgentConfig = DEFAULTS.model_copy(update={"tiers": {"ollama:none": "weak"}})
-    assert render_profile(unknown, scaffold_for(weak, _info(None), unknown, None)) == [
+    assert render_profile(unknown, scaffold_for(weak, unknown)) == [
         "ollama:none: no finished runs yet",
         "Its next run:",
-        "  window not reported by its provider, context budget 96,000 tokens, tool output up to 12,000 characters",
+        "  context 400,000 tokens, tool output up to 12,000 characters",
         "  tier weak: set by hand in [agent] tiers",
         "  reminded of the goal every 6 steps in task and research runs",
     ]
