@@ -14,8 +14,9 @@ import os
 /// The audio session is a voice chat's (`.playAndRecord`, `.voiceChat`: the system's echo cancellation keeps the voice
 /// out of the microphone), on the speaker unless a headset is in. A call or Siri (an interruption), the app leaving the
 /// screen, or the audio system's reset ends the session with a line that says so; a microphone plugged in or out is
-/// taken up again. What the phone saw of its own audio goes to the Mac at the start and at the end
-/// (`POST /api/voice/report`), as the web page's does.
+/// taken up again, and a microphone that sent the Mac no frame in the session's first 3 s ends it, saying so. What the
+/// phone saw of its own audio, with the microphone's format and the frames it sent, goes to the Mac at the start and at
+/// the end (`POST /api/voice/report`), as the web page's does.
 @MainActor
 @Observable
 final class TalkSession {
@@ -40,6 +41,7 @@ final class TalkSession {
     @ObservationIgnored private var receiving: Task<Void, Never>?
     @ObservationIgnored private var reporting: Task<Void, Never>?
     @ObservationIgnored private var holding: Task<Void, Never>?
+    @ObservationIgnored private var hearing: Task<Void, Never>?
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     /// Counts starts and ends: an await that comes back to an older go lets go of what it got.
     @ObservationIgnored private var go: Int = 0
@@ -47,6 +49,8 @@ final class TalkSession {
     /// Whether the Mac decides when the owner takes the floor (it says `resume`), else Google does.
     @ObservationIgnored private var ownTurns: Bool = false
     @ObservationIgnored private var held: Bool = false
+    /// Whether this session made the audio session active: `end` lets go of it then, also when the engine failed.
+    @ObservationIgnored private var sessionOpen: Bool = false
     @ObservationIgnored private var endedByMac: Bool = false
     @ObservationIgnored private let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "talk")
 
@@ -109,14 +113,19 @@ final class TalkSession {
         let audio: TalkAudio
         do {
             try Self.openSession()
-            audio = try TalkAudio()
+            sessionOpen = true
+            audio = try TalkAudio(changed: { [weak self] in self?.microphoneChanged() })
         } catch {
             logger.error("talk could not open the audio error=\(String(describing: error), privacy: .public)")
-            fail(Self.failed(String(describing: error)), mine: mine)
+            fail(Self.failed(Self.problem(error)), mine: mine)
             return
         }
         guard go == mine else {
             audio.close()
+            if sessionOpen {
+                sessionOpen = false
+                Self.closeSession(logger: logger)
+            }
             return
         }
         self.audio = audio
@@ -147,9 +156,24 @@ final class TalkSession {
         audio.capture { @Sendable data in socket.send(.data(data)) { _ in } }
         observe()
         reporting = Task { await reportPlayback(mine: mine) }
+        hearing = Task { await checkHearing(mine: mine) }
         phase = .live
         report(.started, why: .none)
-        logger.info("talk started")
+        let seen: TalkPlayback = audio.playback()
+        logger.info(
+            "talk started running=\(seen.running, privacy: .public) input_rate=\(seen.inputRate, privacy: .public) input_channels=\(seen.inputChannels, privacy: .public)")
+    }
+
+    /// The microphone must have sent the Mac frames within its first seconds; a session whose microphone sends nothing
+    /// ends, saying so, with the input's format in the log, instead of listening to nothing (item 2743).
+    private func checkHearing(mine: Int) async {
+        try? await Task.sleep(for: .seconds(3))
+        guard go == mine, !Task.isCancelled, let audio else { return }
+        let seen: TalkPlayback = audio.playback()
+        guard seen.framesSent == 0 else { return }
+        logger.error(
+            "talk microphone sent nothing running=\(seen.running, privacy: .public) input_rate=\(seen.inputRate, privacy: .public) input_channels=\(seen.inputChannels, privacy: .public) buffers=\(seen.micBuffers, privacy: .public)")
+        end(why: .failed, notice: String(localized: "Talk ended: the microphone sent no sound to your Mac. Try Talk again; if it happens again, restart Dot.", comment: "Talk: the phone's microphone gave no frames in the session's first seconds"))
     }
 
     /// The session: a voice chat's, on the speaker unless a headset is in, Bluetooth headsets allowed.
@@ -157,6 +181,15 @@ final class TalkSession {
         let session: AVAudioSession = AVAudioSession.sharedInstance()
         try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
         try session.setActive(true, options: .notifyOthersOnDeactivation)
+    }
+
+    /// The session let go of, after the engine stopped; a failure is logged (it leaves other apps' audio ducked).
+    private static func closeSession(logger: Logger) {
+        do {
+            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        } catch {
+            logger.error("talk could not let go of the audio session error=\(String(describing: error), privacy: .public)")
+        }
     }
 
     // MARK: The Mac's frames
@@ -257,24 +290,25 @@ final class TalkSession {
                     self?.end(why: .stopped, notice: String(localized: "Talk ended: something else took the microphone (a call, Siri). A task at work goes on; its answer will be in the chat.", comment: "Talk: an interruption ended the session"))
                 }
             },
-            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in self?.microphoneChanged() }
-            },
             center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in self?.end(why: .failed, notice: Self.closedWords) }
             },
         ]
     }
 
-    /// A headset plugged in or out: the engine stopped itself; it starts again on the new route.
+    /// The engine's configuration or the route changed (a headset plugged in or out, the system's voice processing
+    /// taking the input), and the engine stopped itself: it starts again with the tap on the new input, or the session
+    /// ends saying why.
     private func microphoneChanged() {
-        guard phase == .live, let audio else { return }
+        guard phase != .idle, let audio else { return }
         do {
             try audio.restart()
-            logger.info("talk moved to another route")
+            let seen: TalkPlayback = audio.playback()
+            logger.info(
+                "talk restarted the audio input_rate=\(seen.inputRate, privacy: .public) input_channels=\(seen.inputChannels, privacy: .public)")
         } catch {
             logger.error("talk lost the audio route error=\(String(describing: error), privacy: .public)")
-            end(why: .failed, notice: Self.closedWords)
+            end(why: .failed, notice: Self.lostWords(Self.problem(error)))
         }
     }
 
@@ -303,16 +337,21 @@ final class TalkSession {
         receiving?.cancel()
         reporting?.cancel()
         holding?.cancel()
+        hearing?.cancel()
         receiving = nil
         reporting = nil
         holding = nil
+        hearing = nil
         for observer in observers { NotificationCenter.default.removeObserver(observer) }
         observers = []
         socket?.cancel(with: .normalClosure, reason: nil)
         socket = nil
         audio?.close()
         audio = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if sessionOpen {
+            sessionOpen = false
+            Self.closeSession(logger: logger)
+        }
         phase = .idle
         state = ""
         heard = ""
@@ -327,10 +366,11 @@ final class TalkSession {
     /// What the phone saw of its own audio, told to the Mac, which logs it; a failure to tell is of no matter.
     private func report(_ phase: TalkAudioReport.Phase, why: TalkAudioReport.End) {
         guard let api else { return }
-        let seen: TalkPlayback = audio?.playback() ?? TalkPlayback(playedMs: 0, queuedMs: 0, loudest: 0, running: false, sampleRate: 0, heardMicrophone: false)
+        let seen: TalkPlayback = audio?.playback() ?? .none
         let report: TalkAudioReport = TalkAudioReport(
             phase: phase, audioContext: audio == nil ? .none : seen.running ? .running : .suspended, sampleRate: Int(seen.sampleRate),
-            microphone: seen.heardMicrophone ? .live : .none, played: seen.loudest > 0.001, level: Double(seen.loudest), why: why)
+            microphone: seen.heardMicrophone ? .live : .none, played: seen.loudest > 0.001, level: Double(seen.loudest), why: why,
+            inputRate: Int(seen.inputRate), inputChannels: seen.inputChannels, framesSent: seen.framesSent, micLevel: Double(seen.micLoudest))
         let logger: Logger = logger
         Task {
             do {
@@ -358,6 +398,16 @@ final class TalkSession {
         String(localized: "Talk to Dot could not start: \(problem)", comment: "Talk: the session could not start; the argument is why")
     }
 
+    /// An audio failure in the owner's words: the engine's own, or the system's error as it describes itself.
+    static func problem(_ error: any Error) -> String {
+        if let failure = error as? TalkAudio.TalkAudioError { return failure.words }
+        return String(describing: error)
+    }
+
+    static func lostWords(_ problem: String) -> String {
+        String(localized: "Talk ended: \(problem). A task at work goes on; its answer will be in the chat.", comment: "Talk: the audio could not start again after a headset or route change; the argument is why")
+    }
+
     static var closedWords: String {
         String(localized: "The voice connection closed. A task at work goes on; its answer will be in the chat.", comment: "Talk: the session's connection closed")
     }
@@ -371,83 +421,137 @@ struct TalkPlayback: Sendable {
     let running: Bool
     let sampleRate: Double
     let heardMicrophone: Bool
+    /// The rate and channels the microphone's tap delivers (0 before it is on).
+    let inputRate: Double
+    let inputChannels: Int
+    /// Buffers the tap gave (sent or not) and frames sent to the Mac, and the microphone's loudest buffer.
+    let micBuffers: Int
+    let framesSent: Int
+    let micLoudest: Float
+
+    static let none: TalkPlayback = TalkPlayback(
+        playedMs: 0, queuedMs: 0, loudest: 0, running: false, sampleRate: 0, heardMicrophone: false, inputRate: 0, inputChannels: 0,
+        micBuffers: 0, framesSent: 0, micLoudest: 0)
 }
 
-/// The session's audio: one engine with the system's voice processing on its input (echo cancellation), a player of
-/// the voice's 24 kHz samples, and a tap that turns the microphone into 16 kHz samples. The tap and the player's
-/// completions run on the audio threads; what they share is under a lock.
+/// The session's audio (item 2743 for its order): one engine with the system's voice processing on its input (echo
+/// cancellation), a player of the voice's 24 kHz samples, and a tap that turns the microphone into 16 kHz frames. The
+/// whole graph is built before the engine starts (voice processing on, the player connected, the tap on the input), and
+/// a start that leaves the engine stopped, a microphone with no format or not in float samples, throws with the formats
+/// in its words: no session goes on with a microphone that sends nothing. A change of the engine's configuration (a
+/// headset in or out, the system's voice processing taking the input) or of the route that stopped it calls `changed`,
+/// on the main thread, which restarts the engine with the tap on the new input. `close` takes it all down: the tap, the
+/// player, the engine and its voice processing, so the next session's engine starts from nothing. The tap and the
+/// player's completions run on the audio threads; what they share is under a lock.
 final class TalkAudio: @unchecked Sendable {
+    /// The most bytes in a frame to the Mac: 100 ms at 16 kHz.
+    private static let frameBytes: Int = 3200
+
     private let engine: AVAudioEngine = AVAudioEngine()
     private let player: AVAudioPlayerNode = AVAudioPlayerNode()
     private let voice: AVAudioFormat
     private let lock: NSLock = NSLock()
+    private let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "talk")
+    private var observers: [NSObjectProtocol] = []
     private var send: (@Sendable (Data) -> Void)?
+    private var resampler: TalkResampler = TalkResampler(from: talkMicRate, to: talkMicRate)
+    private var inputRate: Double = 0
+    private var inputChannels: Int = 0
+    private var micBuffers: Int = 0
+    private var framesSent: Int = 0
+    private var micLoudest: Float = 0
     private var queued: Int = 0
     private var played: Int = 0
     private var loudest: Float = 0
-    private var heardMicrophone: Bool = false
     /// Bumped by a flush: a completion of a buffer scheduled before it counts for nothing.
     private var generation: Int = 0
 
-    init() throws {
+    /// Builds the graph and starts it; `changed` is called when the engine's configuration or the route changed.
+    init(changed: @escaping @MainActor () -> Void) throws {
         guard let voice = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: talkSpeakerRate, channels: 1, interleaved: false) else {
             throw TalkAudioError.noFormat
         }
         self.voice = voice
-        try engine.inputNode.setVoiceProcessingEnabled(true)
-        engine.attach(player)
-        engine.connect(player, to: engine.mainMixerNode, format: voice)
-        engine.prepare()
-        try engine.start()
-        player.play()
+        let center: NotificationCenter = NotificationCenter.default
+        // Observed before anything starts: a change the start itself causes is not missed.
+        observers = [
+            center.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { _ in
+                MainActor.assumeIsolated { changed() }
+            },
+            center.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+                guard let self, !self.engine.isRunning else { return }
+                MainActor.assumeIsolated { changed() }
+            },
+        ]
+        do {
+            try engine.inputNode.setVoiceProcessingEnabled(true)
+            engine.attach(player)
+            engine.connect(player, to: engine.mainMixerNode, format: voice)
+            try installTap()
+            try run()
+        } catch {
+            close()
+            throw error
+        }
     }
 
     var isBusy: Bool { lock.withLock { queued > 0 } }
 
-    /// Starts sending the microphone through `send`, in about 100 ms frames.
+    /// Starts sending the microphone's 16 kHz frames through `send`; what the tap gave before is dropped.
     func capture(_ send: @escaping @Sendable (Data) -> Void) {
         lock.withLock { self.send = send }
-        installTap()
     }
 
-    private func installTap() {
+    /// The input's own format, as the tap must take it; throws when the microphone gives none or not float samples.
+    private func installTap() throws {
         let input: AVAudioInputNode = engine.inputNode
         let format: AVAudioFormat = input.outputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0,
-            let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: talkMicRate, channels: 1, interleaved: true),
-            let converter = AVAudioConverter(from: format, to: target)
-        else { return }
-        let frames: AVAudioFrameCount = AVAudioFrameCount(format.sampleRate / 10)
-        Self.install(on: input, size: frames, format: format) { [weak self] buffer in
-            guard let self, let data = Self.convert(buffer, with: converter, to: target) else { return }
-            let send: (@Sendable (Data) -> Void)? = self.lock.withLock {
-                self.heardMicrophone = true
-                return self.send
-            }
-            send?(data)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw TalkAudioError.noMicrophone(Self.describe(format)) }
+        guard format.commonFormat == .pcmFormatFloat32 else { throw TalkAudioError.notFloat(Self.describe(format)) }
+        lock.withLock {
+            resampler = TalkResampler(from: format.sampleRate, to: talkMicRate)
+            inputRate = format.sampleRate
+            inputChannels = Int(format.channelCount)
         }
+        let size: AVAudioFrameCount = AVAudioFrameCount(format.sampleRate / 10)
+        Self.install(on: input, size: size, format: format) { [weak self] buffer in self?.take(buffer) }
+        logger.info("talk tap on input=\(Self.describe(format), privacy: .public)")
     }
 
+    /// The tap's block, built outside any actor: it runs on the audio thread.
     private static func install(on input: AVAudioInputNode, size: AVAudioFrameCount, format: AVAudioFormat, take: @escaping @Sendable (AVAudioPCMBuffer) -> Void) {
         input.installTap(onBus: 0, bufferSize: size, format: format) { buffer, _ in take(buffer) }
     }
 
-    private static func convert(_ buffer: AVAudioPCMBuffer, with converter: AVAudioConverter, to target: AVAudioFormat) -> Data? {
-        let capacity: AVAudioFrameCount = AVAudioFrameCount(Double(buffer.frameLength) * target.sampleRate / buffer.format.sampleRate) + 16
-        guard let out = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: capacity) else { return nil }
-        let given: GivenOnce = GivenOnce()
-        var error: NSError?
-        converter.convert(to: out, error: &error) { _, status in
-            if given.done {
-                status.pointee = .noDataNow
-                return nil
-            }
-            given.done = true
-            status.pointee = .haveData
-            return buffer
+    /// Prepares and starts the engine and the player; throws when the engine does not run after it.
+    private func run() throws {
+        engine.prepare()
+        try engine.start()
+        guard engine.isRunning else { throw TalkAudioError.notRunning(Self.describe(engine.inputNode.outputFormat(forBus: 0))) }
+        player.play()
+    }
+
+    /// A buffer of the microphone (on the audio thread): its first channel, the one voice processing cleaned, at 16 kHz,
+    /// in frames of at most 100 ms.
+    private func take(_ buffer: AVAudioPCMBuffer) {
+        guard let channel = buffer.floatChannelData?[0] else { return }
+        let samples: [Float] = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
+        let level: Float = talkLevel(samples)
+        let pcm: Data? = lock.withLock {
+            micBuffers += 1
+            micLoudest = max(micLoudest, level)
+            let resampled: TalkResampled = talkResample(samples, with: resampler)
+            resampler = resampled.resampler
+            guard send != nil, !resampled.samples.isEmpty else { return nil }
+            return talkPCM16(resampled.samples)
         }
-        guard error == nil, let samples = out.int16ChannelData?[0], out.frameLength > 0 else { return nil }
-        return Data(bytes: samples, count: Int(out.frameLength) * 2)
+        guard let pcm else { return }
+        let frames: [Data] = talkFrames(pcm, most: Self.frameBytes)
+        let send: (@Sendable (Data) -> Void)? = lock.withLock {
+            framesSent += frames.count
+            return self.send
+        }
+        for frame in frames { send?(frame) }
     }
 
     /// Queues a frame of the voice.
@@ -482,7 +586,7 @@ final class TalkAudio: @unchecked Sendable {
             queued = 0
         }
         player.stop()
-        player.play()
+        if engine.isRunning { player.play() }
     }
 
     func pause() { player.pause() }
@@ -495,33 +599,78 @@ final class TalkAudio: @unchecked Sendable {
         return lock.withLock {
             TalkPlayback(
                 playedMs: talkMilliseconds(samples: played, rate: talkSpeakerRate), queuedMs: talkMilliseconds(samples: queued, rate: talkSpeakerRate),
-                loudest: loudest, running: running, sampleRate: rate, heardMicrophone: heardMicrophone)
+                loudest: loudest, running: running, sampleRate: rate, heardMicrophone: micBuffers > 0, inputRate: inputRate,
+                inputChannels: inputChannels, micBuffers: micBuffers, framesSent: framesSent, micLoudest: micLoudest)
         }
     }
 
-    /// The route changed and the engine stopped itself: the tap goes on the new input and the engine starts again.
+    /// The engine's configuration or the route changed: the engine starts again with the tap on the new input, or
+    /// throws, naming the input's format, when it cannot.
     func restart() throws {
-        engine.inputNode.removeTap(onBus: 0)
         engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
         flush()
-        engine.prepare()
-        try engine.start()
-        player.play()
-        if lock.withLock({ send != nil }) { installTap() }
+        try installTap()
+        try run()
     }
 
+    /// Takes everything down, voice processing too: the next session's engine starts from nothing.
     func close() {
+        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+        observers = []
         lock.withLock {
             send = nil
             generation += 1
             queued = 0
         }
-        engine.inputNode.removeTap(onBus: 0)
         player.stop()
         engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+        do {
+            try engine.inputNode.setVoiceProcessingEnabled(false)
+        } catch {
+            logger.error("talk could not switch voice processing off error=\(String(describing: error), privacy: .public)")
+        }
     }
 
-    private final class GivenOnce: @unchecked Sendable { var done: Bool = false }
+    /// A format in the log's and the owner's words: its rate, channels, sample kind and layout.
+    static func describe(_ format: AVAudioFormat) -> String {
+        let kind: String = switch format.commonFormat {
+        case .pcmFormatFloat32: "float32"
+        case .pcmFormatFloat64: "float64"
+        case .pcmFormatInt16: "int16"
+        case .pcmFormatInt32: "int32"
+        case .otherFormat: "other"
+        @unknown default: "unknown"
+        }
+        return "\(Int(format.sampleRate)) Hz, \(format.channelCount) ch, \(kind)\(format.isInterleaved ? ", interleaved" : "")"
+    }
 
-    enum TalkAudioError: Error { case noFormat }
+    enum TalkAudioError: Error, CustomStringConvertible {
+        case noFormat
+        /// The microphone's input has no rate or no channels (no microphone, or the audio session is not active).
+        case noMicrophone(String)
+        case notFloat(String)
+        /// The engine started without an error and is not running.
+        case notRunning(String)
+
+        var description: String {
+            switch self {
+            case .noFormat: "the voice's format could not be made"
+            case .noMicrophone(let format): "the microphone gives no sound (its input is \(format))"
+            case .notFloat(let format): "the microphone's input is not in float samples (\(format))"
+            case .notRunning(let format): "the audio engine did not start (the microphone's input is \(format))"
+            }
+        }
+
+        /// The same in the owner's language, the format left as it is.
+        var words: String {
+            switch self {
+            case .noFormat: String(localized: "the voice's format could not be made", comment: "Talk: why the audio failed; the phone could not make the 24 kHz voice format")
+            case .noMicrophone(let format): String(localized: "the microphone gives no sound (its input is \(format))", comment: "Talk: why the audio failed; the argument is the microphone's format, such as '0 Hz, 0 ch, float32'")
+            case .notFloat(let format): String(localized: "the microphone's input is not in float samples (\(format))", comment: "Talk: why the audio failed; the argument is the microphone's format")
+            case .notRunning(let format): String(localized: "the audio engine did not start (the microphone's input is \(format))", comment: "Talk: why the audio failed; the argument is the microphone's format")
+            }
+        }
+    }
 }
