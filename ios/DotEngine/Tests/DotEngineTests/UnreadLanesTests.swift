@@ -7,7 +7,7 @@ import XCTest
 /// a work chat's ask is listed where it is counted, and the unread count with one chat opens that chat.
 final class UnreadLanesTests: XCTestCase {
     private let dot: AgentRecord = AgentRecord(
-        id: "dot", name: "Dot", role: "", instructions: "", model: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
+        id: "dot", name: "Dot", role: "", instructions: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
         pausedAt: nil, refuses: nil)
 
     private func row(_ id: String, source: String, updated: Double, unread: Bool, lanes: [String]?, asks: Int) -> ThreadRow {
