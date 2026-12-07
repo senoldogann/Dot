@@ -1,6 +1,7 @@
-"""Reopening a chat puts back the message that was at the top of the view (item 2576). A long chat is scrolled so an
-older message is at the top, another chat is opened, a new message arrives in the first, and coming back shows the same
-message at the top, with Jump to latest pointing down. Wide and at a phone's width, in Chrome, with reduced motion."""
+"""A chat opens at its newest message, whatever message it was left on (the owner's report of 2026-12-07, item 2748).
+A long chat is scrolled so an older message is at the top, another chat is opened, a new message arrives in the first,
+and coming back shows the newest message in sight over the composer, the conversation drawn, and no arrow down. The
+other chat opened meanwhile stands at its end too. Wide and at a phone's width, in Chrome, with reduced motion."""
 
 import asyncio
 import re
@@ -27,15 +28,15 @@ from dotagent.tools.meta import FINISH_TOOL
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
-TOKEN = "chat-read-place-token"
+TOKEN = "chat-opens-at-newest-token"
 _PROVIDER = parse_model_ref(SCRIPTED_MODEL).provider
 _LONG = "\n\n".join(f"Paragraph {index} of a long note the reader can scroll through." for index in range(14))
 _GOALS = tuple(f"HARBOUR {index}: write the long page." for index in range(4))
 _OTHER = "SHORE: write one short line."
 _EXTRA = "HARBOUR again: one more page arrived while the reader was away."
 _RUN_WAIT_S = 30.0
-# How far the restored message's top may sit from the top of the view.
-_TOP_SLACK_PX = 16
+# How far the newest message's foot may stand below the visible part of the conversation.
+_FOOT_SLACK_PX = 2
 
 
 def _finish(answer: str) -> ScriptedTurn:
@@ -116,13 +117,25 @@ _PUT_AT_TOP = """() => {
   return node.dataset.message;
 }"""
 
-_TOP_OF = """(id) => {
-  const node = document.querySelector(`[data-message="${id}"]`);
-  if (!node) return null;
+# Where the newest message stands against the part of the conversation in sight (above the composer), and how many
+# messages show in that part: none is the black transcript the owner saw.
+_NEWEST = """() => {
   const thread = document.querySelector('.run-thread');
   const box = thread && thread.scrollHeight > thread.clientHeight + 4 ? thread : document.scrollingElement;
-  const viewTop = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
-  return Math.round(node.getBoundingClientRect().top - viewTop);
+  const top = box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
+  const composer = document.querySelector('.run-main .dock');
+  const boxBottom = box === document.scrollingElement ? window.innerHeight : box.getBoundingClientRect().bottom;
+  const bottom = composer ? Math.min(boxBottom, composer.getBoundingClientRect().top) : boxBottom;
+  const nodes = [...document.querySelectorAll('[data-message]')]
+    .filter((node) => node.getBoundingClientRect().height > 0);
+  const last = nodes[nodes.length - 1];
+  if (!last) return null;
+  const rect = last.getBoundingClientRect();
+  const shown = nodes.filter((node) => {
+    const edges = node.getBoundingClientRect();
+    return edges.bottom > top && edges.top < bottom;
+  }).length;
+  return { id: last.dataset.message, foot: Math.round(rect.bottom - bottom), head: Math.round(rect.top - top), shown };
 }"""
 
 
@@ -142,7 +155,17 @@ async def _finished(manager: RunManager, goal: str, thread_id: str | None) -> Ru
     return run
 
 
-async def test_reopening_a_chat_puts_back_the_message_that_was_at_the_top(
+async def _assert_at_the_newest(page: Page, where: str) -> None:
+    """The newest message's foot stands in sight, messages are drawn there, and the arrow down is not offered."""
+    newest = await page.evaluate(_NEWEST)
+    assert newest is not None, (where, "the chat has messages")
+    assert newest["foot"] <= _FOOT_SLACK_PX, (where, "the newest message's foot is in sight", newest)
+    assert newest["shown"] >= 1, (where, "the conversation is drawn, not blank", newest)
+    jump = page.get_by_role("button", name=re.compile(r"^Jump to (latest|the answer)$"))
+    assert await jump.count() == 0 or not await jump.first.is_visible(), (where, "no arrow down at the newest message")
+
+
+async def test_a_chat_opens_at_its_newest_message_whatever_message_it_was_left_on(
     served: tuple[RunManager, str],
 ) -> None:
     manager, address = served
@@ -150,7 +173,7 @@ async def test_reopening_a_chat_puts_back_the_message_that_was_at_the_top(
     for goal in _GOALS[1:]:
         await _finished(manager, goal, first.thread_id)
     await _finished(manager, _OTHER, None)
-    # A newer message than the one the reader stops on, so coming back is not "open at the newest".
+    # A newer message than the one the reader stops on.
     extra = await _finished(manager, _EXTRA, first.thread_id)
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch()
@@ -173,23 +196,18 @@ async def test_reopening_a_chat_puts_back_the_message_that_was_at_the_top(
                 await page.wait_for_function(
                     "() => document.querySelectorAll('[data-message^=\"u:\"]').length >= 2", timeout=15000
                 )
+                await page.wait_for_timeout(300)
+                await _assert_at_the_newest(page, f"{width}: the chat opened")
                 message_id = await page.evaluate(_PUT_AT_TOP)
                 assert message_id, "the older message is in the chat"
-                # A turn that was skipped lays out once it is at the top; put it there again, then read it.
                 await page.wait_for_timeout(50)
-                message_id = await page.evaluate(_PUT_AT_TOP)
-                assert abs(await page.evaluate(_TOP_OF, message_id)) <= _TOP_SLACK_PX
+                assert await page.evaluate(_PUT_AT_TOP) == message_id
                 await _open_from_the_side(page, "SHORE", _OTHER, phone)
+                await page.wait_for_timeout(300)
+                await _assert_at_the_newest(page, f"{width}: the other chat")
                 await _open_from_the_side(page, "HARBOUR", _EXTRA, phone)
-                # The place is already there: nothing is given time to slide.
-                top = await page.evaluate(_TOP_OF, message_id)
-                assert top is not None and abs(top) <= _TOP_SLACK_PX, (width, top, message_id)
-                # The arrow down names what is below: the latest message, or the answer when that is what lies below.
-                jump = page.get_by_role("button", name=re.compile(r"^Jump to (latest|the answer)$")).first
-                await jump.wait_for(state="visible", timeout=5000)
-                await page.wait_for_timeout(400)
-                stayed = await page.evaluate(_TOP_OF, message_id)
-                assert stayed is not None and abs(stayed) <= _TOP_SLACK_PX, (width, "it moved after opening", stayed)
+                await page.wait_for_timeout(300)
+                await _assert_at_the_newest(page, f"{width}: back in the chat left on an older message")
                 assert errors == [], errors
                 await context.close()
         finally:

@@ -11,7 +11,6 @@ import SwiftUI
 ///   thread was last busy for more than a frame (`settled_ms`), when the screen first drew rows and when it last drew (the
 ///   follow's passes at the end come on a timer), the main thread's blocked time and its longest wait, how often the chat
 ///   screen's body ran, how many blocks it drew and how many row views were made, and the app's memory footprint.
-///   `-DotNextOpenPlace <message id>` opens each time at that message (item 2577's kept place); else at the end.
 /// - The typing meter (`-DotNextTypeMeter 1`): each change of the composer's words is timed to the next frame the display
 ///   draws, and the frame meter runs while the owner types; a pause of a second and a half writes a "typing" line to
 ///   `Library/Caches/dotnext-frames.txt`: the keys, their latency's median, 95th percentile and longest, how many took
@@ -221,17 +220,6 @@ final class TypeMeter: NSObject {
         init(rounds: Int, @ViewBuilder content: @escaping () -> Content) {
             self.rounds = rounds
             self.content = content
-            // Read before the chat's view is made.
-            Self.keepPlace()
-        }
-
-        /// Each open at the end, or at the message `-DotNextOpenPlace` names: never at a place kept from the open before.
-        private static func keepPlace() {
-            if let message = UserDefaults.standard.string(forKey: "DotNextOpenPlace") {
-                ReadPlaceStore.write(ReadPlace(messageId: message, offset: 0), ChatFixture.thread, .standard)
-            } else {
-                ReadPlaceStore.forget(ChatFixture.thread, .standard)
-            }
         }
 
         var body: some View {
@@ -259,7 +247,6 @@ final class TypeMeter: NSObject {
                     measured.append(line.trimmingCharacters(in: .newlines))
                     shown = false
                     try? await Task.sleep(for: .milliseconds(1500))
-                    Self.keepPlace()
                 }
                 OpenMeter.write("done\n", to: "dotnext-open.txt")
                 lines = measured.joined(separator: "\n")

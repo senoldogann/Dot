@@ -26,19 +26,6 @@ final class RenderMeter {
 struct ScrollFacts: Equatable {
     let atEnd: Bool
     let offset: Int
-    /// Where it stands as `ScrollPosition.scrollTo(y:)` counts it: from the content's top, under the top inset (the bars and
-    /// the strip of helper chats), where `offset` counts the inset in (item 2639).
-    let scrolledTo: Int
-}
-
-/// Where the transcript's messages stand, and the top of the scroll view, so leaving the chat can remember the message
-/// at the top without drawing the screen on every scroll (item 2577). A class, so writing it draws nothing again.
-final class ReadSample {
-    var viewTop: Double = 0
-    var rows: [String: (top: Double, bottom: Double)] = [:]
-    /// Where the scroll stands as `ScrollPosition.scrollTo(y:)` counts it, in whole points, for the step into the kept
-    /// message once it stands at the top.
-    var contentY: Double = 0
 }
 
 /// What stands at a chat's end: its last row, and the line under it that says a run starts or works. The chat follows
@@ -82,14 +69,6 @@ struct ChatScreen: View {
     @State private var shownAsks: [DockEntry] = []
     @State private var dismissedAsks: Set<String> = []
     @State private var position: ScrollPosition = ScrollPosition()
-    /// The message this chat was left on, when it is still the one to open at (item 2577). Nil opens at the newest.
-    @State private var keptPlace: ReadPlace? = nil
-    /// The saved message was not in the chat, so the open falls back to the newest.
-    @State private var gaveUp: Bool = false
-    /// The open has decided where to stand, so later drawings do not keep measuring the plan.
-    @State private var placeSettled: Bool = false
-    /// The rows and the view's top, written as the chat scrolls.
-    @State private var sample: ReadSample = ReadSample()
     /// The transcript follows new words (the owner is at its end, or went back to it).
     @State private var pinned: Bool = true
     /// The owner's finger moves the transcript, or it glides on after it.
@@ -128,7 +107,6 @@ struct ChatScreen: View {
     /// A choice for the next message alone armed in the chat's settings (`ultrathink`, `ultracode`, item 251), `nil` for none.
     @State private var once: String?
     @Environment(\.horizontalSizeClass) private var sizeClass: UserInterfaceSizeClass?
-    @Environment(\.scenePhase) private var scenePhase: ScenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
     @Environment(\.locale) private var locale: Locale
     /// The bot this chat belongs to (PLAN §27): its header and "Ask <name>"; `nil` for a plain chat.
@@ -147,20 +125,6 @@ struct ChatScreen: View {
         self.initialPanel = initialPanel
         self.editsFirstQueued = editsFirstQueued
         self.find = find
-        // A chat left on a message opens with that message already at the top of the first frame (item 2577). A find of
-        // the search still opens on its find. The place is read before the view exists, so nothing paints at the end
-        // and then jumps.
-        let place: ReadPlace? = find == nil ? ReadPlaceStore.read(thread, .standard) : nil
-        _keptPlace = State(initialValue: place)
-        if let place {
-            _position = State(initialValue: ScrollPosition(id: place.messageId, anchor: .top))
-            _pinned = State(initialValue: false)
-            _atEnd = State(initialValue: false)
-        } else {
-            _position = State(initialValue: ScrollPosition())
-            _pinned = State(initialValue: true)
-            _atEnd = State(initialValue: true)
-        }
     }
 
     private var chat: ChatProjection? { model.chat(thread) }
@@ -269,12 +233,8 @@ struct ChatScreen: View {
             }
             .onDisappear {
                 PhaseMeter.enter("list")
-                rememberReading()
                 if chatHasStream(thread, starting: model.startingChats) { model.close(thread) }
                 if composer.edit == nil { model.keep(draft: composer.text, of: thread) }
-            }
-            .onChange(of: scenePhase) { _, phase in
-                if phase != .active { rememberReading() }
             }
             // A new chat keeps this screen when the daemon names it (item 2025): the outbox key's opening is closed and the
             // named thread opened, so its stream and its answer reach the screen; the words typed meanwhile go with it.
@@ -367,12 +327,14 @@ struct ChatScreen: View {
                     }
                     // A drag of the chat to the left shows when each message was written (item 2450).
                     .modifier(TimeColumn(id: block.id, thread: thread, reveal: timeReveal))
+                    // Each message row keeps a geometry observer, which writes nothing (item 2748). Without it the lazy stack
+                    // made every drawn block again on each drawing of the screen: the big chat's later opens made 240 to
+                    // 540 row views against main's 184 to 261, over `testTheBigChatOpensWithItsNewestBlocks`'s bound of
+                    // 250; with it, 204 and 193, as on main, where item 2577's reading place read these frames. Why it
+                    // changes how often the stack makes its rows is not known yet.
                     .onGeometryChange(for: CGRect?.self) { proxy in
-                        isReadAnchor(block.id) ? proxy.frame(in: .global) : nil
-                    } action: { rect in
-                        guard let rect else { return }
-                        sample.rows[block.id] = (Double(rect.minY), Double(rect.maxY))
-                    }
+                        block.id.hasPrefix("u:") || block.id.hasPrefix("r:") ? proxy.frame(in: .global) : nil
+                    } action: { _ in }
                     .id(block.id)
                 }
                 if startingSince != nil {
@@ -409,8 +371,6 @@ struct ChatScreen: View {
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.m)
             .modifier(TimeShift(reveal: timeReveal))
-            // Hidden until a saved place has been applied, so the first thing drawn is that message, not the top.
-            .opacity(holdingThePlace ? 0 : 1)
         }
         // The window's first block stays where it is once the chat's view is in (item 2633): a block that streams in at the
         // end adds to the window and never pushes one out of its top, which would move the rows under the owner's eyes.
@@ -434,14 +394,13 @@ struct ChatScreen: View {
                 LoadingState(message: String(localized: "Syncing…", comment: "Chat subtitle: the chat is being brought up to date"))
             }
         }
-        // A short chat stands at the top under the header; a long one with nothing saved opens at its end, its first
-        // frame drawn there (item 2132). A chat left on a message opens with that message at the top of the first frame
-        // (item 2577). A saved message that is gone still opens at the end.
+        // A short chat stands at the top under the header; a long one opens at its end, its first frame drawn there (item
+        // 2132), whatever message it was left on (the owner's report of 2026-12-07, item 2748: item 2577's kept place
+        // opened a chat in its middle, and its unseen first frames, held until the place was applied, were the black
+        // transcript a switch to another chat showed until a scroll).
         .defaultScrollAnchor(.top, for: .alignment)
-        .modifier(EndOpening(atEnd: keptPlace == nil))
+        .defaultScrollAnchor(.bottom, for: .initialOffset)
         .scrollPosition($position)
-        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { sample.viewTop = Double($0) }
-        .task(id: thread) { await settleReading() }
         // A row opened or closed by the owner stays where it is: the follow stops (see `disclosureToggled`).
         .environment(\.disclosureToggled, { pinned = false })
         .scrollDismissesKeyboard(.interactively)
@@ -451,8 +410,8 @@ struct ChatScreen: View {
             // then would pull the page from under it.
             ownerScrolls = now == .tracking || now == .interacting || now == .decelerating
             // Whether the end is away is read from the geometry as the scroll begins (item 1991): the value kept from the
-            // last change may be older than the chat (one opened at a remembered place never changed it), and a stale "at the
-            // end" would make the owner's first scroll start the follow.
+            // last change may be older than the chat, and a stale "at the end" would make the owner's first scroll start the
+            // follow.
             let geometry: ScrollGeometry = context.geometry
             atEnd = isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height))
             pinned = followsAfterScroll(following: pinned, atEnd: atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: false)
@@ -463,10 +422,8 @@ struct ChatScreen: View {
         .onScrollGeometryChange(for: ScrollFacts.self) { geometry in
             ScrollFacts(
                 atEnd: isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height)),
-                offset: Int(geometry.contentOffset.y.rounded()),
-                scrolledTo: Int((geometry.contentOffset.y + geometry.contentInsets.top).rounded()))
+                offset: Int(geometry.contentOffset.y.rounded()))
         } action: { before, now in
-            sample.contentY = Double(now.scrolledTo)
             atEnd = now.atEnd
             pinned = followsAfterScroll(following: pinned, atEnd: now.atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: now.offset < before.offset)
         }
@@ -530,129 +487,6 @@ struct ChatScreen: View {
             findSnippet = find.snippet
             findIndex = 0
             finding = find.word
-        }
-    }
-
-    /// Whether the transcript stays unseen until the saved message is in it, or it is known to be gone.
-    /// The rows stay unseen until the saved place has been applied, so nothing paints at the top and then jumps.
-    private var holdingThePlace: Bool { keptPlace != nil && !placeSettled }
-
-    /// The ids of the messages the transcript draws now that a reading place can name.
-    private func drawnAnchors() -> [String] {
-        (finding == nil ? window : .all).drawn(built.blocks).map(\.id).filter(isReadAnchor)
-    }
-
-    /// What this open does with the saved place, from the messages drawn now. Only a drawn message is restored.
-    private func readingPlan() -> Opening {
-        guard let place = keptPlace else { return .newest }
-        let anchors = drawnAnchors()
-        if chat?.view == nil, anchors.isEmpty { return .load(place) }
-        return openingPlace(place, loadedRuns: anchors.compactMap(runOfMessage), loadedMessages: anchors, more: (chat?.hasEarlier == true) && !gaveUp)
-    }
-
-    /// Puts the saved message at the top, or loads the page that holds it, or opens at the newest when it is gone.
-    /// Nothing animates: a restore is the first frame, and a fallback does not slide.
-    private func settleReading() async {
-        guard keptPlace != nil else { return }
-        for _ in 0..<40 {
-            if Task.isCancelled { return }
-            // The saved message among the blocks the window leaves out is drawn first (item 2633).
-            if let place = keptPlace, chat?.view != nil {
-                let reaching: TranscriptWindow = window.reaching(place.messageId, in: built.blocks)
-                if reaching != window {
-                    window = reaching
-                    try? await Task.sleep(for: .milliseconds(50))
-                    continue
-                }
-            }
-            switch readingPlan() {
-            case .restore(let place):
-                pinned = false
-                scrollWithoutMotion { position.scrollTo(id: place.messageId, anchor: .top) }
-                await step(into: place)
-                scrollWithoutMotion { placeSettled = true }
-                return
-            case .load:
-                if chat?.view == nil {
-                    try? await Task.sleep(for: .milliseconds(50))
-                    continue
-                }
-                let loaded = await model.loadEarlier(thread)
-                if !loaded {
-                    fallBackToNewest()
-                    return
-                }
-            case .newest:
-                // Before the chat's view arrives, rows drawn from the phone's kept copy cannot say whether older runs
-                // remain (`hasEarlier` reads the view), so the place is kept until the view can.
-                if chat?.view == nil {
-                    try? await Task.sleep(for: .milliseconds(50))
-                    continue
-                }
-                fallBackToNewest()
-                return
-            }
-        }
-        fallBackToNewest()
-    }
-
-    /// Once the kept message stands at the top, scrolls the view the kept offset into it, held inside the message as it is
-    /// drawn now (`stepInto`). One scroll by points, while the transcript is still unseen: the first frame scrolls to the
-    /// message's own id, never to a mark nested in its row, which opened the chat at its message's top or at the chat's own
-    /// top on iOS 27.2 (item 2639). The message is where the scroll put it once two frames in a row measure it at the same
-    /// place, which iOS 26.5 makes the top of the screen under the bars and iOS 27.2 the scroll view's top below them: the
-    /// step is measured from there, so it puts the message's top `offset` points above the scroll view's top, the edge
-    /// `rememberReading` measured it from, on both, an offset of 0 too. One not measured within half a second stays where
-    /// the scroll put it.
-    private func step(into place: ReadPlace) async {
-        var last: Double? = nil
-        for _ in 0..<30 {
-            if Task.isCancelled { return }
-            try? await Task.sleep(for: .milliseconds(16))
-            guard let row = sample.rows[place.messageId] else { continue }
-            if row.top == last {
-                let into: Double = stepInto(place, height: row.bottom - row.top)
-                scrollWithoutMotion { position.scrollTo(y: CGFloat(sample.contentY + row.top - sample.viewTop + into)) }
-                return
-            }
-            last = row.top
-        }
-        model.logger.warning(
-            "read place step skipped: the message was not measured still thread=\(thread, privacy: .public) message=\(place.messageId, privacy: .public) offset=\(place.offset, privacy: .public) measured=\(last != nil, privacy: .public)")
-    }
-
-    private func fallBackToNewest() {
-        ReadPlaceStore.forget(thread, .standard)
-        gaveUp = true
-        pinned = true
-        scrollWithoutMotion {
-            position.scrollTo(edge: .bottom)
-            keptPlace = nil
-            placeSettled = true
-        }
-    }
-
-    /// Scrolls without animation, reduced motion included: the restore never slides into place.
-    private func scrollWithoutMotion(_ change: () -> Void) {
-        withTransaction(Transaction(animation: nil).disablingAnimations(), change)
-    }
-
-    /// The message at the top of the view, kept for the next open. At the newest message the place is forgotten, so the
-    /// next open starts there as before.
-    private func rememberReading() {
-        // A message that left the transcript keeps its last frame in the sample; it must not be taken for the top.
-        let drawn: Set<String> = Set(drawnAnchors())
-        sample.rows = sample.rows.filter { drawn.contains($0.key) }
-        guard !sample.rows.isEmpty else { return }
-        if atEnd {
-            ReadPlaceStore.forget(thread, .standard)
-            return
-        }
-        let messages = sample.rows
-            .map { PlacedMessage(id: $0.key, top: $0.value.top, bottom: $0.value.bottom) }
-            .sorted { $0.top < $1.top }
-        if let place = placeAtTop(messages, viewTop: sample.viewTop) {
-            ReadPlaceStore.write(place, thread, .standard)
         }
     }
 
@@ -1283,19 +1117,6 @@ private struct ComposerLists: ViewModifier {
             } message: { answer in
                 Text(verbatim: answer.question + "\n\n" + answer.answer)
             }
-    }
-}
-
-/// A long chat with nothing saved opens at its end. One left on a message does not, so the saved id is the first frame.
-private struct EndOpening: ViewModifier {
-    let atEnd: Bool
-
-    @ViewBuilder func body(content: Content) -> some View {
-        if atEnd {
-            content.defaultScrollAnchor(.bottom, for: .initialOffset)
-        } else {
-            content
-        }
     }
 }
 

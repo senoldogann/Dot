@@ -43,10 +43,8 @@ import {
   WELCOME_SOURCE,
   WORK_ORDER_SOURCE,
   backgroundNote,
-  coverHistory,
   earlierTurns,
   followsReaction,
-  laidOut,
   loadHistory,
   workOrderNote,
 } from "../history.js";
@@ -89,8 +87,7 @@ import { t, tCount } from "../i18n.js";
 import { stopReading } from "../voice.js";
 import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
-import { atEnd, followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
-import { forgetPlace, openingPlace, placeAtTop, readPlace, runOfMessage, scrollTopFor, stepInto, writePlace } from "../readplace.js";
+import { followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
 import { isPartial, isUnverified } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
@@ -268,25 +265,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // replay is that one (a run's end event is never after its record's end), and the record, the bill and the changes
   // read at the open stand for it; an end that comes later, of a run that went on again, reads them anew.
   const endAtOpen = !active && TERMINAL.has(run.status) ? run.finished_at : null;
-  // A chat opens at its newest message (item 440), unless it was left on an older one: that message is put back at the
-  // top of the view before the page is painted (item 2576). A live run and a finished one alike keep that place as the
-  // page settles.
+  // A chat opens at its newest message, whatever message it was left on (item 440; the owner's report of 2026-12-07,
+  // item 2748, which ended item 2576's reading place).
   let following = true;
-  const savedPlace = readPlace(run.thread_id);
-  const restoring =
-    openingPlace(savedPlace, {
-      runs: [run.id, ...(history.earlier ?? []).map((past) => past.id)],
-      messages: [],
-      more: false,
-    }).kind === "restore";
-  if (restoring) {
-    following = false;
-  }
-  // The turn a kept message is in: the earlier turns from it on are drawn, so the place stands (item 2576).
-  const restoredRun = restoring && savedPlace !== null ? runOfMessage(savedPlace.id) : null;
-  // The owner just sent, resumed or retried: the next page of this chat opens on that message. A newer run that arrived
-  // on its own keeps the place (catchUp), so the reader stays where they were.
-  let openAtNewest = false;
   let ticker = null;
   let costTicker = null;
   let scrollQueued = false;
@@ -1937,67 +1918,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     paintBar();
   }
 
-  /** The owner's messages and the answers, in the order they stand, with their edges in the window. */
-  function messageNodes() {
-    return [...thread.querySelectorAll("[data-message]")].flatMap((node) => {
-      if (!(node instanceof HTMLElement) || node.dataset.message === undefined) {
-        return [];
-      }
-      const rect = node.getBoundingClientRect();
-      if (rect.height === 0 && rect.width === 0) {
-        return [];
-      }
-      return [{ id: node.dataset.message, top: rect.top, bottom: rect.bottom }];
-    });
-  }
-
-  /** The top of what the reader sees. The window's is the viewport; a conversation that scrolls in itself is its box. */
-  function viewTopOf(box) {
-    return box === document.scrollingElement ? 0 : box.getBoundingClientRect().top;
-  }
-
-  /** Put the saved message back where it was, with no animation. False when that message is not drawn. */
-  function applyPlace(place) {
-    const node = thread.querySelector(`[data-message="${CSS.escape(place.id)}"]`);
-    if (!(node instanceof HTMLElement)) {
-      return false;
-    }
-    const box = scroller();
-    laidOut(node, () => {
-      const edges = node.getBoundingClientRect();
-      const messageTop = edges.top - viewTopOf(box) + box.scrollTop;
-      // The kept distance, held inside the message as it is drawn now (item 2667, the phone's `stepInto`): a message the
-      // window draws shorter than when it was left keeps its last point at the top, never the top of what follows it.
-      box.scrollTop = scrollTopFor(messageTop, stepInto(place, edges.height));
-      // Put back above the newest message: the arrow to the latest shows, as after a scroll up by hand.
-      paintJump();
-    });
-    following = false;
-    lastScrollY = box.scrollTop;
-    return true;
-  }
-
-  /** Remember the message at the top of the view, or forget it when the reader is at the newest message. */
-  function rememberPlace() {
-    if (openAtNewest) {
-      forgetPlace(run.thread_id);
-      return;
-    }
-    // A page already taken down has no boxes to measure. Leave the place that was saved when the window was hidden.
-    if (!thread.isConnected) {
-      return;
-    }
-    if (atEnd(distanceToEnd())) {
-      forgetPlace(run.thread_id);
-      return;
-    }
-    const place = placeAtTop(messageNodes(), viewTopOf(scroller()));
-    if (place === null) {
-      return;
-    }
-    writePlace(run.thread_id, place);
-  }
-
   // The reader leaves the end by scrolling up, not because the end moved on while a scroll of the page's own was on its
   // way: a scroll event that comes after the conversation grew reads as far from the end without the reader having
   // moved (item 274). Their own move up stops the follow at once, even a wheel's step from the end, and only the end
@@ -2114,19 +2034,16 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       node.closest(".timeline")?.setAttribute("data-answer-steps", "");
     }
     if (openedFinished) {
-      // A chat that is over when it opens starts at its foot, on the newest message (item 440), unless it is being put
-      // back where it was read (item 2576): that place is applied after the replay, still before the page is painted.
-      if (!restoring) {
-        following = true;
-        landing = true;
-        requestAnimationFrame(() => {
-          landing = false;
-          if (!signal.aborted) {
-            toEnd("auto");
-            paintJump();
-          }
-        });
-      }
+      // A chat that is over when it opens starts at its foot, on the newest message (item 440).
+      following = true;
+      landing = true;
+      requestAnimationFrame(() => {
+        landing = false;
+        if (!signal.aborted) {
+          toEnd("auto");
+          paintJump();
+        }
+      });
       return;
     }
     if (following) {
@@ -2214,13 +2131,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The chat goes on at a run of its own it just started, which is its newest: the next page is told so (`shownKey`),
   // so that a run the queue starts after it before that page has read the chat (a run that ends in a second) moves it
   // on as well, instead of leaving it on a run that looks opened from the sidebar.
-  function goOnAtNewest(nextRunId, keepReading = false) {
-    // The owner's own send, resume or retry opens on the message it started. A newer run that arrived on its own keeps
-    // where this page was being read.
-    openAtNewest = !keepReading;
-    if (openAtNewest) {
-      forgetPlace(run.thread_id);
-    }
+  function goOnAtNewest(nextRunId) {
     if (!signal.aborted) {
       sessionStorage.setItem(shownKey, nextRunId);
     }
@@ -2264,7 +2175,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         return;
       }
       moveDraft(runId, newest.id);
-      goOnAtNewest(newest.id, true);
+      goOnAtNewest(newest.id);
       return;
     }
     newestKnown = newest.id;
@@ -2646,7 +2557,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   // The conversation grows into the room a short one leaves, so the dock under it stands at the window's foot from the
   // first message (item 129).
-  const earlier = earlierTurns(history, (past) => (past.rewindable ? () => editFromHere(past) : null), signal, reactions, restoredRun);
+  const earlier = earlierTurns(history, (past) => (past.rewindable ? () => editFromHere(past) : null), signal, reactions);
   // What was done in this chat with no link and has not gone yet shows under its conversation, with Retry now and Edit
   // (item 1523); a message taken back to be edited goes to the box, ahead of what was typed there.
   loadOutbox();
@@ -2713,11 +2624,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   syncControls();
   // The words in the box are read again when the window crosses the phone's width.
   PHONE.addEventListener("change", syncControls);
-  // No saved place: the chat opens at its end (items 403 and 440). A saved message is placed after the replay, still
-  // before the browser paints, by setting the scroll offset directly so nothing slides.
-  if (!restoring) {
-    toEnd("auto");
-  }
+  // The chat opens at its end (items 403 and 440).
+  toEnd("auto");
   // What is above the foot settles after the page opens (pictures, a table's width, a folded group's height, the work
   // of the earlier turns read in): the foot is held for a moment, a live run's as a finished one's, until the reader's
   // own scroll moves it (items 440 and 446).
@@ -2895,14 +2803,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
   }
   replaying = false;
-  if (restoring) {
-    if (savedPlace !== null && applyPlace(savedPlace)) {
-      paintJump();
-    } else {
-      following = true;
-      toEnd("auto");
-    }
-  }
   keepRun(runId, kept);
   // A chat drawn from the copy the phone kept shows the queue kept with it until the daemon's own answer comes (item
   // 1520), now that the page that draws it stands.
@@ -2924,12 +2824,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const keepChatSoon = debounce(keepChatNow, KEEP_CHAT_AFTER_MS);
   const keepWhenAway = () => {
     if (document.visibilityState === "hidden") {
-      rememberPlace();
       keepChatNow();
     }
   };
   const keepOnHide = () => {
-    rememberPlace();
     keepChatNow();
   };
   document.addEventListener("visibilitychange", keepWhenAway);
@@ -3045,7 +2943,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   });
 
   return () => {
-    rememberPlace();
     keepChatSoon.cancel();
     keepChatNow();
     refreshChanges.cancel();
@@ -3156,12 +3053,7 @@ export function mount(root, ctx) {
     if (kept !== undefined && !kept.detail.active && !kept.detail.elsewhere) {
       // A run that was over when it was kept is drawn at once as it stood; its lessons and questions are read again below.
       opening.found();
-      const history = await historyFor(kept.detail.run, kept.history);
-      if (controller.signal.aborted) {
-        return;
-      }
-      kept.history = history;
-      stopRun = showRun({ root, ctx, signal: controller.signal, detail: kept.detail, readNow: false, history, historyProblem: null, reload: () => attempt(() => open(true)), kept });
+      stopRun = showRun({ root, ctx, signal: controller.signal, detail: kept.detail, readNow: false, history: kept.history, historyProblem: null, reload: () => attempt(() => open(true)), kept });
       shown();
       return;
     }
@@ -3216,13 +3108,8 @@ export function mount(root, ctx) {
         return;
       }
       // A run that was at work when it was kept may have ended since: drawn from what was read of its stream, with its
-      // state read again. Left at its end, the chat opens at its foot with the answer drawn at once (item 446); left on
-      // an older message, it opens there, and the way down points at what arrived (item 2576).
-      const history = await historyFor(detail.run, kept.history);
-      if (controller.signal.aborted) {
-        return;
-      }
-      stopRun = showRun({ root, ctx, signal: controller.signal, detail, readNow: true, history, historyProblem: null, reload: () => attempt(() => open(true)), kept: { ...kept, detail, history } });
+      // state read again. The chat opens at its foot with the answer drawn at once (item 446).
+      stopRun = showRun({ root, ctx, signal: controller.signal, detail, readNow: true, history: kept.history, historyProblem: null, reload: () => attempt(() => open(true)), kept: { ...kept, detail } });
       shown();
       return;
     }
@@ -3230,7 +3117,6 @@ export function mount(root, ctx) {
     let historyProblem = null;
     try {
       history = await loadHistory(detail.run, controller.signal);
-      history = await historyFor(detail.run, history);
     } catch (error) {
       console.warn("the conversation of this run could not be listed", error);
       historyProblem = error;
@@ -3259,7 +3145,7 @@ export function mount(root, ctx) {
     }
     const copy = {
       detail: saved.detail,
-      history: await historyFor(saved.detail.run, historyOf(saved)),
+      history: historyOf(saved),
       messages: saved.messages,
       queue: saved.queue,
       eventsCut: saved.eventsCut === true,
@@ -3291,19 +3177,6 @@ export function mount(root, ctx) {
     noteCopy(saved.savedAt);
     shown();
     return true;
-  }
-
-  /** `history` extended until the message this chat was left on is in it, when that message is older than the page
-   * already read. A failure leaves the page that was read: the chat then opens at its newest message. */
-  async function historyFor(run, history) {
-    try {
-      return await coverHistory(run, history, readPlace(run.thread_id), controller.signal);
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        console.warn("the place this chat was read at could not be loaded", error);
-      }
-      return history;
-    }
   }
 
   /** The stored events of the run and of the runs it delegated to: read whole before the chat is drawn, so a chat opens

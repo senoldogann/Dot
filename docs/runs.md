@@ -153,8 +153,7 @@ spoke (you, its helpers, its agents) wears its face at the left, as a chat shows
 line up with its words (item 859; the steps, thoughts and notes between them, and a card, a hand-off, a page it shows, are no one speaking). The short marks at the left of the
 conversation stand for its messages, and a click on one goes to it — the last of them to the newest question and the
 work under it. A long conversation opens with its newest page of thirty runs before the one open (`GET
-/runs?before=`), however old the run a link opened; only its newest six turns are drawn as it opens (when it was
-left on an older message, the turns from that one on), the ones whose work was read with that page before it was
+/runs?before=`), however old the run a link opened; only its newest six turns are drawn as it opens, the ones whose work was read with that page before it was
 drawn, so nothing fills in under you while it opens. A quiet *Load earlier
 activity* pill above its first turn draws the rest of the page the chat already holds, on a click or once your own
 scroll reaches it, and puts it above with what you read staying where it was; then it reads the page before; the pill

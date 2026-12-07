@@ -482,13 +482,8 @@ where nothing of it is drawn, so the gaps beside the capsule scroll the conversa
 a round button beside the capsule, covers nothing of the dock while it shows. While a run writes, the conversation
 follows its new words only while the reader is at its end (item 2110, `js/followrules.js`, DotNext's `followsAfterScroll`):
 their own move up (a wheel, a finger, a key) stops it at once, even a few pixels from the end (a scroll bar dragged stops it past 140 pixels), and the
-next word no longer pulls them down; only the end itself (within 8 px) or the way down starts it again. Leaving a chat
-on an older message — another chat, or the app in the background — and opening it again puts that message back at the
-top of the screen, the same distance into it, with no slide (items 2577 and 2639: the iPhone app scrolls to the
-message, then that distance into it, while the chat is still hidden). The place is kept on the phone, one per chat.
-A message that is not in the page already loaded is read the way Load earlier activity reads older turns; one that is
-gone opens at the newest message. Messages that arrived while you were away leave you where you were, and the way down
-points at them. A chat with no kept place opens at its newest message on the iPhone app also when its messages reach the
+next word no longer pulls them down; only the end itself (within 8 px) or the way down starts it again. A chat opens at
+its newest message, whatever message it was left on (item 2748), on the iPhone app also when its messages reach the
 screen after it was first drawn, a slow phone or a chat not yet on the phone (item 2618). A long chat on the iPhone app
 draws its newest messages and steps first; scrolling up to Load earlier activity draws the older ones the phone holds,
 then reads older turns from the Mac, and Find in chat looks through all of them. Typing in a chat redraws the composer

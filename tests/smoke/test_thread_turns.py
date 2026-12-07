@@ -541,12 +541,8 @@ async def test_a_long_chat_opens_with_its_newest_turns_and_the_pill_reads_the_on
             await expect(turns).to_have_count(_PAGED_CHAT - 1)
             await expect(turns.first.locator(".bubble.user")).to_contain_text("Question 0")
             await expect(pill).to_have_count(0)
-            # A run a link opens shows the turns right before it; the first run of the chat none. The place read above
-            # is kept for this chat (item 2576) and would draw from its message's run on (test_chat_read_place.py
-            # checks that), so it is forgotten once the chat is left (leaving writes it) and the page loaded again (the
-            # page keeps it in memory too): this is a chat opened fresh.
+            # A run a link opens shows the turns right before it; the first run of the chat none.
             await page.goto(f"{address}/#/")
-            await page.evaluate("() => localStorage.removeItem('dot.readPlace')")
             await page.reload()
             await page.goto(f"{address}/#/runs/{chat[40].id}")
             await expect(turns).to_have_count(_DRAWN_TURNS, timeout=15000)

@@ -17,9 +17,8 @@ as a queued message is, so an unrelated request starts a task of its own, said w
 composer's Stop, the chat's header has none; a message that goes puts the keyboard away, item 2133), the queue sheet
 (a swipe's Remove takes a message out at once, item 2134; **Start as a separate task** under a message the Mac says may starts it
 now as a task of its own of the chat, item 2131) and the edit of a queued message, the run inspector, reactions. A chat
-opens at its end when you left it there, its first frame drawn there (item 2132), also when its rows reach the phone
-after the screen was first drawn (item 2618). Left on an older message, opening it
-puts that message back at the top, and the way down stays for what arrived since (item 2577).
+opens at its end, its first frame drawn there (item 2132), also when its rows reach the phone after the screen was
+first drawn (item 2618), whatever message it was left on (item 2748).
 While a run works, its step's thinking and words stream as the model writes them (the thinking in Show all and Hide
 successful, as a row of the stretch of work with its first sentence; the words at a steady pace, the newest fading in);
 in Hide all (the default) and Zen one live line under the last message says what the run does now (`WorkLineView`,
@@ -286,8 +285,8 @@ was built of it: `App/ChatShown.swift` keeps each chat's transcript and blocks w
 DotEngine's `TranscriptMemo` keeps each run's rows while that run's own inputs are (its events, those of the runs it
 delegated to, for their pictures, its live words), so a streamed word builds the working run alone. A chat of more than 120 blocks draws its newest 30
 (`Components/TranscriptWindow.swift`), its first block held once the chat's view is in; "Load earlier activity" draws
-40 older blocks the phone holds at a time before it reads a page of older runs from the Mac, a kept place (item 2577)
-draws from its message on, and Find in chat draws every block. The composer's words live in `ComposerDraft`, read by
+40 older blocks the phone holds at a time before it reads a page of older runs from the Mac, and Find in chat draws every
+block. The composer's words live in `ComposerDraft`, read by
 the composer alone (`ChatComposerBar`): a key draws the composer, never the chat screen. The fixture `n2-team` is
 that chat at its size (`App/TeamChatFixture.swift`); `ios/Next/scripts/open_check.sh <simulator udid> <derived data>`
 builds Debug optimized, opens it five times at its end and five times at a message two runs up with the open meter
