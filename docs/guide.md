@@ -197,8 +197,8 @@ recording.
 
 ### Talk to Dot
 
-**Talk to Dot** is a spoken conversation in a chat, on the Mac or in the iPhone app (the waveform button beside the
-microphone): you speak, Dot answers aloud, and what needs work becomes a task in the chat.
+**Talk to Dot** is a spoken conversation in a chat, on the Mac or in the iPhone app (**Call <name>** in the chat's ⋯
+menu, which opens a call screen with Mute and End): you speak, Dot answers aloud, and what needs work becomes a task in the chat.
 
 - Switch it on in **Settings › General › Voice**, under **Talk to Dot (Gemini Live)**. It needs a Mac with Apple's own
   chip (M1 or later) and a Google AI Studio key in **Settings › AI services**.

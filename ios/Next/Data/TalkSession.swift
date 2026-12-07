@@ -5,11 +5,12 @@ import Observation
 import os
 
 /// Talk to Dot in a chat (item 2739; the web's `talk.js`, item 2652): a spoken conversation through the Mac's voice
-/// (Cadence's Gemini Live), over `/api/voice/live` with the phone's own key. The composer's Talk button asks the Mac
-/// whether Talk can start and says why not in the web's words; then it asks for the chat's ticket, opens the socket,
-/// sends the ticket and its hello, and while the session lasts the microphone goes to the Mac as 16 kHz samples and the
-/// voice comes back as 24 kHz samples, played on the speaker. What Dot heard and what it says show in the bar that takes
-/// the composer's place, with the voice's state and End.
+/// (Cadence's Gemini Live), over `/api/voice/live` with the phone's own key. Call in the chat's ⋯ menu (item 2744; the
+/// composer's Talk button before) asks the Mac whether Talk can start and says why not in the web's words; then it asks
+/// for the chat's ticket, opens the socket, sends the ticket and its hello, and while the session lasts the microphone
+/// goes to the Mac as 16 kHz samples and the voice comes back as 24 kHz samples, played on the speaker. While it lasts a call screen covers the chat
+/// (`CallScreen`): the bot's face in rings that swell with the sound, the voice's state, the call's clock, what Dot
+/// heard and what it says, Mute and End.
 ///
 /// The audio session is a voice chat's (`.playAndRecord`, `.voiceChat`: the system's echo cancellation keeps the voice
 /// out of the microphone), on the speaker unless a headset is in. A call or Siri (an interruption), the app leaving the
@@ -34,6 +35,10 @@ final class TalkSession {
     private(set) var said: String = ""
     /// Why Talk could not start or why it ended, said over the composer until tapped.
     private(set) var notice: String?
+    /// The call screen's Mute (item 2744): the microphone sends the Mac silence while it is on.
+    private(set) var muted: Bool = false
+    /// When the session went live, for the call screen's clock; `nil` while it starts.
+    private(set) var liveSince: Date?
 
     @ObservationIgnored private var api: DaemonAPI?
     @ObservationIgnored private var socket: URLSessionWebSocketTask?
@@ -56,12 +61,9 @@ final class TalkSession {
 
     var isOn: Bool { phase != .idle }
 
-    /// The Talk button: starts a session in `thread`, or ends the one that is on.
-    func toggle(thread: String, api: DaemonAPI?) {
-        if isOn {
-            end(why: .stopped, notice: nil)
-            return
-        }
+    /// The ⋯ menu's Call (item 2744): starts a session in `thread`; a session already on is left as it is.
+    func start(thread: String, api: DaemonAPI?) {
+        guard !isOn else { return }
         notice = nil
         guard let api else {
             notice = String(localized: "Dot is not paired with a Mac.", comment: "Talk: the button was pressed with no paired Mac")
@@ -72,6 +74,20 @@ final class TalkSession {
         self.api = api
         phase = .starting
         Task { await begin(thread: thread, api: api, mine: mine) }
+    }
+
+    /// The call screen's Mute and its undoing.
+    func setMuted(_ on: Bool) {
+        muted = on
+        audio?.mute(on)
+    }
+
+    /// The ring's loudness now, 0 to 1 on the ring's scale: the microphone's while the owner talks, the voice's while
+    /// it speaks (paused by the speech gate, it is still).
+    func ringLevel() -> Double {
+        guard let audio else { return 0 }
+        let now: (mic: Float, voice: Float) = audio.levelsNow()
+        return talkRingLevel(max(now.mic, held ? 0 : now.voice))
     }
 
     /// End.
@@ -153,11 +169,13 @@ final class TalkSession {
         }
         guard go == mine else { return }
         receiving = Task { await receive(socket, mine: mine) }
+        audio.mute(muted)
         audio.capture { @Sendable data in socket.send(.data(data)) { _ in } }
         observe()
         reporting = Task { await reportPlayback(mine: mine) }
         hearing = Task { await checkHearing(mine: mine) }
         phase = .live
+        liveSince = .now
         report(.started, why: .none)
         let seen: TalkPlayback = audio.playback()
         logger.info(
@@ -353,6 +371,8 @@ final class TalkSession {
             Self.closeSession(logger: logger)
         }
         phase = .idle
+        liveSince = nil
+        muted = false
         state = ""
         heard = ""
         said = ""
@@ -463,6 +483,11 @@ final class TalkAudio: @unchecked Sendable {
     private var queued: Int = 0
     private var played: Int = 0
     private var loudest: Float = 0
+    /// The newest microphone buffer's and the newest voice buffer's loudness, for the call screen's ring (item 2744).
+    private var micNow: Float = 0
+    private var voiceNow: Float = 0
+    /// The call screen's Mute: the microphone sends silence, so the Mac still hears a live microphone.
+    private var muted: Bool = false
     /// Bumped by a flush: a completion of a buffer scheduled before it counts for nothing.
     private var generation: Int = 0
 
@@ -535,11 +560,13 @@ final class TalkAudio: @unchecked Sendable {
     /// in frames of at most 100 ms.
     private func take(_ buffer: AVAudioPCMBuffer) {
         guard let channel = buffer.floatChannelData?[0] else { return }
-        let samples: [Float] = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
-        let level: Float = talkLevel(samples)
+        let heard: [Float] = Array(UnsafeBufferPointer(start: channel, count: Int(buffer.frameLength)))
+        let level: Float = talkLevel(heard)
         let pcm: Data? = lock.withLock {
             micBuffers += 1
             micLoudest = max(micLoudest, level)
+            micNow = muted ? 0 : level
+            let samples: [Float] = muted ? [Float](repeating: 0, count: heard.count) : heard
             let resampled: TalkResampled = talkResample(samples, with: resampler)
             resampler = resampled.resampler
             guard self.send != nil, !resampled.samples.isEmpty else { return nil }
@@ -567,6 +594,7 @@ final class TalkAudio: @unchecked Sendable {
         let scheduled: Int = lock.withLock {
             queued += count
             loudest = max(loudest, level)
+            voiceNow = level
             return generation
         }
         player.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack) { [weak self] _ in
@@ -590,6 +618,18 @@ final class TalkAudio: @unchecked Sendable {
     }
 
     func pause() { player.pause() }
+
+    func mute(_ on: Bool) {
+        lock.withLock {
+            muted = on
+            if on { micNow = 0 }
+        }
+    }
+
+    /// The microphone's loudness now, and the voice's while some of it is still to play (0 once it has all played).
+    func levelsNow() -> (mic: Float, voice: Float) {
+        lock.withLock { (micNow, queued > 0 ? voiceNow : 0) }
+    }
 
     func resume() { player.play() }
 

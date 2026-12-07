@@ -219,16 +219,16 @@ class _AnswerFaults:
             await _fault_response(exc)(scope, receive, send)
 
 
-# The files of Cadence's static folder the Talk button loads (item 2652): its page client and its audio worklets, and
-# its listening sounds (``acks/<voice>/<sound>.pcm``) and the list of them (``acks/<voice>/index.json``, which the
-# client reads first: without it no sound ever loads, item 2704).
+# The files of Cadence's static folder a call with Dot loads (items 2652 and 2744): its page client and its audio
+# worklets, and its listening sounds (``acks/<voice>/<sound>.pcm``) and the list of them (``acks/<voice>/index.json``,
+# which the client reads first: without it no sound ever loads, item 2704).
 _CADENCE_CLIENT: frozenset[str] = frozenset({"cadence-voice.js", "worklets.js"})
 _ACKS_LIST: str = "index.json"
 
 
 class _CadenceFiles(StaticFiles):
     """Cadence's page client, its audio worklets and its listening sounds (item 2652), and nothing else of its folder:
-    never its demo page (``index.html``), which the Talk button does not use, by any spelling (APFS matches names
+    never its demo page (``index.html``), which a call does not use, by any spelling (APFS matches names
     without case: the security review)."""
 
     def lookup_path(self, path: str) -> tuple[str, os.stat_result | None]:
@@ -361,7 +361,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     # The web app manifest has a type of its own that the platform's table may not know.
     mimetypes.add_type("application/manifest+json", ".webmanifest")
     if cadence:
-        # Cadence's page client, its audio worklets and its listening sounds (item 2652), for the Talk button.
+        # Cadence's page client, its worklets and its listening sounds (item 2652), for a call with Dot (item 2744).
         app.mount("/voice/static", _CadenceFiles(directory=cadence_static()), name="voice")
     app.mount("/", ServedPages(pages), name="ui")
     return app

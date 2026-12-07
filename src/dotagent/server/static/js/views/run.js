@@ -1,7 +1,7 @@
 // One run as a conversation: the question, what Dot did about it, its answer, and the box to queue a message for after
 // the run, steer it or follow up on it.
 
-import { actorFace, dotFace, liven, setActorState, teamDuo } from "../actors.js";
+import { actorFace, DOT_ID, dotFace, liveFace, liven, setActorState, teamDuo } from "../actors.js";
 import { agentList } from "../agentlist.js";
 import { revealFind } from "../chatfind.js";
 import { agentPanel } from "../agentpanel.js";
@@ -74,6 +74,8 @@ import { changesSection } from "../changes.js";
 import { runChangesCard } from "../runchanges.js";
 import { setupSection } from "../setup.js";
 import { setStageGlass, setStageTitle, setStageTools } from "../stage.js";
+import { moreButton as menuButton } from "../menu.js";
+import { createTalk } from "../talk.js";
 import { createStageSize } from "../stagesize.js";
 import { RUN_BACK_EVENT } from "../shell.js";
 import { getSnapshot, onChange, onLifecycle, onLiveRead, breakToldAt, readFailed } from "../state.js";
@@ -2553,7 +2555,19 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     icon("users"),
     helpersCount,
   );
-  setStageTools(el("div", { class: "stage-pill" }, screenButton, helpersButton, inspector.toggle));
+  // Talk to Dot (item 2652) is the ⋯ menu's call (item 2744): "Call <name>" opens the call screen over the page. A
+  // helper's page has none, as it has no chat of its own to talk in.
+  const talk =
+    parentId === null
+      ? createTalk(run.thread_id, {
+          name: chatWith,
+          face: () => liveFace(agent?.id ?? team?.agents[0] ?? DOT_ID, "idle", agent?.look ?? null, 132),
+        })
+      : null;
+  const chatMore = talk === null ? null : menuButton({ name: chatWith, items: () => [talk.entry()] });
+  // A tool of the bar, as the panel's switch beside it is.
+  chatMore?.setAttribute("class", "icon-btn stage-more");
+  setStageTools(el("div", { class: "stage-pill" }, screenButton, helpersButton, inspector.toggle, chatMore));
 
   // The conversation grows into the room a short one leaves, so the dock under it stands at the window's foot from the
   // first message (item 129).
@@ -2997,6 +3011,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     meter.dispose();
     bubble.dispose();
     frame.dispose();
+    talk?.dispose();
     // An answer being read aloud is not read on over the page the reader went to: the speaker that stops it is on this
     // page, and goes with it (item 612).
     stopReading();

@@ -119,6 +119,29 @@ final class TalkTests: XCTestCase {
         XCTAssertEqual(talkFrames(Data(), most: 3200), [])
     }
 
+    func testTheCallRingFollowsLoudnessInDecibels() {
+        XCTAssertEqual(talkRingLevel(0), 0)
+        XCTAssertEqual(talkRingLevel(-0.5), 0)
+        XCTAssertEqual(talkRingLevel(0.0001), 0)  // -80 dB
+        XCTAssertEqual(talkRingLevel(1), 1)
+        XCTAssertEqual(talkRingLevel(0.01), 0.3, accuracy: 0.0001)  // -40 dB
+        XCTAssertEqual(talkRingLevel(0.1), 0.7, accuracy: 0.0001)  // -20 dB
+    }
+
+    func testTheCallRingRisesFastAndFallsSlowly() {
+        XCTAssertEqual(talkEasedLevel(shown: 0, heard: 1), 0.35, accuracy: 0.0001)
+        XCTAssertEqual(talkEasedLevel(shown: 1, heard: 0), 0.9, accuracy: 0.0001)
+        XCTAssertEqual(talkEasedLevel(shown: 0.5, heard: 0.5), 0.5)
+    }
+
+    func testTheCallScreenSaysConnectingUntilTheSessionIsLive() {
+        XCTAssertEqual(talkCallMood(live: false, state: "speaking"), .connecting)
+        XCTAssertEqual(talkCallMood(live: true, state: ""), .listening)
+        XCTAssertEqual(talkCallMood(live: true, state: "listening"), .listening)
+        XCTAssertEqual(talkCallMood(live: true, state: "thinking"), .thinking)
+        XCTAssertEqual(talkCallMood(live: true, state: "speaking"), .speaking)
+    }
+
     func testTheSocketIsOnTheDaemonsOwnOrigin() {
         XCTAssertEqual(talkSocketURL(origin: URL(string: "https://mac.tailnet.ts.net")!)?.absoluteString, "wss://mac.tailnet.ts.net/api/voice/live")
         XCTAssertEqual(talkSocketURL(origin: URL(string: "http://127.0.0.1:8420")!)?.absoluteString, "ws://127.0.0.1:8420/api/voice/live")

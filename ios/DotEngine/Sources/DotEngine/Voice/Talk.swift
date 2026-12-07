@@ -289,6 +289,38 @@ public func talkLevel(_ samples: [Float]) -> Float {
     return min(1, (sum / Float(samples.count)).squareRoot())
 }
 
+/// The loudness of an RMS `rms` (0 to 1) on the call screen's ring (item 2744, the web's `ringLevel`): -55 dB and
+/// quieter is 0, -5 dB and louder is 1.
+public func talkRingLevel(_ rms: Float) -> Double {
+    guard rms > 0 else { return 0 }
+    return min(1, max(0, (20 * log10(Double(rms)) + 55) / 50))
+}
+
+/// The ring's level shown next, from the one shown and the one heard: it rises fast and falls slowly, as a meter does
+/// (the web's `easedLevel`).
+public func talkEasedLevel(shown: Double, heard: Double) -> Double {
+    shown + (heard - shown) * (heard > shown ? 0.35 : 0.1)
+}
+
+/// What the call screen says Dot does (item 2744).
+public enum TalkCallMood: Equatable, Sendable {
+    case connecting
+    case listening
+    case thinking
+    case speaking
+}
+
+/// The call screen's mood from the session: connecting until it is live, then the voice's state; a live session whose
+/// voice has said no state yet listens, as the web's screen does.
+public func talkCallMood(live: Bool, state: String) -> TalkCallMood {
+    guard live else { return .connecting }
+    switch state {
+    case "thinking": return .thinking
+    case "speaking": return .speaking
+    default: return .listening
+    }
+}
+
 /// The milliseconds `samples` play for at `rate`.
 public func talkMilliseconds(samples: Int, rate: Double) -> Int {
     Int((Double(samples) * 1000 / rate).rounded())

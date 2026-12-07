@@ -107,6 +107,7 @@ struct ChatScreen: View {
     /// A choice for the next message alone armed in the chat's settings (`ultrathink`, `ultracode`, item 251), `nil` for none.
     @State private var once: String?
     @Environment(\.horizontalSizeClass) private var sizeClass: UserInterfaceSizeClass?
+    @Environment(\.scenePhase) private var scenePhase: ScenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize: DynamicTypeSize
     @Environment(\.locale) private var locale: Locale
     /// The bot this chat belongs to (PLAN §27): its header and "Ask <name>"; `nil` for a plain chat.
@@ -119,6 +120,9 @@ struct ChatScreen: View {
     @State private var findSnippet: String?
     /// How far a drag to the left slides the rows to show when each message was written (item 2450).
     @State private var timeReveal: TimeReveal = TimeReveal()
+    /// Talk to Dot in this chat (items 2739 and 2744): started from the ⋯ menu, it shows the call screen over the chat.
+    @State private var talk: TalkSession = TalkSession()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
 
     init(thread: String, initialPanel: ChatPanel?, editsFirstQueued: Bool, find: ChatFind?) {
         self.thread = thread
@@ -212,6 +216,17 @@ struct ChatScreen: View {
             }
             .toolbar(sizeClass == .regular ? .automatic : .hidden, for: .tabBar)
             .toolbar { chrome }
+            // The call screen covers the chat while Talk is on (item 2744); the chat stays open under it, so a task the
+            // voice starts streams in as for a typed message and is there when the call ends.
+            .overlay {
+                if talk.isOn {
+                    CallScreen(talk: talk, peer: callPeer)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94, anchor: .topTrailing)))
+                }
+            }
+            .toolbar(talk.isOn ? .hidden : .automatic, for: .navigationBar)
+            .animation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.12), value: talk.isOn)
+            .environment(\.talkSession, talk)
             .liveFollow(thread: thread)
             .sheet(item: $panel) { panel in sheet(panel) }
             .toastHost($toast, seconds: 4) { _ in }
@@ -235,6 +250,10 @@ struct ChatScreen: View {
                 PhaseMeter.enter("list")
                 if chatHasStream(thread, starting: model.startingChats) { model.close(thread) }
                 if composer.edit == nil { model.keep(draft: composer.text, of: thread) }
+                talk.stop()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { talk.leftTheScreen() }
             }
             // A new chat keeps this screen when the daemon names it (item 2025): the outbox key's opening is closed and the
             // named thread opened, so its stream and its answer reach the screen; the words typed meanwhile go with it.
@@ -952,16 +971,43 @@ struct ChatScreen: View {
                 find: {
                     findIndex = 0
                     finding = ""
-                }, library: { panel = .files })
+                }, library: { panel = .files }, call: call)
         } else {
             header
         }
+    }
+
+    /// Call <name> in the ⋯ menu (item 2744): Talk in this chat, once the Mac has named it (a new chat has no ticket).
+    private var call: (() -> Void)? {
+        guard model.startingChats[thread] == nil else { return nil }
+        let thread: String = thread
+        return { talk.start(thread: thread, api: model.engine?.api) }
+    }
+
+    /// Who the call screen shows: the chat's bot, a group chat's team, Dot in a plain chat.
+    private var callPeer: CallPeer {
+        if let botChat {
+            if let team = botChat.team {
+                return CallPeer(name: team.record.name, botId: botChat.record.id, look: botChat.record.look, team: team.members ?? [])
+            }
+            return CallPeer(name: botChat.record.name, botId: botChat.record.id, look: botChat.record.look, team: [])
+        }
+        return CallPeer(name: String(localized: "Dot", comment: "The assistant's name in a chat's subtitle"), botId: dotAgentId, look: nil, team: [])
     }
 
     @ToolbarContentBuilder private var header: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button(String(localized: "Changes and files", comment: "Chat header quick panel: what the run changed"), systemImage: "folder") { panel = .inspector }
             Button(String(localized: "Agents", comment: "Chat header quick panel: the chat's helpers"), systemImage: "person.2") { panel = .agents }
+            if let call {
+                Menu {
+                    Button(String(localized: "Call Dot", comment: "Chat menu: starts a spoken conversation with Dot on a call screen"), systemImage: "phone", action: call)
+                        .accessibilityIdentifier("chat.call")
+                } label: {
+                    Image(systemName: "ellipsis")
+                }
+                .accessibilityLabel(String(localized: "More", comment: "VoiceOver: the ⋯ menu of a bot's chat"))
+            }
         }
     }
 
@@ -1183,7 +1229,6 @@ private struct ChatComposerBar: View {
             suggestions: suggestions
         )
         .disabled(disabled)
-        .environment(\.talkThread, named ? thread : nil)
         .onChange(of: composer.text) { _, typed in if composer.edit == nil { model.keep(draft: typed, of: thread) } }
     }
 }

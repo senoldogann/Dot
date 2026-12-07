@@ -1,11 +1,13 @@
-// Talk to Dot (item 2652): a conversation by voice in the chat, through Cadence's Gemini Live. The composer's Talk button
-// starts it: the page asks the daemon whether Talk can start (the owner's switch, Cadence on this Mac, the Google key),
-// loads Cadence's own page client (`/voice/static/cadence-voice.js`), and opens `/api/voice/live`, whose first message is
-// a one-use ticket the daemon hands out for this chat (never in the address). What needs work becomes a run of the chat
-// on the daemon; the voice says its steps and its answer, and the chat shows the run as for a typed message. While Talk
-// is on, the panel over the box shows that the microphone is on, what Dot heard and what it says, and its End button.
-// A line that says why Talk cannot start, or why it ended, is shown and said with a voice of this Mac (readaloud.js):
-// nothing starts in its place.
+// Talk to Dot (item 2652): a conversation by voice in the chat, through Cadence's Gemini Live. "Call Dot" in the chat's
+// ⋯ menu starts it (item 2744; the composer's Talk button before): the page asks the daemon whether Talk can start (the
+// owner's switch, Cadence on this Mac, the Google key), loads Cadence's own page client
+// (`/voice/static/cadence-voice.js`), and opens `/api/voice/live`, whose first message is a one-use ticket the daemon
+// hands out for this chat (never in the address). What needs work becomes a run of the chat on the daemon; the voice
+// says its steps and its answer, and the chat shows the run as for a typed message, also after the call ended. While
+// the call is on, a call screen covers the page: the bot's face in a ring that swells with the sound (the microphone
+// while the owner talks, the voice while it speaks), the voice's state, the call's clock, what Dot heard and what it
+// says, Mute and End; Escape ends it and the focus stays inside it. A line that says why Talk cannot start, or why it
+// ended, is shown and said with a voice of this Mac (readaloud.js): nothing starts in its place.
 //
 // The page's sound (item 2704): Cadence's client makes its AudioContext when `start()` runs, and a browser that lets an
 // AudioContext run only when it was made or resumed in a click (Safari, and the web views built on its engine) kept it
@@ -170,54 +172,227 @@ function refusalText(error) {
   return code in REFUSALS ? t(REFUSALS[code]) : t("talk.failed", { problem: error.message });
 }
 
+/** The loudness of an RMS `rms` (0 to 1) on the ring's scale: -55 dB and quieter is 0, -5 dB and louder is 1. Pure. */
+function ringLevel(rms) {
+  if (!(rms > 0)) {
+    return 0;
+  }
+  return Math.min(1, Math.max(0, (20 * Math.log10(rms) + 55) / 50));
+}
+
+/** The level shown next, from the one shown and the one heard: it rises fast and falls slowly, as a meter does. Pure. */
+function easedLevel(shown, heard) {
+  return shown + (heard - shown) * (heard > shown ? 0.35 : 0.1);
+}
+
+/** A call's clock, `m:ss`, or `h:mm:ss` past an hour. Pure. */
+function callClock(seconds) {
+  const whole = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const rest = String(whole % 60).padStart(2, "0");
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${rest}` : `${minutes}:${rest}`;
+}
+
+const STILL = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/** The RMS of what an analyser hears now. */
+function heardNow(analyser, samples) {
+  analyser.getFloatTimeDomainData(samples);
+  let sum = 0;
+  for (const sample of samples) {
+    sum += sample * sample;
+  }
+  return Math.sqrt(sum / samples.length);
+}
+
 /**
- * The Talk button and its panel for the chat `threadId`; null for a box with no chat, or a browser that cannot record
- * the way Cadence does (no AudioWorklet, no microphone).
+ * Talk in the chat `threadId`, with `name` (the chat's bot, its team or Dot) and `face()` (a new face of it, `{ element,
+ * dispose }`) on the call screen: `entry()` is the ⋯ menu's "Call <name>", `dispose()` ends a call that is on. Null for a
+ * browser that cannot record the way Cadence does (no AudioWorklet, no microphone).
+ * @param {string} threadId
+ * @param {{ name: string, face: () => { element: Element, dispose: () => void } }} who
  */
-export function createTalk(threadId) {
-  if (threadId === null || !("AudioWorkletNode" in window) || !navigator.mediaDevices?.getUserMedia) {
+export function createTalk(threadId, { name, face }) {
+  if (!("AudioWorkletNode" in window) || !navigator.mediaDevices?.getUserMedia) {
     return null;
   }
-  const state = el("span", { class: "talk-state", role: "status" });
-  const heard = el("p", { class: "talk-line talk-heard" });
-  const said = el("p", { class: "talk-line talk-said" });
-  const end = el("button", { class: "btn ghost sm talk-end", type: "button" }, t("talk.end"));
-  const panel = el(
+  const state = el("p", { class: "call-state", role: "status" });
+  const clock = el("p", { class: "call-clock", "aria-hidden": "true" });
+  const heard = el("p", { class: "call-line call-heard" });
+  const said = el("p", { class: "call-line call-said" });
+  const muteMark = el("span", { class: "call-button-mark" }, icon("mic"));
+  const mute = el(
+    "button",
+    { class: "call-button call-mute", type: "button", "aria-pressed": "false", "aria-label": t("talk.mute"), title: t("talk.mute") },
+    muteMark,
+    el("span", { class: "call-button-label" }, t("talk.muteShort")),
+  );
+  const end = el(
+    "button",
+    { class: "call-button call-end", type: "button", "aria-label": t("talk.endCall"), title: t("talk.endCall") },
+    el("span", { class: "call-button-mark" }, icon("phone")),
+    el("span", { class: "call-button-label" }, t("talk.end")),
+  );
+  const faceSlot = el("div", { class: "call-face" });
+  const stage = el(
     "div",
-    { class: "talk-panel", hidden: true, role: "region", "aria-label": t("talk.title") },
+    { class: "call-stage", "aria-hidden": "true" },
+    el("span", { class: "call-ring call-ring-far" }),
+    el("span", { class: "call-ring" }),
+    faceSlot,
+  );
+  const screen = el(
+    "div",
+    { class: "call-screen", role: "dialog", "aria-modal": "true", "aria-label": t("talk.callWith", { name }), dataset: { state: "connecting" } },
     el(
       "div",
-      { class: "talk-head" },
-      el("span", { class: "talk-live", "aria-hidden": "true" }),
-      el("span", { class: "talk-mic" }, t("talk.micOn")),
-      state,
-      end,
+      { class: "call-card" },
+      el("div", { class: "call-head" }, el("h2", { class: "call-name" }, name), state, clock),
+      stage,
+      el("div", { class: "call-captions" }, heard, said),
+      el("div", { class: "call-controls" }, mute, end),
     ),
-    heard,
-    said,
-  );
-  const button = el(
-    "button",
-    { class: "btn ghost sm talk-button", type: "button", title: t("talk.start"), "aria-label": t("talk.start"), "aria-pressed": "false" },
-    icon("volume"),
   );
   let voice = null;
-
-  function paint(on) {
-    panel.hidden = !on;
-    button.setAttribute("aria-pressed", String(on));
-    button.classList.toggle("talking", on);
-    if (!on) {
-      setText(state, "");
-      setText(heard, "");
-      setText(said, "");
-    }
-  }
+  let shownFace = null;
+  let back = null;
 
   // The page's sound in this session: its AudioContext, and the loudest the voice has been played.
   let context = null;
   let loudest = 0;
   const held = { stream: null };
+
+  // The ring: the voice's level as Cadence's client last gave it, the microphone's as an analyser reads it each frame.
+  let voiceLevel = 0;
+  let shownLevel = 0;
+  let analyser = null;
+  let samples = null;
+  let frame = 0;
+  let ticker = 0;
+  let since = 0;
+  let muted = false;
+  // Counts the screen's openings: the fade of a call that ended does not take away the screen of the next.
+  let opened = 0;
+
+  function paintState(words, stateName) {
+    setText(state, words);
+    screen.dataset.state = stateName;
+  }
+
+  /** A caption: a new line fades in; the same line growing, as the voice says more of it, does not flicker. */
+  function caption(line, text) {
+    const before = line.textContent ?? "";
+    setText(line, text);
+    if (text !== "" && !text.startsWith(before.slice(0, 12)) && !STILL.matches) {
+      line.animate([{ opacity: 0.2, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
+    }
+  }
+
+  function tick() {
+    const mic = analyser === null || muted ? 0 : ringLevel(heardNow(analyser, samples));
+    shownLevel = easedLevel(shownLevel, Math.max(mic, voiceLevel));
+    stage.style.setProperty("--level", shownLevel.toFixed(3));
+    frame = requestAnimationFrame(tick);
+  }
+
+  /** The microphone's analyser, on the session's own context, once the client has the stream. */
+  function listen() {
+    if (context === null || held.stream === null) {
+      return;
+    }
+    try {
+      analyser = context.createAnalyser();
+      analyser.fftSize = 512;
+      samples = new Float32Array(analyser.fftSize);
+      context.createMediaStreamSource(held.stream).connect(analyser);
+    } catch {
+      // No ring for the microphone: the call goes on, the ring follows the voice alone.
+      analyser = null;
+    }
+  }
+
+  function startClock() {
+    since = performance.now();
+    setText(clock, callClock(0));
+    ticker = window.setInterval(() => setText(clock, callClock((performance.now() - since) / 1000)), 1000);
+  }
+
+  function setMuted(on) {
+    muted = on;
+    for (const track of held.stream?.getAudioTracks() ?? []) {
+      track.enabled = !on;
+    }
+    mute.setAttribute("aria-pressed", String(on));
+    mute.setAttribute("aria-label", t(on ? "talk.unmute" : "talk.mute"));
+    mute.title = t(on ? "talk.unmute" : "talk.mute");
+    muteMark.replaceChildren(icon(on ? "micOff" : "mic"));
+    screen.classList.toggle("muted", on);
+  }
+
+  function onKey(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      stop();
+      return;
+    }
+    if (event.key === "Tab") {
+      // The focus stays on the call's two buttons while it is on.
+      event.preventDefault();
+      (document.activeElement === mute ? end : mute).focus();
+    }
+  }
+
+  function open() {
+    opened += 1;
+    back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    shownFace = face();
+    faceSlot.replaceChildren(shownFace.element);
+    paintState(t("talk.connecting"), "connecting");
+    setText(clock, "");
+    setText(heard, "");
+    setText(said, "");
+    setMuted(false);
+    shownLevel = 0;
+    voiceLevel = 0;
+    stage.style.setProperty("--level", "0");
+    screen.classList.remove("leaving");
+    document.body.append(screen);
+    document.addEventListener("keydown", onKey, true);
+    end.focus({ preventScroll: true });
+    if (!STILL.matches) {
+      frame = requestAnimationFrame(tick);
+    }
+  }
+
+  function close() {
+    document.removeEventListener("keydown", onKey, true);
+    cancelAnimationFrame(frame);
+    clearInterval(ticker);
+    frame = 0;
+    ticker = 0;
+    analyser = null;
+    samples = null;
+    const leaving = shownFace;
+    shownFace = null;
+    const opening = opened;
+    const gone = () => {
+      leaving?.dispose();
+      // A call started again while this one faded keeps the screen.
+      if (opened === opening) {
+        screen.remove();
+      }
+    };
+    if (screen.isConnected && !STILL.matches) {
+      screen.classList.add("leaving");
+      Promise.all(screen.getAnimations().map((animation) => animation.finished)).then(gone, gone);
+    } else {
+      gone();
+    }
+    back?.focus({ preventScroll: true });
+    back = null;
+  }
 
   /** Tell the daemon what the page saw of its own audio; it logs it, and a failure to tell is of no matter. */
   function report(phase, why) {
@@ -237,11 +412,12 @@ export function createTalk(threadId) {
   function stop(why = "stopped") {
     const ending = voice;
     voice = null;
-    if (ending !== null) {
-      report("ended", why);
+    if (ending === null) {
+      return;
     }
-    ending?.stop();
-    paint(false);
+    report("ended", why);
+    ending.stop();
+    close();
   }
 
   function release() {
@@ -250,6 +426,9 @@ export function createTalk(threadId) {
   }
 
   async function start() {
+    if (voice !== null) {
+      return;
+    }
     // First, inside the click: a context made after the awaits below would stay suspended in Safari.
     context = unlockedContext();
     loudest = 0;
@@ -278,19 +457,22 @@ export function createTalk(threadId) {
     const session = client({
       url: socketUrl(),
       firstMessage: async () => (await api.post("/voice/sessions", { thread_id: threadId })).ticket,
-      onState: (name) => {
-        if (name === "ended") {
+      onState: (stateName) => {
+        if (stateName === "ended") {
           // The daemon ended the session and said why in its last line (a refusal of Google's, a long silence).
           const why = said.textContent;
           stop("ended");
           tell(why || t("talk.closed"));
           return;
         }
-        setText(state, STATES[name] === undefined ? "" : t(STATES[name]));
+        if (STATES[stateName] !== undefined) {
+          paintState(t(STATES[stateName]), stateName);
+        }
       },
-      onCaption: (who, text) => setText(who === "user" ? heard : said, text),
+      onCaption: (who, text) => caption(who === "user" ? heard : said, text),
       onLevel: (level) => {
         loudest = Math.max(loudest, level);
+        voiceLevel = ringLevel(level);
       },
       onClose: () => {
         if (voice === session) {
@@ -300,7 +482,7 @@ export function createTalk(threadId) {
       },
     });
     voice = session;
-    paint(true);
+    open();
     const letGo = holdMicrophone(held);
     try {
       await startWith(session, context);
@@ -317,7 +499,7 @@ export function createTalk(threadId) {
       return;
     }
     // The microphone is live and the socket is open. A context the browser keeps suspended plays nothing and hears
-    // nothing: say so now, not after a minute of a panel that says "Listening".
+    // nothing: say so now, not after a minute of a screen that says "Listening".
     if (!(await runs(context))) {
       report("started", "failed");
       stop("failed");
@@ -329,10 +511,21 @@ export function createTalk(threadId) {
         context.resume().catch(() => undefined);
       }
     });
+    if (muted) {
+      setMuted(true);
+    }
+    listen();
+    startClock();
+    if (screen.dataset.state === "connecting") {
+      paintState(t("talk.listening"), "listening");
+    }
     report("started", "");
   }
 
-  button.addEventListener("click", () => (voice === null ? start() : stop()));
+  mute.addEventListener("click", () => setMuted(!muted));
   end.addEventListener("click", () => stop());
-  return { button, panel, dispose: () => stop() };
+  return {
+    entry: () => ({ label: t("talk.call", { name }), icon: "phone", run: () => start() }),
+    dispose: () => stop(),
+  };
 }

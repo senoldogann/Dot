@@ -295,6 +295,8 @@ struct BotHeader: ToolbarContent {
     let alive: Bool
     let find: (() -> Void)?
     let library: (() -> Void)?
+    /// Call <name> (item 2744): starts Talk on the call screen; `nil` where the chat cannot be talked in yet.
+    let call: (() -> Void)?
 
     var body: some ToolbarContent {
         // The system's own back button stays (with its swipe); beside it, how many other bots have something unread. A tap
@@ -342,6 +344,13 @@ struct BotHeader: ToolbarContent {
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
+                if let call {
+                    Button(
+                        String(localized: "Call \(chat.team?.record.name ?? chat.record.name)", comment: "Bot chat menu: starts a spoken conversation on a call screen; the argument is the bot's or group chat's name"),
+                        systemImage: "phone", action: call
+                    )
+                    .accessibilityIdentifier("botChat.call")
+                }
                 if chat.team == nil {
                     Button(String(localized: "View profile", comment: "Bot chat menu: opens the bot's profile"), systemImage: "person.crop.circle", action: chat.openProfile)
                 } else {

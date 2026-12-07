@@ -339,8 +339,9 @@ async def _talk_in_a_browser(
             page.on("console", lambda message: console.append(f"{message.type}: {message.text}"))
             await page.goto(ui_url("127.0.0.1", port, TOKEN))
             await page.goto(f"http://127.0.0.1:{port}/#/runs/{started.json()['id']}")
-            await page.locator(".talk-button").first.click()
-            panel = page.locator(".talk-panel").first
+            await page.locator(".stage-more").click()
+            await page.get_by_role("menuitem", name="Call Dot").click()
+            panel = page.locator(".call-screen")
             await expect(panel).to_be_visible()
             seen: dict[str, Any] = await _probe(page)
             deadline: float = time.monotonic() + 15
@@ -350,8 +351,8 @@ async def _talk_in_a_browser(
                 await asyncio.sleep(0.25)
                 seen = await _probe(page)
             if await panel.is_visible():
-                await panel.locator(".talk-end").click()
-                await expect(panel).to_be_hidden()
+                await panel.locator(".call-end").click()
+                await expect(panel).to_have_count(0)
             with contextlib.suppress(TimeoutError):  # the page's report is asserted below, with the hops
                 async with asyncio.timeout(5):
                     while not [line for line in _events(logs, "talk_page_report") if line["phase"] == "ended"]:  # noqa: ASYNC110

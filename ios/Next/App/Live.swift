@@ -789,7 +789,7 @@ struct BotNewChat: View {
         .background(Tone.ground)
         .navigationTitle(team?.record.name ?? (botChat == nil ? bot?.record.name ?? "" : ""))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil) } }
+        .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil, call: nil) } }
         .task { await model.loadModels() }
         .task { await model.loadPalette() }
         .task(id: welcomes) {

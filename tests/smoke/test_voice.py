@@ -1012,9 +1012,8 @@ async def test_the_microphone_stands_by_the_send_at_every_width_and_a_run_page_h
                 await expect(page.get_by_role("article", name="Answer")).to_be_visible()
             composer: Locator = page.locator(".composer").last
             bar: Locator = composer.locator(".composer-bar")
-            # A chat's composer also has the Talk button before the microphone (item 2652); the new chat's has none.
-            talk: str = "" if place == "the new chat" else " has-talk"
-            await expect(bar).to_have_class(f"composer-bar has-mic{talk}")
+            # Talk is the chat's ⋯ menu's call (item 2744): no composer has a Talk button.
+            await expect(bar).to_have_class("composer-bar has-mic")
             send: Locator = composer.locator(".btn.send")
             words: Locator = composer.locator("textarea")
             # The microphone is a finger's size on a phone.

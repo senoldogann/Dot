@@ -237,7 +237,7 @@ pixel values of their own rules.
 
 ## Talk to Dot (item 2652)
 
-A conversation by voice in a chat: the composer's **Talk** button (`talk.js`, beside the microphone) starts it, you
+A conversation by voice in a chat: **Call <name>** in the chat's ⋯ menu (`talk.js`, item 2744) starts it, you
 speak, and Dot answers by voice, through Cadence's Gemini Live front (Silero speech gate, Smart Turn end of turn,
 listening sounds, soft barge-in; the owner's [cadence-voice](https://github.com/senoldogann/cadence-voice)). It is off
 until you switch it on in Settings › General › Voice › *Talk to Dot (Gemini Live)* (`[voice] live`), whose hint says
@@ -254,7 +254,8 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   room. So does a typed task that a queued spoken request is steered or moved into (the queue's Steer and Move), or that a
   spoken task's note reaches, from then on, the task that answers a reply to a spoken task's mail, and every firing of
   a schedule a spoken task made. The voice says only that it waits; a yes is never given by voice.
-- The panel over the box says the microphone is on, what Dot heard, what it says, and its End button. A session ends
+- A call screen covers the page while it is on: the bot's face in a ring that swells with the sound, the voice's state,
+  the call's clock, what Dot heard, what it says, Mute and End (Escape ends it too). A session ends
   with End, after `[voice] idle_minutes` with nobody speaking and no task at work, and at `[voice] most_minutes`. Ending
   it, or a lost connection, leaves a task at work going; its answer is in the chat. Only the chat's Stop stops a task.
 - Why Talk cannot start (switched off, no key, an Intel Mac, a second session) is shown and said with a voice of this
