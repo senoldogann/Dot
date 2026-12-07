@@ -230,16 +230,20 @@ check from the simulator with no Google key. The same by hand:
    own header and menu, with a **Chats** button in the capsule over its composer (item 2722, which replaced the strip of
    chips under the header that item 2241 drew): it is there when the bot has another chat, shows the number of its other
    chats that work, wait on the owner or are unread, and opens a bottom sheet, as the Agents sheet is one, listing every chat
-   of the bot (the conversations you hold with it, not hidden ones and not its own work): those that wait on you or work
+   of the bot (the conversations you hold with it, not hidden ones and not its own work, unless an ask waits in it, item
+   2756): those that wait on you or work
    first, then the unread, then the rest by their latest move, each row with the bot's face, the chat's title, the bot's name
    and **Working**, **Waits for you** or **Unread**, the open chat marked; a tap shows that chat in place, as a chip did.
    A group chat has the same button, listing the team's chats, and no strip (item 2758): its team's bots working for a run
    are the capsule's Agents. A switcher strip under the header (item 2241) stays for a chat whose newest run has two or more helpers (a team's bots, the parts Dot
    handed out, those that ended too): its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping
-   between sister helpers in place, the number of other bots and group chats with something unread beside its back
-   button, which goes back to the home narrowed to them (item 2731: **Unread chats**, with **Show all** to bring every
-   bot back; a home row whose newest chat ended done and is unread says **Done** in the accent, with a larger dot for
-   any other unread), its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
+   between sister helpers in place, the number of other chats with something unread or waiting on you beside its back
+   button (item 2756: chats, as the web counts them), which opens the one when only one is, else goes back to the home
+   narrowed to them, a chat's row each with its face, title, last line and time (items 2731 and 2756: **Unread chats**,
+   with **Show all** to bring every bot back; a home row whose newest chat ended done and is unread says **Done** in the
+   accent, with a larger dot for any other unread). A chat whose task (a lane) ended unseen counts as unread, its
+   capsule's tasks segment counts that task with the unread dot and its Tasks sheet marks it, until the task is opened
+   (item 2756), its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
    Work (Work orders, Objectives, with those done or let go below the active ones, and Hand-offs with the two faces and "From → To", each to read, and
    laid out as the web's Agents page and Handoffs page are, item 2009: `GET /api/work-orders`, `/api/objectives` and `/api/team`; neither the web nor the phone
    writes them, and both scope them to the bot (the web on a bot's page since item 2035, by the same rules): an agent's page has the orders given to it,

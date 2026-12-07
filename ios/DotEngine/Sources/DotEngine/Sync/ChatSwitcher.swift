@@ -81,13 +81,15 @@ public func chatStand(_ row: ThreadRow) -> ChatStand {
     switch rowState(row) {
     case .needsYou: .needsYou
     case .working, .waitingOnHelpers: .working
-    case .waiting, .rest: row.summary.unread ? .unread : .rest
+    // A task's unread is its chat's (item 2756): no list holds a lane.
+    case .waiting, .rest: row.summary.hasUnread ? .unread : .rest
     }
 }
 
 /// The chats the bot's chats sheet lists while its screen shows `open` (pure): every conversation the owner holds with
-/// the bot that is not hidden, and the open one whatever it is; those that wait on the owner or work first, then those
-/// unread, then the rest, each part by the latest move first.
+/// the bot that is not hidden, a chat of Dot's own work while an ask waits in it (item 2756: a schedule's question
+/// lit Dot's mark, and no chat in the sheet said why), and the open one whatever it is; those that wait on the owner or
+/// work first, then those unread, then the rest, each part by the latest move first.
 public func botChatRows(_ rows: [ThreadRow], open: String) -> [BotChatRow] {
     func rank(_ stand: ChatStand) -> Int {
         switch stand {
@@ -98,7 +100,7 @@ public func botChatRows(_ rows: [ThreadRow], open: String) -> [BotChatRow] {
         }
     }
     return rows
-        .filter { $0.summary.id == open || (isConversation($0.summary) && $0.summary.hiddenAt == nil) }
+        .filter { $0.summary.id == open || $0.asks > 0 || (isConversation($0.summary) && $0.summary.hiddenAt == nil) }
         .map { (row: $0, stand: chatStand($0)) }
         .sorted { one, other in
             if rank(one.stand) != rank(other.stand) { return rank(one.stand) < rank(other.stand) }

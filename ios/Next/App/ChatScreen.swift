@@ -685,7 +685,7 @@ struct ChatScreen: View {
                     queued: view?.queue.messages.count ?? 0,
                     helpersDone: newestRunHelpers.filter { !helperState($0.status).isLive }.count, helpersTotal: newestRunHelpers.count,
                     plan: newestPlan(items).map(PlanProgress.init(steps:)),
-                    link: model.visibleLink, tasks: openTaskCount(view?.tasks), chats: chatsAttention),
+                    link: model.visibleLink, tasks: capsuleTaskCount(view?.tasks), unreadTasks: unreadTaskCount(view?.tasks), chats: chatsAttention),
                 showsScrollToBottom: showsJump, openStatus: { panel = .inspector },
                 openPlan: { panel = .plan }, openQueue: { panel = .queue }, openHelpers: { panel = .agents }, openTasks: { panel = .tasks },
                 openChats: { panel = .chats },

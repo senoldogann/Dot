@@ -184,7 +184,7 @@ struct ComposerView: View {
                     cancel: { voice.cancel() }, confirm: { voice.confirm() }
                 )
                 .padding(.horizontal, Space.xxs)
-                .interactiveGlass(in: rounded(Radius.composer))
+                .composerGlass(in: rounded(Radius.composer))
             } else {
                 fieldPill(compact: compact)
             }
@@ -317,7 +317,7 @@ struct ComposerView: View {
                 }
             }
             .padding(.horizontal, Space.xxs)
-            .interactiveGlass(in: rounded(Radius.composer))
+            .composerGlass(in: rounded(Radius.composer))
     }
 }
 
@@ -780,8 +780,11 @@ struct WorkingSummary: Equatable, Sendable {
     /// How the link to the Mac stands while it is not live, in the status's place (item 1931); `nil` while the chat is
     /// live.
     let link: LinkLine?
-    /// The chat's tasks that work or wait on the owner (item 2013); 0 hides the segment.
+    /// The chat's tasks that work or wait on the owner (item 2013), or ended unseen (`capsuleTaskCount`, item 2756); 0
+    /// hides the segment.
     let tasks: Int
+    /// The chat's tasks whose end the owner has not seen (item 2756): the segment wears the unread dot.
+    let unreadTasks: Int
     /// The Chats button (item 2722): how many of the bot's other chats work, wait on the owner or are unread; `nil` hides
     /// the segment (a chat with no other chat to go to, or one that is not a bot's).
     let chats: Int?
@@ -918,13 +921,18 @@ struct FloatingWorkingControl: View {
             if summary.tasks > 0 {
                 if summary.leads || summary.plan != nil || summary.queued > 0 || summary.helpersTotal > 0 { divider }
                 let words: String = String(localized: "\(summary.tasks) tasks", comment: "The capsule segment of the chat's tasks at work or waiting on the owner; the argument is their count")
-                segment(action: openTasks, label: words, inset: inset) {
-                    Label {
-                        Text(verbatim: glyphs ? "\(summary.tasks)" : words).lineLimit(1).fixedSize()
-                    } icon: {
-                        Image(systemName: "square.stack")
+                let unread: String = String(localized: "task.unread", defaultValue: "Unread", comment: "Tasks sheet and capsule: a task whose end the owner has not seen")
+                segment(action: openTasks, label: summary.unreadTasks > 0 ? "\(words), \(unread)" : words, inset: inset) {
+                    HStack(spacing: Space.xxs) {
+                        Label {
+                            Text(verbatim: glyphs ? "\(summary.tasks)" : words).lineLimit(1).fixedSize()
+                        } icon: {
+                            Image(systemName: "square.stack")
+                        }
+                        .textRole(.label).fontWeight(.medium).tabularNumbers().foregroundStyle(Tone.secondary)
+                        // A task that ended unseen (item 2756): its chat's row is unread for it, and this is the way to it.
+                        if summary.unreadTasks > 0 { Circle().fill(Tone.action).frame(width: 8, height: 8) }
                     }
-                    .textRole(.label).fontWeight(.medium).tabularNumbers().foregroundStyle(Tone.secondary)
                 }
                 .accessibilityIdentifier("capsule.tasks")
             }

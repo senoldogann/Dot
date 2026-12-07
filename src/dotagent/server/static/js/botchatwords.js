@@ -4,7 +4,7 @@
 // controller that reads the chats is botchats.js.
 
 import { t } from "./i18n.js";
-import { chatsAlike, WORKING } from "./sidebotwords.js";
+import { chatsAlike, hasUnread, WORKING } from "./sidebotwords.js";
 
 // What the owner holds no conversation in: the chats a bot's own work opens (as DotEngine's `isConversation`).
 const WORK_SOURCES = new Set(["initiative", "schedule", "team", "review"]);
@@ -14,7 +14,7 @@ const RANK = { needs: 0, working: 1, unread: 2, rest: 3 };
 /**
  * @typedef {"needs" | "working" | "unread" | "rest"} ChatStand
  * @typedef {{ id: string, latest_run_id: string, title: string, source: string, latest_status: string, unread: boolean,
- *   updated_at: number, hidden_at?: number | null, actor_id?: string | null, team?: { id: string } | null }} ChatSummary
+ *   unread_tasks?: string[], updated_at: number, hidden_at?: number | null, actor_id?: string | null, team?: { id: string } | null }} ChatSummary
  * @typedef {{ summary: ChatSummary, asks: number }} ChatRow a row of `GET /threads/view`
  * @typedef {{ id: string, runId: string, title: string, stand: ChatStand, current: boolean }} BotChatRow
  */
@@ -31,12 +31,13 @@ export function chatStand(row) {
   if (WORKING.has(row.summary.latest_status)) {
     return "working";
   }
-  return row.summary.unread ? "unread" : "rest";
+  // A task's unread is its chat's (item 2756): no list holds a lane.
+  return hasUnread(row.summary) ? "unread" : "rest";
 }
 
 /**
  * The chats the sheet lists while the chat `open` is on screen (pure): every conversation of the bot (or the team) it is
- * with that is not hidden, and the open one whatever it is; those that wait on the owner or work first, then the unread,
+ * with that is not hidden, a chat of its own work while an ask waits in it (item 2756), and the open one whatever it is; those that wait on the owner or work first, then the unread,
  * then the rest, each part by its latest move first. Empty when `open` is not among the rows.
  * @param {ChatRow[]} rows
  * @param {string} open
@@ -52,7 +53,11 @@ export function botChatRows(rows, open) {
     here.summary,
     rows.map((row) => row.summary),
   )
-    .filter((summary) => summary.id === open || (!WORK_SOURCES.has(summary.source) && (summary.hidden_at ?? null) === null))
+    // A chat of the bot's own work stands among them while an ask waits in it (item 2756), as the phone's sheet lists it.
+    .filter(
+      (summary) =>
+        summary.id === open || (own.get(summary.id)?.asks ?? 0) > 0 || (!WORK_SOURCES.has(summary.source) && (summary.hidden_at ?? null) === null),
+    )
     .map((summary) => ({ summary, stand: chatStand(/** @type {ChatRow} */ (own.get(summary.id))) }))
     .sort((one, other) => RANK[one.stand] - RANK[other.stand] || other.summary.updated_at - one.summary.updated_at || (one.summary.id < other.summary.id ? 1 : -1))
     .map(({ summary, stand }) => ({ id: summary.id, runId: summary.latest_run_id, title: summary.title, stand, current: summary.id === open }));

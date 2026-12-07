@@ -64,9 +64,18 @@ export function chatTasks({ threadId, onChange }) {
           { class: "btn ghost sm", type: "button", "aria-label": t("tasks.openLabel", { task: title }), onclick: () => goTo(`#/runs/${task.run_id}`) },
           t("tasks.open"),
         );
+    // A task of the chat that ended unseen (item 2756): the accent's dot of an unread chat, after its words; its chat's
+    // row wears the same until it is opened.
+    const unread = task.unread === true && !task.own ? el("span", { class: "side-unread task-unread", role: "img", "aria-label": t("side.unread") }) : null;
     return el(
       "li",
-      { class: "background-row loop-row task-row", "data-thread": task.thread_id, "data-state": task.state, "aria-current": here ? "true" : null },
+      {
+        class: "background-row loop-row task-row",
+        "data-thread": task.thread_id,
+        "data-state": task.state,
+        "data-unread": unread === null ? null : "true",
+        "aria-current": here ? "true" : null,
+      },
       el("span", { class: `status-dot ${DOTS[task.state === "ended" ? task.status : task.state] ?? "s-done"}`, "aria-hidden": "true" }),
       el(
         "span",
@@ -74,6 +83,7 @@ export function chatTasks({ threadId, onChange }) {
         el("span", { class: "background-label task-title" }, title),
         el("span", { class: "background-time" }, taskStateWords(task)),
       ),
+      unread,
       // Two places always, so that a Stop stands under a Stop and an Open under an Open, whatever a row lacks.
       el("span", { class: "task-actions" }, stop ?? gap(t("tasks.stop")), open ?? gap(t("tasks.open"))),
     );

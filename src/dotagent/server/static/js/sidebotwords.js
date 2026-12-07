@@ -9,6 +9,17 @@ const DOT_ID = "dot";
 export const WORKING = new Set(["queued", "running", "ending"]);
 // Bot-owned background work does not give the bot an unread conversation or make it look busy (DotEngine/Bots.swift).
 const WORK_SOURCES = new Set(["initiative", "schedule", "team", "review"]);
+
+/**
+ * Whether a chat holds anything the owner has not seen (item 2756, pure): its own newest run's end, or one of its tasks'
+ * (`unread_tasks`, the lanes no list holds; a daemon before it sends none). The phone's `ThreadSummary.hasUnread` says
+ * the same.
+ * @param {{ unread?: boolean, unread_tasks?: string[] }} chat
+ * @returns {boolean}
+ */
+export function hasUnread(chat) {
+  return chat.unread === true || (chat.unread_tasks ?? []).length > 0;
+}
 // How many of a group chat's bots its row shows the faces of: two, in the square a bot's face takes.
 const TEAM_FACES = 2;
 // Where the ready-made bots are (item 2327): the Bots page with its gallery of single bots open and in sight
@@ -137,7 +148,7 @@ export function botEntries(agents, chats, waiting, dotName) {
       line: needs ? t("side.needsYou") : working ? t("side.workingNow") : said,
       at: newest?.updated_at ?? null,
       orderAt: newest?.updated_at ?? record.created_at ?? 0,
-      unread: conversations.some((chat) => chat.unread === true),
+      unread: conversations.some(hasUnread),
       home: home ?? null,
       // The owner hid it (item 2465): its row stands under Hidden while none of its chats waits for them. Dot never is.
       hidden: record.id !== DOT_ID && record.hidden_at !== null && record.hidden_at !== undefined,
@@ -154,7 +165,7 @@ export function botEntries(agents, chats, waiting, dotName) {
  * @param {Array<{ record: { id: string, name: string, purpose?: string, created_at?: number }, members?: Array<{ id: string, name: string,
  *   look?: object | null }>, latest?: { updated_at: number } | null, home?: object | null }>} teams
  * @param {Array<{ id: string, actor_id?: string | null, team?: { id: string } | null, latest_status: string,
- *   unread?: boolean, source?: string, updated_at: number, last_message?: string }>} chats
+ *   unread?: boolean, unread_tasks?: string[], source?: string, updated_at: number, last_message?: string }>} chats
  * @param {Set<string>} waiting
  * @returns {TeamEntry[]}
  */
@@ -176,7 +187,7 @@ export function teamEntries(teams, chats, waiting) {
       at: own[0]?.updated_at ?? latest?.updated_at ?? null,
       // A team with no chat yet stands where it was made, as a bot with none does.
       orderAt: Math.max(own[0]?.updated_at ?? 0, latest?.updated_at ?? 0, record.created_at ?? 0),
-      unread: own.some((chat) => chat.unread === true),
+      unread: own.some(hasUnread),
     };
   });
 }
