@@ -280,8 +280,9 @@ and under them the **+**, the model's mark with its name and, in grey, the mode 
 and **Fast** (fast mode), the chevron, the ring, the microphone and the send. The empty box says **Message Dot** (by the
 name you call Dot), **Ask Scout** in an agent's chat, **Queue a message** or **Tell the running task** while a task
 works, as Settings › General says a message goes then (the box's tooltip says what the marks open: / the commands and
-the skills, @ the agents, the teams, the chats, the accounts and the apps, and, in a chat, # the chat's files). The
-files attached and the picks stand above the line. A file uploads as it is attached; a picture past a megabyte and
+the skills, @ the agents, the teams, the chats, the accounts and the apps, and, in a chat, # the chat's files). Under
+@ the chats are every chat by its title, a bot's tasks and the group chats among them, newest first, each with the
+face and name of its bot or group; typing narrows them by title (item 2755). The files attached and the picks stand above the line. A file uploads as it is attached; a picture past a megabyte and
 2048 pixels on its longer side goes as a JPEG of 2048 (its clear parts white), as a model
 reads it at about that size (one the browser cannot read fails on its chip, with the browser's words); a send pressed
 while files upload says to wait, once however often it is pressed (item 990). A photo shows itself at a thumbnail's
@@ -499,7 +500,8 @@ modes `/auto`, `/task`, `/chat`, `/research`, which the box of a run reaches onl
 skills, as `GET /api/palette` lists them, then the prompts the connected MCP servers offer (the palette lists them too; a prompt
 picked asks for its arguments and puts the text its server expands it to in the box as a draft, nothing sent,
 `POST /api/mcp/prompts/expand`, item 2029). `@` offers the agents (`GET /api/agents`), the teams (`GET /api/teams`), the
-other chats, newest first (`GET /api/threads`), the Google and Microsoft accounts signed in, and then, the web's own,
+other chats by their titles, a bot's tasks and the group chats among them, newest first, each with whose it is
+(`GET /api/threads/mentions`, item 2755), the Google and Microsoft accounts signed in, and then, the web's own,
 the connected apps (the MCP servers with tools, by name and the number of their tools). `#` offers the files the chat's
 runs changed (`GET /api/runs/{id}/changes`), with the lines added and removed. Letters filter, the arrows move, Enter or
 Tab picks, Escape closes, a click picks; a panel with no row shows nothing. A pick puts the item's token and a space in

@@ -1134,3 +1134,82 @@ async def test_an_mcp_prompt_inserts_a_draft_and_connectors_list_the_catalogue(
                 await browser.close()
     finally:
         await runtime.mcp.disconnect("starter-notes")
+
+
+async def _ended_run_of(client: httpx.AsyncClient, body: dict[str, str]) -> dict[str, str]:
+    """A run started through the API with ``body`` (a goal and whose it is), once it ended done."""
+    started: httpx.Response = await client.post("/api/runs", json=body)
+    assert started.status_code == 201, started.text
+    run: dict[str, str] = started.json()
+    for _ in range(200):
+        if (await client.get(f"/api/runs/{run['id']}")).json()["run"]["status"] == "done":
+            return run
+        await asyncio.sleep(0.05)
+    raise AssertionError(f"the run of {body!r} did not end done")
+
+
+async def test_at_lists_every_chat_by_its_title_with_whose_it_is_and_typing_narrows_them(
+    runtime: Runtime, client: httpx.AsyncClient, tmp_path: Path
+) -> None:
+    """The owner's ask of 2026-12-07 (item 2755): the `@` panel lists every chat by its title, not one row per bot: a
+    bot's two chats and a group's chat each under Chats, newest first, each saying whose it is with its face; typing
+    narrows them by title, and a pick puts the chat's token in the words."""
+    agent: httpx.Response = await client.post(
+        "/api/agents",
+        json={
+            "name": "Trip Planner",
+            "role": "Plans trips",
+            "instructions": "",
+            "model": "",
+            "effort": None,
+            "approvals": None,
+        },
+    )
+    assert agent.status_code == 201, agent.text
+    bot: str = agent.json()["id"]
+    team: httpx.Response = await client.post(
+        "/api/teams", json={"name": "Expedition", "purpose": "Go far", "agents": [bot]}
+    )
+    assert team.status_code == 201, team.text
+    first: dict[str, str] = await _ended_run_of(client, {"goal": "Lisbon flights", "agent_id": bot})
+    # The bot's second chat: a task of its chat (a lane, item 1984), which no chat list shows as a chat of its own.
+    lane = await runtime.store.create_lane(first["thread_id"], "Porto hotels", 4)
+    assert lane is not None
+    await _ended_run_of(client, {"goal": "Porto hotels", "agent_id": bot, "thread_id": lane.id})
+    await _ended_run_of(client, {"goal": "Expedition kickoff", "team_id": team.json()["id"]})
+    here: dict[str, str] = await _ended_run(client, "Where we stand")
+    chats: list[dict[str, object]] = (await client.get("/api/threads/mentions")).json()
+    titles: list[object] = [chat["title"] for chat in chats]
+    assert titles[:4] == ["Where we stand", "Expedition kickoff", "Porto hotels", "Lisbon flights"], titles
+    host: str = client.base_url.host
+    port: int | None = client.base_url.port
+    assert port is not None
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page: Page = await browser.new_page(viewport={"width": 1440, "height": 900})
+            await page.goto(ui_url(host, port, TOKEN))
+            await page.goto(f"http://{host}:{port}/#/runs/{here['id']}")
+            box: Locator = page.locator(".dock .composer textarea")
+            menu: Locator = page.locator(".dock .slash-menu")
+            rows: Locator = menu.locator("[role=group][aria-label='Chats'] [role=option]")
+            await box.click()
+            await box.type("@")
+            # This chat is not offered; the others are, newest first, each with whose it is and that one's face.
+            await expect(rows.locator(".slash-label").filter(has_text="Where we stand")).to_have_count(0)
+            labels: list[str] = await rows.locator(".slash-label").all_inner_texts()
+            assert labels[:3] == ["Expedition kickoff", "Porto hotels", "Lisbon flights"], labels
+            await expect(rows.nth(0).locator(".slash-hint")).to_contain_text("Expedition · ")
+            await expect(rows.nth(0).locator(".slash-mark .team-duo")).to_have_count(1)
+            await expect(rows.nth(1).locator(".slash-hint")).to_contain_text("Trip Planner · ")
+            await expect(rows.nth(2).locator(".slash-hint")).to_contain_text("Trip Planner · ")
+            await expect(rows.nth(2).locator(".slash-mark .avatar")).to_have_count(1)
+            await rows.nth(2).scroll_into_view_if_needed()
+            await page.screenshot(path=str(tmp_path / "at-every-chat.png"))
+            # Typing narrows them by title, and a pick puts the chat's token in the words.
+            await box.type("porto")
+            await expect(rows.locator(".slash-label")).to_have_text(["Porto hotels"])
+            await box.press("Enter")
+            await expect(box).to_have_value('@"Porto hotels" ')
+        finally:
+            await browser.close()

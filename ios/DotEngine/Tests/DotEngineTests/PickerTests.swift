@@ -43,6 +43,30 @@ final class PickerTests: XCTestCase {
         XCTAssertEqual(linePicks, MessagePicks(skills: ["pdf"], accounts: [], planFirst: true, once: nil))
     }
 
+    /// The owner's ask of 2026-12-07 (item 2755): `@` lists every chat by its title, not one row per bot: a bot's two
+    /// chats (one a task of the other) and a group's chat, newest first, each saying whose it is; this chat is not
+    /// offered; typing narrows them by title, and an older chat past the limit is reached by its words.
+    func testAtListsEveryChatByItsTitleWithWhoseItIs() {
+        let chats: [MentionChat] = [
+            MentionChat(id: "thr_here", title: "Where we stand", latestAt: 50, agentId: "dot", teamId: nil),
+            MentionChat(id: "thr_team", title: "Expedition kickoff", latestAt: 40, agentId: "dot", teamId: "team_1"),
+            MentionChat(id: "thr_task", title: "Porto hotels", latestAt: 30, agentId: "agt_1", teamId: nil),
+            MentionChat(id: "thr_main", title: "Lisbon flights", latestAt: 20, agentId: "agt_1", teamId: nil),
+            MentionChat(id: "thr_dot", title: "Taxes", latestAt: 10, agentId: "dot", teamId: nil),
+            MentionChat(id: "thr_gone", title: "Old plans", latestAt: 5, agentId: "agt_gone", teamId: nil),
+        ]
+        let items: [PickerItem] = chatPickerItems(
+            chats, bots: ["dot": "Dot", "agt_1": "Trip Planner"], groups: ["team_1": "Expedition"], current: "thr_here", when: { "at \(Int($0))" })
+        XCTAssertEqual(items.map(\.name), ["Expedition kickoff", "Porto hotels", "Lisbon flights", "Taxes", "Old plans"])
+        XCTAssertEqual(items.map(\.detail), ["Expedition · at 40", "Trip Planner · at 30", "Trip Planner · at 20", "Dot · at 10", "at 5"])
+        XCTAssertEqual(items.map(\.owner), [.group(id: "team_1"), .bot(id: "agt_1"), .bot(id: "agt_1"), .bot(id: "dot"), .bot(id: "agt_gone")])
+        XCTAssertEqual(items[1].token, "@\"Porto hotels\"")
+        let every: ComposerCatalog = ComposerCatalog(skills: [], agents: [], teams: [], chats: items, accounts: [], files: [])
+        XCTAssertEqual(pickerSections(.at(""), commands: [], catalog: every, limit: 3).flatMap(\.items).map(\.name), ["Expedition kickoff", "Porto hotels", "Lisbon flights"])
+        XCTAssertEqual(pickerSections(.at("porto"), commands: [], catalog: every, limit: 3).flatMap(\.items).map(\.name), ["Porto hotels"])
+        XCTAssertEqual(pickerSections(.at("old"), commands: [], catalog: every, limit: 3).flatMap(\.items).map(\.name), ["Old plans"])
+    }
+
     /// A plugin's skill is named with its plugin (`superpowers:brainstorming`): the `/` panel finds it as the owner types
     /// its plugin or its name, and it is picked as a skill of Dot's own is (item 2431).
     func testAPluginsSkillIsOfferedAndPickedAsAnyOther() {

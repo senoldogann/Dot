@@ -348,6 +348,12 @@ class ThreadsQuery(FrozenModel):
     limit: int = Field(default=100, ge=1, le=500)
 
 
+class MentionChatsQuery(FrozenModel):
+    """How many chats the composer's `@` panel reads (item 2755), the newest first."""
+
+    limit: int = Field(default=200, ge=1, le=500)
+
+
 class ChatSearchQuery(FrozenModel):
     """The words the phone's home search looks for in what the chats say (item 1882), and how many finds to return."""
 

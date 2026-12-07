@@ -5352,6 +5352,19 @@ dialog.modal.versions-dialog {
   height: 16px;
 }
 
+/* A chat's row wears the face of whose it is (item 2755), the bot's or the group's, still, in the icon's square. */
+.slash-mark > .avatar {
+  width: 22px;
+  height: 22px;
+  animation: none;
+}
+
+.slash-mark > .team-duo {
+  --duo-face: 14px;
+  width: 22px;
+  height: 22px;
+}
+
 /* The keys' row and the pointer's (a desktop's own: the phone has neither, and a finger's panel marks no row). */
 @media (hover: hover) {
   .slash-option[aria-selected="true"],

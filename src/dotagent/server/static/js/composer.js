@@ -15,6 +15,7 @@
 import { SEND_KEY, settingValue } from "./appearance/settings.js";
 import { createAttachments } from "./attachments.js";
 import { composerActionGlyph, composerActionWords } from "./composerbuttons.js";
+import { actorFace, rememberLook, teamDuo } from "./actors.js";
 import { composerShape } from "./composershape.js";
 import { api, sharedGet } from "./api.js";
 import { dayMonth, el, hourMinute, setText } from "./dom.js";
@@ -65,6 +66,15 @@ const PICKER_ICONS = {
   app: "plug",
   file: "file",
 };
+
+/** What a row of the pickers wears before its name: a chat the face of whose it is (item 2755), the group's or the
+ * bot's, any other row its kind's icon. */
+function pickerMark(item) {
+  if (item.owner === undefined) {
+    return icon(PICKER_ICONS[item.kind]);
+  }
+  return item.owner.kind === "team" ? teamDuo(item.owner, "idle") : actorFace(item.owner.id, "idle", null);
+}
 
 /** The draft kept under `key` (`{ text, files, picks }`, `picks` missing from a draft of before item 318), or null when
  * there is none or it is not one. */
@@ -139,7 +149,7 @@ function readForPickers(path, read, heard) {
 
 /**
  * What the pickers read from the daemon (slash.js `pickerCatalog`), as the phone holds them with the chat: the palette,
- * the agents, the teams and the chats (`GET /api/palette`, `/api/agents`, `/api/teams`, `/api/threads`), and the files
+ * the agents, the teams and the chats (`GET /api/palette`, `/api/agents`, `/api/teams`, `/api/threads/mentions`), and the files
  * `filesRun`'s chat changed (`GET /api/runs/{id}/changes`, none without a run), read when the box is made, so that a
  * panel opens with its rows and a token typed or pasted is a pick at the send, and again when a panel that shows a list
  * opens once its answer is older than `FRESH_MS`. The page's composers share the reads (`pickerReads`), so that a chat
@@ -154,7 +164,7 @@ function pickerSources(threadId, filesRun, changed) {
     palette: { path: "/palette", read: () => loadPalette() },
     agents: { path: "/agents", read: () => sharedGet("/agents") },
     teams: { path: "/teams", read: () => sharedGet("/teams") },
-    chats: { path: `/threads?limit=${PICKER_CHATS + 1}`, read: () => api.get(`/threads?limit=${PICKER_CHATS + 1}`) },
+    chats: { path: `/threads/mentions?limit=${PICKER_CHATS}`, read: () => api.get(`/threads/mentions?limit=${PICKER_CHATS}`) },
     changes: { path: `/runs/${filesRun}/changes`, read: () => api.get(`/runs/${encodeURIComponent(filesRun)}/changes`) },
   };
   const needs = { "/": ["palette"], "@": ["palette", "agents", "teams", "chats"], "#": filesRun === null ? [] : ["changes"] };
@@ -166,6 +176,12 @@ function pickerSources(threadId, filesRun, changed) {
         if (error === null) {
           sources[key] = value;
           problems.delete(key);
+          if (key === "agents") {
+            // The faces of the chats' rows (item 2755) wear each bot's own look, as the sidebar's do.
+            for (const { record } of value) {
+              rememberLook(record.id, record.look ?? null);
+            }
+          }
         } else {
           // A list that could not be read is read again at the next opening, and the panel says why meanwhile.
           problems.set(key, error.message);
@@ -279,7 +295,7 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
           const option = el(
             "div",
             { class: "slash-option", role: "option", id: `${menu.id}-${index}`, "aria-selected": String(index === active), dataset: { kind: item.kind } },
-            el("span", { class: "slash-mark", dataset: { kind: item.kind } }, icon(PICKER_ICONS[item.kind])),
+            el("span", { class: "slash-mark", dataset: { kind: item.kind } }, pickerMark(item)),
             el("span", { class: "slash-label" }, rowName(item)),
             el("span", { class: "slash-hint" }, item.detail),
           );

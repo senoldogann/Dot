@@ -90,6 +90,32 @@ public struct ThreadSummary: Codable, Sendable, Hashable {
     }
 }
 
+/// A chat the composer's `@` panel offers (item 2755, `GET /api/threads/mentions`, the newest first): every chat with a
+/// run a person started, a bot's tasks and the group chats among them, by its title. Whose it is: the group's when
+/// `teamId` names one, else the bot's of `agentId` (`dot` for Dot's own).
+public struct MentionChat: Codable, Sendable, Hashable {
+    public let id: String
+    public let title: String
+    public let latestAt: Double
+    public let agentId: String
+    public let teamId: String?
+
+    public init(id: String, title: String, latestAt: Double, agentId: String, teamId: String?) {
+        self.id = id
+        self.title = title
+        self.latestAt = latestAt
+        self.agentId = agentId
+        self.teamId = teamId
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title
+        case latestAt = "latest_at"
+        case agentId = "agent_id"
+        case teamId = "team_id"
+    }
+}
+
 /// Whether a run ended not verified (item 2096): stored failed with the reason `unverified` (an act of it was never seen
 /// to hold), `goal_check_refused` (its end the goal check did not accept, item 2249), or one of the causes of
 /// ``unverifiedCause(endReason:)`` (item 2502). It finished with its work and Dot could not confirm all of it: neither

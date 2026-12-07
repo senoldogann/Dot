@@ -31,12 +31,14 @@ const SOURCES = {
     { record: { id: "dot", name: "Dot", role: "Your assistant" } },
     { record: { id: "agt_1", name: "Lead Researcher", role: "Finds sources" } },
   ],
-  teams: [{ record: { name: "Launch" } }],
+  teams: [{ record: { id: "team_1", name: "Launch", agents: ["agt_1"] } }],
+  // As `GET /api/threads/mentions` answers (item 2755): every chat, a bot's task among them, the newest first.
   chats: [
-    { id: "thr_old", title: "Dentist", pinned_at: null, latest_created_at: NOW - 86400 * 3 },
-    { id: "thr_here", title: "This one", pinned_at: null, latest_created_at: NOW },
-    { id: "thr_pin", title: "Taxes", pinned_at: NOW - 100, latest_created_at: NOW - 86400 * 9 },
-    { id: "thr_new", title: "Café plans", pinned_at: null, latest_created_at: NOW - 60 },
+    { id: "thr_here", title: "This one", latest_at: NOW, agent_id: "dot", team_id: null },
+    { id: "thr_new", title: "Café plans", latest_at: NOW - 60, agent_id: "dot", team_id: null },
+    { id: "thr_team", title: "Kickoff", latest_at: NOW - 3600, agent_id: "dot", team_id: "team_1" },
+    { id: "thr_task", title: "Dentist", latest_at: NOW - 86400 * 3, agent_id: "agt_1", team_id: null },
+    { id: "thr_gone", title: "Taxes", latest_at: NOW - 86400 * 9, agent_id: "agt_gone", team_id: null },
   ],
   changes: { files: [{ path: "~/site/ci.yml", added: 3, removed: 1 }] },
 };
@@ -68,7 +70,7 @@ test("slash lists Dot's commands, then the skills; at the agents, the teams, the
   assert.deepEqual(shown("@"), [
     ["agent", ["Dot", "Lead Researcher"]],
     ["team", ["Launch"]],
-    ["chat", ["Taxes", "Café plans", "Dentist"]],
+    ["chat", ["Café plans", "Kickoff", "Dentist", "Taxes"]],
     ["account", ["me@example.com"]],
     ["app", ["tavily"]],
   ]);
@@ -97,7 +99,13 @@ test("the catalog's rows carry the phone's tokens and descriptions", () => {
       ["@Lead-Researcher", "Finds sources"],
     ],
   );
-  assert.deepEqual(CATALOG.chats[2], { kind: "chat", token: '@"Dentist"', name: "Dentist", detail: `at ${NOW - 86400 * 3}` });
+  // Each chat says whose it is: its bot's name and face, the group's for a group chat, only its time for a bot gone.
+  assert.deepEqual(CATALOG.chats, [
+    { kind: "chat", token: '@"Café plans"', name: "Café plans", detail: `Dot · at ${NOW - 60}`, owner: { kind: "agent", id: "dot" } },
+    { kind: "chat", token: '@"Kickoff"', name: "Kickoff", detail: `Launch · at ${NOW - 3600}`, owner: { kind: "team", id: "team_1", agents: ["agt_1"] } },
+    { kind: "chat", token: '@"Dentist"', name: "Dentist", detail: `Lead Researcher · at ${NOW - 86400 * 3}`, owner: { kind: "agent", id: "agt_1" } },
+    { kind: "chat", token: '@"Taxes"', name: "Taxes", detail: `at ${NOW - 86400 * 9}`, owner: { kind: "agent", id: "agt_gone" } },
+  ]);
   assert.equal(CATALOG.accounts[0].detail, "Google · mail");
   assert.equal(CATALOG.files[0].detail, "+3 −1");
   assert.equal(CATALOG.apps[0].detail, "2 actions");
