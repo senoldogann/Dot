@@ -80,7 +80,7 @@ build-backend = "uv_build"
 # uploads 0.4.x; this table and audit.yml's `--no-emit-package cadence-voice` leave in the commit that raises Dot's
 # version (docs/operations.md).
 [tool.uv.sources]
-cadence-voice = { git = "https://github.com/senoldogann/cadence-voice", rev = "0f198cd8f8adee164d0e3487ad0a9a14dca66613" }
+cadence-voice = { git = "https://github.com/senoldogann/cadence-voice", rev = "3262c09ce40f706cfde96cb097d5ea7d4de727c0" }
 
 # The distribution is dotagent-macos on PyPI ("dotagent" was taken, item 348); the package it installs stays dotagent.
 [tool.uv.build-backend]
