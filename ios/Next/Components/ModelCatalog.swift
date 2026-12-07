@@ -2,7 +2,7 @@ import DotEngine
 import SwiftUI
 
 /// The app's one model catalog (PLAN §22/§24, owner-refs/ref-model-picker-1/2.png), used by every model picker (the
-/// chat's settings, Settings › Models): the chosen and recent models on top, then the caller's options, then the
+/// chat's settings, the schedules' and the agents' models): the chosen and recent models on top, then the caller's options, then the
 /// providers as groups with their mark that fold (a count when folded; all but the chosen model's start folded, so
 /// hundreds of models are no long scroll), each model once in its group with its provider's mark, "Default" under the
 /// daemon's main, a ✓ on the chosen one and a quiet ★ on a favourite (a long press stars it; favourites float up in their
@@ -64,7 +64,7 @@ struct ModelCatalog<Options: View>: View {
                 OllamaPullCard(section: section, pulled: retry)
             }
             if query.isEmpty {
-                // A provider that listed nothing says why, as Settings › Models does.
+                // A provider that listed nothing says why.
                 ForEach(failedProviders(providers), id: \.provider) { failed in
                     Text(verbatim: providerTitle(failed.provider) + " · " + failed.why)
                         .textRole(.footnote).foregroundStyle(Tone.tertiary).padding(.horizontal, Space.groupedGutter)

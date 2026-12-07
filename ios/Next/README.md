@@ -88,9 +88,7 @@ Forget this phone's key), Notifications (the three kinds of `/api/phone/push-set
 names, the language, the clock, Queue or Steer, the confirmation of deleting a chat, dictation's language), Appearance
 (light, dark or system, the text size with a live preview, Terminal and Code and diffs with a preview, a size of their
 own and word break, the tool calls in chat, response streaming, the reading width), Chat (haptics, reactions'
-follow-ups), Models (the main and fast models from the daemon's list, and the code review's model with its reasoning,
-changed from the phone too: item 1770, a §24 picker sheet; the other-family check model and the Task models of
-`[models.kinds]`, as the web's page has them, item 2088; the providers added on the Mac, read only, item 1949), Scheduled tasks (next or last run, paused, failed; a
+follow-ups), Scheduled tasks (next or last run, paused, failed; a
 switch on each row; edit, run now, delete; + makes a new one, item 1911, and a schedule's History lists its runs,
 each opening its chat), Rules (saved rules and their recent use, draft and preview a rule that asks or leaves the step
 to you, the starting approval mode and the switch to turn free mode off), Memory (the runs' proposed rewrites with Use and Drop, search, a new note, every note to read, edit, pin or
@@ -327,9 +325,9 @@ open and typing checks). The UI tests (`UITests/ChatUITests.swift`, target
 
 Debug builds draw Settings on a daemon served from memory through a `URLProtocol` (`Settings/SettingsFixture.swift`,
 the routes' own JSON): `-DotNextScene settings-home`, `settings-search`, `settings-mac`, `settings-notifications`,
-`settings-general`, `settings-appearance`, `settings-chat`, `settings-voice`, `settings-models`,
+`settings-general`, `settings-appearance`, `settings-chat`, `settings-voice`,
 `settings-schedules`, `settings-schedule-edit`, `settings-rules`, `settings-memory`, `settings-memory-trash`, `settings-system`, `settings-keys`, `settings-key`,
-`settings-profile`, `settings-general`, `settings-appearance`, `settings-chat`, `settings-voice`, `settings-models`,
+`settings-profile`, `settings-general`, `settings-appearance`, `settings-chat`, `settings-voice`,
 `settings-schedules`, `settings-schedule-edit`, `settings-rules`, `settings-memory`, `settings-memory-trash`, `settings-system`,
 `settings-stopped`, `settings-offline`, `settings-key-refused`, `settings-web`,
 `settings-connect-apps`, `settings-connect-apps-detail`, `settings-connect-apps-offline`, `pairing`, `pairing-link`. `UITests/SettingsUITests.swift` runs on them, and `SettingsControlsUITests.swift` taps every row of

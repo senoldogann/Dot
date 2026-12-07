@@ -160,7 +160,7 @@ struct OllamaPullSheet: View {
         defer { pulling = false }
         switch await model.write({ api throws(DaemonRequestError) in try await api.pullOllamaModel(asked) }) {
         case .failure(let box):
-            problem = failureWords(box.failure, macPlace: String(localized: "Settings › Models", comment: "Where on the Mac: the Models page"))
+            problem = failureWords(box.failure, macPlace: String(localized: "Settings › AI services", comment: "Where on the Mac: the AI services page"))
             return
         case .success(let started):
             pull = started
@@ -177,7 +177,7 @@ struct OllamaPullSheet: View {
                 }
                 pull = found
             case .failed(let failure):
-                problem = failureWords(failure, macPlace: String(localized: "Settings › Models", comment: "Where on the Mac: the Models page"))
+                problem = failureWords(failure, macPlace: String(localized: "Settings › AI services", comment: "Where on the Mac: the AI services page"))
                 return
             case .loading: break
             }

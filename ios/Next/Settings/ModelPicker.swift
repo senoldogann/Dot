@@ -9,50 +9,24 @@ func effortChoices(_ ref: String, in options: [ProviderModels]) -> [String] {
     return ["low", "medium", "high", "xhigh", "max"]
 }
 
-/// What a model may be chosen for: each takes models that use actions, and some providers answer only as their own
-/// agent program, which a role of Dot's tools cannot use (the web's `answersRole`).
-enum ModelUse: Sendable {
-    case main
-    case fast
-    /// A run of Dot's tools: the code review, the night's learning, Dot's own work.
-    case dotsTools
-    /// Reads pictures for another model in one call: a model that sees, of no agent program.
-    case vision
-    /// Checks goals and helpers' results from another lineage (item 1929): a model of Dot's tools whose family is known.
-    case otherFamilyCheck
-    /// Answers one question with no action of its own (item 2149, the bot instructions writer): any model but those that
-    /// answer only as their own agent; the Claude plan answers single questions.
-    case singleQuestion
-}
-
-/// The models of `options` that may be chosen for `use`, by provider, providers left empty dropped but the Ollama on the
-/// Mac, which keeps its Pull (pure).
-func modelCandidates(_ options: [ProviderModels], for use: ModelUse) -> [ProviderModels] {
-    let shut: Set<String> =
-        switch use {
-        case .main: []
-        case .fast: ["opencode", "claude_code"]
-        case .dotsTools: ["opencode"]
-        case .vision: ["opencode", "claude_code"]
-        case .otherFamilyCheck: ["opencode"]
-        case .singleQuestion: ["opencode"]
-        }
-    return options.compactMap { provider in
-        guard !shut.contains(provider.provider) else { return nil }
-        let fit: [ModelOption] = provider.models.filter { option in
-            switch use {
-            case .vision: option.vision == true
-            case .otherFamilyCheck: option.tools != false && option.family != nil
-            case .singleQuestion: true
-            case .main, .fast, .dotsTools: option.tools != false
-            }
-        }
+/// The models of `options` a run may be given: those that use actions (a run needs them), by provider, providers left
+/// empty dropped but the Ollama on the Mac, which keeps its Pull (pure).
+func modelCandidates(_ options: [ProviderModels]) -> [ProviderModels] {
+    options.compactMap { provider in
+        let fit: [ModelOption] = provider.models.filter { $0.tools != false }
         // The Ollama on the Mac stays, though it has no model for the use, with its Pull (item 2203).
         if provider.provider == ollamaProvider, provider.pull == true {
             return ProviderModels(provider: provider.provider, models: fit, error: nil, pull: true, missing: provider.missing)
         }
         return fit.isEmpty ? nil : ProviderModels(provider: provider.provider, models: fit, error: nil)
     }
+}
+
+/// The label of a model reference, from the daemon's list; the reference itself when the list does not hold it.
+func modelLabel(_ ref: String, in options: [ProviderModels]) -> String {
+    guard !ref.isEmpty else { return String(localized: "Not set", comment: "Models: no model chosen") }
+    for provider in options { if let model = provider.models.first(where: { $0.ref == ref }) { return model.label } }
+    return ref
 }
 
 /// A choice the picker sheet makes: which model, under which title, and how the Mac takes it.
@@ -63,7 +37,7 @@ struct ModelPick: Identifiable {
     /// The level of reasoning chosen with the model; `nil` when the choice has none.
     let effort: String?
     let candidates: [ProviderModels]
-    /// The choice that names no model of its own ("Main model", "Review model"), saved as ""; `nil` when every choice is a
+    /// The choice that names no model of its own ("Default model"), saved as ""; `nil` when every choice is a
     /// model.
     let none: String?
     let save: @MainActor (String, String?) async -> SettingsFailure?
@@ -89,7 +63,7 @@ struct ModelPickerSheet: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.xl) {
-                    if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Settings › Models", comment: "Where on the Mac: the Models page"), retry: nil) }
+                    if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Settings › Scheduled tasks", comment: "Where on the Mac: the schedules"), retry: nil) }
                     ModelCatalog(
                         providers: pick.candidates, use: .tools, defaultRef: defaultRef.isEmpty ? nil : defaultRef, chosenRef: chosen.isEmpty ? nil : chosen,
                         query: query, filter: filter, managesHidden: false, marks: $marks, pick: { option in choose(option) }, problem: nil, retry: {}
