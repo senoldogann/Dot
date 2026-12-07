@@ -32,7 +32,6 @@ from dotagent.agent.first_text import measures_first_text, record_first_text
 from dotagent.agent.first_words import tell_first_words, tells_first_words
 from dotagent.agent.gate import HANDBACK_EVENT, TAINT_EVENTS, TAKEOVER_EVENT, RunGate, tainted_after
 from dotagent.agent.held_notes import dismiss_held_note, save_held_note
-from dotagent.agent.helper_check import check_helper_result
 from dotagent.agent.helper_reports import (
     HELPER_RELEASED_EVENT,
     HELPER_RESUMED_EVENT,
@@ -124,7 +123,6 @@ from dotagent.agent.reaction_words import ANSWER as ANSWER_MESSAGE
 from dotagent.agent.reaction_words import RELEASE_NOTE, follow_up_goal, queued_reaction_note
 from dotagent.agent.reflection import reflect, whole_run_case
 from dotagent.agent.reflection_record import Reflection
-from dotagent.agent.refusal import security_work
 from dotagent.agent.resume import (
     RESUME_SOURCE,
     RESUMED_EVENT,
@@ -147,7 +145,6 @@ from dotagent.agent.resume import (
     stopped_line,
 )
 from dotagent.agent.review import reviewer_for, shorten_reason
-from dotagent.agent.task_kind import task_kind
 from dotagent.agent.task_results import (
     TASK_RESULT_SENT_EVENT,
     HandedBy,
@@ -167,7 +164,7 @@ from dotagent.browser.remote_input import NO_INPUT, InputBatch, InputResult, Inp
 from dotagent.browser.session import BrowserSession
 from dotagent.browser.site_actions import TrailEntry
 from dotagent.claude_code.run import run_in_claude_code
-from dotagent.config import BrowserConfig, ReconConfig, ResumeMode, TaskKind
+from dotagent.config import BrowserConfig, ResumeMode
 from dotagent.core.errors import (
     BrowserError,
     ClaudeCodeMissing,
@@ -223,7 +220,6 @@ from dotagent.proactive.text import one_line
 from dotagent.process_groups import TERM_GRACE_S, GroupRecord, stop_orphans
 from dotagent.runtime import Runtime
 from dotagent.scheduler import SCHEDULE_SOURCE
-from dotagent.scopes import authorising_if_readable
 from dotagent.secrets import known_secrets
 from dotagent.server import APP_MESSAGE_SOURCES, CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
 from dotagent.skills.catalog import load_skills, playbook_root
@@ -280,7 +276,7 @@ log = get_logger(__name__)
 # The calls of a run whose arguments the trace of its notes reads (item 1715), the newest.
 _TRACED_CALLS: int = 200
 # A request of its own sent to a chat at work (item 915): the event of the line that leads to its chat, how long the
-# fast model has to say so (the owner's send waits for it, so a little only), and how much of the message the line says.
+# main model has to say so (the owner's send waits for it, so a little only), and how much of the message the line says.
 STARTED_BESIDE_EVENT: str = "started_beside"
 _BESIDE_JUDGE_S: float = 12.0
 _BESIDE_LINE_CHARS: int = 160
@@ -394,7 +390,7 @@ def _owners_message(parent: "RunHandle | None", source: str, opening: RunOpening
 
 
 # The approval modes from the strictest to the loosest: the user answers before every change, the user answers, the
-# review model answers, no one is asked.
+# main model answers, no one is asked.
 _APPROVALS_STRICTEST_FIRST: tuple[ApprovalMode, ...] = ("supervised", "ask", "auto", "yolo")
 
 
@@ -512,7 +508,7 @@ def _log_late_message_not_kept(run: RunRecord, sent: UserInput) -> None:
 
 def _dismissed_input(question: ApprovalRecord) -> UserInput:
     """What the run at work that asked ``question`` while it worked reads once the owner dismissed its card (item 2457):
-    Dot's words, which vouch for nothing and which the review model reads as no instruction of the owner's."""
+    Dot's words, which vouch for nothing and which the main model reads as no instruction of the owner's."""
     return UserInput(
         text=(
             f"The user dismissed your question “{question.summary}” without an answer: decide it yourself with your "
@@ -752,7 +748,7 @@ class RunManager:
         self._releases: set[asyncio.Task[None]] = set()
         # Threads that a run is being launched on and whose handle is not registered yet.
         self._claimed: set[str] = set()
-        # How many times each chat was stopped whole (:meth:`stop_chat`, item 1984), so that a request the fast model
+        # How many times each chat was stopped whole (:meth:`stop_chat`, item 1984), so that a request the main model
         # was asked about before a stop starts no task after it.
         self._chat_stops: dict[str, int] = {}
         # Runs stopped for a queued message sent now (:meth:`send_queued_now`): their end starts the queue's first
@@ -821,9 +817,6 @@ class RunManager:
         self._leaves_queues: bool = False
         # The ends of the commands in the background are told to their chats from here (item 229).
         runtime.terminals.watch(self)
-        # The model a run that names none starts on: ``[models] main``, or the one the owner made the default since
-        # (:meth:`set_main_model`).
-        self._main_model: str = runtime.config.models.main
         # Whether the daemon's next start resumes on its own the runs it cut off: ``[agent] resume``, or what the owner
         # chose since (:meth:`set_resume_mode`).
         self._resume_mode: ResumeMode = runtime.config.agent.resume
@@ -1104,13 +1097,12 @@ class RunManager:
 
     def main_model(self) -> str:
         """The model a run that names none starts on (:meth:`set_main_model`)."""
-        return self._main_model
+        return self._runtime.main_model.current()
 
     def set_main_model(self, model: str) -> None:
         """Make ``model`` the one a run that names none starts on from now on (item 199); the runs under way keep
         theirs, and so does a chat that has its own (``ChatChoices``)."""
-        self._main_model = model
-        log.info("main_model_set", model=model)
+        self._runtime.main_model.choose(model)
 
     def resume_mode(self) -> ResumeMode:
         """Whether the daemon's next start resumes on its own the runs it cut off (:meth:`set_resume_mode`)."""
@@ -1240,12 +1232,10 @@ class RunManager:
         message when it is not the goal (a handoff note in front of the owner's words); ``resumed`` carries the plan
         of the run it goes on from; ``proof`` are the checks the owner holds its finish to (item 1853), refused for a
         run that cannot carry them (:func:`~dotagent.agent.proof.proof_refused`). A run that names no model starts on
-        the model ``[models] kinds`` names for its kind of task, when one is named (item 1889)."""
+        its chat's agent's, else on the main model."""
         if model is None and thread_id is not None:
             model = await self._chat_agent_model(thread_id)
-        if model is None:
-            model = self._security_model(goal) or self.task_model(goal, source)
-        ref: ModelRef = parse_model_ref(model if model is not None else self._main_model)
+        ref: ModelRef = parse_model_ref(model if model is not None else self.main_model())
         if model_text is None:
             # The owner's message to a chat whose run they stopped is told so, in front of their words (item 2278).
             stopped_note: str | None = await self._said_after_stop(thread_id, source, parent_run_id)
@@ -1289,24 +1279,6 @@ class RunManager:
             return None
         agent: AgentRecord = await self._runtime.store.get_agent(thread.agent_id)
         return agent.model or None
-
-    def _security_model(self, goal: str) -> str | None:
-        """The existing scoped security mapping, read only when a model is named for it (item 1889)."""
-        security: str = self._runtime.roles.kind_model("security")
-        if security == "":
-            return None
-        recon: ReconConfig = self._runtime.config.recon
-        if not security_work(goal, lambda host: authorising_if_readable(host, recon)):
-            return None
-        log.info("run_routed_by_kind", kind="security", model=security)
-        return security
-
-    def task_model(self, goal: str, source: str) -> str | None:
-        """Return the owner's general task mapping, if the workflow and opening request match one."""
-        if source == REVIEW_SOURCE:
-            return None
-        kind: TaskKind | None = task_kind(goal)
-        return None if kind is None else self._runtime.roles.kind_model(kind) or None
 
     async def start_firing(
         self,
@@ -1420,11 +1392,7 @@ class RunManager:
         picks: RunPicks = NO_PICKS if not skills else RunPicks(plugins=(), skills=skills, plan_first=False)
         if model is None and agent_id is None:
             model = await self._chat_agent_model(thread_id)
-        if model is None:
-            model = self.task_model(goal, SCHEDULE_SOURCE)
-            if model is not None:
-                await self.check_model_answers(parse_model_ref(model))
-        ref: ModelRef = parse_model_ref(model if model is not None else self._main_model)
+        ref: ModelRef = parse_model_ref(model if model is not None else self.main_model())
         _check_speed(ref, speed)
         if effort is not None:
             effort = await self._firing_effort(ref, effort)
@@ -1540,7 +1508,7 @@ class RunManager:
         effort: Effort | None = bounds.effort
         if effort is not None:
             effort = await self._firing_effort(
-                parse_model_ref(bounds.model if bounds.model is not None else self._main_model), effort
+                parse_model_ref(bounds.model if bounds.model is not None else self.main_model()), effort
             )
         run, _ = await self._launch(
             goal,
@@ -1574,15 +1542,13 @@ class RunManager:
         mode: RunMode,
         thread_id: str,
         tainted: bool,
-        model: str | None = None,
         origin_run_id: str | None = None,
     ) -> RunRecord:
         """Queue a run Dot starts on its own initiative (item 715), in the chat ``thread_id``: ``goal`` is Dot's words,
         which the chat shows and no reviewer takes as the owner's instruction (:meth:`_instructions_for` gives none),
         and ``opening`` its first message to the model. Nobody watches it (:data:`INITIATIVE_SOURCE`); it takes the
-        configured model and ``[initiative] approvals`` (``yolo`` by default, item 756); it starts tainted when what it
-        was given came from a run that had read content third parties can author (``tainted``). ``model`` is the model
-        of the look for work (``[initiative] look_model``, item 910); ``None`` is the configured one. ``origin_run_id``
+        main model and ``[initiative] approvals`` (``yolo`` by default, item 756); it starts tainted when what it
+        was given came from a run that had read content third parties can author (``tainted``). ``origin_run_id``
         is the run that put the thing it does on Dot's list (item 1741): the run is one hand-off further than it, and
         ``None`` for a run that no run led to, the look for work and a thing the owner or the review put there."""
         origin: RunRecord | None = None
@@ -1595,7 +1561,7 @@ class RunManager:
         run, _ = await self._launch(
             goal,
             mode,
-            model,
+            None,
             thread_id,
             INITIATIVE_SOURCE,
             None,
@@ -1628,7 +1594,7 @@ class RunManager:
         reply came from and what the run that found it said of it). It starts untrusted, whatever its finder read, as a
         watcher's run does: a third party's mail set it off, and its finder may have read it by a way that marks
         nothing, a command's output (the third pre-push review of item 926). Nobody watches it
-        (:data:`REPLY_SOURCE`): in the owner's chat the review model judges what it would send.
+        (:data:`REPLY_SOURCE`): in the owner's chat the main model judges what it would send.
 
         Only an acting run (no research run, item 2537) of a schedule's or a watcher's that works now, and is no run of
         Dot's own initiative, may hand one (``from_run_id``): what the new run sends is judged as the owner's chat's,
@@ -1704,7 +1670,7 @@ class RunManager:
         or the call is cancelled) is ended as a start that failed is (:meth:`_end_unstarted`), so that it does not stand
         at work in the chat."""
         runtime: Runtime = self._runtime
-        model: str = self._main_model
+        model: str = self.main_model()
         approvals: ApprovalMode = runtime.config.policy.approvals
 
         async def stored() -> RunRecord:
@@ -1742,12 +1708,7 @@ class RunManager:
                     "parent_run_id": None,
                     "agent_id": None,
                     "tainted": True,
-                    "models": {
-                        "steps": model,
-                        "compaction": model,
-                        "review": runtime.roles.review(),
-                        "vision": runtime.roles.vision(),
-                    },
+                    "models": {"steps": model},
                 },
             )
             await runtime.store.end_run(run.id, "done", text, {"status": "done", "result": text, "needs": ""})
@@ -1783,8 +1744,7 @@ class RunManager:
         the agent's id and the loop adds its instructions to the prompt and keeps its tools. Goal mode, ``once`` and
         ``picks`` are as for :meth:`start_picked`: a server the agent's bounds leave out is refused."""
         bounds: AgentBounds = agent_bounds(agent, model, effort, approvals)
-        chosen_model: str | None = bounds.model if bounds.model is not None else self.task_model(goal, source)
-        agent_ref: ModelRef = parse_model_ref(chosen_model if chosen_model is not None else self._main_model)
+        agent_ref: ModelRef = parse_model_ref(bounds.model if bounds.model is not None else self.main_model())
         if model_text is None:
             # As for a chat with Dot: the owner's message after a run they stopped is told so (item 2278).
             stopped_note: str | None = await self._said_after_stop(thread_id, source, None)
@@ -1797,7 +1757,7 @@ class RunManager:
         run, _ = await self._launch(
             goal,
             mode,
-            chosen_model,
+            bounds.model,
             thread_id,
             source,
             None,
@@ -1847,9 +1807,7 @@ class RunManager:
             raise InvalidValueError(
                 "the team has no agent now: add one to it before you message it", {"team_id": team.id}
             )
-        if model is None:
-            model = self.task_model(goal, source)
-        ref: ModelRef = parse_model_ref(model if model is not None else self._main_model)
+        ref: ModelRef = parse_model_ref(model if model is not None else self.main_model())
         await self.check_model_answers(ref)
         _check_speed(ref, speed)
         if effort is not None:
@@ -2232,7 +2190,7 @@ class RunManager:
                     return None
                 choices: ChatChoices = await self._choices_of(thread_id, newest)
                 info: ModelInfo = await self._runtime.router.model_info(
-                    parse_model_ref(choices.model if choices.model is not None else self._main_model)
+                    parse_model_ref(choices.model if choices.model is not None else self.main_model())
                 )
                 effort: Effort | None = (
                     choices.effort if choices.effort is not None and _offers(info, choices.effort) else None
@@ -2461,10 +2419,6 @@ class RunManager:
         source: str = DELEGATE_SOURCE if agent is None else TEAM_SOURCE
         if agent is not None and agent.model != "":
             model = agent.model
-        if model is None:
-            model = self.task_model(goal, source)
-            if model is not None:
-                await self.check_model_answers(parse_model_ref(model))
         return await self._launch(
             goal,
             mode,
@@ -2599,7 +2553,7 @@ class RunManager:
         """Hand ``note`` to the run at work in the chat ``thread_id`` (item 957), the chat's own run before a helper's,
         and return its id; ``None`` when no run of this process works there, or the one that does is ending: a note
         starts nothing. It is Dot's words, as a work order's note to its lead is (:meth:`tell`): it vouches for nothing
-        and is no instruction to the review model. It always marks the reader as content third parties can author does
+        and is no instruction to the main model. It always marks the reader as content third parties can author does
         (the owner's choice of 2026-11-03, after four pre-push reviews each found a way a run that asks less does for
         the sender what the sender asks the owner first): whatever the reader does after it is judged as after a page,
         in every mode, until the owner writes in its chat. The chat's page draws it as a line (:data:`CHAT_NOTE_EVENT`).
@@ -2962,9 +2916,7 @@ class RunManager:
         chosen_model: str | None = model
         if chosen_model is None and agent is not None:
             chosen_model = agent.model or None
-        if chosen_model is None:
-            chosen_model = self.task_model(text, source)
-        runs_on: ModelRef = parse_model_ref(self._main_model if chosen_model is None else chosen_model)
+        runs_on: ModelRef = parse_model_ref(self.main_model() if chosen_model is None else chosen_model)
         _check_speed(runs_on, speed)
         await self._check_once(runs_on, once)
         await self.check_model_answers(runs_on)
@@ -2997,13 +2949,13 @@ class RunManager:
         mode_audit: ModeAudit | None = None,
     ) -> RunRecord | None:
         """Start ``text``, sent to the chat ``thread_id`` while its run works, at once in a chat of its own when the
-        fast model says it is a request of its own (item 915, :func:`dotagent.agent.busy.is_separate`); ``None``
+        main model says it is a request of its own (item 915, :func:`dotagent.agent.busy.is_separate`); ``None``
         when it is not, when it cannot be told, or when nothing works in the chat, so that the caller queues it as
         before. Only a chat of Dot's own with the owner: an agent's, a delegated run's or one held by
         a ✋ queue as before. The run at work gets a ``started_beside`` event, the line of its chat that leads to the
         new one. With ``[agent] chat_tasks`` above 1 (item 1984) the request starts in a lane of the chat rather than a
         chat of its own (:meth:`_start_lane`), and waits in the queue as before when the chat has that many tasks at
-        work, or when the chat was stopped while the fast model was asked."""
+        work, or when the chat was stopped while the main model was asked."""
         if not self._runtime.config.agent.busy_parallel:
             return None
         # A bot's main chat (item 2608) is the one chat the owner has with it: a request of its own never leaves it for
@@ -3026,13 +2978,13 @@ class RunManager:
         stops: int = self._chat_stops.get(chat_id, 0)
         separate: bool = await is_separate(
             self._runtime.router,
-            self._runtime.roles.fast(),
+            self._runtime.main_model.current(),
             _BESIDE_JUDGE_S,
             f"{thread_id}:busy",
             at_work.goal,
             text,
         )
-        # The run at work may have ended while the fast model answered: the chat is free then, and the queue starts the
+        # The run at work may have ended while the main model answered: the chat is free then, and the queue starts the
         # message there at once, as it would have (the pre-push review).
         if not separate or self._active_on(thread_id) is not holder or self._chat_stops.get(chat_id, 0) != stops:
             return None
@@ -3191,7 +3143,7 @@ class RunManager:
            next message.
         3. ``/new <words>`` starts a new task.
         4. With no task at work and none waiting on the owner, the message goes here, as before.
-        5. Else the fast model is asked which open task it belongs to, shown the owner's words alone
+        5. Else the main model is asked which open task it belongs to, shown the owner's words alone
            (:func:`~dotagent.agent.busy.route_message`). The thread the message was sent to takes it as before: the
            owner wrote there. Any other task's verdict never vouches: a task at work gets the message in its queue,
            never as a steer; a task that ended asking starts its next run with the words as carried ones, as tainted
@@ -3252,7 +3204,7 @@ class RunManager:
         stops: int = self._chat_stops.get(chat_id, 0)
         verdict: RouteVerdict = await route_message(
             self._runtime.router,
-            self._runtime.roles.fast(),
+            self._runtime.main_model.current(),
             _BESIDE_JUDGE_S,
             f"{chat_id}:route",
             tuple(
@@ -3261,7 +3213,7 @@ class RunManager:
             ),
             text,
         )
-        # A Stop of the chat while the fast model answered: the message goes where it went before, to a held queue.
+        # A Stop of the chat while the main model answered: the message goes where it went before, to a held queue.
         if verdict.task is None or self._chat_stops.get(chat_id, 0) != stops:
             return None
         log.info("message_routed", thread_id=chat_id, task=verdict.task, tasks=len(open_tasks))
@@ -3504,7 +3456,7 @@ class RunManager:
         *,
         mode_audit: ModeAudit | None = None,
     ) -> RoutedMessage:
-        """The fast model's word that ``text`` belongs to ``task``, which ended asking the owner (item 2012): the task's
+        """The main model's word that ``text`` belongs to ``task``, which ended asking the owner (item 2012): the task's
         next run, its words carried from the task's last run, so that they clear nothing and the run starts as tainted
         as that run ended. A task whose queue holds messages or is held, or a chat with ``chat_tasks`` at work, takes it
         in its queue instead."""
@@ -3609,7 +3561,7 @@ class RunManager:
         *,
         mode_audit: ModeAudit | None = None,
     ) -> QueuedMessage:
-        """Put ``text``, which the fast model said belongs to ``task``, in that task's queue as words carried from its
+        """Put ``text``, which the main model said belongs to ``task``, in that task's queue as words carried from its
         newest run (item 2012): it starts the task's next run with them carried (:meth:`_start_queued`), so that a
         verdict of the model clears nothing, whenever it starts. Held for a free task as :meth:`_queue_in_task` is."""
         store: Store = self._runtime.store
@@ -4126,7 +4078,7 @@ class RunManager:
     async def stop_chat(self, thread_id: str) -> list[str]:
         """Stop every task of the chat ``thread_id`` (item 1984), the chat's own run and each of its lanes' (a lane
         names its chat), as the Stop of each would (:meth:`stop`): each stopped run holds its own queue, as a stop does,
-        and a request the fast model is still being asked about starts nothing (:meth:`start_beside`). Returns the runs
+        and a request the main model is still being asked about starts nothing (:meth:`start_beside`). Returns the runs
         asked to stop; a run that ended meanwhile is left out."""
         store: Store = self._runtime.store
         thread: ThreadRecord = await store.get_thread(thread_id)
@@ -4634,7 +4586,7 @@ class RunManager:
         ``newest`` (items 482, 483), on its model (the main model when that run was a command schedule's firing,
         :func:`model_to_go_on_with`)."""
         text, send_once = kept_answer_words(record, said)
-        # The goal, which the review model reads as the owner's, is theirs alone; the run reads Dot's words too.
+        # The goal, which the main model reads as the owner's, is theirs alone; the run reads Dot's words too.
         goal: str = asked.goal if said == "" else f"{asked.goal}\n\n{said}"
         opening: str = f"{asked.goal}\n\n{text}"
         run, _ = await self._launch(
@@ -4761,7 +4713,7 @@ class RunManager:
         still: list[ApprovalRecord] = [
             left for left in await self._runtime.store.list_left_questions(asked.id) if left.tool == ASK_USER_TOOL
         ]
-        # The goal, which the review model takes as the owner's words, holds their answer alone; the question, which
+        # The goal, which the main model takes as the owner's words, holds their answer alone; the question, which
         # the run wrote, is in what the model reads first (the review of 2026-11-01).
         goal: str = f"{asked.goal}\n\n{_answer_said(answer)}"
         opening: str = f"{asked.goal}\n\n{text}{_still_open_note(still)}"
@@ -5294,11 +5246,10 @@ class RunManager:
                 bounds: AgentBounds = agent_bounds(await runtime.store.get_agent(agent_id), model, effort, approvals)
                 model, effort, approvals = bounds.model, bounds.effort, bounds.approvals
                 implicit_agent = True
-        routed: str | None = self.task_model(goal, source) if model is None else None
-        model_ref: str = model if model is not None else routed or self._main_model
+        model_ref: str = model if model is not None else self.main_model()
         runs_on: ModelRef = parse_model_ref(model_ref)
         # A command run asks no model (item 2323): there is none to check.
-        if (implicit_agent or routed is not None) and runs_on.provider != COMMAND_PROVIDER:
+        if implicit_agent and runs_on.provider != COMMAND_PROVIDER:
             await self.check_model_answers(runs_on)
         level: Effort = runtime.config.models.effort if effort is None else effort
         approval_mode: ApprovalMode = runtime.config.policy.approvals if approvals is None else approvals
@@ -5626,12 +5577,7 @@ class RunManager:
                     "agent_name": agent_name,
                     "tainted": starts_tainted,
                     "opening_from_outside": opening.tainted,
-                    "models": {
-                        "steps": model_ref,
-                        "compaction": model_ref,
-                        "review": runtime.roles.review(),
-                        "vision": runtime.roles.vision(),
-                    },
+                    "models": {"steps": model_ref},
                 },
                 True,
             )
@@ -5715,7 +5661,7 @@ class RunManager:
                 approval_mode,
                 reviewer_for(
                     runtime.router,
-                    runtime.roles.review(),
+                    runtime.main_model.current(),
                     runtime.config.agent.model_call_timeout_s,
                     f"{thread_id}:review",
                     run.id,
@@ -5862,7 +5808,7 @@ class RunManager:
         and its model's levels change; on the owner's Mac a schedule made in a chat kept that chat's ``medium``, which
         DeepSeek does not offer, and every firing failed to start until the schedules were deleted. A level chosen for
         a chat's run is still refused at once (:meth:`_check_effort`)."""
-        return await self._firing_effort(parse_model_ref(model if model is not None else self._main_model), effort)
+        return await self._firing_effort(parse_model_ref(model if model is not None else self.main_model()), effort)
 
     async def _firing_effort(self, ref: ModelRef, effort: Effort) -> Effort | None:
         info: ModelInfo = await self._runtime.router.model_info(ref)
@@ -5880,7 +5826,7 @@ class RunManager:
             return chosen
         # The model is asked for its levels only once it can answer: one that cannot is refused by name, as a message
         # on it is (:meth:`check_model_answers`), not with the bare error of its provider.
-        await self.check_model_answers(parse_model_ref(self._main_model if chosen.model is None else chosen.model))
+        await self.check_model_answers(parse_model_ref(self.main_model() if chosen.model is None else chosen.model))
         if await self._level_offered(chosen.model, chosen.effort):
             return chosen
         return chosen.model_copy(update={"effort": None})
@@ -5888,7 +5834,7 @@ class RunManager:
     async def _level_offered(self, model: str | None, effort: Effort) -> bool:
         """Whether ``model`` (``None`` for the default one) offers the level ``effort``."""
         info: ModelInfo = await self._runtime.router.model_info(
-            parse_model_ref(self._main_model if model is None else model)
+            parse_model_ref(self.main_model() if model is None else model)
         )
         return _offers(info, effort)
 
@@ -5910,15 +5856,11 @@ class RunManager:
         problem: str | None = await self._model_problem(ref)
         if problem is None:
             return
-        fallback: ModelRef = parse_model_ref(self._main_model)
+        fallback: ModelRef = parse_model_ref(self.main_model())
         offered: str | None = (
             None if fallback == ref or await self._model_problem(fallback) is not None else fallback.label
         )
-        instead: str = (
-            ""
-            if offered is None
-            else f" Send it on {offered}, the default model, or fix the model in Settings › Models."
-        )
+        instead: str = "" if offered is None else f" Send it on {offered}, or the default model."
         raise ModelUnavailableError(
             f"{ref.label} cannot answer this message: {problem}.{instead}",
             {"model": ref.label, "problem": problem, "fallback": offered},
@@ -6009,7 +5951,7 @@ class RunManager:
                 # The owner hears Dot at once, while the run gets ready and takes its first step (item 2018).
                 if tells_first_words(run.source, run.parent_run_id, runtime.config.agent.first_words):
                     first_words = asyncio.create_task(tell_first_words(runtime, run))
-                # The live line says the work in a few words of the fast model's as the step changes (item 2555).
+                # The live line says the work in a few words of the main model's as the step changes (item 2555).
                 if tells_work_words(run.source, run.parent_run_id, runtime.config.agent.work_words):
                     work_words = asyncio.create_task(tell_work_words(runtime, run))
                 # When the owner sees the run's own first words (item 2303), for the daily numbers.
@@ -6032,7 +5974,7 @@ class RunManager:
                 ended: RunEnd = await run_way(parse_model_ref(run.model).provider)(agent)
                 # The loop has stopped reading notes. Reject late ones so their senders can keep them for the next run.
                 inbox.close_notes()
-                outcome: RunOutcome = await check_helper_result(agent, runtime.roles, ended.outcome)
+                outcome: RunOutcome = ended.outcome
                 # The end the run reached is held to the outcomes it owes (item 2581), whichever harness ran it: the
                 # record shows each delivered or not, and a finish with success that left one undelivered ends partly
                 # done. A wait for the owner, a hand-back and every other end stay as they are.
@@ -6418,7 +6360,7 @@ class RunManager:
             return await self._start_answer(message, message.answers)
         files: tuple[StoredAttachment, ...] = await load_attachments(self._runtime.workspace, message.attachments)
         if message.carried_from is not None:
-            # Words the fast model sent to this task (item 2012): carried, so that they clear nothing.
+            # Words the main model sent to this task (item 2012): carried, so that they clear nothing.
             run, _ = await self._launch(
                 message.text,
                 message.mode,
@@ -6564,7 +6506,7 @@ class RunManager:
             )
         choices: ChatChoices = await self._choices_of(thread_id, newest)
         info: ModelInfo = await self._runtime.router.model_info(
-            parse_model_ref(choices.model if choices.model is not None else self._main_model)
+            parse_model_ref(choices.model if choices.model is not None else self.main_model())
         )
         # A kept level the model does not offer is not asked for, as the composer does not ask it (item 116).
         effort: Effort | None = choices.effort if choices.effort is not None and _offers(info, choices.effort) else None
@@ -6647,8 +6589,7 @@ class RunManager:
             if agent is None
             else agent_bounds(agent, model, effort, approvals)
         )
-        chosen_model: str | None = bounds.model if bounds.model is not None else self.task_model(goal, source)
-        ref: ModelRef = parse_model_ref(chosen_model if chosen_model is not None else self._main_model)
+        ref: ModelRef = parse_model_ref(bounds.model if bounds.model is not None else self.main_model())
         _check_speed(ref, speed)
         if bounds.effort is not None:
             await self._check_effort(ref, bounds.effort)
@@ -6672,7 +6613,7 @@ class RunManager:
         run, _ = await self._launch(
             goal,
             mode,
-            chosen_model,
+            bounds.model,
             thread_id,
             source,
             None,
@@ -6761,7 +6702,7 @@ class RunManager:
             choices: ChatChoices = await self._choices_of(thread_id, newest)
             # A kept level the model does not offer is not asked for, as the composer does not ask it (item 116).
             info: ModelInfo = await self._runtime.router.model_info(
-                parse_model_ref(choices.model if choices.model is not None else self._main_model)
+                parse_model_ref(choices.model if choices.model is not None else self.main_model())
             )
             effort: Effort | None = (
                 choices.effort if choices.effort is not None and _offers(info, choices.effort) else None
@@ -6825,7 +6766,7 @@ class RunManager:
                 return None
             choices: ChatChoices = await self._choices_of(thread_id, newest)
             info: ModelInfo = await self._runtime.router.model_info(
-                parse_model_ref(choices.model if choices.model is not None else self._main_model)
+                parse_model_ref(choices.model if choices.model is not None else self.main_model())
             )
             effort: Effort | None = (
                 choices.effort if choices.effort is not None and _offers(info, choices.effort) else None
