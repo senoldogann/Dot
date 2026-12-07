@@ -348,7 +348,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     case decision(AskAnchor)
     case work(WorkFold)
     /// A run that ended other than done (`failed`, `cancelled`): the cause in one line; or one that waits on the owner
-    /// (`waitingEnd`, item 2070): what it needs from them in one line.
+    /// (`waitingEnd`, item 2070): what it needs from them, every line of it (item 2835).
     case ended(id: String, status: String, detail: String)
     /// A run the Claude plan's usage limit stopped; `resetsAt` when the plan said (epoch seconds).
     case limit(id: String, resetsAt: Double?)
@@ -969,7 +969,7 @@ private func runItems(
                     items.append(Built(item: .answer(id: "r:\(run.id)", text: result, writing: false, endedAt: nil), category: .answer(final: true), start: event.ts, end: event.ts))
                 }
                 if waits {
-                    items.append(Built(item: .ended(id: "e:\(run.id)", status: waitingEnd, detail: plainWords(firstLine(needs))), category: .runEnd, start: event.ts, end: event.ts))
+                    items.append(Built(item: .ended(id: "e:\(run.id)", status: waitingEnd, detail: askWords(needs)), category: .runEnd, start: event.ts, end: event.ts))
                 } else if status != "done" {
                     let cause: String = endCause(status: status, ending: event.data["end_reason"]?.string ?? "", error: message, result: raw)
                     items.append(Built(item: .ended(id: "e:\(run.id)", status: status, detail: cause), category: .runEnd, start: event.ts, end: event.ts))
@@ -1047,6 +1047,14 @@ private func plainValue(_ value: JSONValue) -> String {
     case .array(let values): "[" + values.map(plainValue).joined(separator: ", ") + "]"
     case .object(let fields): "{" + fields.keys.sorted().map { "\($0): \(plainValue(fields[$0] ?? .null))" }.joined(separator: ", ") + "}"
     }
+}
+
+/// What a run needs from the owner, whole (item 2835): every non-empty line of the ask, each as plain words (the markdown
+/// a model writes taken off), the lines kept apart, as the web passes the full request to its attention block
+/// (`timeline.js`). `firstLine` took only the first, so a second instruction ("Press Submit in the four tabs. / Answer
+/// the Tampere question.") never reached the phone. Pure.
+func askWords(_ needs: String) -> String {
+    needs.split(whereSeparator: \.isNewline).map { plainWords(String($0)) }.filter { !$0.isEmpty }.joined(separator: "\n")
 }
 
 func firstLine(_ text: String) -> String {

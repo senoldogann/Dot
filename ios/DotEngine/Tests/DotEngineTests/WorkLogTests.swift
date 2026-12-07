@@ -226,6 +226,36 @@ final class WorkLogTests: XCTestCase {
         XCTAssertEqual(done.filter { if case .answer(_, _, _, .some) = $0 { true } else { false } }.count, 1)
     }
 
+    /// Item 2835: a multi-line ask reaches the attention block whole, every non-empty line in order with the markdown taken
+    /// off, in the transcript and the conversation, both while the run ends under the reader's eyes (its record still
+    /// `running` as the end arrives) and in a chat opened afterwards (the record `done`), as the web passes the full request.
+    func testTheWholeAskOfAWaitingRunReachesTheEndLiveAndWhenReopened() {
+        let needs: String = "**Press Submit** in the four tabs.\n\n- Answer the `Tampere` question.\n  \nEnter the six-digit code."
+        let whole: String = "Press Submit in the four tabs.\nAnswer the Tampere question.\nEnter the six-digit code."
+        let finished: EventRecord = event(
+            10, "run_finished", ["status": .string("done"), "result": .string("Forms filled."), "needs": .string(needs), "waiting": .bool(true)])
+        let failed: EventRecord = event(
+            10, "run_finished", ["status": .string("failed"), "result": .string("A code is asked."), "needs": .string(needs)])
+        for (status, end) in [("running", finished), ("done", finished), ("failed", failed)] {
+            let projection: ChatProjection = chat([run("run_a", status: status)], [end])
+            let ends: [[TranscriptItem]] = [
+                transcript(of: projection, pending: [], mode: .showAll, streaming: true, context: .none),
+                conversation(of: projection, pending: [], streaming: true, context: .none),
+            ]
+            for items in ends {
+                XCTAssertEqual(items.last, .ended(id: "e:run_a", status: waitingEnd, detail: whole), "run \(status)")
+            }
+        }
+        let steps: [EventRecord] = [event(9, "assistant", ["text": .string("Filling the forms"), "step": .int(1)]), finished]
+        var live: ChatProjection = chat([run("run_a", status: "running")], Array(steps.dropLast()))
+        XCTAssertFalse(
+            transcript(of: live, pending: [], mode: .showAll, streaming: true, context: .none).contains { if case .ended = $0 { true } else { false } })
+        live.runs["run_a"] = live.runs["run_a"]?.adding(finished) ?? live.runs["run_a"]
+        XCTAssertEqual(
+            transcript(of: live, pending: [], mode: .showAll, streaming: true, context: .none).last,
+            .ended(id: "e:run_a", status: waitingEnd, detail: whole), "the end that arrives after the first draw carries the whole ask")
+    }
+
     /// Item 2070: a run done as far as it can go and waiting on the owner (`waiting`), and a failed run that said what it
     /// needs (item 1061), end "Waiting for you" with what it needs, their answer above; never "The run failed".
     func testARunThatWaitsOnTheOwnerEndsWaitingWithWhatItNeeds() {
@@ -234,7 +264,9 @@ final class WorkLogTests: XCTestCase {
             [event(10, "run_finished", ["status": .string("done"), "result": .string("Four forms are filled."),
                 "needs": .string("Press Submit in the four tabs.\nAnswer the Tampere question."), "waiting": .bool(true)])])
         let ended: [TranscriptItem] = transcript(of: waiting, pending: [], mode: .showAll, streaming: true, context: .none)
-        XCTAssertEqual(ended.last, .ended(id: "e:run_a", status: waitingEnd, detail: "Press Submit in the four tabs."))
+        XCTAssertEqual(
+            ended.last, .ended(id: "e:run_a", status: waitingEnd, detail: "Press Submit in the four tabs.\nAnswer the Tampere question."),
+            "the whole ask stands, not its first line (item 2835)")
         XCTAssertTrue(ended.contains { if case .answer(_, "Four forms are filled.", _, _) = $0 { true } else { false } })
         let said: ChatProjection = chat(
             [run("run_a", status: "failed")],
