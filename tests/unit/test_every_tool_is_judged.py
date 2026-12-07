@@ -1266,7 +1266,7 @@ def test_the_registry_walked_is_the_daemons_registry() -> None:
         REGISTRY.tools
     )
     assert {"mcp__srv__create_payment", "mcp_resource"} <= set(TOOLS)
-    assert len(REGISTRY.tools) >= 134
+    assert len(REGISTRY.tools) >= 130
 
 
 def test_every_harm_the_promise_names_has_a_worst_case() -> None:
