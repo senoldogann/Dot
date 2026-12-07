@@ -719,6 +719,8 @@ struct ChatScreen: View {
             DotNoteRow(text: agentEndedWords(name: name, status: status))
         case .sessionRenewed(_, let step):
             DotNoteRow(text: sessionRenewedWords(step: step))
+        case .jobReplay(_, let steps, let seconds, let stoppedAt, let reason):
+            DotNoteRow(text: jobReplayWords(steps: steps, seconds: seconds, stoppedAt: stoppedAt, reason: reason))
         case .automation(_, let title, let prompt):
             RoutineRow(title: title, prompt: prompt)
         case .answer(let id, let text, let writing, let endedAt):
