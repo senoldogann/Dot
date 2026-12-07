@@ -77,6 +77,25 @@ def test_the_seven_campaign_keys_an_older_file_sets_are_ignored_and_named_in_one
     ]
 
 
+def test_the_introduced_key_an_older_file_has_under_assistant_is_ignored_and_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 2733: the first conversation is gone, and with it ``[assistant] introduced``: a file that still sets it
+    loads, the owner's name beside it is kept, and one log line names the key."""
+    seen: list[tuple[str, object]] = []
+
+    def info(event: str, **kwargs: object) -> None:
+        seen.append((event, kwargs.get("keys")))
+
+    monkeypatch.setattr("dotagent.config.log.info", info)
+    path: Path = tmp_path / "config.toml"
+    path.write_text('[assistant]\nname = "Miro"\nowner = "Ada"\nintroduced = true\n', encoding="utf-8")
+    loaded = load_config(path)
+    assert (loaded.assistant.name, loaded.assistant.owner) == ("Miro", "Ada")
+    assert "introduced" not in type(loaded.assistant).model_fields
+    assert seen == [("config_ignored_removed_keys", ("assistant.introduced",))]
+
+
 def test_the_table_of_trading_an_older_dot_wrote_says_to_delete_it(tmp_path: Path) -> None:
     error: ConfigError = _refused(tmp_path, '[trading]\nmode = "off"\n')
     assert error.message == (

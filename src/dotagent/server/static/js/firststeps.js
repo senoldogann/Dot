@@ -1,6 +1,6 @@
-// The first steps of a Dot that started with an empty store (item 811): on the home, under the composer, a card of the
+// The first steps of a Dot that started with an empty store (item 811): on Settings, under its list, a card of the
 // six things to set up, each with the place it is done and a mark once it is. It reads `/api/assistant/first-steps`
-// once as the home opens, and shows only while Dot is fresh (its first run not two weeks old) and a step is left; Hide
+// once as the page opens, and shows only while Dot is fresh (its first run not two weeks old) and a step is left; Hide
 // puts it away for good.
 
 import { api } from "./api.js";

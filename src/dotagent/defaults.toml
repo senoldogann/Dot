@@ -989,12 +989,10 @@ start_at_login = true
 language = "en"
 
 [assistant]
-# Who Dot is to you (item 420): the name you call it by (1 to 24 characters), your own name (at most 40; empty: the
-# first name of your account on this Mac), and whether Dot has had its first conversation with you, which the home
-# shows on a first open. The web UI changes them live and writes them here.
+# Who Dot is to you (item 420): the name you call it by (1 to 24 characters) and your own name (at most 40; empty: the
+# first name of your account on this Mac). The web UI changes them live and writes them here.
 name = "Dot"
 owner = ""
-introduced = false
 
 [snapshots]
 # Snapshots (item 405): both Command keys pressed together (or, with double_tap, the Command key tapped twice), in any

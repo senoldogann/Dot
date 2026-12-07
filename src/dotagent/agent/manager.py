@@ -116,6 +116,7 @@ from dotagent.agent.question_cards import (
     answers_on_delivery,
     asked_before,
     close_answered_cards,
+    goes_on_from,
 )
 from dotagent.agent.questions import OwnerAnswer, owner_answer, stored_options
 from dotagent.agent.reaction_words import ANSWER as ANSWER_MESSAGE
@@ -558,16 +559,6 @@ def model_to_go_on_with(model: str) -> str | None:
     return None if parse_model_ref(model).provider == COMMAND_PROVIDER else model
 
 
-def goes_on_from(run: RunRecord, earlier: RunRecord) -> bool:
-    """Whether ``run`` goes on with the task of ``earlier`` in its chat (item 868): a resume of it, the run the answer
-    to a question it left started (:meth:`RunManager._carry_on`), or the one the owner's answer to a step it kept
-    started (:meth:`RunManager._carry_kept`). Each carries the goal of the run it goes on from, alone or followed by
-    what was answered, as its own; a message the owner writes in the chat is a goal of its own."""
-    return run.thread_id == earlier.thread_id and (
-        run.goal == earlier.goal or run.goal.startswith(f"{earlier.goal}\n\n")
-    )
-
-
 def tab_kept_after_run_s(run: RunRecord, needs: str, browser: BrowserConfig) -> float:
     """How long the current tab of the chat of ``run`` stays open once the run has ended (items 696 and 2152); its
     other tabs close at once. No time at all for a helper's chat, which no message continues. ``tab_idle_s`` for a run
@@ -754,8 +745,9 @@ class RunManager:
         self._learning_dropped: bool = False
         # Held while a lesson is saved or dismissed, by the owner or by ``auto``, so that each is decided once.
         self._deciding: asyncio.Lock = asyncio.Lock()
-        # Held while an approval or a question is decided, so that the answer to a question a run left goes on once.
-        self._answering: asyncio.Lock = asyncio.Lock()
+        # Held while an approval or a question is decided, so that the answer to a question a run left goes on once; the
+        # broker's, which the run's own tools hold as they close or replace a card (item 2720).
+        self._answering: asyncio.Lock = runtime.approvals.answering
         # Held while the next message of a chat's queue is started, so that each starts once (:meth:`_drain`).
         self._draining: asyncio.Lock = asyncio.Lock()
         # The ends the store refused, by run id, until they are stored (:meth:`store_left_ends`).

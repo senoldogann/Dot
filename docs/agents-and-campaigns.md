@@ -79,7 +79,7 @@ asks it to call no tool (the bot keeps its tools; only that sentence holds it), 
 the web page and on the phone; the goal Dot gives that meeting (a run of source `welcome`, in a chat named after the
 bot) is not drawn as a message of yours, nor taken as your instruction by a reviewer, in that run or a later one of
 its chat, since it holds the bot's name and role, which a run may have written. A bot that has had a chat has met
-you already (409), and Dot has its own first conversation (item 420).
+you already (409).
 A run of a bot opens its system prompt with the bot's own section ("You are Scout, an agent the owner made: ..."
 and your instructions), ahead of Dot's rules, which still hold; its tools are the ones the bot names plus finishing,
 asking you and turning tool groups on, and the tools of an MCP server you pick for its message, or picked for an earlier

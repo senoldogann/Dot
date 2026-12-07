@@ -345,8 +345,8 @@ your own words; then decide yourself from the ranking.
 # Browser
 - Web pages come back as an element list with refs (e12, f2e7). Act on refs from the latest snapshot; a ref stays \
 valid until the page changes. A browser_act with one step is the exception, not the rule: every call costs a model \
-round trip, so batch the steps you can predict without a new look at the page into one call (fill every field of a \
-form, then press its button; open a menu, then pick its item; scroll, then click). Example, a sign-up form: \
+round trip, so batch every step whose element the latest snapshot shows (every field of a form, then its button); \
+only a step whose element appears after an earlier step needs its own call. Example, a sign-up form: \
 [{"action": "fill", "ref": "e5", "text": "Ada"}, {"action": "fill", "ref": "e6", "text": "ada@example.com"}, \
 {"action": "click", "ref": "e9"}]. The batch stops at the first failure or surprise and returns only what changed, \
 so nothing is lost by batching.

@@ -22,7 +22,10 @@ from playwright.async_api import Browser, Locator, Page, async_playwright, expec
 
 from dotagent.agent.manager import RunManager
 from dotagent.agent.question_cards import AGENT_DECIDER, CHAT_DECIDER, REPLACED_DECIDER
-from dotagent.config import load_default_config
+from dotagent.channels.pictures import Picture
+from dotagent.channels.router import ChannelRouter
+from dotagent.channels.types import Receive
+from dotagent.config import AppConfig, load_default_config
 from dotagent.core.types import JsonObject
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
@@ -101,9 +104,21 @@ async def login_env() -> dict[str, str]:
 async def _daemon(login_env: dict[str, str], release: asyncio.Event) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
     """The daemon in the home of the environment, whose model plays :data:`_ONE_CHAT`, its held turn waiting for
     ``release``, served at the address it yields."""
-    runtime: Runtime = await open_runtime(eval_config(load_default_config()), login_env)
+    async with _serving(
+        login_env, _HeldProvider(_PROVIDER, _ONE_CHAT, release), eval_config(load_default_config())
+    ) as served:
+        yield served
+
+
+@asynccontextmanager
+async def _serving(
+    login_env: dict[str, str], provider: ScriptedProvider, config: AppConfig
+) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
+    """The daemon in the home of the environment, set up as ``config`` says, whose model is ``provider``, served at
+    the address it yields."""
+    runtime: Runtime = await open_runtime(config, login_env)
     try:
-        await runtime.router.register(_PROVIDER, _HeldProvider(_PROVIDER, _ONE_CHAT, release))
+        await runtime.router.register(_PROVIDER, provider)
         manager: RunManager = RunManager(runtime)
         stopping: asyncio.Event = asyncio.Event()
         listener = bind_listener("127.0.0.1", 0)
@@ -348,3 +363,578 @@ async def test_a_code_reviews_run_does_not_close_an_open_question_with_its_diff(
                 assert (await runtime.store.get_approval(open_card.id)).status == "left"
             finally:
                 release.set()
+
+
+# ----- the answer to a question a run left is never lost (item 2720) ------------------------------------------------
+
+
+class _Playbook(ScriptedProvider):
+    """The script, which records what each model call was sent and holds the calls named in ``holds`` (1 is the first
+    call) until their event is set: a run is at work, or ended, exactly when the test says."""
+
+    def __init__(self, name: str, turns: list[ScriptedTurn], holds: dict[int, asyncio.Event]) -> None:
+        super().__init__(name, turns)
+        self._holds: dict[int, asyncio.Event] = holds
+        self._calls: int = 0
+        self.sent: list[str] = []
+
+    async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        self._calls += 1
+        # What the model reads: the messages and the arguments of the calls it made, where its questions are.
+        self.sent.append(
+            "\n".join(
+                [
+                    *(message.content for message in request.messages),
+                    *(str(call.arguments) for message in request.messages for call in message.tool_calls),
+                ]
+            )
+        )
+        held: asyncio.Event | None = self._holds.get(self._calls)
+        if held is not None:
+            await held.wait()
+        return await super().complete(request, sink)
+
+
+def _finish(answer: str) -> ScriptedTurn:
+    return _call(FINISH_TOOL, {"answer": answer, "success": True})
+
+
+def _asks_and_finishes(*questions: str) -> list[ScriptedTurn]:
+    """A run that leaves each question on the chat without waiting, keeps working, and finishes with success."""
+    return [*(_asking(question, COLOURS) for question in questions), _finish("Done as far as I can.")]
+
+
+async def _start(client: httpx.AsyncClient, goal: str, thread_id: str | None = None) -> RunRecord:
+    """The owner's message from the pages: a run, in a new chat or in ``thread_id``."""
+    body: JsonObject = {"goal": goal, "model": SCRIPTED_MODEL, "approvals": "ask"}
+    if thread_id is not None:
+        body["thread_id"] = thread_id
+    started: httpx.Response = await client.post("/api/runs", json=body)
+    assert started.status_code == 201, started.text
+    return RunRecord.model_validate(started.json())
+
+
+async def _ended(manager: RunManager, run_id: str) -> RunRecord:
+    async with asyncio.timeout(WAIT_S):
+        return await manager.wait(run_id)
+
+
+async def _end_of(runtime: Runtime, run_id: str) -> JsonObject:
+    """The ``run_finished`` event's data of a run: its status, why it ended and whether it says it waits."""
+    event = await runtime.store.last_event(run_id, "run_finished")
+    assert event is not None, f"run {run_id} has no end"
+    return event.data
+
+
+async def _next_run(runtime: Runtime, thread_id: str, after: RunRecord) -> RunRecord:
+    """The run the chat started after ``after``."""
+    deadline: float = time.monotonic() + WAIT_S
+    while (newest := (await runtime.store.list_runs(1, thread_id))[0]).id == after.id:
+        assert time.monotonic() < deadline, "no run started on the chat"
+        await asyncio.sleep(0.05)
+    return newest
+
+
+async def _answer(client: httpx.AsyncClient, card: ApprovalRecord, words: str) -> httpx.Response:
+    """The owner's answer to ``card``, from a tap on it in the pages or the phone (both post here)."""
+    return await client.post(f"/api/approvals/{card.id}/decision", json={"approve": True, "note": words})
+
+
+async def test_a_run_that_finishes_with_its_question_open_waits_for_the_owner(login_env: dict[str, str]) -> None:
+    """Item 2720, path (a): the run asks without waiting, keeps working and finishes while the card is open. It must not
+    end as if the question were settled: its end reads "waits for you"."""
+    playbook: _Playbook = _Playbook(_PROVIDER, _asks_and_finishes(COLOUR), {})
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            run: RunRecord = await _start(client, "Colour the buttons")
+            ended: RunRecord = await _ended(manager, run.id)
+            card: ApprovalRecord = (await _cards(runtime, run))[0]
+            assert card.status == "left"
+            end: JsonObject = await _end_of(runtime, run.id)
+            assert (ended.status, end["end_reason"], end.get("waiting")) == ("done", "owner_wait", True), end
+            assert end["pending_questions"] == 1
+
+
+async def test_an_answer_after_the_run_ended_starts_a_run_that_reads_it(login_env: dict[str, str]) -> None:
+    """Item 2720, path (b): the owner answers the card once the run has ended and nothing else works on the chat: a run
+    starts on the chat, is told the question and the answer, and the card is answered."""
+    playbook: _Playbook = _Playbook(_PROVIDER, [*_asks_and_finishes(COLOUR), _finish("Green it is.")], {})
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            run: RunRecord = await _start(client, "Colour the buttons")
+            await _ended(manager, run.id)
+            card: ApprovalRecord = (await _cards(runtime, run))[0]
+            answered: httpx.Response = await _answer(client, card, "Green")
+            assert answered.status_code == 200, answered.text
+            follow: RunRecord = await _next_run(runtime, run.thread_id, run)
+            assert (await _ended(manager, follow.id)).status == "done"
+            assert COLOUR in playbook.sent[-1] and "Green" in playbook.sent[-1]
+            assert (await runtime.store.get_approval(card.id)).status == "approved"
+
+
+async def _open_card(runtime: Runtime, run: RunRecord, count: int = 1) -> list[ApprovalRecord]:
+    """The cards ``run`` has left once it has left ``count`` of them."""
+    deadline: float = time.monotonic() + WAIT_S
+    while len(cards := await _cards(runtime, run)) < count:
+        assert time.monotonic() < deadline, f"the run left {cards}"
+        await asyncio.sleep(0.05)
+    return cards
+
+
+async def _model_calls(playbook: _Playbook, count: int) -> None:
+    deadline: float = time.monotonic() + WAIT_S
+    while len(playbook.sent) < count:
+        assert time.monotonic() < deadline, f"the model was called {len(playbook.sent)} times, not {count}"
+        await asyncio.sleep(0.05)
+
+
+async def test_an_answer_while_the_run_works_reaches_it_at_its_next_step(login_env: dict[str, str]) -> None:
+    """Item 2720, path (c): the owner answers while the run, which went on after asking, still works: the run reads the
+    answer before it ends, the card is answered, and the run does not end waiting for the owner."""
+    hold: asyncio.Event = asyncio.Event()
+    playbook: _Playbook = _Playbook(_PROVIDER, [_asking(COLOUR, COLOURS), _finish("Green it is.")], {2: hold})
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            try:
+                run: RunRecord = await _start(client, "Colour the buttons")
+                card: ApprovalRecord = (await _open_card(runtime, run))[0]
+                await _model_calls(playbook, 2)
+                answered: httpx.Response = await _answer(client, card, "Green")
+                assert answered.status_code == 200, answered.text
+                hold.set()
+                assert (await _ended(manager, run.id)).status == "done"
+                assert "Green" in playbook.sent[2]
+                assert (await runtime.store.get_approval(card.id)).status == "approved"
+                end: JsonObject = await _end_of(runtime, run.id)
+                assert (end["result"], end["end_reason"]) == ("Green it is.", "finished")
+            finally:
+                hold.set()
+
+
+async def test_two_open_cards_are_answered_one_after_the_other(login_env: dict[str, str]) -> None:
+    """Item 2720, path (d): a run left two questions. The first answer starts the run that goes on, told the second is
+    still open; the second, given while that run works, reaches it at its next step."""
+    hold: asyncio.Event = asyncio.Event()
+    playbook: _Playbook = _Playbook(
+        _PROVIDER,
+        [*_asks_and_finishes(COLOUR, SIZE), _finish("First end."), _finish("Green and large.")],
+        {4: hold},
+    )
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            try:
+                run: RunRecord = await _start(client, "Colour the buttons")
+                await _ended(manager, run.id)
+                colour, size = await _open_card(runtime, run, 2)
+                assert (await _answer(client, colour, "Green")).status_code == 200
+                follow: RunRecord = await _next_run(runtime, run.thread_id, run)
+                await _model_calls(playbook, 4)
+                assert "Green" in playbook.sent[3] and SIZE in playbook.sent[3]
+                assert (await _answer(client, size, "Large")).status_code == 200
+                hold.set()
+                assert (await _ended(manager, follow.id)).status == "done"
+                assert "Large" in playbook.sent[4]
+                assert [card.status for card in await _cards(runtime, run)] == ["approved", "approved"]
+                assert (await _end_of(runtime, follow.id))["end_reason"] == "finished"
+            finally:
+                hold.set()
+
+
+async def test_the_run_an_answer_started_waits_for_the_owner_while_another_question_is_open(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2720, path (d): the run the first answer started finishes while the second question still waits: its end
+    reads "waits for you" too, and the second answer starts the next run."""
+    playbook: _Playbook = _Playbook(
+        _PROVIDER, [*_asks_and_finishes(COLOUR, SIZE), _finish("Green so far."), _finish("Green and large.")], {}
+    )
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            run: RunRecord = await _start(client, "Colour the buttons")
+            await _ended(manager, run.id)
+            colour, size = await _open_card(runtime, run, 2)
+            assert (await _answer(client, colour, "Green")).status_code == 200
+            follow: RunRecord = await _next_run(runtime, run.thread_id, run)
+            await _ended(manager, follow.id)
+            end: JsonObject = await _end_of(runtime, follow.id)
+            assert (end["end_reason"], end.get("waiting"), end.get("pending_questions")) == ("owner_wait", True, 1), end
+            assert (await _answer(client, size, "Large")).status_code == 200
+            last: RunRecord = await _next_run(runtime, run.thread_id, follow)
+            assert (await _ended(manager, last.id)).status == "done"
+            assert "Large" in playbook.sent[-1] and SIZE in playbook.sent[-1]
+
+
+async def test_an_answer_after_the_owner_stopped_the_run_starts_a_run_that_reads_it(login_env: dict[str, str]) -> None:
+    """Item 2720, path (e): the owner stops the run while its question is open. The run ends stopped, not done; the
+    card still waits, and the answer, when it comes, starts a run that reads the question and the answer."""
+    hold: asyncio.Event = asyncio.Event()
+    playbook: _Playbook = _Playbook(_PROVIDER, [_asking(COLOUR, COLOURS), _finish("Green it is.")], {2: hold})
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            try:
+                run: RunRecord = await _start(client, "Colour the buttons")
+                card: ApprovalRecord = (await _open_card(runtime, run))[0]
+                await _model_calls(playbook, 2)
+                stopped: httpx.Response = await client.post(f"/api/runs/{run.id}/cancel")
+                assert stopped.status_code in (200, 202), stopped.text
+                assert (await _ended(manager, run.id)).status == "cancelled"
+                assert (await runtime.store.get_approval(card.id)).status == "left"
+                assert (await _answer(client, card, "Green")).status_code == 200
+                follow: RunRecord = await _next_run(runtime, run.thread_id, run)
+                assert (await _ended(manager, follow.id)).status == "done"
+                assert COLOUR in playbook.sent[-1] and "Green" in playbook.sent[-1]
+            finally:
+                hold.set()
+
+
+async def test_an_answer_to_a_card_the_run_closed_is_refused_and_starts_nothing(login_env: dict[str, str]) -> None:
+    """Item 2720, path (f): the run closed its question with ``close_question``; an answer posted to the card (a page
+    that did not yet fold it) is refused with 409, answers nothing and starts no run."""
+    playbook: _Playbook = _Playbook(
+        _PROVIDER,
+        [
+            _asking(COLOUR, COLOURS),
+            _call(CLOSE_QUESTION_TOOL, {"question": COLOUR, "reason": REASON}),
+            _finish("No colour needed."),
+        ],
+        {},
+    )
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            run: RunRecord = await _start(client, "Colour the buttons")
+            await _ended(manager, run.id)
+            card: ApprovalRecord = (await _cards(runtime, run))[0]
+            assert (card.status, card.decided_by) == ("expired", AGENT_DECIDER)
+            late: httpx.Response = await _answer(client, card, "Green")
+            assert late.status_code == 409, late.text
+            assert (await runtime.store.get_approval(card.id)).status == "expired"
+            assert [one.id for one in await runtime.store.list_runs(5, run.thread_id)] == [run.id]
+            assert (await _end_of(runtime, run.id))["end_reason"] == "finished"
+
+
+async def test_an_answer_the_run_reads_is_not_refused_because_the_run_closed_the_card(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2720, the review's suspicion: ``decide`` hands the answer over before it decides the card. The run, which
+    reads the answer at its next step and closes the question as it no longer needs it, must not end the card between
+    the two, which made the decision fail with 409 although the answer had been delivered. A store slow to write the
+    decision (here a pause before it) gives the run the time to read and close."""
+    hold: asyncio.Event = asyncio.Event()
+    playbook: _Playbook = _Playbook(
+        _PROVIDER,
+        [
+            _asking(COLOUR, COLOURS),
+            _call(CLOSE_QUESTION_TOOL, {"question": COLOUR, "reason": REASON}),
+            _finish("Green it is."),
+        ],
+        {2: hold},
+    )
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            try:
+                run: RunRecord = await _start(client, "Colour the buttons")
+                card: ApprovalRecord = (await _open_card(runtime, run))[0]
+                await _model_calls(playbook, 2)
+                decide = runtime.approvals.resolve
+
+                async def slowly(*args: object) -> ApprovalRecord:
+                    await asyncio.sleep(1.0)
+                    return await decide(*args)  # type: ignore[arg-type]
+
+                runtime.approvals.resolve = slowly  # type: ignore[method-assign]
+                hold.set()
+                answered: httpx.Response = await _answer(client, card, "Green")
+                assert answered.status_code == 200, answered.text
+                assert (await _ended(manager, run.id)).status == "done"
+                assert "Green" in playbook.sent[2]
+                decided: ApprovalRecord = await runtime.store.get_approval(card.id)
+                assert (decided.status, decided.decided_by, decided.note) == ("approved", "ui", "Green")
+            finally:
+                hold.set()
+
+
+async def test_an_answer_written_in_the_chat_after_the_run_ended_starts_a_run_that_reads_it(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2720, path (b), the answer typed in the composer of the pages or the phone (both send the message to the
+    chat's thread): it starts the chat's next run with the owner's words, closes the card as answered in the chat, and
+    the run reads the question it left in the chat's history."""
+    playbook: _Playbook = _Playbook(_PROVIDER, [*_asks_and_finishes(COLOUR), _finish("Green it is.")], {})
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            run: RunRecord = await _start(client, "Colour the buttons")
+            await _ended(manager, run.id)
+            card: ApprovalRecord = (await _cards(runtime, run))[0]
+            follow: RunRecord = await _start(client, TYPED, run.thread_id)
+            assert (await _ended(manager, follow.id)).status == "done"
+            assert COLOUR in playbook.sent[-1] and TYPED in playbook.sent[-1]
+            closed: ApprovalRecord = await runtime.store.get_approval(card.id)
+            assert (closed.status, closed.decided_by, closed.note) == ("approved", CHAT_DECIDER, TYPED)
+
+
+async def test_an_answer_after_a_restart_of_the_daemon_starts_a_run_that_reads_it(login_env: dict[str, str]) -> None:
+    """Item 2720, path (b): the daemon was stopped and started again while the question waited: the card is still open
+    and its answer starts a run that reads the question and the answer."""
+    first: _Playbook = _Playbook(_PROVIDER, _asks_and_finishes(COLOUR), {})
+    second: _Playbook = _Playbook(_PROVIDER, [_finish("Green it is.")], {})
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, first, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            run: RunRecord = await _start(client, "Colour the buttons")
+            await _ended(manager, run.id)
+            card: ApprovalRecord = (await _cards(runtime, run))[0]
+        async with (
+            _serving(login_env, second, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            assert (await runtime.store.get_approval(card.id)).status == "left"
+            assert (await _answer(client, card, "Green")).status_code == 200
+            follow: RunRecord = await _next_run(runtime, run.thread_id, run)
+            assert (await _ended(manager, follow.id)).status == "done"
+            assert COLOUR in second.sent[-1] and "Green" in second.sent[-1]
+
+
+class _Phone:
+    """A channel that records what is sent on it, as the owner's messages account would."""
+
+    id = "imessage"
+    limit: int = 4000
+
+    def __init__(self) -> None:
+        self.sent: list[str] = []
+
+    def paired(self) -> bool:
+        return True
+
+    async def run(self, receive: Receive) -> None:
+        raise AssertionError("the router reads no channel: the test posts for it")
+
+    async def send(self, text: str) -> None:
+        self.sent.append(text)
+
+    async def send_picture(self, picture: Picture) -> None:
+        raise AssertionError("no picture goes in this test")
+
+    async def start_from_now(self) -> None:
+        return None
+
+
+async def test_a_reply_on_a_channel_starts_a_run_that_reads_it_and_answers_no_card(login_env: dict[str, str]) -> None:
+    """Item 2720, path (b), a reply on iMessage or Telegram: the channels never answer a card (the account of a channel,
+    if taken, must not decide anything), so the reply is a message of the chat that starts its next run, which reads the
+    question it left and the reply in the chat's history; the card stays open for the owner to answer in Dot."""
+    playbook: _Playbook = _Playbook(_PROVIDER, [*_asks_and_finishes(COLOUR), _finish("Green it is.")], {})
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, _address):
+            router: ChannelRouter = ChannelRouter(runtime, manager, {"imessage": _Phone()}, None, lambda _: True)
+            await router.load()
+            await router.inbound("imessage", "Colour the buttons")
+            thread = (await runtime.store.list_threads(5))[0]
+            first: RunRecord = (await runtime.store.list_runs(1, thread.id))[0]
+            await _ended(manager, first.id)
+            card: ApprovalRecord = (await _cards(runtime, first))[0]
+            await router.inbound("imessage", "Green, please")
+            follow: RunRecord = await _next_run(runtime, thread.id, first)
+            assert (await _ended(manager, follow.id)).status == "done"
+            assert COLOUR in playbook.sent[-1] and "Green, please" in playbook.sent[-1]
+            assert (await runtime.store.get_approval(card.id)).status == "left"
+
+
+async def test_a_helper_has_no_question_to_leave(login_env: dict[str, str]) -> None:
+    """Item 2720, path (g), a helper's question: a delegated run has no ``ask_user`` (its parent asks), so it leaves no
+    card; the run that delegated it is the one that can ask the owner."""
+    playbook: _Playbook = _Playbook(
+        _PROVIDER,
+        [
+            _call("delegate", {"goal": "Find out which colour the buttons should be"}),
+            _asking(COLOUR, COLOURS),
+            _finish("Helper done."),
+            _finish("Parent done."),
+        ],
+        {},
+    )
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            run: RunRecord = await _start(client, "Colour the buttons")
+            await _ended(manager, run.id)
+            helpers: list[RunRecord] = [one for one in await runtime.store.list_runs(10, None) if one.id != run.id]
+            assert [one.parent_run_id for one in helpers] == [run.id]
+            assert [await runtime.store.run_approvals(one.id) for one in [run, *helpers]] == [[], []]
+            assert (await _end_of(runtime, run.id))["end_reason"] == "finished"
+
+
+async def test_a_bots_question_is_answered_in_the_bots_chat_by_the_bot(login_env: dict[str, str]) -> None:
+    """Item 2720, path (g), a bot's question: the owner's chat with a bot asks as Dot's does, and its answer goes on in
+    that chat as the bot's own run, not as Dot's."""
+    playbook: _Playbook = _Playbook(_PROVIDER, [*_asks_and_finishes(COLOUR), _finish("Green it is.")], {})
+    bot: JsonObject = {
+        "name": "Painter",
+        "role": "Picks colours",
+        "instructions": "Ask before you choose.",
+        "model": "",
+        "effort": None,
+        "approvals": "ask",
+        "tools": None,
+    }
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            made: httpx.Response = await client.post("/api/agents", json=bot)
+            assert made.status_code == 201, made.text
+            started: httpx.Response = await client.post(
+                "/api/runs",
+                json={
+                    "goal": "Colour the buttons",
+                    "model": SCRIPTED_MODEL,
+                    "approvals": "ask",
+                    "agent_id": made.json()["id"],
+                },
+            )
+            assert started.status_code == 201, started.text
+            run: RunRecord = RunRecord.model_validate(started.json())
+            await _ended(manager, run.id)
+            card: ApprovalRecord = (await _cards(runtime, run))[0]
+            assert (await _end_of(runtime, run.id))["end_reason"] == "owner_wait"
+            assert (await _answer(client, card, "Green")).status_code == 200
+            follow: RunRecord = await _next_run(runtime, run.thread_id, run)
+            assert (follow.agent_id, follow.thread_id) == (run.agent_id, run.thread_id)
+            assert (await _ended(manager, follow.id)).status == "done"
+            assert COLOUR in playbook.sent[-1] and "Green" in playbook.sent[-1]
+
+
+async def test_an_answer_while_a_run_a_channel_message_started_works_reaches_that_run(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2720, path (b), another run at work on the chat: a channel message started it and answered no card; the
+    answer given on the pages meanwhile goes into that run, which reads it at its next step."""
+    hold: asyncio.Event = asyncio.Event()
+    playbook: _Playbook = _Playbook(
+        _PROVIDER, [*_asks_and_finishes(COLOUR), _finish("Icon added, and green.")], {3: hold}
+    )
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _api(address) as client,
+        ):
+            try:
+                router: ChannelRouter = ChannelRouter(runtime, manager, {"imessage": _Phone()}, None, lambda _: True)
+                await router.load()
+                await router.inbound("imessage", "Colour the buttons")
+                thread = (await runtime.store.list_threads(5))[0]
+                first: RunRecord = (await runtime.store.list_runs(1, thread.id))[0]
+                await _ended(manager, first.id)
+                card: ApprovalRecord = (await _cards(runtime, first))[0]
+                await router.inbound("imessage", "Also add an icon")
+                second: RunRecord = await _next_run(runtime, thread.id, first)
+                await _model_calls(playbook, 3)
+                assert (await _answer(client, card, "Green")).status_code == 200
+                hold.set()
+                assert (await _ended(manager, second.id)).status == "done"
+                assert "Green" in playbook.sent[-1]
+                assert (await runtime.store.get_approval(card.id)).status == "approved"
+            finally:
+                hold.set()
+
+
+async def test_a_run_whose_goal_check_passed_still_waits_for_the_owner_while_its_question_is_open(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2720, path (a) with goal mode on, which is the owner's default: the goal check finds the goal reached while
+    the question the run left is open; the end still reads "waits for you"."""
+    playbook: _Playbook = _Playbook(
+        _PROVIDER,
+        [
+            *_asks_and_finishes(COLOUR),
+            _call(
+                "goal_verdict",
+                {
+                    "decision": "achieved",
+                    "reason": "The work is done.",
+                    "unproven_steps": [],
+                    "evidence": [],
+                    "answer_only": True,
+                },
+            ),
+        ],
+        {},
+    )
+    config: AppConfig = eval_config(load_default_config())
+    config = config.model_copy(update={"models": config.models.model_copy(update={"review": SCRIPTED_MODEL})})
+    with scratch_home() as home, eval_environment(home, {}):
+        async with _serving(login_env, playbook, config) as (runtime, manager, address), _api(address) as client:
+            started: httpx.Response = await client.post(
+                "/api/runs",
+                json={"goal": "Colour the buttons", "model": SCRIPTED_MODEL, "approvals": "ask", "goal_mode": True},
+            )
+            assert started.status_code == 201, started.text
+            run: RunRecord = RunRecord.model_validate(started.json())
+            await _ended(manager, run.id)
+            end: JsonObject = await _end_of(runtime, run.id)
+            assert (end["end_reason"], end.get("waiting"), end.get("pending_questions")) == ("owner_wait", True, 1), end
+            assert len(playbook.sent) == 3, "the goal check was asked once"
+
+
+async def test_the_run_an_answer_started_may_ask_again_and_then_waits_for_the_new_answer(
+    login_env: dict[str, str],
+) -> None:
+    """Item 2720: the run an answer started asks another question while the answer's own hand-over is just done (the
+    lock the run's tools take is free again), goes on and ends waiting for that one; its answer starts the next run."""
+    playbook: _Playbook = _Playbook(
+        _PROVIDER, [*_asks_and_finishes(COLOUR), *_asks_and_finishes(SIZE), _finish("Green and large.")], {}
+    )
+    with scratch_home() as home, eval_environment(home, {}):
+        async with (
+            _serving(login_env, playbook, eval_config(load_default_config())) as (
+                runtime,
+                manager,
+                address,
+            ),
+            _api(address) as client,
+        ):
+            run: RunRecord = await _start(client, "Colour the buttons")
+            await _ended(manager, run.id)
+            (colour,) = await _open_card(runtime, run)
+            assert (await _answer(client, colour, "Green")).status_code == 200
+            follow: RunRecord = await _next_run(runtime, run.thread_id, run)
+            await _ended(manager, follow.id)
+            (size,) = await _cards(runtime, follow)
+            end: JsonObject = await _end_of(runtime, follow.id)
+            assert (end["end_reason"], end.get("pending_questions"), size.status) == ("owner_wait", 1, "left"), end
+            assert (await _answer(client, size, "Large")).status_code == 200
+            last: RunRecord = await _next_run(runtime, run.thread_id, follow)
+            assert (await _ended(manager, last.id)).status == "done"
+            assert "Large" in playbook.sent[-1] and SIZE in playbook.sent[-1]

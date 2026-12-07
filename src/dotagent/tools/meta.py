@@ -208,10 +208,12 @@ async def _open_cards(ctx: ToolContext) -> list[ApprovalRecord]:
 
 async def _replace_asked_again(question: str, ctx: ToolContext) -> None:
     """Fold as replaced each open card of this chat that asks ``question`` (item 2683): the run asks it again, and
-    the new card is the one to answer."""
-    for card in await _open_cards(ctx):
-        if same_question(card.summary, question):
-            await ctx.runtime.approvals.end_card(card, replaced())
+    the new card is the one to answer. Under the lock an answer holds as it is handed over and decided, so that a card
+    the owner answers meanwhile is not folded over their answer (item 2720)."""
+    async with ctx.runtime.approvals.answering:
+        for card in await _open_cards(ctx):
+            if same_question(card.summary, question):
+                await ctx.runtime.approvals.end_card(card, replaced())
 
 
 async def _leave_finish_questions(questions: list[FinishQuestion], ctx: ToolContext) -> int:
@@ -422,13 +424,16 @@ def _close_question_tool() -> RegisteredTool:
         return _meta_action(CLOSE_QUESTION_TOOL, f"Close the question: {args.question}")
 
     async def run(args: CloseQuestionArgs, ctx: ToolContext) -> ToolResult:
-        cards: list[ApprovalRecord] = await _open_cards(ctx)
-        found: list[ApprovalRecord] = [card for card in cards if same_question(card.summary, args.question)]
-        if not found:
-            listed: str = "; ".join(f"“{card.summary}”" for card in cards) or "none"
-            return fail(f"No open question of this chat reads so. The open ones: {listed}.")
-        for card in found:
-            await ctx.runtime.approvals.end_card(card, closed_by_agent(args.reason))
+        # Under the lock an answer holds as it is handed over and decided: a question the owner answers meanwhile is
+        # answered, not closed over their answer (item 2720).
+        async with ctx.runtime.approvals.answering:
+            cards: list[ApprovalRecord] = await _open_cards(ctx)
+            found: list[ApprovalRecord] = [card for card in cards if same_question(card.summary, args.question)]
+            if not found:
+                listed: str = "; ".join(f"“{card.summary}”" for card in cards) or "none"
+                return fail(f"No open question of this chat reads so. The open ones: {listed}.")
+            for card in found:
+                await ctx.runtime.approvals.end_card(card, closed_by_agent(args.reason))
         return ok("The question is closed; its card says why.")
 
     return make_tool(

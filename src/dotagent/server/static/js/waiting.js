@@ -101,7 +101,6 @@ export function openingCurtain(runId) {
           send: () => undefined,
           sendLabel: t("waiting.send"),
           draftKey: runId,
-          listener: null,
         });
   const element = el("div", { class: "waiting", "aria-hidden": "true", inert: true }, look === null ? note : chatPage(look, frame, note));
   return {

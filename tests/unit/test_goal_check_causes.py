@@ -154,16 +154,20 @@ async def test_a_claimed_success_with_a_pending_question_waits_and_one_with_no_c
         )  # fmt: skip
         agent: _Agent = _Agent(run=run, runtime=_Runtime(store=store))
         claimed: RunOutcome = RunOutcome(status="done", result=_ANSWER, needs="", owner_questions=1)
+        reached: RunOutcome = RunOutcome(status="done", result=_ANSWER, needs="")
         assert await asked_owner_end(agent, claimed) is claimed  # type: ignore[arg-type]
+        assert await asked_owner_end(agent, reached) is reached  # type: ignore[arg-type]
         await store.create_left_approval(run.id, "ask_user", "Which domain?", "question", {"question": "Which domain?"})
         waiting: RunOutcome = await asked_owner_end(agent, claimed)  # type: ignore[arg-type]
         assert waiting.status == "done"
         assert classify_ending(waiting.status, waiting.result) == "owner_wait"
         assert (waiting.pending_questions, waiting.pending_approvals) == (1, 0)
-        reached: RunOutcome = RunOutcome(status="done", result=_ANSWER, needs="")
-        assert await asked_owner_end(agent, reached) is reached  # type: ignore[arg-type]
-        # Goal mode: an accepted claim is not reached while the finish's question is still open, and a refusal is.
-        agreed: RunOutcome | object = await _agree_owner_wait(agent, claimed, reached)  # type: ignore[arg-type]
+        # Item 2720: the wait is the open question, whether or not the finish named it: a reached goal with a question
+        # of its task open waits too.
+        asked: RunOutcome = await asked_owner_end(agent, reached)  # type: ignore[arg-type]
+        assert classify_ending(asked.status, asked.result) == "owner_wait"
+        # Goal mode: an accepted claim is not reached while the question is still open, and a refusal is.
+        agreed: RunOutcome | object = await _agree_owner_wait(agent, reached)  # type: ignore[arg-type]
         assert isinstance(agreed, RunOutcome)
         assert classify_ending(agreed.status, agreed.result) == "owner_wait"
         refused: RunOutcome = RunOutcome(
@@ -172,13 +176,13 @@ async def test_a_claimed_success_with_a_pending_question_waits_and_one_with_no_c
             needs="",
             owner_questions=1,
         )
-        assert await _agree_owner_wait(agent, refused, refused) is refused  # type: ignore[arg-type]
+        assert await _agree_owner_wait(agent, refused) is refused  # type: ignore[arg-type]
         # A check that found the evidence short stays failed with its cause: a pending question does not make it a
         # wait, which is done, so no check is loosened (item 2502's review).
         unmet: RunOutcome = RunOutcome(
             status="failed", result=_marked("the evidence is not sufficient. the file was not read."), needs=""
         )
-        assert await _agree_owner_wait(agent, claimed, unmet) is unmet  # type: ignore[arg-type]
+        assert await _agree_owner_wait(agent, unmet) is unmet  # type: ignore[arg-type]
     finally:
         await store.close()
 

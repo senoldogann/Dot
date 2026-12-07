@@ -25,7 +25,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from dotagent.agent.chat_title import thread_title
-from dotagent.agent.manager import RunManager, goes_on_from
+from dotagent.agent.manager import RunManager
+from dotagent.agent.question_cards import goes_on_from
 from dotagent.agent.resume import RESUME_SOURCE, cut_off_by
 from dotagent.config import InitiativeConfig
 from dotagent.core.errors import DotError, HopLimitReached, NotFoundError

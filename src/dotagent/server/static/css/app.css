@@ -3744,8 +3744,8 @@ dialog.modal.versions-dialog {
 
 /* ---------- composer ---------- */
 
-/* The home page (item 124): Dot's greeting and the composer (`.home-start`) stand in the middle of the space under the top
-   bar, across and down, however long the day is. The upper row of the grid takes half of what their height
+/* The home page (item 124): the composer (`.home-start`) stands in the middle of the space under the top
+   bar, across and down, however long the day is. The upper row of the grid takes half of what its height
    (`--home-start-h`, kept by runs.js) leaves of that space, less the gap; a run that waits for an answer sits there as
    cards, just above them, and moves them down only once it no longer fits. The Today strip follows under the composer,
    and the window scrolls to what does not fit. */
@@ -3775,181 +3775,32 @@ dialog.modal.versions-dialog {
   gap: 24px;
 }
 
-/* Dot's first conversation (item 420), in the place of the greeting over the composer: what Dot says reads as its
-   answers do, the owner's choices sit in their bubble, and the cards are the page's own. */
-.first-chat {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.first-head {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.first-flow {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.first-say {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  animation: first-in var(--motion-slow) ease-out both;
-}
-
-.first-say p {
-  margin: 0;
-}
-
-.first-list {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0;
-  padding-left: var(--space-5);
-}
-
-.first-note {
-  margin: 0;
-  align-self: flex-end;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.first-card,
-.first-connect {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  animation: first-in var(--motion-slow) ease-out both;
-}
-
-.first-question {
-  margin: 0;
-  color: var(--muted);
-  font-weight: var(--weight-label);
-}
-
-.first-names {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.first-name {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+/* The new chat's box (item 2733): before the first message the page is this box alone, a roomy one, as wide as the lane
+   and taller than a line, the words over the controls, with no border: its ground, the surface on the page's, is its
+   edge. It is the page's centre, so its shape is the first thing seen of Dot. */
+.home-start .composer {
+  --home-words-h: 72px;
+  min-height: 152px;
+  padding: var(--space-4) var(--space-3) var(--space-3);
   border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
 }
 
-.first-name:focus-visible {
-  background: var(--surface-2);
+.home-start .composer .textarea {
+  min-height: var(--home-words-h);
 }
 
-@media (hover: hover) {
-  .first-name:hover {
-    background: var(--surface-2);
+@media (max-width: 720px) {
+  .home-start .composer {
+    --home-words-h: 56px;
+    min-height: 128px;
   }
 }
 
-.first-name:disabled {
-  cursor: default;
-  opacity: 0.6;
+.home-start > .home-now {
+  text-align: center;
 }
 
-.first-name-mark {
-  display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--surface);
-  font-weight: var(--weight-title);
-}
-
-.first-own {
-  gap: var(--space-2);
-}
-
-.first-own .input {
-  flex: 1;
-  min-width: 0;
-}
-
-.first-connect .row {
-  align-items: center;
-  gap: var(--space-3);
-}
-
-/* The same tile as the provider's mark of Customize › Connectors. */
-.first-connect-mark {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 1px var(--border);
-  color: var(--text);
-}
-
-.first-connect-mark > .plugin-logo {
-  width: 16px;
-  height: 16px;
-}
-
-.first-connect-name {
-  font-weight: var(--weight-title);
-}
-
-.first-connect-hint {
-  margin: 0;
-}
-
-.first-connect.connected .first-connect-hint {
-  color: var(--fine);
-}
-
-.first-actions {
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-@keyframes first-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .first-say,
-  .first-card,
-  .first-connect {
-    animation: none;
-  }
-}
-
-/* The card that leads to a model while the default one cannot answer (item 333), over the greeting. */
+/* The card that leads to a model while the default one cannot answer (item 333), over the composer. */
 .home-setup-body {
   display: flex;
   flex-direction: column;
@@ -3989,88 +3840,6 @@ dialog.modal.versions-dialog {
   margin: 0;
   color: var(--text-2);
   font-size: var(--text-lg);
-}
-
-/* Dot's welcome on an empty home (item 2184): the greeting is a message in Dot's voice, each word fading in as it
-   streams, and under the composer the starters, two to a row (one on a narrow window), each a quiet box of the page's. */
-.home-welcome {
-  max-width: 34rem;
-  color: var(--text);
-  text-wrap: pretty;
-}
-
-.welcome-word {
-  animation: welcome-in var(--motion-slow) var(--ease) both;
-}
-
-@keyframes welcome-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.home-starters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
-  animation: welcome-in var(--motion-slow) var(--ease) both;
-}
-
-.home-starter {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control-h-lg);
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-radius: var(--radius);
-  box-shadow: var(--box-shadow);
-  background: var(--surface);
-  color: var(--text-2);
-  font: inherit;
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-  text-align: start;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color var(--motion-quick) var(--ease), color var(--motion-quick) var(--ease);
-}
-
-@media (hover: hover) {
-  .home-starter:hover {
-    background: var(--surface-2);
-    color: var(--text);
-  }
-}
-
-.home-starter > svg {
-  flex: none;
-  color: var(--muted);
-}
-
-.home-starter-title {
-  flex: 1;
-  min-width: 0;
-}
-
-@media (max-width: 520px) {
-  .home-starters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (pointer: coarse) and (max-width: 720px), (pointer: coarse) and (max-height: 500px) {
-  .home-starter {
-    min-height: var(--touch-target);
-    font-size: var(--text-ui);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .welcome-word,
-  .home-starters {
-    animation: none;
-  }
 }
 
 /* One line of now (item 72): what works, what waits, what ended, what was learned, what is due. */
@@ -13648,25 +13417,8 @@ dialog.teach {
   margin-top: var(--space-2);
 }
 
-/* The first steps of a Dot that started afresh (item 811), under the block in the middle of the home, so that the
-   greeting and the composer keep their place: a row to each step, its mark, what it asks and where it is done. A step
-   done is muted, its mark a check. While the card is shown, While you were away and the Today strip take the rows
-   under it. */
-.home > .first-steps {
-  grid-row: 3;
-  align-self: start;
-  width: 100%;
-}
-
-.home > .first-steps ~ .home-away,
-.home > .first-steps ~ .home-today {
-  grid-row: 4;
-}
-
-.home > .first-steps ~ .home-away:not([hidden]) ~ .home-today {
-  grid-row: 5;
-}
-
+/* The first steps of a Dot that started afresh (item 811), on Settings under its list: a row to each step, its mark, what
+   it asks and where it is done. A step done is muted, its mark a check. */
 .first-steps .card-head {
   gap: var(--space-2);
 }

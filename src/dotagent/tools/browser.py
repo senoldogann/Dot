@@ -1016,10 +1016,11 @@ def _act_tool() -> RegisteredTool:
             "what the field holds, with no click or Control+A before it. In an editor (a contenteditable "
             "area) fill, type and insert wait until it is ready and fail when it did not take the text; insert goes "
             "only into a text field or an editor. A click that leaves the page unchanged is tried once the other way "
-            "with a script before the result returns. Batch the steps you can predict, such as filling a whole form "
-            "and pressing submit. The result shows what changed on the page and, for each step, done (sent) and what "
-            "Dot checked: verified (seen), uncertain (sent, result unseen: look before sending again) or not checked. "
-            "Passwords, card numbers and one-time "
+            "with a script before the result returns. Batch every step whose element the latest snapshot "
+            "already shows (all a form's fields and its submit, a text and the button that sends it): only a "
+            "step whose element appears after an earlier step needs a new call. The result shows what changed "
+            "on the page and, for each step, done (sent) and what Dot checked: verified (seen), uncertain (sent, "
+            "result unseen: look before sending again) or not checked. Passwords, card numbers and one-time "
             "codes go in only as your instructions on secrets say: otherwise the browser refuses the step. " + _REF_HELP
         ),
         args_model=ActArgs,

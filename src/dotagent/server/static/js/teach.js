@@ -21,9 +21,8 @@ const POLL_MS = 700;
 
 /**
  * The panel that records a task in the chat `threadId` and writes the skill of it, over the page until it is closed.
- * `onSaved(name)` is called with the skill's name once the owner keeps it.
  */
-export function openTeachPanel({ threadId, onSaved }) {
+export function openTeachPanel({ threadId }) {
   let poll = null;
   let view = null;
   let shownFrame = null;
@@ -237,7 +236,6 @@ export function openTeachPanel({ threadId, onSaved }) {
       const written = await api.post(`/teach/${encodeURIComponent(threadId)}/save`, { thread_id: threadId, skill });
       saved = written.name;
       toast("info", t("teach.savedSavedALaterTask", { saved }));
-      onSaved?.(saved);
       paint();
     } catch (error) {
       toast("error", t("teach.theSkillWasNotSaved", { message: error.message }));

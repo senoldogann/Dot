@@ -1515,7 +1515,6 @@ export function startComposer({ name, bounds, owner, ctx, follow }) {
     send: submit,
     sendLabel: t("views.agents.start"),
     draftKey: null,
-    listener: null,
   });
   const { textarea: goal, attachments } = frame;
   const choices = runChoices({

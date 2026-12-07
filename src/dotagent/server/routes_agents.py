@@ -767,10 +767,10 @@ def agents_router(ctx: ServerContext) -> APIRouter:
     async def welcome_agent(agent_id: str, request: AgentWelcomeRequest) -> RunRecord:
         """Start the first meeting of an agent the owner has just made (item 993): its first message, on the fast model
         with a goal that asks for no tool (item 1962), says who it is and what it does and asks the one question that
-        starts it, in their language. An agent that has had a chat already has met them (409), and Dot has its own
-        first conversation (item 420)."""
+        starts it, in their language. An agent that has had a chat already has met them (409), and Dot, who is no agent
+        of theirs, has no such meeting."""
         if agent_id == DOT_AGENT_ID:
-            raise InvalidValueError("Dot has a first conversation of its own", {"agent_id": agent_id})
+            raise InvalidValueError("Dot is no agent the owner made: it has no first meeting", {"agent_id": agent_id})
         agent: AgentRecord = await store.get_agent(agent_id)
         if await store.agent_runs(agent_id, 1):
             raise RunConflict("the agent has met you already: it has a chat", {"agent_id": agent_id})

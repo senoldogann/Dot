@@ -520,7 +520,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   made it one goes with the end (`pending_questions`, `pending_approvals` and `wait_noted`, a schedule's note that
   asked already, on `run_finished`; item 2502): with no card open, no need said and no such note it is not a wait. A
   finish that says the goal is reached while one of its questions is still open ends waiting too, on Dot's loop,
-  Claude Code and OpenCode alike, not done; an end the goal check did not accept stays failed with its own cause, a
+  Claude Code and OpenCode alike, not done, and so does a run that asked with `ask_user` and went on without waiting
+  (item 2720: a question of its task, one it left or one of the run it goes on from, is not settled until you answer
+  it, whatever the finish said); an end the goal check did not accept stays failed with its own cause, a
   pending question beside it or not. A question that asks for a secret refuses the finish, as
   `ask_user` refuses it. In every mode, yolo and free too, a question left so is a card nothing waits on, as a question
   `ask_user` leaves there is.
@@ -654,7 +656,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   stay its goal. A lane keeps everything a chat keeps per thread: one run at a time, its own queue, history, browser
   tabs, resume and taint. At most `chat_tasks` tasks of a chat work at once, the chat's own run included, counted in
   one write of the store so that two requests at once cannot both pass; a request past that waits in the chat's queue
-  as before. The answer to a question card a run left goes to that task: when another run works on its thread then,
+  as before. The answer to a question card a run left goes to that task, and it is delivered and the card decided under one lock that the run's own `close_question` and asking again hold too (item 2720), so a run that reads the answer and closes the card in the same moment cannot make the decision fail with 409 after the answer was handed over: when another run works on its thread then,
   it waits in the thread's queue (it cannot be steered into the run at work) and starts the asker's continuation once
   that run has ended. The run that goes on with the asker's task takes its answers (item 2280): when a run left
   several questions, the first answer starts its continuation and the others, given while it works, reach it as
