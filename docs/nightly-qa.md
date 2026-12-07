@@ -84,7 +84,7 @@ Each entry is one thing to try and what makes it pass.
 **Web pages**
 
 - [ ] 33. Every Settings page opens without a console error and saves one change that survives a reload.
-- [ ] 34. The Access, Models, Rules, Schedules and Agents pages load with data and with none.
+- [ ] 34. The Access, Rules, Schedules and Agents pages load with data and with none.
 - [ ] 35. The sidebar search, Pinned, Needs you and Working sections follow a chat through its states.
 - [ ] 36. Turkish and English: a page switched to Turkish shows no English string that has a catalogue entry.
 

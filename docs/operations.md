@@ -254,7 +254,7 @@ error, still active), steps, input and output tokens, tool calls and how
 many of them failed, calls whose arguments were not valid JSON, stalls and compactions. A **Time** table follows, per
 model of the runs as above (a side call that another model answered counts under the run's model): the seconds the model
 calls of its runs took, the median and the 90th percentile of one step's model call (of the steps that got a reply), the
-seconds of the compactions and of all side calls (every call but a step: compactions, approvals the review model
+seconds of the compactions and of all side calls (every call but a step: compactions, approvals the main model
 answered, the goal check, the watchdog's second opinion, lessons, descriptions of images, side questions), and the
 tokens the provider served from its prompt cache. A call's seconds include the retries its connector made and the waits
 between them. Every model call of a run leaves a `model_call` event with its purpose, model, seconds, the seconds its
@@ -262,7 +262,7 @@ first streamed word took (`first_token_seconds`, item 404: the prompt's processi
 the start of a tool call counts as a word since item 2303; null when nothing streamed) and tokens (and, for a call that failed or was cut off, the error), and its tokens count in
 the run's totals; runs made before calls were timed have none, are left out of the table and are counted below it. A
 **Tools** table lists the 15 tools whose calls took the most seconds: calls, failures, seconds in all, the median call
-and the seconds spent at the gate (waiting for your approval or the review model's answer), which the seconds include.
+and the seconds spent at the gate (waiting for your approval or the main model's answer), which the seconds include.
 The seconds of `ask_user` are the wait for your answer (none for a question the run left), and those of `delegate` hold
 the whole delegated run, whose own tool calls are listed too. The database file is opened read-only, so it is safe to
 run while the daemon works, and the numbers hold no text of your chats.
@@ -354,11 +354,8 @@ they came from (the web UI, a schedule, a team, a helper ...), with how those th
 you, not verified, refused by the goal check, waiting for you, handed back ...); then by model (done, failed,
 cancelled), the last tool each failed run called, the acts the runs that ended not verified left open (the tool and
 what no later call did, never what it acted on; the acts a run's cut list did not name are counted as not named), and
-the goal check's notes by their first words. Only `--days` goes with it. It ends with the
-other-family check of helpers' results (items 1929 and 2114): for each model a helper ran on, whether a model of
-another family could check it or why none is asked (for example, every model `[models] review`, `standby` and `kinds`
-name is of the helper's own family). It is where the verifier's false alarms are told from tasks that failed: a "not
-verified" that only lacked a read-back is the former. The database is only read.
+the goal check's notes by their first words. Only `--days` goes with it. It is where the verifier's false alarms are told
+from tasks that failed: a "not verified" that only lacked a read-back is the former. The database is only read.
 
 **`dotx eval`** plays a catalog of small tasks against a model and judges each by what is left in a workspace of its
 own: file edits, shell work, fixing code until its test passes, recovering from an error, multi-step work, a goal that
@@ -370,7 +367,7 @@ round trips a model spends on work that cannot be done in one. Two tasks run aga
 a loopback port (no network, no account): a research run that reads the careers pages of ten companies, one of them
 linked to a dead address and one behind a redirect, and reports a table (a long task: it is where the compactions and
 the not-found pages of a long run are counted); and a run in goal mode that fills in and submits a form in the headless
-browser, whose end the review model checks against the goal on the confirmation page. The form posts to an endpoint of
+browser, whose end the main model checks against the goal on the confirmation page. The form posts to an endpoint of
 its site, as the state set's do (below), and the task passes only when the site took that one form with the name, the
 colour and the ticked box the goal asks for, as well as the confirmation in the answer: its goal states the
 confirmation word for word, so a run that only quoted it passed (item 2552). Three tasks bring help that makes
@@ -405,15 +402,14 @@ two `dotx eval` at once each see only what the other has saved. `dotx eval check
 | `dotx eval report [FILE...]`                             | The score of saved runs, with a comparison table when there are several and, for exactly two files, a line with the second against the first (passed, steps, tokens and seconds per pass, the one-step act and cache shares in percentage points, tool errors, stalls, false claims, unproven steps, the share of the easy ways taken); without a file, every run saved under `<home>/evals/`. |
 | `dotx eval suite [--days N] [--size N]` | Builds the suite of real runs (below) from your runs of the last `--days` (30 by default), at most `--size` cases (40), and writes it to `<home>/evals/real/suite.json`. It reads Dot's record opened read-only and calls no model. |
 | `dotx eval real [--model REF] [--repeat N]` | Plays the saved suite against a model and grades each attempt on the order of its tools and on its ending (below), then prints the pass rate of each kind of case. It spends the tokens of that model. |
-| `dotx eval ablate (--skill NAME [--parts] \| --note TEXT) [--case ID]... [--model REF] [--judge REF]` | Plays real goals of the suite with and without a skill or learned skill (and with `--parts`, with each of its `## ` parts left out) or a memory note, and has the judge model (the review model if none is given) pick the better answer of each pair blind (below). Without `--case` it plays the cases whose run read the skill. It spends the tokens of both models. |
+| `dotx eval ablate (--skill NAME [--parts] \| --note TEXT) [--case ID]... [--model REF] [--judge REF]` | Plays real goals of the suite with and without a skill or learned skill (and with `--parts`, with each of its `## ` parts left out) or a memory note, and has the judge model (the main model if none is given) pick the better answer of each pair blind (below). Without `--case` it plays the cases whose run read the skill. It spends the tokens of both models. |
 | `dotx eval costs [--days N]` | What each tool and skill call cost in tokens, per day of the last `--days` (7), the dearest first (below). It reads Dot's record opened read-only and calls no model. |
 
 Every attempt runs unattended in a throw-away Dot home (its own database and workspace, removed afterwards), with the
 Mac desktop, your MCP servers, skills, plugins and the memory embeddings switched off (a task that brings skills or an
 MCP server has those alone, besides the skills that come with Dot), and with every question of the policy or of the
 agent unanswered (one the run waits for is refused at once). Your own database, workspace and screenshots are never
-touched; the API keys are looked up first and handed over by name: those of the model under measure and of the fast,
-review and vision models that have one. An eval run does not start without the first, nor without the review model's
+touched; the API keys are looked up first and handed over by name: that of the model under measure and that of the main model, which does Dot's own work, when it has one. An eval run does not start without the first, nor without the main model's
 when it has work in an attempt: the goal check of a run in goal mode (every attempt with `[agent] goal_mode`, the form
 task always, a goal that asks to keep going until it is done) or the second opinion of `stall_escalation`. A goal check
 that cannot run ends its attempt as failed, saying why, and the next attempt follows. The score holds the pass rate, per
@@ -525,7 +521,7 @@ twice, a result whose call is not on record, a call made inside one that is not,
 not the calls its reply named, an action that no longer fits today's model of one. The spans the record tells but no
 replay serves are OpenCode's own tools (they ran in OpenCode, not in Dot's executor), a call stranded by a stop, the
 owner's words into the run, a recorded answer to a question or an approval (fixture data, which authorizes nothing), a
-compaction (its summary is not kept) and the review model's verdicts. A run on the owner's Claude plan is a trace like
+compaction (its summary is not kept) and the main model's verdicts. A run on the owner's Claude plan is a trace like
 any: its calls of Dot's tools and its endings are Dot's; the program's own control flow is not replayed.
 
 The record keeps each call's masked arguments and the text the model was shown, each cut in the middle past 4,000
