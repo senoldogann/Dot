@@ -725,8 +725,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
 - The tasks on the pages and the phone (item 2013, slice 3): a chat with a lane lists its tasks over the composer,
   **Tasks**, the chat's own first (*This chat*), each with how it stands (*Working*, *Waits for you*, *Done*,
   *Stopped*, *Failed*), a **Stop** for one at work and **Open** for another than the page's; on a phone the capsule
-  says *2 tasks* and opens the same rows in a sheet. A task's own page says *A task of <chat>* with **Back to the
-  chat**. The composer's Stop of a chat with tasks stops every one of them; a row's Stop stops its task alone. A
+  says *2 tasks* and opens the same rows in a sheet. A task's own page draws no line of whose task it is. The composer's Stop of a chat with tasks stops every one of them; a row's Stop stops its task alone. A
   message routed elsewhere is told in a toast (*Sent to <task>*, *Started a new task: <task>*, *Stopped every task*),
   with **Move** for a message queued in a task, a task's run its words started, or a new task: it offers the chat's
   other tasks and, but for a new task, **New task**. A message steered into a run already at work on its own task

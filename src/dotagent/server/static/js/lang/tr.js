@@ -981,8 +981,6 @@ const CORE = {
   "tasks.open": "Aç",
   "tasks.openLabel": "{task} görevini aç",
   "tasks.aTask": "bir görev",
-  "tasks.taskOf": "{chat} sohbetinin görevi",
-  "tasks.back": "Sohbete dön",
   "tasks.started": "Yeni görev başladı: {task}",
   "tasks.sent": "{task} görevine gönderildi",
   "tasks.stoppedAll": "Tüm görevler durduruldu",
