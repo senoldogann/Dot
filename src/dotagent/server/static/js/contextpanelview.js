@@ -10,10 +10,8 @@ import { addMemory, addReadings, addUsage, chatMemory, chatUsage, languageOf, me
 import { clip, el, requestFile } from "./dom.js";
 import { t, tCount } from "./i18n.js";
 import { icon } from "./icons.js";
-import { panelSection } from "./panels.js";
+import { capRows, panelSection } from "./panels.js";
 
-// How many rows a section shows before it counts the rest; the readings and the notes keep their own longer lists.
-const SECTION_ROWS = 5;
 const MEMORY_WORDS_CHARS = 80;
 // What the conversation says of a memory change (timeline.js), in the same words.
 const MEMORY_CHANGES = { Saved: t("contextpanelview.savedToMemory"), Updated: t("contextpanelview.updatedMemory"), Forgot: t("contextpanelview.removedFromMemory") };
@@ -54,7 +52,7 @@ function kindOf(path) {
  * by its name, its kind and its folder, opening beside the conversation as the chips do. `set(answer)` takes the answer
  * node, whose `[data-path]` buttons say them; nothing is guessed of what a file is. Out of sight with none. */
 function resultsSection() {
-  const body = el("div", { class: "context-list" });
+  const body = capRows(el("div", { class: "context-list" }));
   const section = panelSection({ id: "run-results", title: t("panel.results"), actions: null, body });
   section.element.hidden = true;
 
@@ -121,7 +119,7 @@ function outcomeSection() {
 /** The skills and the MCP servers a run used (item 546), from its tool calls; the section keeps out of sight until it
  * uses one. A skill is the `skill` tool's name, a server the one in `mcp__server__tool`. */
 function skillsSection() {
-  const body = el("div", { class: "context-list" });
+  const body = capRows(el("div", { class: "context-list" }));
   const section = panelSection({ id: "run-skills", title: t("panel.skills"), actions: null, body });
   section.element.hidden = true;
   // What the open run used, and what the chat's earlier turns did (item 650).
@@ -180,7 +178,7 @@ function skillsSection() {
  * where its diff is; `set(files)` takes the Changes section's reading. With the technical sections, after what came of
  * the task. */
 function artifactsSection(onOpen) {
-  const body = el("div", { class: "context-list" });
+  const body = capRows(el("div", { class: "context-list" }));
   const section = panelSection({ id: "run-artifacts", title: t("panel.changed"), actions: null, body });
   section.element.hidden = true;
 
@@ -189,9 +187,8 @@ function artifactsSection(onOpen) {
       section.element.hidden = true;
       return;
     }
-    const shown = files.slice(0, SECTION_ROWS);
     body.replaceChildren(
-      ...shown.map((file) =>
+      ...files.map((file) =>
         el(
           "button",
           { class: "context-row", type: "button", title: t("panel.openChanges", { path: file.path }), onclick: onOpen },
@@ -203,11 +200,6 @@ function artifactsSection(onOpen) {
         ),
       ),
     );
-    if (files.length > shown.length) {
-      body.append(
-        el("button", { class: "context-more", type: "button", onclick: onOpen }, t("panel.moreInChanges", { count: files.length - shown.length })),
-      );
-    }
     section.setSummary(el("span", null, tCount(files.length, "contextpanelview.countFile", "contextpanelview.countFiles")));
     section.element.hidden = false;
   }
@@ -217,8 +209,8 @@ function artifactsSection(onOpen) {
 
 /** The searches and pages the run read; `add(readings)` takes those of one call, newest first. */
 function readingSection() {
-  // A list of its own that scrolls past eight rows (item 650), as a chat reads many pages.
-  const body = el("div", { class: "context-list context-scroll" });
+  // A list of its own that shows five rows and scrolls past eight once opened (items 650 and 2765), as a chat reads many pages.
+  const body = capRows(el("div", { class: "context-list context-scroll" }));
   const section = panelSection({ id: "run-reading", title: t("panel.sources"), actions: null, body });
   section.element.hidden = true;
   let own = [];
@@ -266,7 +258,7 @@ function readingSection() {
 /** The notes the run saved, corrected or forgot, each opening its note in Settings › Memory; `add(change)` takes one
  * `{ id, change, words }`. */
 function memorySection() {
-  const body = el("div", { class: "context-list context-scroll" });
+  const body = capRows(el("div", { class: "context-list context-scroll" }));
   const section = panelSection({ id: "run-memory", title: t("panel.memory"), actions: null, body });
   section.element.hidden = true;
   let own = [];

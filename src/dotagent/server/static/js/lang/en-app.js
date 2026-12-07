@@ -948,6 +948,8 @@ export const EN_APP = {
   "panels.tryAgain": "Try again",
   "panels.openingThisChat": "Opening this chat",
   "panels.advanced": "Advanced",
+  "panels.showMore": "Show {count} more",
+  "panels.showLess": "Show less",
   // planbubble.js
   "planbubble.notStarted": "Not started",
   "planbubble.inProgress": "In progress",

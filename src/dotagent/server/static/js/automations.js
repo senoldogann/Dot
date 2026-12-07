@@ -12,6 +12,7 @@ import { automationWords } from "./automationwords.js";
 import { clip, el, setText } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
+import { capRows, panelSection } from "./panels.js";
 import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt, toast } from "./ui.js";
 
@@ -24,7 +25,7 @@ const READ_AGAIN_MS = 400;
  * the list again and resolves to how many automations the chat has; it reads nothing until `start()`.
  */
 export function automationsPanel({ threadId }) {
-  const list = el("ul", { class: "automation-list" });
+  const list = capRows(el("ul", { class: "automation-list" }));
   const problem = el("p", { class: "note warn", hidden: true });
   const count = el("span", { class: "automation-count", hidden: true });
   const manage = el(
@@ -32,12 +33,15 @@ export function automationsPanel({ threadId }) {
     { class: "icon-btn automation-manage", href: "#/settings/schedules", title: t("automations.manage"), "aria-label": t("automations.manage") },
     icon("sliders"),
   );
-  const element = el(
-    "section",
-    { class: "panel-section automations", "aria-label": t("automations.region"), hidden: true },
-    el("div", { class: "panel-section-head" }, el("h3", { class: "panel-section-title" }, t("automations.title"), count), manage),
-    el("div", { class: "panel-section-body" }, problem, list),
-  );
+  const { element } = panelSection({
+    id: "automations",
+    title: el("span", null, t("automations.title"), count),
+    actions: manage,
+    body: [problem, list],
+  });
+  element.classList.add("automations");
+  element.setAttribute("aria-label", t("automations.region"));
+  element.hidden = true;
   let disposed = false;
   // The schedules a request is out for, so that a second press waits for the first.
   const busy = new Set();

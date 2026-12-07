@@ -949,6 +949,8 @@ export const TR_APP = {
   "panels.tryAgain": "Yeniden dene",
   "panels.openingThisChat": "Bu sohbet açılıyor",
   "panels.advanced": "Gelişmiş",
+  "panels.showMore": "{count} tane daha göster",
+  "panels.showLess": "Daha az göster",
   // planbubble.js
   "planbubble.notStarted": "Başlamadı",
   "planbubble.inProgress": "Sürüyor",

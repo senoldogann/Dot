@@ -8,7 +8,7 @@ import { changeFormat, changeLayout, prettyJSON } from "./diffview.js";
 import { el, requestFile } from "./dom.js";
 import { t, tCount } from "./i18n.js";
 import { icon } from "./icons.js";
-import { panelSection, segmented } from "./panels.js";
+import { capRows, panelSection, segmented } from "./panels.js";
 import { prose } from "./prose.js";
 
 /** A new Markdown file: formatted as an answer is, its source a press away. */
@@ -139,7 +139,7 @@ function fileRow(file, open) {
  * (item 841: what the run changed, with its Undo).
  */
 export function changesSection({ runId, onFiles, head = null }) {
-  const body = el("div", { class: "changes" });
+  const body = capRows(el("div", { class: "changes" }));
   // `head` stands over the files: the line of what the run changed and its Undo (item 841, runchanges.js).
   const section = panelSection({ id: "run-changes", title: t("changes.changes"), actions: null, body: el("div", { class: "changes-holder" }, head, body) });
   // What the section was last drawn from: the same changes read again are not drawn again.
