@@ -374,8 +374,8 @@ async def test_a_message_to_a_team_starts_a_run_in_a_chat_with_the_team_which_th
         await expect(page.locator(".stage-title .stage-name")).to_have_text("Desk")
         await expect(page.locator(".stage-title .stage-badge")).to_have_attribute("data-code", "DE")
         row: Locator = page.locator("#sidebar a.side-run", has_text="Write the report on the launch")
-        await expect(row.locator(".side-chat-team")).to_have_text("Desk")
         await expect(row.locator(".side-agent")).to_have_text("Desk")
+        await expect(row.locator(".side-chat-team")).to_have_count(0)
         await expect(row.locator(".side-badge-face")).to_have_attribute("data-actor", desk["id"])
         await expect(page.locator(f"#panel-run-details a[href='#/teams/{desk['id']}']")).to_have_count(1)
         await page.screenshot(path=tmp_path / "team-chat-1280.png")
@@ -462,9 +462,12 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
         await expect(page.locator(".agent-conversation")).to_have_count(0)
         await expect(page.locator(".stage-tools button")).to_have_count(0)
         row: Locator = page.locator(f".side-team[data-team='{desk['id']}']")
+        menu: Locator = page.get_by_role("menu", name="Desk", exact=True)
+        start_fresh: Locator = menu.get_by_role("menuitem", name="Start fresh")
         await row.click(button="right")
         # No main chat yet: nothing to leave.
-        await expect(page.get_by_role("menuitem", name="Start fresh")).to_have_count(0)
+        await expect(menu).to_be_visible()
+        await expect(start_fresh).to_have_count(0)
         await page.keyboard.press("Escape")
         MODEL.script = ScriptedProvider(_PROVIDER, [ANSWER, ANSWER, ANSWER])
         first: JsonObject = await _send(page, "Write the report on the launch")
@@ -482,10 +485,11 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
 
         await page.goto(f"{base}#/teams/{desk['id']}")
         await row.click(button="right")
-        await page.get_by_role("menu", name="Desk").get_by_role("menuitem", name="Start fresh").click()
+        await start_fresh.click()
         await expect(page.locator(".toast", has_text="Your next message to Desk starts a fresh chat")).to_be_visible()
         await row.click(button="right")
-        await expect(page.get_by_role("menuitem", name="Start fresh")).to_have_count(0)
+        await expect(menu).to_be_visible()
+        await expect(start_fresh).to_have_count(0)
         await page.keyboard.press("Escape")
         assert (await client.get(f"/api/teams/{desk['id']}")).json()["home"] is None
         third: JsonObject = await _send(page, "Plan the next report")
@@ -646,7 +650,7 @@ async def test_a_removed_team_leaves_its_agents_and_its_chats_and_its_page_says_
         # The chat stays in the list, as a chat with Dot: no team's name, no faces of its agents.
         row: Locator = page.locator("#sidebar a.side-run", has_text="Write the launch report")
         await expect(row).to_have_count(1)
-        await expect(row.locator(".side-chat-team")).to_have_count(0)
+        await expect(row.locator(".side-agent")).to_have_text("Dot")
         await expect(row.locator(".team-duo")).to_have_count(0)
         # The team's page, asked for again, says it is gone and where its parts are.
         await page.goto(f"{page.url.split('#')[0]}#/teams/{team['id']}")

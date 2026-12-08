@@ -254,6 +254,7 @@ async def _talk(
         if message.get("type") in _ACTIVE_KINDS:
             clock.active = loop.time()
         turn: Turn | None = tally.text(message, loop.time())
+        bridge.chat.feed(message)
         if turn is not None and turn.kind == "heard":
             log.info("voice_heard", chat=thread_id, s=round(turn.seconds, 1))
         elif turn is not None:
@@ -263,6 +264,7 @@ async def _talk(
     from cadence.local import protocol
 
     conversation: Conversation = factory(send_bytes, send_text, bridge.work)
+    bridge.chat.start()
     lags: list[float] = []
     end: str = "closed"
     # One cleanup scope for the conversation (item 2735): Cadence opens its HTTP session before its socket, so a startup
@@ -327,6 +329,7 @@ async def _talk(
 
     finally:
         await conversation.aclose()
+        await bridge.chat.finish()
 
 
 async def _failed_to_start(ws: WebSocket, send_text: SendText, closed: asyncio.Event, line: str) -> None:

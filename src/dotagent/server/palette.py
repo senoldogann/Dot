@@ -38,6 +38,7 @@ def palette_view(
                 source=skill.source,
                 icon=skill.icon,
                 imported=skill.name in imported,
+                example=skill.example,
             )
             for skill in sorted(skills, key=lambda skill: skill.name)
         ),

@@ -25,6 +25,18 @@ public func answerWords(_ result: String) -> String {
     return String(result[..<mark.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
+/// The mark under which the owner's answer to a question of a run stands in the goal of the run that carries the work on
+/// (`ANSWER_MARK`, the daemon's `owner_words.py`): the goal of the run the answer came from, then this.
+let answerMark: String = "\n\n(Answer to a question of the run) "
+
+/// A run's goal as the conversation shows it as the owner's message (the web's `messageWords`): the answer alone when
+/// an answer to a question of the run started it, as the request it goes on with is in the chat already. Any other goal
+/// stands whole. Pure.
+public func messageWords(_ goal: String) -> String {
+    guard let mark: Range<String.Index> = goal.range(of: answerMark, options: .backwards) else { return goal }
+    return String(goal[mark.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
 /// What the goal check made of a run's answer, its last note, for the run inspector; `nil` when it has none. Pure.
 public func goalCheckNote(_ result: String) -> String? {
     guard let mark: Range<String.Index> = result.range(of: goalCheckMark, options: .backwards) else { return nil }
