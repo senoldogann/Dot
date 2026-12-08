@@ -849,6 +849,7 @@ const CORE = {
   "messages.reacted": "{reaction} tepkisi: {words}",
   "messages.reactionUnderstood": "anlaşıldı",
   "messages.reactionLooking": "bakılıyor",
+  "messages.reactionSeen": "görüldü, görev mesajını okudu",
   // How often a schedule asks again, and when one that runs once runs (rhythm.js).
   "rhythm.onceAt": "{date} {time}",
   "rhythm.today": "bugün",

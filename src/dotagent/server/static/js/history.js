@@ -351,6 +351,13 @@ function drawFlow(past, flow, asked, events, reactions, signal, bots) {
       // A note a run of another chat sent to the run at work here (item 957): Dot's words, a line of the conversation.
       batch = null;
       blocks.push({ noted: event.data });
+    } else if (event.kind === "steer_seen") {
+      // The run read the message of yours just before (item 2945): its 👋 stands on that message, whatever stands on a
+      // later one.
+      const read = [...blocks].reverse().find((block) => block.steer !== undefined);
+      if (read !== undefined) {
+        read.seen = event.data.reaction;
+      }
     } else if (event.kind === "dot_reaction") {
       reaction = event.data.reaction;
       reactedTo = [...blocks].reverse().find((block) => block.steer !== undefined) ?? null;
@@ -423,7 +430,7 @@ function drawFlow(past, flow, asked, events, reactions, signal, bots) {
       : block.taskResult !== undefined
       ? taskResultLine(block.taskResult, "")
       : block.steer !== undefined
-      ? steerMessage(block, block === reactedTo ? reaction : null)
+      ? steerMessage(block, block === reactedTo ? reaction : (block.seen ?? null))
       : block.kept !== undefined
       ? el("div", { class: "note" }, icon("hand"), el("span", null, block.kept))
       : block.say === undefined
