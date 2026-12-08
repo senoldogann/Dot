@@ -2,7 +2,8 @@
 description twice, as a reply and as the answer the finish wrote again in other words; a reply that says what the answer
 does not (the review of item 567) stays."""
 
-from dotagent.agent.restating import restates
+from dotagent.agent.loop import RunOutcome, _restating_at_finish, _said_last, _with_restated
+from dotagent.agent.restating import restates, said_again
 
 # The owner's run, a reply and the finish after the loop's note, as their chat showed them (shortened to three lines).
 _REPLY: str = """Ekran görüntüsünü yukarıda attım, bir kopyasını da kaydettim:
@@ -77,3 +78,33 @@ def test_a_name_the_answer_wrote_more_exactly_is_restated() -> None:
     assert not restates("Pinned web-research v1.4.8.", "Pinned web-research v1.4.9.")
     # The price of the rule: digits in a name's letters are its words, and a name changed there is reworded.
     assert restates("Pinned web-research v4.", "Pinned web-research v5.")
+
+
+def test_the_last_words_a_run_said_are_said_again_when_the_answer_holds_them_whole() -> None:
+    """The owner's chat of 2026-12-08: the cleanup's report, then the finish with the same words and the goal check's
+    note under them."""
+    report: str = "Yaklaşık 14,6 GB daha Çöp'e taşıdım: tarayıcı önbellekleri ve eski yükleyiciler."
+    assert said_again(report, report)
+    assert said_again(f"  {report}\n", f"**{report}**\n\n---\nGoal check: achieved, reasonable")
+    assert said_again(report, f"Özet:\n{report}\nGeri kalanı yerinde duruyor.")
+    assert not said_again(f"{report} Ama Çöp boşaltılamadı.", report)
+    assert not said_again("", report)
+    # The note is no part of the answer: words that stand only in it are not the answer's.
+    assert not said_again("achieved, reasonable", f"{report}\n\n---\nGoal check: achieved, reasonable")
+
+
+def test_a_run_ends_naming_the_step_whose_text_its_finish_says_again() -> None:
+    """The owner's run of 2026-12-08: step 5 said the report, step 6 called finish with the same words, and the goal
+    check's note came under them in the result. The end names step 5, so the chat shows the report once."""
+    report: str = "Yaklaşık 14,6 GB daha Çöp'e taşıdım: tarayıcı önbellekleri ve eski yükleyiciler."
+    said = None
+    for step, text in ((1, ""), (4, "Önbelleklere bakıyorum."), (5, report), (6, "")):
+        said = _said_last(said, step, text)
+    assert said == (5, report)
+    held = _restating_at_finish([], said, report)
+    assert held == ((5, report),)
+    noted = RunOutcome(status="done", result=f"{report}\n\n---\nGoal check: achieved, reasonable", needs="")
+    assert _with_restated(held, noted).restated == (5,)
+    # A finish that says something else leaves the text alone, and a step the loop sent back to finish is kept as is.
+    assert _restating_at_finish([], said, "Bitti.") == ()
+    assert _restating_at_finish([(5, report)], said, report) == ((5, report),)
