@@ -347,12 +347,32 @@ function pageFrame(pageId, address, title, onLeft, full = false) {
 
 /**
  * The page full screen (items 651 and 1056), in the viewer, which covers the screen and zooms: Escape or its Close
- * closes it, and a page that loads another in its place closes it too.
+ * closes it, and a page that loads another in its place closes it too. `makeTools(show)`, when given, makes what stands
+ * in the viewer's head (a saved output's revisions, item 2868), where `show(pageId)` shows another page in the same
+ * frame, which the frame loading is no page leaving.
  */
-export function showFull(pageId, title, opener) {
+export function showFull(pageId, title, opener, makeTools = null) {
   let dialog = null;
-  const frame = pageFrame(pageId, pagePath(pageId), title, () => dialog?.close(), true);
-  dialog = openViewer({ title, content: frame, page: true, onClose: () => opener.focus() });
+  let switching = false;
+  const frame = pageFrame(
+    pageId,
+    pagePath(pageId),
+    title,
+    () => {
+      if (switching) {
+        switching = false;
+        return;
+      }
+      dialog?.close();
+    },
+    true,
+  );
+  const show = (next) => {
+    switching = true;
+    frame.src = themed(pagePath(next));
+  };
+  dialog = openViewer({ title, content: frame, page: true, tools: makeTools === null ? null : makeTools(show), onClose: () => opener.focus() });
+  return dialog;
 }
 
 /**

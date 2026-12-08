@@ -1267,8 +1267,9 @@ new current revision, a copy under a page id of its own, and removes none, so a 
 `expected_revision` is the revision the caller saw as current, and another change since answers 409 and writes nothing.
 On the web, **Save** is the button over the corner of a shown page, beside Full screen; once saved it reads "Saved" and
 leads to the **Saved** page (item 2867, `#/saved`, the bookmark at the sidebar's foot), which lists the outputs, pins and
-removes them, searches the titles and opens one's current revision in the viewer of pages (the page's sandboxed frame,
-unchanged). Its picker of revisions and Restore, and Dot Next's list, come after.
+removes them, searches the titles and opens one in the viewer of pages with a picker of its revisions and **Restore**
+(the page's sandboxed frame, unchanged). A restore that another change got in front of restores nothing and says so.
+Dot Next's list and viewer come after.
 **Deleting a chat deletes the outputs saved from it**, with their revisions, and nothing else deletes them.
 
 **Cards in the conversation (item 1967).** Charts and product cards are Experimental. `show_cards(cards)` shows up to six validated cards, in order, as one stored

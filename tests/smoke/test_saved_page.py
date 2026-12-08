@@ -1,6 +1,7 @@
-"""Saved outputs (item 2867) in a real browser, wide and on a phone, against a real server: Save over a shown page keeps
-it; the Saved page lists the pinned outputs first, searches by title and opens an output's current revision in the
-viewer of pages; Pin and Remove change the list."""
+"""Saved outputs (item 2868) in a real browser, wide and on a phone, against a real server: Save over a shown page keeps
+it; the Saved page lists the pinned outputs first and searches by title; an output opens in the viewer of pages with
+its revisions, an earlier one opens in place, and Restore publishes it as the new current revision, and a restore that
+another change got in front of restores nothing and says so."""
 
 import asyncio
 import time
@@ -188,6 +189,73 @@ async def test_the_list_has_the_pinned_first_is_searched_by_title_and_opens_an_o
         over: object = await page.evaluate(_OVERFLOW)
         assert isinstance(over, int | float) and over <= _OVER_PX, f"{width}: {over} px past the screen's edge"
         await page.context.close()
+
+
+async def test_the_head_of_the_viewer_fits_the_screen_with_its_picker_and_restore(
+    browser: Browser, served: Served
+) -> None:
+    for width in _WIDTHS:
+        page: Page = await _opened(browser, served, width, "/saved")
+        await page.locator(".saved-row", has_text="Q3 report").get_by_role("button", name="Q3 report").click()
+        picker: Locator = page.locator("dialog.viewer .saved-picker")
+        await picker.select_option(index=1)
+        await expect(page.get_by_role("button", name="Restore")).to_be_visible()
+        await expect(page.get_by_role("button", name="Close")).to_be_in_viewport()
+        over: object = await page.evaluate(
+            "() => { const head = document.querySelector('dialog.viewer .viewer-head');"
+            " return head.scrollWidth - head.clientWidth; }"
+        )
+        assert isinstance(over, int | float) and over <= _OVER_PX, f"{width}: the head is {over} px too wide"
+        await page.context.close()
+
+
+async def test_an_earlier_revision_opens_in_place_and_restore_publishes_it_as_the_new_current_one(
+    browser: Browser, served: Served
+) -> None:
+    page: Page = await _opened(browser, served, 1280, "/saved")
+    await page.locator(".saved-row", has_text="Q3 report").get_by_role("button", name="Q3 report").click()
+    picker: Locator = page.locator("dialog.viewer .saved-picker")
+    restore: Locator = page.get_by_role("button", name="Restore")
+    await expect(picker.locator("option")).to_have_count(2)
+    await expect(picker.locator("option").first).to_contain_text("Revision 2, updated by Dot")
+    await expect(picker.locator("option").first).to_contain_text("(current)")
+    await expect(restore).to_be_hidden()
+    frame: Locator = page.locator("dialog.viewer iframe.shown-page-frame")
+    current_src: str = await frame.get_attribute("src") or ""
+    await picker.select_option(label=(await picker.locator("option").nth(1).inner_text()))
+    await expect(restore).to_be_visible()
+    await expect(frame).not_to_have_attribute("src", current_src)
+    await expect(page.frame_locator("dialog.viewer iframe.shown-page-frame").get_by_text("Draft one.")).to_be_visible()
+    await expect(page.locator("dialog.viewer")).to_be_visible()  # loading the other revision did not close the viewer
+    await restore.click()
+    await expect(picker.locator("option")).to_have_count(3)
+    await expect(picker.locator("option").first).to_contain_text("Revision 3, restored")
+    await expect(restore).to_be_hidden()
+    await expect(page.frame_locator("dialog.viewer iframe.shown-page-frame").get_by_text("Draft one.")).to_be_visible()
+    q3: dict[str, object] = next(row for row in await _saved(served) if row["title"] == "Q3 report")
+    assert q3["revision"] == 3
+    await page.context.close()
+
+
+async def test_a_restore_another_change_got_in_front_of_restores_nothing_and_says_so(
+    browser: Browser, served: Served
+) -> None:
+    page: Page = await _opened(browser, served, 1280, "/saved")
+    await page.locator(".saved-row", has_text="Q3 report").get_by_role("button", name="Q3 report").click()
+    picker: Locator = page.locator("dialog.viewer .saved-picker")
+    await expect(picker.locator("option")).to_have_count(3)
+    await picker.select_option(label=(await picker.locator("option").nth(2).inner_text()))
+    # Dot shows the report again while the viewer is open: revision 4 comes in under the viewer.
+    store: Store = served.runtime.store
+    run: RunRecord = await _run(store, (await store.get_run(SEEDED["run"])).thread_id)
+    await store.revise_saved_output(await store.add_shown_page(run.id, "Q3 report", "<p>Draft four.</p>"))
+    await page.get_by_role("button", name="Restore").click()
+    await expect(page.get_by_text("This page changed since you opened it, so nothing was restored")).to_be_visible()
+    await expect(picker.locator("option")).to_have_count(4)
+    await expect(page.frame_locator("dialog.viewer iframe.shown-page-frame").get_by_text("Draft four.")).to_be_visible()
+    q3: dict[str, object] = next(row for row in await _saved(served) if row["title"] == "Q3 report")
+    assert q3["revision"] == 4
+    await page.context.close()
 
 
 async def test_pin_and_remove_change_the_list(browser: Browser, served: Served) -> None:

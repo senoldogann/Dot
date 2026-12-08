@@ -2151,9 +2151,9 @@ export const EN_VIEWS = {
   "access.told": "As your iPhone said {when}. Connect these in Dot Next on your iPhone, Settings › Access.",
   "access.toldLongAgo": "Your iPhone last said {when}: open Dot Next on it to check. Connect these in Dot Next, Settings › Access.",
   "access.neverTold": "Your iPhone has not said yet: open Dot Next on it. Connect these in Dot Next, Settings › Access.",
-  // views/saved.js
+  // views/saved.js and savedviewer.js
   "views.saved.title": "Saved",
-  "views.saved.about": "The pages you saved from a chat, the pinned ones first. When Dot updates a saved page it shows again in that chat, the new page becomes a new revision. Deleting a chat deletes what was saved from it.",
+  "views.saved.about": "The pages you saved from a chat, the pinned ones first. When Dot updates a saved page it shows again in that chat, the new page becomes a new revision; open one to look at an earlier revision or restore it. Deleting a chat deletes what was saved from it.",
   "views.saved.search": "Search saved pages by title",
   "views.saved.emptyTitle": "Nothing saved yet",
   "views.saved.emptyLine": "Press Save over a page Dot shows in a chat, and it is kept here.",
@@ -2166,4 +2166,13 @@ export const EN_VIEWS = {
   "views.saved.removeTitle": "Remove “{title}” from Saved?",
   "views.saved.removeLine": "Its page and all its revisions are removed. The chat it came from stays.",
   "views.saved.removed": "Removed from Saved",
+  "views.saved.revision": "Revision",
+  "views.saved.revisionSave": "Revision {number}, saved {when}",
+  "views.saved.revisionUpdate": "Revision {number}, updated by Dot {when}",
+  "views.saved.revisionRestore": "Revision {number}, restored {when}",
+  "views.saved.current": "{label} (current)",
+  "views.saved.restore": "Restore",
+  "views.saved.restoreHint": "Publish this revision as the new current one; no revision is removed",
+  "views.saved.restoredAs": "Restored as revision {number}",
+  "views.saved.changedMeanwhile": "This page changed since you opened it, so nothing was restored. It is shown as it is now; pick the revision again.",
 };

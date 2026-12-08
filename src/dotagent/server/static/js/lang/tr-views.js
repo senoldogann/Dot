@@ -2152,9 +2152,9 @@ export const TR_VIEWS = {
   "access.told": "iPhone'unuzun {when} bildirdiğine göre. Bunları iPhone'unuzda Dot Next'te, Ayarlar › Erişim'de bağlayın.",
   "access.toldLongAgo": "iPhone'unuz en son {when} bildirdi: kontrol için Dot Next'i açın. Bunları Dot Next'te, Ayarlar › Erişim'de bağlayın.",
   "access.neverTold": "iPhone'unuz henüz bildirmedi: üzerinde Dot Next'i açın. Bunları Dot Next'te, Ayarlar › Erişim'de bağlayın.",
-  // views/saved.js
+  // views/saved.js and savedviewer.js
   "views.saved.title": "Kaydedilenler",
-  "views.saved.about": "Bir sohbetten kaydettiğiniz sayfalar, sabitlenenler önce. Dot kaydedilmiş bir sayfayı o sohbette yeniden gösterdiğinde yeni sayfa yeni bir sürüm olur. Bir sohbeti silmek, ondan kaydedilenleri de siler.",
+  "views.saved.about": "Bir sohbetten kaydettiğiniz sayfalar, sabitlenenler önce. Dot kaydedilmiş bir sayfayı o sohbette yeniden gösterdiğinde yeni sayfa yeni bir sürüm olur; önceki bir sürüme bakmak ya da onu geri yüklemek için birini açın. Bir sohbeti silmek, ondan kaydedilenleri de siler.",
   "views.saved.search": "Kayıtlı sayfaları başlığa göre ara",
   "views.saved.emptyTitle": "Henüz kaydedilen yok",
   "views.saved.emptyLine": "Dot'un bir sohbette gösterdiği sayfanın üstündeki Kaydet'e basın, burada saklanır.",
@@ -2167,4 +2167,13 @@ export const TR_VIEWS = {
   "views.saved.removeTitle": "“{title}” Kaydedilenler'den kaldırılsın mı?",
   "views.saved.removeLine": "Sayfası ve tüm sürümleri kaldırılır. Geldiği sohbet kalır.",
   "views.saved.removed": "Kaydedilenler'den kaldırıldı",
+  "views.saved.revision": "Sürüm",
+  "views.saved.revisionSave": "Sürüm {number}, {when} kaydedildi",
+  "views.saved.revisionUpdate": "Sürüm {number}, Dot'un güncellemesi, {when}",
+  "views.saved.revisionRestore": "Sürüm {number}, {when} geri yüklendi",
+  "views.saved.current": "{label} (güncel)",
+  "views.saved.restore": "Geri yükle",
+  "views.saved.restoreHint": "Bu sürümü yeni güncel sürüm olarak yayımla; hiçbir sürüm silinmez",
+  "views.saved.restoredAs": "Sürüm {number} olarak geri yüklendi",
+  "views.saved.changedMeanwhile": "Bu sayfa siz açtıktan sonra değişti, bu yüzden hiçbir şey geri yüklenmedi. Şu anki hâliyle gösteriliyor; sürümü yeniden seçin.",
 };
