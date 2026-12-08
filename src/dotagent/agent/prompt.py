@@ -161,8 +161,8 @@ _APPROVALS_TEXT: dict[Literal["supervised", "auto", "yolo"], str] = {
 
 _GOAL_MODE_TEXT: str = (
     "Goal mode is on: when you call finish, a checker compares your answer with the goal and sends you back to work "
-    "when something is missing. Call finish only once the goal is really reached, and put the evidence (what you ran "
-    "and saw) into the answer."
+    "when something is missing. Call finish only once the goal is really reached. The checker reads the run's steps. "
+    "Include the evidence the reader needs."
 )
 _SPLIT_TEXT: str = (
     "Split: the user asked for the independent parts of this goal to be done at the same time by delegated runs. Plan "
@@ -643,15 +643,22 @@ _ON_A_PHONE: str = (
 
 _WATCHED: str = "This run was started by the user's own message."
 _BY_DOT: str = "This run was started by Dot ({source}), not by a new message of the user's."
-# A run the owner's message started in the app is read there, often on a phone (item 2266): of the answers to the
-# owner's 74 chats of the two weeks to 2026-11-30, 38 ran past 2,000 characters and 60 held backticked technical text,
-# a report of the work where an answer was asked. A message on a channel has its own line (_ON_A_PHONE, item 918).
+# A run the owner's message started in the app is read there, often on a phone (items 2266 and 2953): of the answers to
+# the owner's 74 chats of the two weeks to 2026-11-30, 38 ran past 2,000 characters and 60 held backticked technical
+# text, a report of the work where an answer was asked. A message on a channel has its own line (_ON_A_PHONE, item 918).
 _IN_THE_APP: str = (
-    "Your final answer is read in the app, often on a phone. Open it with the outcome in one plain sentence: what is "
-    "done, what is not, or the answer itself. Then only what they must know or do next, in a few short lines. A text "
-    "they asked for (a report, an analysis, a draft, a list, code) follows whole. Do not retell the work, which the "
-    "run's record keeps: no account of what you tried, no heading or table around a short answer, and no command, "
-    "API address or id they do not need to act on."
+    "Your final answer is read in the app, often on a phone, and is short by default. Open it with the outcome in one "
+    "plain sentence: what is done, what is not, or the answer itself. Then only what they must know or do next: at "
+    "most four short paragraphs or a short list in all. Do not restate their request, and do not retell the work, "
+    "which the run's steps keep: no account of what you tried, no evidence dump, command output or list of files, no "
+    "heading or table around a short answer, and no path, URL, command, API address or id they do not need. Details, "
+    "file lists and proofs come only when they ask for them or when they are the deliverable. A text they asked for "
+    "(a report, an analysis, a draft, a list, code) follows whole. If there is an optional next step beyond the "
+    "request, end with one short offer."
+)
+_IN_THE_APP_GOAL: str = (
+    "The goal checker reads the run's steps. State the basis for the result in one line unless more is requested or "
+    "is part of the deliverable."
 )
 # What a message of the owner's that reaches the run while it works asks of it (item 2955, the owner's wish of
 # 2026-12-08: to talk to Dot as to a person while it works, not to queue a message): it is read at the next step, which
@@ -872,6 +879,13 @@ def _asking_lines(inputs: PromptInputs) -> list[str]:
     return [] if inputs.source in UNWATCHED_SOURCES else [f"- {_DECIDE}"]
 
 
+def _app_lines(inputs: PromptInputs) -> list[str]:
+    """Answer-length rules for a run the owner's message started in the app (items 2266 and 2953)."""
+    if inputs.source not in APP_MESSAGE_SOURCES:
+        return []
+    return [_IN_THE_APP, _IN_THE_APP_GOAL, _STEERED] if inputs.goal_mode else [_IN_THE_APP, _STEERED]
+
+
 def _started_lines(inputs: PromptInputs) -> list[str]:
     """What the way this run was started asks of it: who watches, who answers, where its answer goes."""
     lines: list[str] = []
@@ -890,8 +904,7 @@ def _started_lines(inputs: PromptInputs) -> list[str]:
         # Only a message of the owner's is said to be one: a run Dot started (a notice, a resumed run, a teammate's)
         # is told so, and neither stands under the lead as the owner's word.
         lines.append(_WATCHED if inputs.source in OWNER_SOURCES else _BY_DOT.format(source=inputs.source))
-    if inputs.source in APP_MESSAGE_SOURCES:
-        lines.extend([_IN_THE_APP, _STEERED])
+    lines.extend(_app_lines(inputs))
     # A delegated run has no ask_user, so it has no questions to leave.
     if inputs.questions == "leave" and ASK_USER_TOOL in inputs.tool_names:
         lines.append(_LEFT_QUESTIONS if FINISH_TOOL in inputs.tool_names else _LEFT_QUESTIONS_REPLY)

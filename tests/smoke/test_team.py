@@ -543,10 +543,13 @@ async def test_a_group_chat_hands_every_agent_its_part_at_once_with_the_chats_co
         ),
     )
     MODEL.requests.clear()
+    # An agent that finishes first in a group chat sends its answer to peers still at work (item 2895), which read it
+    # before ending and call finish once more; leave room for that extra finish turn so the lead keeps its own reply.
     MODEL.script = ScriptedProvider(
         _PROVIDER,
         [
             plan,
+            _turn(FINISH_TOOL, {"answer": "My part is done.", "success": True}),
             _turn(FINISH_TOOL, {"answer": "My part is done.", "success": True}),
             _turn(FINISH_TOOL, {"answer": "My part is done.", "success": True}),
             _turn(FINISH_TOOL, {"answer": "My part is done.", "success": True}),
@@ -560,6 +563,8 @@ async def test_a_group_chat_hands_every_agent_its_part_at_once_with_the_chats_co
     run_id: str = started.json()["id"]
     async with asyncio.timeout(_RUN_WAIT_S):
         assert (await manager.wait(run_id)).status == "done"
+        for child in await runtime.store.list_child_runs(run_id):
+            await manager.wait(child.id)
     # The lead is told the chat is a group chat and how to lead it.
     lead_prompt: str = _system(MODEL.requests[0])
     assert "This chat is a group chat" in lead_prompt and "naming each agent as @Name" in lead_prompt
@@ -576,7 +581,9 @@ async def test_a_group_chat_hands_every_agent_its_part_at_once_with_the_chats_co
     # Each agent read the group, its part and the chat's conversation, fenced.
     every: list[str] = [
         next(message.content for message in request.messages if message.role == "user")
-        for request in MODEL.requests[1:4]
+        for request in MODEL.requests[1:]
+        if "This chat is a group chat" not in _system(request)
+        and not any(message.role == "assistant" for message in request.messages)
     ]
     assert "Check the budget." in every
     openings: list[str] = [opening for opening in every if opening != "Check the budget."]

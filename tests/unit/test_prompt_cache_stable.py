@@ -68,6 +68,30 @@ def test_only_a_run_the_owners_message_started_in_the_app_is_told_how_its_answer
     assert build_system_prompt(_from(UI_SOURCE, "wait")) == build_system_prompt(_from(SCHEDULE_SOURCE, "wait"))
 
 
+def test_the_answer_is_short_by_default_and_its_proof_stays_in_the_steps() -> None:
+    """Item 2953: an answer in the app holds at most four short paragraphs or a short list, restates nothing and holds
+    no evidence dump; details, file lists and proofs come when asked for or when they are the deliverable. The rule that
+    a claim needs evidence stands, and the evidence stays in the run's steps, which the goal check reads."""
+    told: str = started_note(_from(UI_SOURCE, "wait"))
+    for words in (
+        "is short by default",
+        "at most four short paragraphs or a short list",
+        "Do not restate their request",
+        "no evidence dump, command output or list of files",
+        "only when they ask for them or when they are the deliverable",
+        "optional next step beyond the request",
+    ):
+        assert words in told, words
+    goal_note: str = "The goal checker reads the run's steps."
+    assert goal_note not in told
+    for source in (DELEGATE_SOURCE, REVIEW_SOURCE, SCHEDULE_SOURCE):
+        other = _from(source, "wait").model_copy(update={"goal_mode": True})
+        assert "at most four short paragraphs" not in started_note(other)
+        assert goal_note not in started_note(other)
+    goal = _from(UI_SOURCE, "wait").model_copy(update={"goal_mode": True})
+    assert goal_note in started_note(goal)
+
+
 def test_a_run_whose_questions_are_left_puts_its_decisions_in_finish_and_one_with_no_finish_in_its_reply() -> None:
     """Item 2130: a run with finish leaves the owner's decisions as its questions, never as a list in its answer; a run
     with no finish (a chat ends with its reply) is told to say what it needs in that reply."""
