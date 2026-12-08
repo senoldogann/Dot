@@ -21,7 +21,7 @@ import { ago, clip, debounce, el, joined, modelName, switchRow } from "../dom.js
 import { allModels, chosenLevel, levelLabel } from "../efforts.js";
 import { icon } from "../icons.js";
 import { moreButton } from "../menu.js";
-import { loopRhythm } from "../rhythm.js";
+import { loopRhythm, stampWords } from "../rhythm.js";
 import { emptyPanel, errorPanel, loadingPanel, markOpener, segmented, setCard, setRow, setSection } from "../panels.js";
 import { APPROVAL_OPTIONS, approvalLabel } from "../runmodes.js";
 import { getSnapshot, loadModels, onLifecycle, onLiveRead, readFailed } from "../state.js";
@@ -29,6 +29,7 @@ import { attempt, confirmDialog, toast } from "../ui.js";
 import { explain } from "../errors.js";
 import { stateOfControls } from "../formflow.js";
 import { t, tCount } from "../i18n.js";
+import { statusWord } from "../statuswords.js";
 import { resultsLine } from "../usagewords.js";
 
 // A run starting or ending, and a schedule switched off after its runs failed in a row (item 458), paint the list again.
@@ -71,7 +72,8 @@ function lastStatusBadge(status) {
     // A firing that started nothing is a failure (item 723): it read grey, as a status of no weight.
     tone = "b-bad";
   }
-  return el("span", { class: `badge ${tone}`, title: status }, clip(status, 60));
+  // The words of a status the daemon names as a run ends ("done", "failed"); what it says after "skipped" or "switched off" is its own.
+  return el("span", { class: `badge ${tone}`, title: statusWord(status) }, clip(statusWord(status), 60));
 }
 
 /** What the daemon would use for a choice the schedule leaves open, as the label of the "Default" entry. */
@@ -382,14 +384,14 @@ function scheduleRow(view, handlers) {
     next = el("span", { class: "badge b-muted" }, t("views.schedules.paused"));
   } else if (view.next_local !== null) {
     // A time keeps one line: its date's hyphens let a phone break it as "2026-10-" over "28 05:15" (item 778).
-    next = el("span", { class: "nowrap" }, t("views.schedules.nextNextLocal", { next_local: view.next_local }));
+    next = el("span", { class: "nowrap" }, t("views.schedules.nextNextLocal", { next_local: stampWords(view.next_local) }));
   } else {
     next = el("span", null, t("views.schedules.willNotRunAgain"));
   }
   const last =
     view.last_local === null
       ? el("span", null, record.last_status === "" ? t("views.schedules.neverRan") : t("views.schedules.notRunYet"))
-      : el("span", { class: "nowrap" }, t("views.schedules.lastLastLocal", { last_local: view.last_local }));
+      : el("span", { class: "nowrap" }, t("views.schedules.lastLastLocal", { last_local: stampWords(view.last_local) }));
   const row = setRow({
     title: el(
       "span",
@@ -429,10 +431,16 @@ function scheduleRow(view, handlers) {
   return row;
 }
 
+const ONCE_PREFIX = "once, ";
+
 /** When a schedule runs, in words: "Every day at 08:00" for a repeating one the page can read, else what the daemon says
  * ("cron 5 4 1 * *", "once, 25 Oct 08:00"), the cron form in the tooltip (item 625). */
 function whenWords(when) {
   const cron = when.startsWith("cron ") ? when.slice("cron ".length) : null;
+  // A one-time schedule, as the daemon says it ("once, Mon 2026-12-07 03:43"), in the interface's words and weekday.
+  if (when.startsWith(ONCE_PREFIX)) {
+    return el("span", { title: t("views.schedules.whenItRuns") }, t("automations.once", { when: stampWords(when.slice(ONCE_PREFIX.length)) }));
+  }
   const said = cron === null ? null : loopRhythm(cron);
   const text = said === null ? (cron === null ? `${when.charAt(0).toUpperCase()}${when.slice(1)}` : t("views.schedules.onARepeatingSchedule")) : `${said.charAt(0).toUpperCase()}${said.slice(1)}`;
   return el("span", cron === null ? { title: t("views.schedules.whenItRuns") } : { title: `cron ${cron}`, "data-expert": "" }, text);
