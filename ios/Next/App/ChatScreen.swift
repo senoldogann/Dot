@@ -30,26 +30,48 @@ struct ScrollFacts: Equatable {
 
 /// The hold on a chat's end while its rows settle late (the owner's report of 2026-12-07, item 2748's second cause): the
 /// opening's few scrolls (`showEnd`) end half a second in, and a picture, a card or a work log group that is measured
-/// later pushed the end away with nothing to bring it back, so the chat stood in its middle. After the content's height
-/// moved, one scroll to the end follows once it has stopped moving, while the chat is pinned and the owner's finger is
-/// off it. The passes are counted, not timed: a lazy stack's rows each change the height once as they are measured, and
-/// following every move without end held the phone at 100 % CPU (item 1932), so a chat gets `budget` passes and then the
-/// follow of new words (`ChatEnd`) alone. Pure.
+/// later pushed the end away with nothing to bring it back, so the chat stood in its middle. A move of the content's
+/// height that came while the end was in sight arms the hold; while it is armed every move restarts the wait, and once
+/// the height has stopped moving one scroll to the end follows, while the chat is pinned and the owner's finger is off
+/// it. A move while the end was already away arms nothing: the end left by another way (the composer grew a line, the
+/// keyboard came), and the lazy stack's own re-measure of the rows coming into sight that follows it is no late row
+/// (ios.yml run 48135454002: each such pass scrolled, and each scroll drew the chat screen again, ten to fourteen times
+/// while typing a sentence). The passes are counted, not timed: a lazy stack's rows each change the height once as they
+/// are measured, and following every move without end held the phone at 100 % CPU (item 1932), so a chat gets `budget`
+/// passes and then the follow of new words (`ChatEnd`) alone. Pure.
 struct EndHold: Equatable {
     static let budget: Int = 24
     private(set) var passes: Int = 0
+    private(set) var armed: Bool = false
 
-    /// Whether a pass is due: the chat follows, the owner is not scrolling, and the budget is not spent.
+    /// Whether a pass can come: the chat follows, the owner is not scrolling, and the budget is not spent.
     func due(pinned: Bool, ownerScrolls: Bool) -> Bool {
         pinned && !ownerScrolls && passes < Self.budget
     }
 
-    /// Takes a pass if one is due and the end is away; whether it was taken.
+    /// The content's height moved; `endWasInSight` is whether the end stood in sight just before. Whether the wait for a
+    /// pass starts again.
+    mutating func moved(endWasInSight: Bool, pinned: Bool, ownerScrolls: Bool) -> Bool {
+        guard due(pinned: pinned, ownerScrolls: ownerScrolls) else { return false }
+        if endWasInSight { armed = true }
+        return armed
+    }
+
+    /// The height stood still for the wait: takes a pass if the hold is armed, one is due and the end is away; whether it
+    /// was taken. The hold is disarmed either way.
     mutating func take(pinned: Bool, ownerScrolls: Bool, atEnd: Bool) -> Bool {
-        guard due(pinned: pinned, ownerScrolls: ownerScrolls), !atEnd else { return false }
+        let wasArmed: Bool = armed
+        armed = false
+        guard wasArmed, due(pinned: pinned, ownerScrolls: ownerScrolls), !atEnd else { return false }
         passes += 1
         return true
     }
+}
+
+/// The content's height in whole points and whether the end is in sight, as the transcript's scroll says (`EndHold`).
+struct HeightFacts: Equatable {
+    let height: Int
+    let atEnd: Bool
 }
 
 /// What stands at a chat's end: its last row, and the line under it that says a run starts or works. The chat follows
@@ -103,9 +125,6 @@ struct ChatScreen: View {
     @State private var showsJump: Bool = false
     /// Whether the transcript is at its end now, as the scroll last said.
     @State private var atEnd: Bool = true
-    /// The passes that bring a chat back to its end after the content's height moved (`EndHold`), and the tick that asks for one.
-    @State private var endHold: EndHold = EndHold()
-    @State private var settleTick: Int = 0
     /// Reading the page of runs before those the chat holds ("Load earlier activity").
     @State private var earlierLoad: EarlierLoad = .idle
     /// The blocks the transcript draws (item 2633): the newest, until the owner scrolls up past them.
@@ -519,19 +538,8 @@ struct ChatScreen: View {
             pinned = followsAfterScroll(following: pinned, atEnd: now.atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: now.offset < before.offset)
         }
         // A height that moves after the opening (a picture, a card, a work log group, markdown measured late) asks for one
-        // pass once it has stopped moving (`EndHold`): the debounce below is what keeps this from being item 1932's loop.
-        .onScrollGeometryChange(for: Int.self) { geometry in
-            Int(geometry.contentSize.height.rounded())
-        } action: { _, _ in
-            if endHold.due(pinned: pinned, ownerScrolls: ownerScrolls) { settleTick += 1 }
-        }
-        .task(id: settleTick) {
-            guard settleTick > 0 else { return }
-            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
-            if endHold.take(pinned: pinned, ownerScrolls: ownerScrolls, atEnd: atEnd) {
-                position.scrollTo(edge: .bottom)
-            }
-        }
+        // pass once it has stopped moving (`EndHold`), in a modifier of its own so that a move never draws this screen.
+        .modifier(EndHoldFollow(thread: thread, pinned: $pinned, ownerScrolls: $ownerScrolls, atEnd: $atEnd, position: $position))
         // New words are followed when the transcript's end changes, never when its height does (item 1932): a lazy
         // stack estimates the rows out of sight, so its height moves as rows come into sight, and following each move
         // scrolled, which brought other rows into sight, which moved the height again, without end (the asks scene
@@ -549,7 +557,6 @@ struct ChatScreen: View {
             showsJump = !pinned
         }
         .task(id: thread) {
-            endHold = EndHold()
             try? await Task.sleep(for: .milliseconds(80))
             await showEnd()
         }
@@ -1262,6 +1269,43 @@ struct SideAnswer: Identifiable, Equatable {
     let question: String
     let answer: String
     var id: String { question + answer }
+}
+
+/// The follow of `EndHold`: a move of the transcript's height the hold is armed for restarts a short wait, and once the
+/// height stood still for it, one pass scrolls to the end if the end is away. Its state is its own (ios.yml run 48135454002): kept in the
+/// chat screen, each move of the height changed the screen's state and drew the whole screen again, whose rows were
+/// measured again, which moved the height again; on iOS 26 the big chat's first open drew the screen 119 to 134 times
+/// in one hold of the main thread of 3.7 to 12.6 s and made 914 to 1013 row views, against 90 to 106 for the next opens.
+/// Here a move draws this modifier alone, never the rows. The follow's facts are the screen's, read when a move or a pass
+/// comes (a binding read there is the value now, and draws nothing when it changes). A new chat starts with a new hold.
+private struct EndHoldFollow: ViewModifier {
+    let thread: String
+    @Binding var pinned: Bool
+    @Binding var ownerScrolls: Bool
+    @Binding var atEnd: Bool
+    @Binding var position: ScrollPosition
+    @State private var hold: EndHold = EndHold()
+    @State private var settleTick: Int = 0
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: HeightFacts.self) { geometry in
+                HeightFacts(
+                    height: Int(geometry.contentSize.height.rounded()),
+                    atEnd: isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height)))
+            } action: { before, now in
+                guard now.height != before.height else { return }
+                if hold.moved(endWasInSight: before.atEnd, pinned: pinned, ownerScrolls: ownerScrolls) { settleTick += 1 }
+            }
+            .task(id: settleTick) {
+                guard settleTick > 0 else { return }
+                do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+                if hold.take(pinned: pinned, ownerScrolls: ownerScrolls, atEnd: atEnd) {
+                    position.scrollTo(edge: .bottom)
+                }
+            }
+            .onChange(of: thread) { _, _ in hold = EndHold() }
+    }
 }
 
 /// The lists the composer's pickers read (the daemon's palette, this chat's changed files) and the side answer's alert.
