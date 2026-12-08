@@ -17,6 +17,7 @@ from typing import Protocol
 import pytest
 import pytest_asyncio
 
+from dotagent.agent.helper_reports import HELPER_SOURCE
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_default_config
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
@@ -145,7 +146,7 @@ async def _until(check: Callable[[], Awaitable[bool]], what: str) -> None:
 
 async def _team_run(runtime: Runtime, manager: RunManager) -> tuple[RunRecord, dict[str, RunRecord]]:
     """A group chat of Scout, Writer and Editor whose lead sends all three their parts at once, ended: the lead's run
-    and the agents' runs by name."""
+    and the agents' runs by name, once each has ended."""
     agents: list[AgentRecord] = [
         await runtime.store.create_agent(name, f"The {name}", "", None, None, (), None, None) for name in _NAMES
     ]
@@ -156,8 +157,26 @@ async def _team_run(runtime: Runtime, manager: RunManager) -> tuple[RunRecord, d
     )
     await asyncio.wait_for(manager.wait(lead.id), WAIT_S)
     by_id: dict[str, str] = {agent.id: agent.name for agent in agents}
-    runs: list[RunRecord] = [run for run in await runtime.store.list_runs(100, None) if run.parent_run_id == lead.id]
+    started: list[RunRecord] = [run for run in await runtime.store.list_runs(100, None) if run.parent_run_id == lead.id]
+    # The lead's calls return once each agent's run has started (item 2893): the agents' runs end after it.
+    runs: list[RunRecord] = [await asyncio.wait_for(manager.wait(run.id), WAIT_S) for run in started]
     return lead, {by_id[run.agent_id]: run for run in runs if run.agent_id is not None}
+
+
+# The lead's runs that read its agents' replies (item 2893: its calls return once each agent's run has started, and
+# the replies reach the chat as notes that start the lead's next run): one each at most.
+_READ_REPORTS: tuple[ScriptedTurn, ...] = tuple(_finish("Read the replies.") for _ in _NAMES)
+
+
+async def _runs_started_by_agents(runtime: Runtime) -> list[RunRecord]:
+    """Every run of the store once none works, but the lead's runs that read its agents' replies (item 2893): what the
+    agents' messages to each other could have started."""
+    await _until(lambda: _none_working(runtime), "the lead's runs that read the replies to end")
+    return [run for run in await runtime.store.list_runs(100, None) if run.source != HELPER_SOURCE]
+
+
+async def _none_working(runtime: Runtime) -> bool:
+    return not any(run.status in WORKING_STATUSES for run in await runtime.store.list_runs(100, None))
 
 
 async def _results(runtime: Runtime, run_id: str) -> list[EventRecord]:
@@ -175,7 +194,7 @@ async def test_an_agent_reacts_to_what_another_wrote_while_both_work_and_no_run_
     """Scout writes the price to Writer in the middle of its work; Writer, which was working on what it could, reads it
     before its next step and answers with it, while Scout still works. The three runs overlapped."""
     cast: _Cast = _Cast(
-        lead=[_send_all(), _finish("Summary.")],
+        lead=[_send_all(), _finish("Summary."), *_READ_REPORTS],
         members={
             "Scout": [_sleep(2), _tell("Writer", "The price is 42 euro."), _sleep(3), _finish("Scout is done.")],
             "Writer": _Until("The price is 42 euro.", "Writer used 42 euro."),
@@ -199,15 +218,14 @@ async def test_an_agent_reacts_to_what_another_wrote_while_both_work_and_no_run_
         # The note's event says it is an agent's, which asks no model call to give way and no run to start.
         steers: list[EventRecord] = await runtime.store.events_of_kind(writer.id, "steer", 10)
         assert [(e.data.get("of_peer"), e.data.get("reaction")) for e in steers] == [(True, "quiet")]
-        everything: list[RunRecord] = await runtime.store.list_runs(100, None)
-        assert len([run for run in everything if run.status in WORKING_STATUSES]) == 0 and len(everything) == 4
+        assert len(await _runs_started_by_agents(runtime)) == 4
 
 
 async def test_an_agent_that_ends_says_its_answer_to_the_agents_still_at_work(login_env: dict[str, str]) -> None:
     """Scout ends with its answer; Editor, still at work and waiting on that result, reads it as a note and answers
     with it, before the lead has Scout's reply as a tool result."""
     cast: _Cast = _Cast(
-        lead=[_send_all(), _finish("Summary.")],
+        lead=[_send_all(), _finish("Summary."), *_READ_REPORTS],
         members={
             "Scout": [_sleep(1), _finish("Scout: the price is 42 euro.")],
             "Writer": [_sleep(1), _finish("Writer is done.")],
@@ -226,7 +244,7 @@ async def test_a_message_that_says_nothing_or_goes_to_an_agent_that_ended_or_pas
     login_env: dict[str, str],
 ) -> None:
     cast: _Cast = _Cast(
-        lead=[_send_all(), _finish("Summary.")],
+        lead=[_send_all(), _finish("Summary."), *_READ_REPORTS],
         members={
             "Scout": [
                 _tell("Writer", "ok, ready"),
@@ -253,4 +271,4 @@ async def test_a_message_that_says_nothing_or_goes_to_an_agent_that_ended_or_pas
         text: str = await _thread_text(runtime, runs["Writer"])
         assert "column B" in text and "column C" in text
         assert "column D" not in text and text.count("wrote to you in the group while you work") == 2
-        assert len(await runtime.store.list_runs(100, None)) == 4
+        assert len(await _runs_started_by_agents(runtime)) == 4

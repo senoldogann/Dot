@@ -183,6 +183,21 @@ extension AppModel {
         }
     }
 
+    /// Hides the group chat from the lists, or brings it back (item 2882): a flag on the team on the Mac, the same on every
+    /// device; its chats and runs go on. Why not, when the Mac refused.
+    func hideGroup(_ id: String, hidden: Bool) async -> SettingsFailure? {
+        let result: Result<TeamRecordView, SettingsFailureBox> = await write { api throws(DaemonRequestError) in
+            if hidden { return try await api.hideTeam(id) }
+            return try await api.unhideTeam(id)
+        }
+        switch result {
+        case .success:
+            await loadTeams()
+            return nil
+        case .failure(let box): return box.failure
+        }
+    }
+
     /// Starts fresh with the bot `id` (item 2609; Dot's id for Dot): the Mac's pointer to its main chat names none, and
     /// nothing is deleted; the agents are read again, so the bot opens on an empty chat. Why not, when the Mac refused.
     func startFresh(_ id: String) async -> SettingsFailure? {

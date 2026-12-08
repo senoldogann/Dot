@@ -52,10 +52,14 @@ async def test_the_same_role_is_the_same_size_in_the_chat_the_sidebar_and_the_de
     runtime: Runtime, address: str
 ) -> None:
     run = await seed(runtime)
+    # The sidebar draws a section's label only over what is pinned, what works and a channel's chats (item 2763): the
+    # chat is pinned, so that the label this test reads is there.
+    await runtime.store.pin_thread(run.thread_id, True)
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await open_page(browser, address, run.id, 1440, 900, "light", False)
+            await expect(page.locator(".side-label", has_text="Pinned")).to_be_visible()
             await page.get_by_role("button", name="Task details").click()
             await expect(page.locator(".inspector")).to_be_visible()
             for part in (".lineage-title", ".lineage-age", ".automation-title", ".automation-line"):

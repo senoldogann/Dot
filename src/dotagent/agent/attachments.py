@@ -188,6 +188,8 @@ class RunInbox(asyncio.Queue[UserInput]):
         self._owners_put: int = 0
         self._owners_taken: int = 0
         self._owners_heeded: int = 0
+        # How many messages were put in the chat's queue while the run worked (:meth:`note_queued`, item 2888).
+        self.queued_count: int = 0
 
     def _put(self, item: UserInput) -> None:
         if item.of_dot and not self._accepts_notes:
@@ -222,6 +224,19 @@ class RunInbox(asyncio.Queue[UserInput]):
     async def arrival(self) -> None:
         """Return once the inbox holds a message that asks the step to give way (:meth:`asks`)."""
         while not self.asks():
+            self._arrived.clear()
+            await self._arrived.wait()
+
+    def note_queued(self) -> None:
+        """A message was put in the chat's queue while the run works: it starts the chat's next run once this one ends,
+        so a hold for answers gives way to it (item 2888, :meth:`arrival_or_queued`)."""
+        self.queued_count += 1
+        self._arrived.set()
+
+    async def arrival_or_queued(self, seen: int) -> None:
+        """Return once :meth:`asks` holds or a message was queued for the chat since :attr:`queued_count` read
+        ``seen``."""
+        while not self.asks() and self.queued_count == seen:
             self._arrived.clear()
             await self._arrived.wait()
 

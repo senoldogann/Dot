@@ -173,17 +173,20 @@ shows it as the last message of the conversation, `dotx run` prints it. A `chat`
 is the answer (a small model that is offered both writes the call out as text).
 
 - Old tool results and screenshots are trimmed, and the oldest part of the conversation is summarised by the main
-  model (Dot's own side work), so a run stays inside its context. Every
-  model's context is 400 000 tokens (`CONTEXT_TOKENS` in `config.py`, item 2729: the owner's decision of 2026-12-06,
-  replacing a context size that was measured, chosen and cut to each model's window): older tool output is shortened
-  once a step's prompt passes `context_elide_share` of it (0.6, 240 000 tokens) and the older part of the run is
-  summarised once it passes `context_summarise_share` (0.85, 340 000 tokens). A longer context means fewer summaries
-  in a long run and more input tokens a step (up to twice as many at the end of a long run). The
+  model (Dot's own side work). Dot normally uses a budget of 400,000 tokens (item 2729); for a local Ollama model it
+  also respects the smaller window it requests (`num_ctx`, item 2823), a cloud model keeping the 400,000. It shortens older tool output at `context_elide_share`
+  (0.6, usually 240,000 tokens) and summarises older messages at `context_summarise_share` (0.85, usually 340,000).
+  When a provider rejects a prompt for being too long, Dot uses a smaller budget and tries that same step once if
+  the prompt shrinks. It keeps the latest exchange; if that still does not fit, the rejection follows the usual
+  error handling. A longer context means fewer summaries and more input tokens per step. The
   summary may use a tenth of the context and never more than 1 500 words, so a long run's summary does not grow with
   each compaction until every step compacts, and does not cost the main model minutes of writing. A compaction keeps as
   many of the newest messages as fit next to the system prompt, the tool definitions and its note in 85 % of the size at
   which it starts (340 000 tokens), and
-  never less than the model's last reply with its results, so the steps after it have room. Its writer may write the
+  never less than the model's last reply with its results, so the steps after it have room: when that reply's results
+  are too large for the window, Dot shortens the largest of them to fit, and when they still cannot, or a summary
+  would leave the prompt no smaller, the run ends with an error that names `num_ctx` rather than summarising again
+  (item 2823). Its writer may write the
   words of a summary at its limit and slack and 4 000 tokens of thinking at most (7 000 tokens for 1 500 words, item
   1191: a writer that ran on wrote 35 060 tokens in 400 s while its run waited; a writer on the Claude plan,
   `claude_code`, is not held to it, as the `claude` command takes no such limit). It is tried three times: a summary
@@ -512,6 +515,16 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   pending question beside it or not. A question that asks for a secret refuses the finish, as
   `ask_user` refuses it. In every mode, yolo and free too, a question left so is a card nothing waits on, as a question
   `ask_user` leaves there is.
+- A finish does not end a run while a question it asked with `ask_user` is open (item 2888). In a run you watch and
+  can answer while it works (not yolo or free mode, not a helper's, a schedule's or another run nobody watches), the
+  run waits instead: its status is `blocked` ("Waiting for you"), its context is kept, and your answer, or any
+  message you send into the chat, goes on in the same run as its next turn, with no new run and no second copy of
+  your message. The wait is `[policy] approval_timeout_s` long and is no part of the run's own limits; a finish that
+  names its own questions (`questions`) still ends at once. When the time passes the run ends **Waiting for you** as
+  before, and a stop or a restart of the daemon ends it as it ends any run; in each case your answer starts a run on
+  the chat, whose message shows the answer alone: the request it goes on with is the message of the run that asked, on the web and on the phone
+  (the run's goal still holds both for the daemon, `messageWords` in `answerwords.js`). A yolo run and one nobody
+  watches end at their finish, as before.
 - `finish` can say what the run could not do without you that is not a decision (`needs_from_user`): the run's page
   shows it under the answer as "What Dot needs from you", and `dotx run` prints it after the answer. A run that failed so is stored `failed`, but
   its page says "Waiting on you", not "The task failed", and the line that offers Continue says that a message below
@@ -1550,7 +1563,8 @@ and updates when a new one arrives. Both show the capture time.
 its result, so a long investigation does not fill the parent's context. The helper takes the model named by `model`
 when that model can answer; with none named it runs on the parent's current model (one model per task, item 2725).
 Several calls in one turn run side by side (up to `parallel_tools`; a group chat's lead sends its agents their parts all
-at once, as many as the team has, up to eight, when its reply's calls all send parts, item 831), which is how a plan's
+at once, as many as the team has, up to eight, when its reply's calls all send parts, item 831, and its `message_agent`
+calls return at once whatever the step, item 2893), which is how a plan's
 independent steps run at the same time; `step` names the plan step the part is, and the report closes it (see the plan
 above). A delegated run cannot delegate again (the depth is one), nor start once the run that delegated it has ended
 (item 941: it would take none of that run's taint and guards), ask you a question (its approvals still come to you)
@@ -1607,7 +1621,15 @@ does now; "N helpers keep working in the background" once it was released, and n
 (item 1383) the capsule's status says the same, and its **N helpers** segment opens a sheet whose first line it is, which also names what each helper does now and has
 **Details** and **Stop**. A call of `message_agent` (item 2263) is released the same way, by your own message only (a note of Dot's from another run
 does not release it): the agent is not stopped, and its reply reaches the chat as a note that names the agent when it
-ends (item 2717). An agent of a group chat that works at the lead's message keeps `message_agent` (item 2895), the one delegated run that
+ends (item 2717). The lead of a group chat is released from its `message_agent` calls to the team's agents at once
+(item 2893, as `delegate` with `wait` false is): each returns when the agent's run has started, so the agents work
+side by side whether the lead sends their parts in one step or in several, and the chat keeps at most eight of them
+going (a ninth is refused before it is launched). A part sent to an agent that still works on one of the chat is
+refused. The replies are held two seconds (`GROUP_REPORT_GRACE_S`) so that agents that end together are told in one
+run, and each note says which agents still work. Your Stop of the chat also ends the helpers a lead that ended done
+left at work, which it did not before. A `message_agent` outside a group chat, or to an agent that is not in the
+team, and a `dotx` command's, wait as they did. 
+An agent of a group chat that works at the lead's message keeps `message_agent` (item 2895), the one delegated run that
 does: for it the tool writes to another agent of the group, whose run reads the message as a note before its next step
 (`steer` event with `of_peer: true` and `reaction: "quiet"`, so that no model call gives way to it and a run about to
 end reads it first), starts no run, and is refused when the other does not work, when it says nothing (ok, ready,

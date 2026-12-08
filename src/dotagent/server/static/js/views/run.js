@@ -33,7 +33,7 @@ import { createDockSheets } from "../docksheet.js";
 import { CHAT_BOX_PX, composerFrame, keepDraft, modeCommands, moveDraft, NEW_CHAT_DRAFT } from "../composer.js";
 import { createContextMeter } from "../contextmeter.js";
 import { createContextPanel } from "../contextpanelview.js";
-import { goalCheckNote } from "../answerwords.js";
+import { goalCheckNote, messageWords } from "../answerwords.js";
 import { reportNote } from "../reportnote.js";
 import { clip, debounce, duration, el, modelName, OPEN_FILE_EVENT, setText, showFrom } from "../dom.js";
 import { levelLabel } from "../efforts.js";
@@ -59,7 +59,7 @@ import { splitQuote } from "../quotebutton.js";
 import { createQueue } from "../queue.js";
 import { recapSection } from "../recap.js";
 import { ROUTINE_SOURCES } from "../routinewords.js";
-import { pendingMessage, routineMessage, showDotReaction, showMessageFiles, showMessagePicks, userMessage } from "../messages.js";
+import { pendingMessage, routineMessage, showDotReaction, showHeardWords, showMessageFiles, showMessagePicks, userMessage } from "../messages.js";
 import { messageOutline } from "../outline.js";
 import { chatLoading, errorPanel, panelFold, panelSection, switchRowSetting } from "../panels.js";
 import { LAST_CHAT_KEY, openingOf, readPref, removePref } from "../prefs.js";
@@ -92,6 +92,7 @@ import { stopReading } from "../voice.js";
 import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 import { followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
+import { startingMode } from "../startmode.js";
 import { isPartial, isUnverified } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
@@ -798,7 +799,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // approvals and goal mode of the chat (item 199), which the daemon keeps as its first run started and as they are
   // chosen here, so that a reload, another browser or a run moved to a standby model leaves them as they are; a chat
   // from before has the open run's. The agent stays the chat's.
-  const start = detail.choices ?? { mode: run.mode, model: run.model, effort: run.effort, speed: run.speed, approvals: run.approvals, goal_mode: run.goal_mode };
+  const start = detail.choices ?? { mode: AUTO_MODE.id, model: run.model, effort: run.effort, speed: run.speed, approvals: run.approvals, goal_mode: run.goal_mode };
   // A level chosen while the chat follows the daemon's default model is that model's.
   const snapshot = getSnapshot();
   const levelModel = start.model ?? (snapshot.status === null ? "" : snapshot.status.models.main);
@@ -818,9 +819,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     frame,
     modes: MESSAGE_MODES,
     kept: {
-      // Task was every chat's mode before Auto (item 495), which settles a task unless the words ask only to look.
-      // A stored Share run is history, not a mode available to the next message.
-      mode: start.mode === "task" || start.mode === "share" ? AUTO_MODE.id : start.mode,
+      // A chat starts on Auto (item 2881): the mode of its run is no pick of the owner's, a Task kept before Auto (item
+      // 495) reads as Auto, and a stored Share run is history, not a mode available to the next message.
+      mode: startingMode(detail.choices),
       model: start.model ?? "",
       level: {
         // A level the model does not offer is not given: the daemon refuses it (item 116).
@@ -2058,7 +2059,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
             : ROUTINE_SOURCES.has(run.source)
               ? routineMessage({ goal: run.goal, threadId: run.thread_id })
               : userMessage({
-                  text: run.goal,
+                  text: messageWords(run.goal),
                   sentAt: run.created_at,
                   files: [],
                   editFromHere: ownsMessages && run.rewindable ? () => editFromHere(run) : null,
@@ -2590,6 +2591,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
   }
   const take = (message) => {
+    // The owner's words in a call, as they are heard (item 2887): the message of the run reads the line so far.
+    if (message.data.kind === "heard" && message.data.run_id === runId && goalMessage?.classList.contains("user-message")) {
+      showHeardWords(goalMessage, String(message.data.data.text ?? ""));
+    }
     if (message.data.kind === "steer" && message.data.run_id === runId) {
       // A queued follow-up of a reaction sent on with Steer (item 586) was read when the note around its words was.
       messageRead(message.data.data.owner_text ?? message.data.data.text);

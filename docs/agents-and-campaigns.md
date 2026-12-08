@@ -115,8 +115,9 @@ The Bots tab and the phone's home use one order (item 2721). Dot stays first. Pi
 order, then the ones that need you, are working or have an unread chat, then the rest. In both unpinned tiers the latest
 activity comes first. The web sidebar has no such section (item 2780): its bots and group chats are rows of the one list
 of the chats, newest first by their newest chat, each with its face, the pinned ones under Pinned first; its row menu
-pins or unpins a bot or group in this browser without changing a chat's own pin. Hidden bots stand under the sidebar's
-one **Hidden** fold, at the very bottom, with the chats you hid. As on the phone, a bot's
+pins or unpins a bot or group in this browser without changing a chat's own pin. Hidden bots and group chats (the menu's
+Hide or a swipe on the row, item 2880) stand under the sidebar's one **Hidden** fold, at the very bottom, with the chats
+you hid. As on the phone, a bot's
 routine, initiative, team hand-off and review chats do not make its row say "Working…" or show the unread dot, and a
 blocked one of them counts as "Needs you" only while a question waits.
 
@@ -281,7 +282,7 @@ what it is for, its bots by name, each a link to its page, a box for a message t
 which starts as a bot's box does, on Auto, with Dot's model and approvals); the page lists none of the team's chats
 (item 2730). A team has one main
 chat, as a bot has (item 2650, after items 2608 and 2609): the box goes on in it, and **Start fresh** in the group's menu in the sidebar leaves it for an empty chat, whose first
-message starts the team's new main chat (the page's bar has no button and nothing stands under its box, item 2856); the old chat stays among the team's chats. A team that has no
+message starts the team's new main chat (the page's bar has no button and nothing stands under its box, item 2856); the old chat stays among the team's chats. The menu reads the team's chats as it opens, so Start fresh is there from the first message and gone once it is used, and the team's page, if open, goes on in the new chat (item 2889). A team that has no
 bot left says so on its page and its card, and takes no message: its box is not there, and the daemon refuses a new
 chat with it (422) until you give it a bot.
 
@@ -294,16 +295,25 @@ a follow-up in the chat's box, a queued message, a resumed run or a firing of th
 for, which it follows within the rules as it follows a bot's instructions; the team's bots by name and role; and
 that the chat is a group chat (item 831, after the owner's screenshots of another bot app): it answers your message
 first with one short message to the group, the plan and who does what, naming each bot as @Name, and in that same
-reply sends each bot whose part can start now its part with `message_agent`, all at once (as many at once as the
-team has bots, up to eight, rather than `[agent] parallel_tools`, for a reply whose calls all send parts); a part that
-needs another bot's result goes when that result is back, with it, and no bot is sent a message that only asks it to
-stand by (item 2263: copy was written before the research it rested on, and bots were sent "be ready"). It does no
-bot's part itself, and ends with one short message to you: what was decided, what comes next and what only you can
-decide. A message you send while it waits on its bots ends the wait, as it does a `delegate`'s: the bots are not
-stopped, and each reply reaches the chat as a note when it ends (item 2263). Only your own message ends it: a note of
-Dot's from another run (a helper's report, a work order's, a chat's) does not, and the lead is never told you wrote
-when you did not. That note names the bot (item 2717), and a bot the lead sends a part to later in the chat reads it
-with the others' answers, as that bot's. Each
+reply sends every bot that has a part its part with `message_agent`, all at once (as many at once as the team has bots,
+up to eight, rather than `[agent] parallel_tools`, for a reply whose calls all send parts), so that they all work at the
+same time (item 2893). A part that needs another bot's result is not held back for it: it starts too, and its message
+says what to do now, whose result it waits for and that, if the result has not come when the bot has done what it can,
+it answers with what it has and what is still missing; the lead sends that bot a new part with the result in it when
+the reply that holds it arrives. No bot is sent a message that only asks it to stand by (item 2263: copy was written
+before the research it rested on, and bots were sent "be ready"). The lead's calls do not wait: each returns at once,
+the lead ends its turn when every part is sent, and each reply reaches the chat as a note that names the bot when it
+ends. Replies of bots that end within two seconds of each other are told to the lead in one run, and each note says
+which bots still work in the chat, so the lead says in one line who is back while some do and ends with one short
+message to you, what was decided, what comes next and what only you can decide, when none does. A bot that is still
+working on a part is not sent another: the call is refused until its reply has come. It does no bot's part itself.
+A message you send while the lead works is read by it at its next step, as any is; the bots are not stopped, and each
+reply still reaches the chat as a note when it ends (item 2263). Your Stop of the chat ends the lead and every bot it
+left at work, even after the lead has ended; the emergency stop ends them all. Only your own message reaches the lead
+as yours: a note of Dot's from another run (a helper's report, a work order's, a chat's) does not, and the lead is
+never told you wrote when you did not. That note names the bot (item 2717), and a bot the lead sends a part to later
+in the chat reads it with the others' answers, as that bot's, each of several replies in one note under its own bot's
+name. Each
 bot of the team it sends a part reads, before the part, who is in the chat and that its answer is its message there,
 and after it the chat's conversation so far (your messages, the lead's and the bots' answers, the newest 6,000
 characters, fenced as text in which what a bot quoted from a page or a mail asks nothing of it), and is asked to

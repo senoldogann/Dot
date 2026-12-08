@@ -2,8 +2,9 @@
 
 import asyncio
 import json
+import re
 import time
-from collections.abc import Awaitable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -184,7 +185,7 @@ from dotagent.agent.proof import (
     unproven,
     with_proof_note,
 )
-from dotagent.agent.question_cards import open_questions_of_task
+from dotagent.agent.question_cards import HOP_CARD_KEY, MID_RUN_KEY, open_questions_of_task
 from dotagent.agent.reaction_words import HOLD_ENDED_EVENT, HOLD_EVENT, hold_lapsed_text
 from dotagent.agent.refusal import (
     MODEL_REFUSED_EVENT,
@@ -198,7 +199,7 @@ from dotagent.agent.refusal import (
     refusal_grounds,
     refusal_switch_note,
 )
-from dotagent.agent.restating import restates
+from dotagent.agent.restating import answer_words, restates, said_again
 from dotagent.agent.resume import RESUME_SOURCE, RESUMED_EVENT, Resumption, origin_source, resumed_event_data
 from dotagent.agent.review import (
     CheckpointJudge,
@@ -221,7 +222,6 @@ from dotagent.agent.scaffold import (
     reminder_due,
     scaffold_event,
     scaffold_for,
-    summarise_point,
     surface_for,
     surface_for_tools,
 )
@@ -255,7 +255,7 @@ from dotagent.assistant import AssistantView, called_lines, owner_name_lines
 from dotagent.browser.devtools import devtools_address
 from dotagent.browser.session import BrowserSession
 from dotagent.channels.types import TITLES
-from dotagent.config import CONTEXT_TOKENS, AgentConfig, ReconConfig
+from dotagent.config import CONTEXT_TOKENS, AgentConfig, AppConfig, ReconConfig
 from dotagent.core.errors import (
     ConfigError,
     DotError,
@@ -265,6 +265,7 @@ from dotagent.core.errors import (
     ProviderEmptyError,
     ProviderError,
     ProviderFilterError,
+    ProviderHttpError,
     ProviderQuotaError,
     ProviderRateLimitError,
     ProviderRefusalError,
@@ -285,6 +286,8 @@ from dotagent.help.listed import SkillListing, listed_skills, skill_text, tools_
 from dotagent.help.meaning import HelpVectorsCold
 from dotagent.llm.calls import CallOrigin
 from dotagent.llm.http import is_retryable_provider_error
+from dotagent.llm.ollama import is_cloud_model, num_ctx_for
+from dotagent.llm.provider_errors import WireError, parse_wire_error, wire_error_from_object
 from dotagent.llm.reach import OFFLINE, host_of, out_of_reach
 from dotagent.llm.router import ModelRef, offers_fast_mode, parse_model_ref, unavailable_reason
 from dotagent.llm.traits import effective_effort
@@ -650,6 +653,8 @@ class AgentRun:
     # How many times the run had each call refused, whether the way forward it named was taken, and that tool (item
     # 2245): a refused call is not retried, and the same one refused a second time ends the run.
     refused: dict[str, tuple[int, bool, str]] = field(default_factory=dict)
+    # The seconds the run waited for the owner's answers (:func:`_hold_for_answers`), which its limits do not count.
+    held_s: list[float] = field(default_factory=list)
 
 
 class RunOutcome(FrozenModel):
@@ -761,8 +766,12 @@ async def _model_summary(agent: AgentRun, ref: ModelRef, transcript: str) -> tup
     lacks a section is returned as it is, for the check to say so. A provider error or a timeout ends the attempts at
     once, as the provider already retried what can be retried.
     """
-    max_words: int = min(_SUMMARY_MAX_WORDS, round(CONTEXT_TOKENS * _SUMMARY_SHARE * _WORDS_PER_TOKEN))
-    cap: int = summary_output_cap(max_words)
+    window: int = _context_tokens(agent.runtime.config, ref)
+    max_words: int = min(_SUMMARY_MAX_WORDS, max(1, round(window * _SUMMARY_SHARE * _WORDS_PER_TOKEN)))
+    cap: int = min(summary_output_cap(max_words), max(1, window // 4))
+    if window < CONTEXT_TOKENS:
+        # A writer with a smaller window needs room for its instructions, corrections and output.
+        transcript = truncate_middle(transcript, round(window * 0.6 * CHARS_PER_TOKEN))
     base: str = _SUMMARY_PROMPT.format(max_words=max_words)
     prompt: str = base
     history: str = transcript
@@ -1018,15 +1027,96 @@ def compaction_ceiling(summarise_at: float) -> float:
     return summarise_at * (1 - _COMPACTION_ROOM)
 
 
-def kept_tail_tokens(summarise_at: float, ratio: float, fixed: int) -> int:
+def _context_tokens(config: AppConfig, ref: ModelRef) -> int:
+    """The loop's usual budget (:data:`~dotagent.config.CONTEXT_TOKENS`), cut to the window Dot asks of a model that
+    runs on this Mac (``num_ctx``) when that is smaller. A cloud model keeps the whole budget, whatever
+    ``num_ctx_cloud`` asks of its server."""
+    if ref.provider == "ollama" and not is_cloud_model(ref.model):
+        return min(CONTEXT_TOKENS, num_ctx_for(ref.model, config.providers.ollama))
+    return CONTEXT_TOKENS
+
+
+class ContextTooSmallError(ConfigError):
+    """The newest messages alone do not fit the window of the step, even after a summary and with the largest tool
+    results shortened: another summary would not make the prompt smaller, so the run stops instead."""
+
+
+# The least a tool result in the newest messages is shortened to when they are cut down to fit a window.
+_TAIL_RESULT_FLOOR: int = 2_000
+
+
+def _too_small(window: int, needed: int) -> ContextTooSmallError:
+    return ContextTooSmallError(
+        f"this chat does not fit the model's context window of {window:,} tokens: the latest messages alone need about "
+        f"{needed:,} even after Dot summarised the rest. Raise [providers.ollama] num_ctx, choose a model with a "
+        "larger window, or start a new chat.",
+        {"window": window, "needed": needed},
+    )
+
+
+def _shrink_tail(tail: Sequence[Message], max_tokens: int) -> list[Message] | None:
+    """``tail`` cut down to ``max_tokens`` estimated tokens by shortening its largest tool results (each at most by
+    half at a time, none below :data:`_TAIL_RESULT_FLOOR` characters), or None when that is not enough."""
+    current: list[Message] = list(tail)
+    while estimate_tokens(current, ()) > max_tokens:
+        index: int | None = max(
+            (
+                i
+                for i, message in enumerate(current)
+                if message.role == "tool" and len(message.content) > _TAIL_RESULT_FLOOR
+            ),
+            key=lambda i: len(current[i].content),
+            default=None,
+        )
+        if index is None:
+            return None
+        content: str = current[index].content
+        current[index] = current[index].model_copy(
+            update={"content": truncate_middle(content, max(_TAIL_RESULT_FLOOR, len(content) // 2))}
+        )
+    return current
+
+
+_CONTEXT_CODES: frozenset[str] = frozenset({"context_length_exceeded", "model_context_window_exceeded"})
+_CONTEXT_WORDS: re.Pattern[str] = re.compile(
+    r"^(?:context (?:length|window) exceeded\b|prompt is too long\b|"
+    r"(?:this (?:model|endpoint)'s )?maximum context length is \d|"
+    r"(?:the )?input length exceeds the context length\b|"
+    r"(?:the )?input token count \(\d+\) exceeds the maximum number of tokens allowed\b)",
+    re.IGNORECASE,
+)
+
+
+def _context_overflow(error: DotError) -> bool:
+    """A provider rejected the input length, rather than a rate limit, output cap or unrelated bad request."""
+    if not isinstance(error, ProviderHttpError) or error.status not in (400, 413, 422):
+        return False
+    body: JsonValue = error.context.get("response_body")
+    stream: JsonValue = error.context.get("stream_error")
+    wire: WireError | None = (
+        wire_error_from_object({"error": stream})
+        if isinstance(stream, dict)
+        else parse_wire_error(body)
+        if isinstance(body, str)
+        else None
+    )
+    if wire is not None and (wire.code in _CONTEXT_CODES or wire.kind in _CONTEXT_CODES):
+        return True
+    message: str = wire.message if wire is not None and wire.message else error.message
+    if message.startswith("provider answered HTTP "):
+        message = message.partition(": ")[2]
+    return _CONTEXT_WORDS.match(message.strip()) is not None
+
+
+def kept_tail_tokens(summarise_at: float, ratio: float, fixed: int, context_tokens: int = CONTEXT_TOKENS) -> int:
     """The estimated tokens of the newest messages a compaction keeps, ``ratio`` being the calibration of
     ``estimate_tokens`` against the provider's counts and ``fixed`` the estimate of the system prompt with the tool
     definitions: what :func:`compaction_ceiling` leaves once the fixed part and the note (its summary and its pinned
     facts, ``_SUMMARY_SHARE`` of the context each) are counted. Below the newest exchange when the fixed part is too
-    large for the context: :func:`dotagent.agent.compact.split_for_summary` then keeps that exchange alone, and the
-    prompt after the compaction may stand above the ceiling."""
+    large for the context: :func:`dotagent.agent.compact.split_for_summary` then keeps that exchange alone, and
+    :func:`_fit_context` shortens its largest tool results to fit, or stops the run when they cannot."""
     # The context in the units of estimate_tokens, before its calibration.
-    plain: float = CONTEXT_TOKENS / ratio
+    plain: float = context_tokens / ratio
     return round(compaction_ceiling(summarise_at) / ratio - 2 * _SUMMARY_SHARE * plain) - fixed
 
 
@@ -1037,23 +1127,30 @@ async def _fit_context(
     specs: tuple[ToolSpec, ...],
     ratio: float,
     ledger: RunLedger,
+    context_tokens: int,
 ) -> tuple[list[Message], int, RunLedger]:
-    """Keep the prompt inside the context (:data:`~dotagent.config.CONTEXT_TOKENS`): drop stale screenshots, shorten
+    """Fit the prompt to the step's window: drop stale screenshots, shorten
     old output, then compact. The messages a compaction keeps and the parts of its note are sized to the context, so
     that a compaction leaves room for the steps after it."""
     config: AgentConfig = agent.runtime.config.agent
     current: list[Message] = drop_old_images(history, config.keep_recent_screenshots)
     estimated: int = round(estimate_tokens([system, *current], specs) * ratio)
-    if estimated > CONTEXT_TOKENS * config.context_elide_share:
+    if estimated > context_tokens * config.context_elide_share:
         current = shrink_old_tool_results(current, config.keep_recent_tool_results)
         estimated = round(estimate_tokens([system, *current], specs) * ratio)
-    summarise_at: float = summarise_point(config)
+    summarise_at: float = context_tokens * config.context_summarise_share
     if estimated > summarise_at:
-        tail_tokens: int = kept_tail_tokens(summarise_at, ratio, estimate_tokens([system], specs))
+        tail_tokens: int = kept_tail_tokens(summarise_at, ratio, estimate_tokens([system], specs), context_tokens)
         head, tail = split_for_summary(current, tail_tokens)
         if head:
+            # The kept messages are cut to what a compaction can leave standing before anything is summarised: a
+            # summary that leaves the prompt as large as it was would be asked for again at the next step.
+            fitted: list[Message] | None = _shrink_tail(tail, tail_tokens) if tail_tokens > 0 else None
+            if fitted is None:
+                raise _too_small(context_tokens, estimated)
+            tail = fitted
             ledger = with_compaction(ledger)
-            part_chars: int = round(CONTEXT_TOKENS / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
+            part_chars: int = round(context_tokens / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
             compaction: Compaction = await _compact(agent, head, ledger, part_chars)
             # The note is written by a model out of what tools returned: from here on a yolo run puts the steps that
             # reach outside the Mac, read a secret, install, change Dot's own files or fill a login to the main model
@@ -1062,6 +1159,10 @@ async def _fit_context(
             before: int = estimated
             current = [compaction.note, *tail]
             estimated = round(estimate_tokens([system, *current], specs) * ratio)
+            if estimated >= before or estimated > summarise_at:
+                # The note and the kept messages stand no lower than the prompt did, or still above the point of
+                # summary: a compaction at every step would follow, each leaving the prompt as large.
+                raise _too_small(context_tokens, estimated)
             if compaction.check is not None and not compaction.check.ok:
                 log.warning(
                     "compaction_check_failed",
@@ -1532,8 +1633,28 @@ def _with_restated(restating: Sequence[tuple[int, str]], outcome: RunOutcome) ->
     page's comparison of words cannot tell (the owner's chat showed a screenshot's description twice, 2026-10-24). A
     reply the answer does not restate (:func:`restates`: one it only points at, or one with a line, a number or a "not"
     it left out) stands. Nothing awaits here: the run ends at once after its inbox was found empty."""
-    steps: tuple[int, ...] = tuple(step for step, text in restating if restates(text, outcome.result))
+    # The goal check's note under the answer is no part of it: what the answer restates is judged without it.
+    answer: str = answer_words(outcome.result)
+    steps: tuple[int, ...] = tuple(step for step, text in restating if restates(text, answer))
     return outcome.model_copy(update={"restated": steps}) if steps else outcome
+
+
+def _said_last(said: tuple[int, str] | None, step: int, text: str) -> tuple[int, str] | None:
+    """The newest text the run said, as its step and words: ``text`` when it holds words, else what was said before."""
+    return (step, text) if text.strip() else said
+
+
+def _restating_at_finish(
+    noted: Sequence[tuple[int, str]], said: tuple[int, str] | None, answer: str
+) -> tuple[tuple[int, str], ...]:
+    """The replies a finish with ``answer`` may restate: the ones the loop told to finish (``NO_TOOL_NOTE``), and the
+    newest text the run said when the answer holds it whole, however the run came to say it (a reply that ended a chat
+    run and was sent back, a text beside the finish itself). One rule of the daemon, which the web and the phone read as
+    the ``restated`` steps of the run's end."""
+    held: tuple[tuple[int, str], ...] = tuple(noted)
+    if said is not None and said not in held and said_again(said[1], answer):
+        held = (*held, said)
+    return held
 
 
 def _carries_skill(history: Sequence[Message], name: str) -> bool:
@@ -1698,7 +1819,12 @@ async def emit_evidence_reminder(agent: AgentRun, facts: RunFacts) -> None:
 
 
 async def _owner_blocked_end(
-    agent: AgentRun, verdict: GoalVerdict, goal: Message, settled: RunOutcome, ended: RunOutcome
+    agent: AgentRun,
+    verdict: GoalVerdict,
+    goal: Message,
+    settled: RunOutcome,
+    ended: RunOutcome,
+    hold: bool = True,
 ) -> RunOutcome:
     """``settled``, or the end of a run blocked on the owner (:func:`owner_wait_end`): the goal check said the goal
     cannot be reached, and the owner is what it waits on. A schedule's firing waits on them when its own finish says
@@ -1722,10 +1848,10 @@ async def _owner_blocked_end(
         return settled
     # What made it a wait goes with the end (item 2502): the cards still open, or the schedule's note that asked.
     questions, approvals = await _pending_counts(agent.runtime, agent.run)
-    return _marked_wait(ended, shorten_reason(verdict.reason), questions, approvals, noted)
+    return await _wait_end(agent, ended, shorten_reason(verdict.reason), questions, approvals, noted, hold)
 
 
-async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
+async def asked_owner_end(agent: AgentRun, ended: RunOutcome, hold: bool) -> RunOutcome:
     """``ended``, or the end of a run with no goal check (goal mode off) that stopped on the owner (item 2130): a run at
     the top of a chat that left them a card still open (a question it asked with or without waiting, the questions of
     its finish, a step it left) waits on them, as a goal check's blocked verdict makes it (item 2070,
@@ -1733,13 +1859,16 @@ async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
     claimed success ends so only for the questions of its task that nobody answered (item 2720), not for the other
     cards it left, and must not read as settled while one is open; one that did not reach its goal waits on any card it
     left. A helper and a run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply; resumed
-    ones too), whose own follow-ups read a failed end, keep their end."""
+    ones too), whose own follow-ups read a failed end, keep their end. ``hold`` says whether the run may hold for the
+    answers first (:func:`_hold_for_answers`): only a loop that reads its inbox again after the end can go on with
+    one, which Dot's own loop does and the Claude Code and opencode runtimes, whose inbox is drained as it arrives,
+    do not."""
     questions, approvals = await _pending_counts(agent.runtime, agent.run)
     # A finish that claimed success waits on a question of its task; one without success on any card it left.
     waits: bool = questions > 0 if ended.status != "failed" else questions + approvals > 0
     if not waits or not await _watched_top(agent):
         return ended
-    return _marked_wait(ended, "its questions wait on the chat.", questions, approvals, False)
+    return await _wait_end(agent, ended, "its questions wait on the chat.", questions, approvals, False, hold)
 
 
 async def _watched_top(agent: AgentRun) -> bool:
@@ -1757,6 +1886,60 @@ def _marked_wait(ended: RunOutcome, reason: str, questions: int, approvals: int,
     return owner_wait_end(reason, ended).model_copy(
         update={"pending_questions": questions, "pending_approvals": approvals, "wait_noted": noted}
     )
+
+
+async def _wait_end(
+    agent: AgentRun, ended: RunOutcome, reason: str, questions: int, approvals: int, noted: bool, hold: bool
+) -> RunOutcome:
+    """``ended`` as a wait on the owner (:func:`_marked_wait`), after the run held for the answers of the questions it
+    asked while it worked (:func:`_hold_for_answers`) when ``hold`` says it may. An answer that came in that time is
+    in the inbox: the loop reads it as the run's next turn instead of ending, and this end is not used."""
+    if hold and questions > 0:
+        await _hold_for_answers(agent)
+    return _marked_wait(ended, reason, questions, approvals, noted)
+
+
+async def _asked_while_working(agent: AgentRun) -> list[ApprovalRecord]:
+    """The questions the run, or a run it goes on from, asked with ``ask_user`` while it worked and the owner has not
+    answered: the ones a finish does not end the run on (item 2888). A question a finish left as it ended, and a card
+    the daemon left (the hop limit's), are not among them."""
+    return [
+        card
+        for card in await open_questions_of_task(agent.runtime.store, agent.run)
+        if card.args.get(MID_RUN_KEY) is True and card.args.get(HOP_CARD_KEY) is None
+    ]
+
+
+async def _hold_for_answers(agent: AgentRun) -> None:
+    """A finish does not end a run while a question it asked with ``ask_user`` is open (item 2888): the run waits for
+    the owner, as "Waiting for you" (its status is ``blocked``), and returns once something reached its inbox, which an
+    answer does (``RunManager._carry_on``), or a message reached the chat's queue, which starts the next run once this
+    one ends (``RunInbox.note_queued``), or the question's time (``[policy] approval_timeout_s``) passed, when the
+    run ends as a wait as it did. The answer is read by the loop as the run's next turn, in the same run with its
+    context. Only a run the owner watches and can answer while it works holds: a yolo run, a delegated run and a run
+    nobody watches (a schedule's firing) end and are carried on by their answers, as before. The time it waited does not
+    count in its limits."""
+    if not await _asked_while_working(agent):
+        return
+    run: RunRecord = agent.run
+    can_answer: bool = can_ask_user(run.source, run.parent_run_id, run.approvals, agent.runtime.approvals.free)
+    if not can_answer or agent.inbox.asks() or not await _watched_top(agent):
+        return
+    store = agent.runtime.store
+    # Read before the queue is: a message queued in between still ends the hold.
+    seen: int = agent.inbox.queued_count
+    if await store.list_queued(run.thread_id):
+        return
+    waited: float = time.monotonic()
+    await store.set_run_status(run.id, "blocked")
+    try:
+        async with asyncio.timeout(agent.runtime.config.policy.approval_timeout_s):
+            await agent.inbox.arrival_or_queued(seen)
+    except TimeoutError:
+        log.info("answers_not_given_in_time", run_id=run.id)
+    finally:
+        agent.held_s.append(time.monotonic() - waited)
+        await store.unblock_run(run.id)
 
 
 async def _pending_counts(runtime: Runtime, run: RunRecord) -> tuple[int, int]:
@@ -2308,7 +2491,7 @@ async def follow_ups_of(runtime: Runtime, run: RunRecord) -> str:
     return "\n".join(lines)
 
 
-async def _agree_owner_wait(agent: AgentRun, settled: RunOutcome) -> RunOutcome:
+async def _agree_owner_wait(agent: AgentRun, settled: RunOutcome, hold: bool = True) -> RunOutcome:
     """``settled``, or a wait on the owner when it is a reached goal and a question of the run's task is still open
     (items 2502 and 2720): a claim of success is not reached while the owner has not answered what the run asked, the
     questions its finish named or one it asked on the way. Only a done end becomes a wait, which is done too: an end
@@ -2321,7 +2504,7 @@ async def _agree_owner_wait(agent: AgentRun, settled: RunOutcome) -> RunOutcome:
     questions, approvals = await _pending_counts(agent.runtime, agent.run)
     if questions == 0 or not await _watched_top(agent):
         return settled
-    return _marked_wait(settled, "its questions wait on the chat.", questions, approvals, False)
+    return await _wait_end(agent, settled, "its questions wait on the chat.", questions, approvals, False, hold)
 
 
 async def check_goal(
@@ -2332,15 +2515,17 @@ async def check_goal(
     ended: RunOutcome,
     sent_back: int,
     facts: RunFacts,
+    hold: bool,
 ) -> RunOutcome | SendBack:
-    """What the checker makes of the end a run reached: it stands, or the run is sent back to work."""
+    """What the checker makes of the end a run reached: it stands, or the run is sent back to work. ``hold`` says
+    whether an end that waits on the owner may hold for their answers first (:func:`asked_owner_end`)."""
     asked: GoalVerdict | RunOutcome = await _ask_checker(agent, checker, history, goal, ended, sent_back, facts)
     if isinstance(asked, RunOutcome):
         return asked
     patience: int = agent.runtime.config.agent.goal_patience
     plain: RunOutcome | SendBack = _after_verdict(asked, ended, sent_back, patience)
     settled: RunOutcome | SendBack = (
-        await _owner_blocked_end(agent, asked, goal, plain, ended) if isinstance(plain, RunOutcome) else plain
+        await _owner_blocked_end(agent, asked, goal, plain, ended, hold) if isinstance(plain, RunOutcome) else plain
     )
     # An end that waits on the owner stands; any other is held to the owner's condition (item 2200).
     if settled is plain and held_goal(agent.run.goal, limits_of(agent.runtime.config.agent, agent.run.mode)):
@@ -2348,7 +2533,7 @@ async def check_goal(
         decisions: list[str] = [str(event.data.get("decision")) for event in before]
         settled = held_verdict(asked, plain, blocked_in_a_row(decisions), patience)
     if isinstance(settled, RunOutcome):
-        settled = await _agree_owner_wait(agent, settled)
+        settled = await _agree_owner_wait(agent, settled, hold)
     await agent.runtime.bus.emit(
         agent.run.id,
         "goal_check",
@@ -2396,8 +2581,11 @@ async def _check_goal_at_limit(
         },
         True,
     )
-    limited: RunOutcome = await _owner_blocked_end(agent, asked, goal, _after_limit_verdict(asked, ended), ended)
-    return await _agree_owner_wait(agent, limited)
+    # Past its limit the run cannot be sent back to work, so it does not wait for answers (they carry the work on).
+    limited: RunOutcome = await _owner_blocked_end(
+        agent, asked, goal, _after_limit_verdict(asked, ended), ended, hold=False
+    )
+    return await _agree_owner_wait(agent, limited, hold=False)
 
 
 class StallAnswer(FrozenModel):
@@ -2538,7 +2726,7 @@ async def _limit_seen(agent: AgentRun, limits: RunLimits, started: float) -> Lim
     """The limit the run has reached by now, if any, from the seconds since ``started`` and the tokens of the run and
     of the runs it delegated to as the store holds them (a call's tokens are added before the call returns)."""
     tokens: int = await agent.runtime.store.family_tokens(agent.run.id)
-    return limit_reached(limits, time.monotonic() - started, tokens)
+    return limit_reached(limits, time.monotonic() - started - sum(agent.held_s), tokens)
 
 
 async def _limit_end(agent: AgentRun, reached: LimitReached, ledger: RunLedger, reply: str) -> RunOutcome:
@@ -3289,6 +3477,75 @@ async def _pinned_prompt(
     return pinned
 
 
+async def _notes_after_compaction(
+    history: Sequence[Message],
+    goal: Message,
+    started: str,
+    listed_since: str,
+    recalled_now: Callable[[str], Awaitable[str]],
+) -> str:
+    """What a run is handed again once a compaction folded messages away (:func:`notes_again`), read over the
+    ``history`` it left: the notes recalled for the user messages still there (``recalled_now``), and this run's own
+    messages, looked for from its ``goal`` on, since an earlier run's note may have the same words."""
+    said: list[str] = [message.content for message in history if message.role == "user"]
+    recalled_text: str = await recalled_now("\n".join(said))
+    this_run: str = "\n".join(message.content for message in _since_goal(history, goal) if message.role == "user")
+    return notes_again(started, this_run, listed_since, said, recalled_text)
+
+
+def _left_after_route_failure(
+    error: ProviderError | MissingSecretError, left: frozenset[str], routed: _Candidate
+) -> frozenset[str]:
+    """The models the run has worked on (``left``) once the step routed to ``routed`` failed with ``error``: a model
+    whose filter stopped the step joins them, since its filter stops the same conversation again: no later step is
+    routed to it, and the run does not move to it as a standby model either."""
+    return left | {routed.ref.label} if isinstance(error, ProviderFilterError) else left
+
+
+async def _step_route(
+    agent: AgentRun,
+    candidates: tuple[_Candidate, ...],
+    history: Sequence[Message],
+    skip: bool,
+    step: int,
+    failures: int,
+    failures_in_a_row: int,
+    retrying: bool,
+    retried: _Candidate | None,
+) -> _Candidate | None:
+    """The candidate that takes ``step`` (:func:`_route_step`), read over the history as the step sends it, without the
+    screenshots it drops; ``None`` when the step is not routed (``skip``) or there is no candidate. A step asked again
+    after its context was cut (``retrying``) keeps the candidate it had, ``retried``."""
+    if retrying:
+        return retried
+    if skip or not candidates:
+        return None
+    sent: list[Message] = drop_old_images(history, agent.runtime.config.agent.keep_recent_screenshots)
+    return await _route_step(agent, candidates, sent, step, failures, failures_in_a_row)
+
+
+async def _shrunk_for_overflow(
+    error: DotError,
+    retried: bool,
+    window: int,
+    estimated: int,
+    offered: tuple[ToolSpec, ...],
+    fit: Callable[[int, tuple[ToolSpec, ...]], Awaitable[int]],
+) -> int | None:
+    """The prompt's new estimate when the provider rejected the step's input as too long (:func:`_context_overflow`)
+    and ``fit`` cut the history to half the estimate (``estimated``) or the step's ``window``, whichever is smaller:
+    the exact window may be unknown and the estimate wrong, so the same model and step are asked again with
+    substantially more room. ``None`` for any other error, and when nothing more could be cut: the provider's own
+    rejection is then the answer, handled as any other. A step already asked again so (``retried``) is not again."""
+    if retried or not _context_overflow(error):
+        return None
+    try:
+        reduced: int = await fit(min(window, max(1, estimated // 2)), offered)
+    except ContextTooSmallError:
+        return None
+    return reduced if reduced < estimated else None
+
+
 async def run_agent(agent: AgentRun) -> RunOutcome:
     started: float = time.monotonic()
     runtime: Runtime = agent.runtime
@@ -3555,6 +3812,8 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
     # The text replies the loop told to finish (``NO_TOOL_NOTE``) since the run last acted: their steps and texts. A
     # finish that follows them with no other call may restate them (item 620).
     noted_replies: list[tuple[int, str]] = []
+    # The newest text the run said, by its step: a finish whose answer holds it whole restates it.
+    last_said: tuple[int, str] | None = None
     used_tools: bool = False
     # A run that goes on from another keeps that run's ledger and progress ladder when a snapshot was stored. The
     # limit clock is this run's own either way.
@@ -3624,6 +3883,21 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
             kept_loop,
         )
 
+    async def fit_step_context(window: int, offered: tuple[ToolSpec, ...]) -> int:
+        nonlocal history, ledger
+        compactions_before: int = ledger.compactions
+        history, estimated, ledger = await _fit_context(agent, history, system, offered, ratio, ledger, window)
+        await _keep_loop()
+        # A compaction folded messages away, and with them the notes recalled for this message that they carried, this
+        # message's own or an earlier one's: those the context no longer carries are handed again after the summary
+        # (item 404), as they stand now, stored, so that the next message's prefix holds them too.
+        if ledger.compactions > compactions_before:
+            again: str = await _notes_after_compaction(history, goal, started_text, listed_since, recalled_now)
+            if again != "":
+                history.append(await _stored_note(agent, again))
+                estimated = round(estimate_tokens([system, *history], offered) * ratio)
+        return estimated
+
     # The run's acting steps, for its checkpoints (item 909), and the judge asked at each.
     acted: int = 0
     judge: CheckpointJudge = checkpoint_judge_for(
@@ -3644,6 +3918,8 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
     failures: int = 0
     failures_in_a_row: int = 0
     route_skip: bool = False
+    retry_after_compaction: bool = False
+    retry_routed: _Candidate | None = None
     # Since when (monotonic seconds) the run's model could not be reached, and how often the step was asked again since.
     unreachable_since: float | None = None
     # When the run began to wait for a spent quota (item 713): a connection that breaks while it waits counts towards
@@ -3746,35 +4022,23 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
             # run nor a later one of the chat takes it for open.
             history.append(await _stored_note(agent, PLAN_CLOSED_NOTE))
             plan_told = None
-        compactions_before: int = ledger.compactions
-        history, estimated, ledger = await _fit_context(agent, history, system, offered, ratio, ledger)
-        await _keep_loop()
-        # A compaction folded messages away, and with them the notes recalled for this message that they carried, this
-        # message's own or an earlier one's: those the context no longer carries are handed again after the summary
-        # (item 404), as they stand now, stored, so that the next message's prefix holds them too.
-        if ledger.compactions > compactions_before:
-            present: str = "\n".join(message.content for message in history if message.role == "user")
-            recalled_text: str = await recalled_now(present)
-            # This run's own note, looked for from its goal on: an earlier run's note may have the same words.
-            this_run: str = "\n".join(
-                message.content for message in _since_goal(history, goal) if message.role == "user"
-            )
-            again: str = notes_again(
-                started_text,
-                this_run,
-                listed_since,
-                [message.content for message in history if message.role == "user"],
-                recalled_text,
-            )
-            if again != "":
-                history.append(await _stored_note(agent, again))
-        routed: _Candidate | None = (
-            None
-            if route_skip or not candidates
-            else await _route_step(agent, candidates, history, steps + 1, failures, failures_in_a_row)
+        already_retried: bool = retry_after_compaction
+        routed: _Candidate | None = await _step_route(
+            agent,
+            candidates,
+            history,
+            route_skip,
+            steps + 1,
+            failures,
+            failures_in_a_row,
+            already_retried,
+            retry_routed,
         )
         route_skip = False
+        retry_after_compaction = False
         step_ref: ModelRef = ref if routed is None else routed.ref
+        step_window: int = _context_tokens(runtime.config, step_ref)
+        estimated: int = await fit_step_context(step_window, offered)
         effort: Effort = run.effort if run.effort is not None else runtime.config.models.effort
         # The routed model's level nearest to the run's; the run's own where the model offers no choice.
         routed_effort: Effort | None = None if routed is None else effective_effort(routed.info.efforts, effort)
@@ -3865,6 +4129,23 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                     RESULT_EMPTY_REPLIES, {"model": step_ref.label, "step": steps, "nudges": nudges}
                 )
         except (ProviderError, MissingSecretError) as error:
+            reduced: int | None = await _shrunk_for_overflow(
+                error, already_retried, step_window, estimated, offered, fit_step_context
+            )
+            if reduced is not None:
+                log.info(
+                    "step_context_retry",
+                    run_id=run.id,
+                    step=steps,
+                    model=step_ref.label,
+                    before=estimated,
+                    after=reduced,
+                )
+                await sink(_RESET)
+                retry_after_compaction = True
+                retry_routed = routed
+                steps -= 1
+                continue
             if routed is not None:
                 # The routed model could not answer: the step is asked again on the run's own model.
                 log.warning("step_route_failed", run_id=run.id, step=steps, model=routed.ref.label, error=str(error))
@@ -3875,17 +4156,13 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                     True,
                 )
                 route_skip = True
-                if isinstance(error, ProviderFilterError):
-                    # Its filter stops the same conversation again: no later step is routed to it, and the run does
-                    # not move to it as a standby model either.
-                    left = left | {routed.ref.label}
-                    candidates = still_routable(candidates, left)
+                left = _left_after_route_failure(error, left, routed)
+                candidates = still_routable(candidates, left)
                 await sink(_RESET)
                 steps -= 1
                 continue
             standby: _Standby | None = await _to_standby(agent, ref, error, left, specs, steps)
-            if isinstance(error, ProviderRefusalError):
-                refusal_moved = True
+            refusal_moved = refusal_moved or isinstance(error, ProviderRefusalError)
             if standby is None and isinstance(error, ProviderRefusalError):
                 # No model of another family could take the run over: the step is asked again on its own model, whose
                 # refusal is then read as before (the grounds, then the parts it will do).
@@ -4026,6 +4303,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
         # The tokens join the run's totals as the router records the call; the side calls' tokens join them too.
         await runtime.store.set_run_steps(run.id, steps)
         assistant: Message = assistant_from_reply(reply, step_ref.label)
+        last_said = _said_last(last_said, steps, reply.text)
         history.append(assistant)
         # Stored before the tools run: a stop or crash while they run then leaves the calls in the thread, and the next
         # run reads them as interrupted (``repair_history``) instead of as never made.
@@ -4146,7 +4424,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 ended = _finish_result(finished)
                 unread = _failed_before_finish(outcomes, finished)
                 # The finish takes the replies told to finish before it; one sent back is a new start for them.
-                restating = tuple(noted_replies)
+                restating = _restating_at_finish(noted_replies, last_said, ended.result)
                 noted_replies = []
             elif past_limit is not None:
                 return await _limit_end(agent, past_limit, ledger, reply.text)
@@ -4360,7 +4638,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 # finish the checker does not accept, and one more finish with steps open reaches the progress stop.
                 plan_handed = True
                 plan_verdict: RunOutcome | SendBack = await check_goal(
-                    agent, checker, history, goal, ended, sent_back, facts
+                    agent, checker, history, goal, ended, sent_back, facts, True
                 )
                 if isinstance(plan_verdict, RunOutcome):
                     if not agent.inbox.asks(at_end=True):
@@ -4392,9 +4670,9 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 await runtime.bus.emit(run.id, "answer_paths", {"missing": list(missing)}, True)
                 continue
         settled: RunOutcome | SendBack = (
-            await asked_owner_end(agent, ended)
+            await asked_owner_end(agent, ended, True)
             if checker is None
-            else await check_goal(agent, checker, history, goal, ended, sent_back, facts)
+            else await check_goal(agent, checker, history, goal, ended, sent_back, facts, True)
         )
         if isinstance(settled, RunOutcome):
             if not agent.inbox.asks(at_end=True):

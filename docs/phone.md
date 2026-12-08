@@ -211,6 +211,8 @@ check from the simulator with no Google key. The same by hand:
    2465: it stands in the one **Hidden (N)** row at the end of the list, which opens them with Unhide and a tap that
    opens the bot; its schedules, watchers and runs go on, as the toast says, with Undo, and while one of its chats waits
    on the owner it stays in sight; the flag is the Mac's, `POST /api/agents/{id}/hide|unhide`, the same on the web; a
+   group chat's row hides the same way (a swipe, or Hide in its menu), with the flag on its team, `POST
+   /api/teams/{id}/hide|unhide`, item 2882, and stands in the same Hidden list; a
    chat list's rows swipe the same way, to the left for Hide where they offered Delete, which stays in the row's menu
    with its confirmation, the hidden chats behind the list's own **Hidden (N)** row, `PATCH /api/threads/{id}`
    `hidden`, sent through the outbox and shown at once), "+" making a new agent that greets in its chat (from its name, what it
@@ -333,12 +335,14 @@ check from the simulator with no Google key. The same by hand:
    table's long cells wrap inside their rows and its columns fit the screen. The chat shows what Dot needs from you
    above the composer; a run that ended waiting on you, partly done or not verified says so once, after its answer, in the
    attention block (item 2777: a quiet tint of the theme's own card with a trace of its warning tone, read at 4.5:1 in every
-   theme, the same block the web draws, holding every line of what Dot asks, item 2835). It supports queued messages, drafts, attachments and dictation. Held, a message stands sharp over
+   theme, the same block the web draws, holding every line of what Dot asks, item 2835); the small marks that say
+   something waits for you (the Experimental badge, a memory note from outside content) wear its tint too, never a fixed
+   amber (item 2890). It supports queued messages, drafts, attachments and dictation. Held, a message stands sharp over
    the dimmed, blurred chat (item 2449): Dot's answer with its six reactions over it, a "…" listing what each does, and
    both with their menu under them (Quote, Copy, Select text, Read aloud, for yours when it was sent and Edit from
    here, and for a finished answer **New chat from here**, item 2866: a chat of its own with the same bot, holding this chat up to
    and including that answer, opened in place with a line at its top, "From" and the first chat's name, that leads back; the first
-   chat stays as it was, and a tap sent again after a failure makes one chat); a hold no longer selects an answer's words, Select text does; VoiceOver reaches it as the message's "Message
+   chat stays as it was, and a tap sent again after a failure makes one chat); a hold no longer selects an answer's words, Select text does, and its sheet shows the answer as the chat draws it (bold, code, lists, links, no Markdown marker) with every part of it selectable and copied as plain words (item 2891); VoiceOver reaches it as the message's "Message
    actions", and a press on the dim or VoiceOver's escape closes it. No row stands under a message (item 2571): its copy,
    its reactions and its time are the hold and the drag; under Dot's answer only the reactions that stand on it show, a
    tap taking one back. A drag of the chat to the left (item 2450) slides
