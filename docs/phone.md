@@ -635,7 +635,8 @@ the twenty-first pairing is refused until one is removed, and its code stays goo
 read keeps it from starting, and says so: a fault is never taken for no phones, which would pass for a removal; deleting
 the file unpairs every phone. The phone reaches Dot while the Mac is on and awake.
 
-Until it is removed, a phone's key is as strong as the Mac's own key, but for the ways into Dot: it cannot make a
+Each daemon route expressly declares whether a paired phone can use it; an undeclared route refuses the phone's key.
+This does not change what an already-paired phone can do. A phone's key cannot make a
 sign-in code, nor see or remove the paired phones, nor switch the iMessage channel or pair or remove a number of it, so a phone that is
 taken cannot open another way in, nor close yours. Nor can it widen for good what runs do
 without asking, which would outlast its removal (item 678, 403): add a connected app (a server Dot starts runs its
