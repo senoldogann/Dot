@@ -15240,3 +15240,53 @@ dialog.product-sheet::backdrop {
 .saved-row[data-pinned="true"] .row-actions .icon-btn[aria-pressed="true"] {
   color: var(--text);
 }
+
+/* The viewer's head: the revisions' picker and Restore, before the zoom. */
+.saved-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.saved-picker {
+  max-width: min(46vw, 320px);
+  height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.saved-restore {
+  border: 1px solid var(--border);
+}
+
+.saved-restore[hidden] {
+  display: none;
+}
+
+/* A viewer head with extra tools (viewer-head-extra): a phone's has no room for the picker beside the zoom and Close: it takes a row of its own under them. */
+@media (max-width: 720px) {
+  .viewer-head-extra {
+    flex-wrap: wrap;
+  }
+
+  .viewer-head-extra .viewer-tools {
+    display: contents;
+  }
+
+  .viewer-head-extra .saved-tools {
+    order: 2;
+    flex: 1 0 100%;
+  }
+
+  .saved-picker {
+    flex: 1 1 auto;
+    max-width: none;
+    min-width: 0;
+  }
+}
