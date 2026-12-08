@@ -739,6 +739,7 @@ struct ChatScreen: View {
     private func deliveryStatus(key: String, delivery: Delivery) -> some View {
         HStack(spacing: Space.xs) {
             Text(deliveryWords(delivery)).textRole(.label).foregroundStyle(isRejected(delivery) ? Tone.failure : Tone.tertiary)
+                .accessibilityIdentifier(delivery == .seen ? "owner.seen" : "owner.delivery")
             if case .rejected(let failure) = delivery {
                 if case .runEnded = failure {
                     Button(String(localized: "Send as a new message", comment: "Under a steer refused because its run ended")) { model.sendAsMessage(key) }.textRole(.label)
