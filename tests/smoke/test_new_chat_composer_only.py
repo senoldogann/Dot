@@ -1,7 +1,8 @@
-"""The new chat is its composer alone (item 2733): before its first message the home shows one roomy box in the middle
-of the page and nothing else (no face, no greeting, no starters, no first steps), with no border and a wider proportion
-than a line (taller, roomier); once the first message is sent the chat looks as it does today, its box a line with its
-hairline. A real server on the scripted model, at wide and narrow widths, in light and in dark."""
+"""The new chat is its composer alone (item 2733): before its first message the home shows one box in the middle of the
+page and nothing else (no face, no greeting, no starters, no first steps), with no border, resting one line high with
+its tool row under it as a chat's box does (item 2857), not a tall one; once the first message is sent the chat looks as
+it does today, its box a line with its hairline. A real server on the scripted model, at wide and narrow widths, in
+light and in dark."""
 
 import asyncio
 import time
@@ -32,12 +33,10 @@ TOKEN: str = "new-chat-composer-only-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 # How far the middle of the box may sit from the middle of the space under the top bar and of the stage, in CSS pixels.
 _TOLERANCE_PX: float = 2.0
-# The lane the box fills on a computer (--lane-w) and the bounds of its proportions (width over height): a roomy box,
-# not the line of 14 to 1 it was, and not a square either. A phone's width has less to give across.
+# The lane the box fills on a computer (--lane-w) and how high it may rest: one line of words and the row of controls
+# under it, about 97 px (item 2857), not the 152 px minimum that held it before. It grows as the text wraps.
 _LANE_PX: float = 768.0
-_WIDE_RATIO: tuple[float, float] = (4.0, 6.0)
-_NARROW_RATIO: tuple[float, float] = (2.2, 3.6)
-_MIN_HEIGHT_PX: float = 120.0
+_MAX_HEIGHT_PX: float = 120.0
 _SIDES: tuple[str, ...] = ("Top", "Right", "Bottom", "Left")
 # What a new chat's page may show beside its box: the page's own wrappers, and its title for a screen reader.
 _VISIBLE_OUTSIDE_THE_BOX: str = """() => {
@@ -135,7 +134,7 @@ async def _box(locator: Locator) -> dict[str, float]:
     return box
 
 
-async def test_an_empty_new_chat_shows_its_composer_alone_without_a_border_in_a_roomy_box(
+async def test_an_empty_new_chat_shows_its_composer_alone_without_a_border_one_line_high(
     runtime: Runtime, address: str, tmp_path: Path
 ) -> None:
     assert await runtime.store.list_thread_summaries(1) == [], "the new chat is empty: no chat exists yet"
@@ -145,15 +144,15 @@ async def test_an_empty_new_chat_shows_its_composer_alone_without_a_border_in_a_
             for width, height, scheme in _SHOTS:
                 page: Page = await _open(browser, address, width, height, scheme)
                 composer: Locator = page.locator(".home .composer")
-                # The box says what its marks open (no `#`: no chat stands behind it), and on a desk the sidebar says
-                # no chat is there yet.
+                # The box says what its marks open (no `#`: no chat stands behind it), and on a desk the sidebar lists
+                # Dot's row alone: no chat is there yet.
                 await expect(page.get_by_role("textbox", name="Goal")).to_have_attribute(
                     "title", "Type / for commands and skills, @ for agents, teams, chats, accounts and apps"
                 )
                 if width > 720:
-                    await expect(
-                        page.get_by_text("Nothing here yet. Your first chat with Dot will show up here.")
-                    ).to_be_visible()
+                    rows: Locator = page.get_by_role("navigation", name="Chats").locator(".side-bot, .side-chat")
+                    await expect(rows).to_have_count(1)
+                    await expect(rows.first).to_have_attribute("data-bot", "dot")
                 # Only the composer: the page's title for a screen reader and the box, no face, name, greeting,
                 # starters, card or row of any kind beside it.
                 await expect(page.locator(".home > *")).to_have_count(2)
@@ -182,15 +181,12 @@ async def test_an_empty_new_chat_shows_its_composer_alone_without_a_border_in_a_
                             state,
                             side,
                         )
-                # The proportions of a roomy box: as wide as the lane, and a few times wider than tall, not a line.
+                # The size of the box: as wide as the lane and resting one line high, not a tall one.
                 box: dict[str, float] = await _box(composer)
-                ratio: float = box["width"] / box["height"]
-                assert box["height"] >= _MIN_HEIGHT_PX, (width, box)
+                assert box["height"] <= _MAX_HEIGHT_PX, (width, box)
                 if width > 720:
                     assert abs(box["width"] - _LANE_PX) <= 1, (width, box)
-                    assert _WIDE_RATIO[0] <= ratio <= _WIDE_RATIO[1], (width, ratio, box)
                 else:
-                    assert _NARROW_RATIO[0] <= ratio <= _NARROW_RATIO[1], (width, ratio, box)
                     assert box["width"] >= width - 32, (width, box)
                 assert await composer.get_attribute("data-shape") == "expanded"
                 # In the middle of the page: across the stage and down the space under the top bar.
