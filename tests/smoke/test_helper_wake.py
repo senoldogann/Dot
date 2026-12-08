@@ -361,6 +361,9 @@ async def test_a_helper_started_without_a_wait_reports_to_the_run_that_goes_on_w
             "helper_report",
             helper.id,
         )
+        # Its words and author are fields too (item 2899): no page reads the note's words to the model.
+        assert noted.data["report"] == _report("quick")
+        assert (noted.data["agent_id"], noted.data["agent_name"]) == (None, None)
         await _settled(runtime, manager, parent.thread_id)
 
 

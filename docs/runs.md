@@ -118,7 +118,8 @@ the task's steps. A schedule's, a helper's or a review's task has none. The firs
 also asks the main model for the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words about the request, in your message's language, without a “Chat title:” label
 in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
 typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
-chats again on the task's `chat_titled` event, the iPhone's on the chat's `thread_changed` (a title moves its revision).
+chats again on the task's `chat_titled` event, which the lifecycle stream (`/api/stream`) and the list's stream carry (item 2900;
+before it the sidebar showed a new title only after a reload), the iPhone's on the chat's `thread_changed` (a title moves its revision).
 A task your message starts in the app is told, in the note under your message, how its answer reads (item 2266): the
 outcome first in one plain sentence, then only what you must know or do next; a text you asked for (a report, an
 analysis, a draft, a list, code) whole; no retelling of the work, which the task's record keeps. A helper's report, a
@@ -1586,7 +1587,11 @@ report is not lost. When it ends, its chat is told as a command in the backgroun
 work in the chat reads the report at its next step, in a note of Dot's (its `steer` event says `of_dot: true`, `source:
 "helper_report"` and the helper's `helper_run_id`, item 1686, so a client draws it as Dot's row, not the owner's
 message; the web and the phone fold it to one line, "A helper reported back", that opens to the report alone, without
-the note's words to the model, item 2329; a work order's note to its lead says `source: "work_report"` with the
+the note's words to the model, item 2329, and the event carries the report's own words and its author as fields, so
+that no client reads the note's words (item 2899: `report`, and for a bot's reply to a message `agent_id` and
+`agent_name`, which make the line "Scout reported back"; an event written before the fields is
+read by stripping the note's wrapper, the system note, the run's id, the fence and the lines the note adds after the
+report); a work order's note to its lead says `source: "work_report"` with the
 order's fields, item 2451, and the try's run in `attempt_run_id`, item 2588; every other note of Dot's from another
 run says `of_dot: true`), and a chat with no run at work gets a run started to read it (its source is
 `helper_report`, with the chat's choices and agent), unless the chat's queue holds or

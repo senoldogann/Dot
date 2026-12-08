@@ -18,8 +18,8 @@ import { t } from "../i18n.js";
 const REFRESH_MS = 10_000;
 // How a permission stands: the badge's tone and words.
 const DATABASE = {
-  granted: ["b-ok", "granted"],
-  missing: ["b-warn", "missing"],
+  granted: ["b-ok", t("views.system.granted")],
+  missing: ["b-warn", t("views.system.missing")],
   no_database: ["b-warn", t("views.channels.noMessagesSavedYet")],
 };
 // What a paired number or address means (item 595): what it writes to this Mac runs as the owner's command.

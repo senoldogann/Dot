@@ -288,8 +288,8 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// A note of Dot's from another run, drawn as Dot's row.
     case note(id: String, text: String)
     /// A helper that worked in the background came back (item 2329): its report, folded to one line until opened. The
-    /// text is the report the helper wrote, without the note's words to the model around it.
-    case helperReport(id: String, text: String)
+    /// report is what the helper wrote and who wrote it (item 2899), never the note's words to the model around it.
+    case helperReport(id: String, report: HelperReport)
     /// A work order came back to the run that gave it (item 2451): who worked on it, its title and how it ended on one
     /// folded line, the agent's own words once opened; never the note's words to the model.
     case workReport(id: String, report: WorkReport)
@@ -716,7 +716,7 @@ private func runItems(
     // with the routine's row.
     let opening: TranscriptItem =
         run.source == "helper_report"
-        ? .helperReport(id: "u:\(run.id)", text: helperReportWords(run.goal))
+        ? .helperReport(id: "u:\(run.id)", report: HelperReport(note: run.goal))
         : routineSources.contains(run.source)
             ? .automation(id: "u:\(run.id)", title: routineTitle(goal: run.goal, schedules: schedules), prompt: run.goal)
             : .owner(id: "u:\(run.id)", text: heard?.text ?? messageWords(run.goal), delivery: nil, files: [])
@@ -907,7 +907,9 @@ private func runItems(
             if event.data["question_id"]?.string != nil { continue }
             // A helper's report read by the run at work (item 2329) folds as the one that starts a run does.
             if event.data["source"]?.string == "helper_report" {
-                items.append(Built(item: .helperReport(id: "n:\(event.id)", text: helperReportWords(text)), category: .note, start: event.ts, end: event.ts))
+                // From the event's fields, or, for one written before them, from the note's words (item 2899).
+                let report: HelperReport = HelperReport(steer: event.data) ?? HelperReport(note: text)
+                items.append(Built(item: .helperReport(id: "n:\(event.id)", report: report), category: .note, start: event.ts, end: event.ts))
             } else if event.data["source"]?.string == taskResultSource {
                 // A task's result handed to this chat (item 2759) is Dot's line, from the daemon's `shown`.
                 items.append(Built(item: .taskResult(id: "n:\(event.id)", shown: event.data["shown"]?.string ?? text), category: .note, start: event.ts, end: event.ts))
@@ -1226,11 +1228,87 @@ public struct WorkReport: Sendable, Equatable, Hashable {
 /// The `source` of the `steer` event of a task's result handed to its chat (item 2759, `task_results.py`).
 public let taskResultSource: String = "task_result"
 
-/// The report a helper's note carries (item 2329): what stands between its `<delegate_content …>` and
-/// `</delegate_content …>` marks, trimmed; the whole note when it has no such marks.
-public func helperReportWords(_ note: String) -> String {
-    guard let open = note.range(of: "<delegate_content"), let openEnd = note[open.upperBound...].range(of: ">"),
-        let close = note[openEnd.upperBound...].range(of: "</delegate_content")
-    else { return note.trimmingCharacters(in: .whitespacesAndNewlines) }
+/// A helper's report that came back after the run that started it went on without it (item 2899, the daemon's
+/// `agent/reported_back.py`): the helper's own words, never fenced, and, when it is a bot's reply to a message
+/// (`message_agent`), the bot that wrote them: its id, whose face a row wears, and its name. A helper that is no bot's
+/// names none.
+public struct HelperReport: Sendable, Equatable, Hashable {
+    public let report: String
+    public let agentId: String?
+    public let agentName: String?
+
+    public init(report: String, agentId: String?, agentName: String?) {
+        self.report = report
+        self.agentId = agentId
+        self.agentName = agentName
+    }
+
+    /// The report a `steer` event's data carries (`source` `helper_report`); `nil` for any other steer, and for a report
+    /// written before the fields, which `init(note:)` reads from the note.
+    public init?(steer data: [String: JSONValue]) {
+        guard data["source"]?.string == "helper_report", let report = data["report"]?.string else { return nil }
+        let name: String? = data["agent_name"]?.string
+        self.init(report: report, agentId: data["agent_id"]?.string, agentName: name?.isEmpty == false ? name : nil)
+    }
+
+    /// The report of a note written before the fields, or of the goal of a run a report started: its words with the
+    /// note's words to the model taken out (`helperReportWords`), and no author.
+    public init(note: String) {
+        self.init(report: helperReportWords(note), agentId: nil, agentName: nil)
+    }
+}
+
+/// What stands between the marks of the first fence the note opens (`<tag …>` … `</tag …>`, `agent_reply` or
+/// `delegate_content`), trimmed; `nil` when it has none.
+private func fencedReport(in note: String) -> String? {
+    var first: (tag: String, at: Range<String.Index>)?
+    for tag in ["agent_reply", "delegate_content"] {
+        guard let at: Range<String.Index> = note.range(of: "<\(tag)") else { continue }
+        if let current = first, current.at.lowerBound <= at.lowerBound { continue }
+        first = (tag, at)
+    }
+    guard let opened = first, let openEnd = note[opened.at.upperBound...].range(of: ">"),
+        let close = note[openEnd.upperBound...].range(of: "</\(opened.tag)")
+    else { return nil }
     return String(note[openEnd.upperBound..<close.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
+/// The report a helper's note carries, for a note written before the report was a field (item 2329, then item 2899, as
+/// the web's `reportWords`): what stands between the fence's marks; else what follows the head of the helper's end,
+/// without what the note adds after the report; else the note without its leading "[system note]" line. Nothing of the
+/// note's words to the model is left: no "[system note]", no run id, no fence. A text with none of these marks is
+/// returned whole. Pure.
+public func helperReportWords(_ note: String) -> String {
+    if let inside: String = fencedReport(in: note) { return inside }
+    // The head of a helper's end as a note gives it: a bot's reply ("Scout (run run_1) ended as done after 3 steps.") or a
+    // helper's ("Delegated run run_1 on model ended as done after 3 steps."). Made here, not kept in a global: a regular
+    // expression is not `Sendable` in every SDK, and this runs only for a note written before the fields.
+    let head: NSRegularExpression? = try? NSRegularExpression(
+        pattern: #"^(?:Delegated run \S+ on \S+|.+? \(run \S+\)) ended as .+? after \d+ steps\.\n"#, options: [.anchorsMatchLines])
+    var words: String = note
+    if let match: NSTextCheckingResult = head?.firstMatch(in: note, range: NSRange(note.startIndex..., in: note)),
+        let found: Range<String.Index> = Range(match.range, in: note)
+    {
+        words = String(note[found.upperBound...])
+    } else if note.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("[system note]") {
+        words = note.firstIndex(of: "\n").map { String(note[note.index(after: $0)...]) } ?? ""
+    }
+    words = words.trimmingCharacters(in: .whitespacesAndNewlines)
+    // What a note adds after the report: the plan step it leaves open, what the lead is told of the other agents, the
+    // missing Verification section. They come in any order: peeled from the end until none is left.
+    let trailers: [NSRegularExpression] = [
+        #"\nIt was started for plan step \d+, which stays as it is:[^\n]*$"#,
+        #"\n(?:Still working in this chat:|No other agent works in this chat now:)[^\n]*$"#,
+        #"\nNo Verification section was reported;[^\n]*$"#,
+    ].compactMap { try? NSRegularExpression(pattern: $0) }
+    var before: String = ""
+    while before != words {
+        before = words
+        for trailer in trailers {
+            let range: NSRange = NSRange(words.startIndex..., in: words)
+            words = trailer.stringByReplacingMatches(in: words, range: range, withTemplate: "")
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
+    return words
 }

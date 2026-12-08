@@ -108,6 +108,7 @@ from dotagent.agent.question_cards import (
 from dotagent.agent.questions import OwnerAnswer, owner_answer, stored_options
 from dotagent.agent.reaction_words import ANSWER as ANSWER_MESSAGE
 from dotagent.agent.reaction_words import RELEASE_NOTE, follow_up_goal, queued_reaction_note
+from dotagent.agent.reported_back import ReportedBack, report_words
 from dotagent.agent.resume import (
     RESUME_SOURCE,
     RESUMED_EVENT,
@@ -677,6 +678,7 @@ class _HelperNote:
 
     text: str
     tainted: bool
+    reported: ReportedBack | None = None
 
 
 def handle_ended(handle: "RunHandle") -> bool:
@@ -2181,13 +2183,22 @@ class RunManager:
         if cut_by_restart(run):
             # Cut by the daemon's own end and not resumed (item 1668): no failure of the helper's, and said so.
             why_not: str = self._not_resumed.pop(run.id, "the daemon stopped before it could be")
-            return _HelperNote(cut_report_note(outcome, entry, why_not), tainted)
+            return _HelperNote(
+                cut_report_note(outcome, entry, why_not),
+                tainted,
+                ReportedBack(report=report_words(run.result), agent_id=None, agent_name=None),
+            )
         bot: AgentRecord | None = None
         if run.agent_id is not None and reports_as_agent(run):
             with contextlib.suppress(NotFoundError):
                 bot = await self._runtime.store.get_agent(run.agent_id)
         others: list[str] | None = None if bot is None else await self._others_working(entry)
-        return _HelperNote(late_report_note(outcome, entry, bot, others), tainted)
+        reported: ReportedBack = ReportedBack(
+            report=report_words(run.result),
+            agent_id=None if bot is None else bot.id,
+            agent_name=None if bot is None else bot.name,
+        )
+        return _HelperNote(late_report_note(outcome, entry, bot, others), tainted, reported)
 
     async def _others_working(self, entry: DetachedHelper) -> list[str]:
         """The names of the agents of ``entry``'s chat, other than the one that reported, whose run still works there
@@ -2235,7 +2246,7 @@ class RunManager:
                     continue
                 if isinstance(found, _HelperNote):
                     try:
-                        self.note(run_id, found.text, found.tainted, entry.helper_run_id, None)
+                        self.note(run_id, found.text, found.tainted, entry.helper_run_id, None, found.reported)
                     except RunConflict:
                         self._put_back_untold(thread_id, [*waiting, *entries[index:]])
                         return False
@@ -2640,14 +2651,21 @@ class RunManager:
             raise RunConflict("the run is not active", {"run_id": run_id}) from exc
 
     def note(
-        self, run_id: str, text: str, taints: bool, helper_run_id: str | None, work_report: WorkReport | None
+        self,
+        run_id: str,
+        text: str,
+        taints: bool,
+        helper_run_id: str | None,
+        work_report: WorkReport | None,
+        reported: ReportedBack | None = None,
     ) -> None:
         """Hand the running agent a note of Dot's from another run (a chat's note, a work order, a helper's answer),
         which it reads before its next step as it reads a steer: Dot's words, which clear no mark and say nothing to
         the reviewer, as :meth:`tell`'s do, and which are no sign that the owner is there (item 974). ``taints`` marks
         the reading run when the note carries words of content third parties can author. ``helper_run_id`` names the
         helper whose report the note is (item 1686: its ``steer`` event says so), and ``work_report`` the work order
-        whose end it tells (item 2451: its event carries the order's fields for the pages), ``None`` for any other note.
+        whose end it tells (item 2451: its event carries the order's fields for the pages), ``None`` for any other note;
+        ``reported`` is a helper's report's own words and author (item 2899), carried by the same event for the pages.
         Refused like a steer to a run that has ended."""
         handle: RunHandle = self._handle(run_id)
         try:
@@ -2662,6 +2680,7 @@ class RunManager:
                     taints=taints,
                     of_dot=True,
                     helper_run_id=helper_run_id,
+                    reported=reported,
                     work_report=work_report,
                 )
             )

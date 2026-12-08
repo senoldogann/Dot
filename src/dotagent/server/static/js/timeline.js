@@ -5,6 +5,7 @@
 
 
 import { workerName } from "./helperrow.js";
+import { helperReportFrom } from "./helperreport.js";
 import { reportNote, taskResultLine, workReportNote } from "./reportnote.js";
 import { workReportOf } from "./workreport.js";
 import { AUTO_LINES, settingValue } from "./appearance/settings.js";
@@ -1471,6 +1472,13 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         place(scope, taskResultLine(record.data, text), record.ts);
         return;
       }
+      // A helper's report (item 2329) is Dot's note, folded, never your message; it is drawn from the report's own fields,
+      // or from the note's words for an event written before them (item 2899), never as the note's words to the model.
+      // It carries the `reaction` mark of every note of Dot's, which the line below passes over, so it comes first.
+      if (record.data.source === "helper_report") {
+        place(scope, reportNote(helperReportFrom(record.data, text)), record.ts);
+        return;
+      }
       // Dot's note about a reaction of yours (item 586) is no message of yours, nor a line of the conversation: the chips
       // under the message say what you put on it, and a hold has its own line.
       if (record.data.reaction !== undefined) {
@@ -1480,11 +1488,6 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // holds your words, and they stand as your message, though the reaction vouches for nothing.
       if (record.data.owner_text !== undefined) {
         place(scope, userMessage({ text: record.data.owner_text, sentAt: record.ts, files, editFromHere: null }), record.ts);
-        return;
-      }
-      // A helper's report (item 2329) is Dot's note, folded, never your message.
-      if (record.data.source === "helper_report") {
-        place(scope, reportNote(text), record.ts);
         return;
       }
       // An answer to a question the run left (item 2332): the question's own line shows it, so it is not drawn twice.

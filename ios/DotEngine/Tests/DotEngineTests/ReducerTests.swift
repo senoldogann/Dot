@@ -391,7 +391,7 @@ final class ReducerTests: XCTestCase {
         let (chat, _): (ChatProjection, Int) = live(revision: 2, runs: [record("run_a", status: "done", at: 1), report])
         let items: [TranscriptItem] = transcript(of: chat, pending: [], mode: .showAll, streaming: true, context: .none)
         // Dot's own row, folded (item 2329), never the owner's message.
-        XCTAssertEqual(items.first { $0.id == "u:run_r" }, .helperReport(id: "u:run_r", text: "A helper that worked in the background ended"))
+        XCTAssertEqual(items.first { $0.id == "u:run_r" }, .helperReport(id: "u:run_r", report: HelperReport(note: "A helper that worked in the background ended")))
         XCTAssertEqual(items.first { $0.id == "u:run_a" }, .owner(id: "u:run_a", text: "goal of run_a", delivery: nil, files: []))
     }
 
