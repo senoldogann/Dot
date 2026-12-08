@@ -13141,17 +13141,6 @@
         }
       }
     },
-    "No saved pages yet": {
-      "comment": "Saved: empty",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz kaydedilen sayfa yok"
-          }
-        }
-      }
-    },
     "No schedule is switched on to run in the next 7 days.": {
       "comment": "Next 7 days: empty",
       "localizations": {
@@ -17737,17 +17726,6 @@
         }
       }
     },
-    "Save a page Dot shows in a chat, and it is kept here with its earlier revisions.": {
-      "comment": "Saved: empty",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un bir sohbette gösterdiği bir sayfayı kaydedin; önceki sürümleriyle burada saklanır."
-          }
-        }
-      }
-    },
     "Save note": {
       "comment": "Tool row of Dot's own tool: a note saved",
       "localizations": {
@@ -18096,17 +18074,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eklenti ara"
-          }
-        }
-      }
-    },
-    "Search saved pages": {
-      "comment": "Saved: the search of the saved pages by title",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kayıtlı sayfalarda ara"
           }
         }
       }

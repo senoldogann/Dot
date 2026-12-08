@@ -381,7 +381,8 @@ check from the simulator with no Google key. The same by hand:
    **Gallery** (item 2960): open the chat's **⋯** menu and choose **Gallery** to see its **Photos** and **Files**.
    Tap a photo and swipe to see another. An item's menu can **Show in chat**, **Save** it to **Saved**, or keep a
    copy on your iPhone: **Save to Photos** for pictures and **Share** for other files. You can also hold a photo or
-   file in the chat to save it without opening Gallery. Pull down in Gallery to refresh the list.
+   file in the chat to save it without opening Gallery. Gallery shows the list it last read at once and reads the
+   newest items again every time it opens; pull down to refresh it while it is open.
    Settings › **Saved** opens the same collection as the web.
 
    **Its look** (items 2282 and 2283): by default one neutral graphite family taken from the web app's Graphite theme,

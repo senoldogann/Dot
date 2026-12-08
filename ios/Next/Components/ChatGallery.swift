@@ -86,8 +86,9 @@ struct ChatGallery: View {
             .refreshable { await load(refresh: true) }
         }
         .task {
+            // The cached listing shows at once; the first page is read again on every open, as the web reads it.
             model.reuseGallery(thread)
-            if listing == nil { await load() }
+            await load(refresh: true)
         }
         .inspectorSheet(title: galleryTitle, close: close)
         .fullScreenCover(item: $photo) { start in
