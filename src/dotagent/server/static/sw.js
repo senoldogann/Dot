@@ -223,7 +223,9 @@ function pushed(event) {
 const pushInTurkish = new URL(worker.location.href).searchParams.get("lang") === "tr";
 // The app icon a push wears: the one the page chose (appicon.js names it in this worker's address, item 2970).
 const PUSH_ICONS = { minimal: "icons/icon-192.png", plush: "icons/plush/icon-192.png" };
-const pushIcon = PUSH_ICONS[new URL(worker.location.href).searchParams.get("icon") ?? "minimal"] ?? PUSH_ICONS.minimal;
+// Only the object's own names count: `constructor` or `__proto__` in the address must not reach Object's.
+const pushIconName = new URL(worker.location.href).searchParams.get("icon") ?? "minimal";
+const pushIcon = Object.hasOwn(PUSH_ICONS, pushIconName) ? PUSH_ICONS[pushIconName] : PUSH_ICONS.minimal;
 
 worker.addEventListener("push", (event) => {
   const message = pushed(event);
