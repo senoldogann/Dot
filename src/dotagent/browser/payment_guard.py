@@ -40,7 +40,8 @@ from dotagent.policy.elements import BOOKING_LABEL, FINANCIAL_ACTION, PRICED_ACT
 from dotagent.policy.spend import CURRENCY_CODES, CURRENCY_SIGNS
 
 # What a page calls to tell Dot of a press it stopped.
-# Both names are new for each Dot process, so a site cannot tell Dot's browser by a fixed one.
+# Both names are new for each Dot process, so no fixed name tells Dot's browser; their shape still can, as can the
+# rest of a browser driven over the DevTools protocol.
 PAYMENT_GUARD_BINDING: Final[str] = f"__p{secrets.token_hex(6)}"
 _GUARD_MARKER: Final[str] = f"__g{secrets.token_hex(6)}"
 # How long after a trusted press on a paying control the page's own presses and submits pass: Chrome's transient
@@ -88,8 +89,9 @@ def _amount_source() -> str:
 _GUARD_TEMPLATE: Final[str] = """
 (() => {
   const SETTINGS = __SETTINGS__;
-  // A document that has the guard keeps its revival under this name, a property nothing can replace or list:
-  // document.open() erases the window's listeners, and the next script's call puts them back.
+  // A document that has the guard keeps its revival under this name, a property nothing can replace (it is not
+  // enumerable, but getOwnPropertyNames lists it): document.open() erases the window's listeners, and the next
+  // script's call puts them back.
   const ON = SETTINGS.marker;
   if (Object.prototype.hasOwnProperty.call(window, ON)) { return window[ON](); }
   // What the guard reads with is taken now, before any script of the run: one that replaces a prototype's method
@@ -219,6 +221,7 @@ _GUARD_TEMPLATE: Final[str] = """
   };
   const guard = (event) => {
     const type = apply(eventType, event, []);
+    // A trusted press only arms: an error in judging it leaves the guard unarmed, which stops more, not less.
     if (event.isTrusted && type !== "submit") {
       for (let index = 0; index < ARMING.length; index += 1) {
         if (ARMING[index] === type && paysOnItsWay(event, type)) {
