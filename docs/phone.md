@@ -717,6 +717,8 @@ answers, past 1 KiB; the event streams go as they are written, and the fonts and
 are. The page names the modules its entry script imports statically (`modulepreload`), so a phone asks for them at once
 instead of one import after another; a page that is not the chat or the home loads its script when it is first asked
 for, and the browser fetches those scripts once it is idle, so that the first one asked for opens at once (item 388).
+Each page of the settings loads its own script only when it is opened, and none is fetched ahead (item 2974): fetching
+them all at the first idle moment held the first settings page back several times over.
 
 The service worker (`sw.js`) keeps the shell files as a fallback for when the Mac is out of reach and caches nothing
 under `/api`. It keeps them by the build of the pages they are of, which the daemon names in the `X-Dot-Pages` header of
