@@ -15182,3 +15182,58 @@ dialog.product-sheet::backdrop {
     background: var(--call-ata-state-speaking-call-ring-bg);
   }
 }
+
+/* ---------- Saved pages (item 2867) ---------- */
+
+/* Save over a page's corner: kept, it is filled. */
+.shown-page-save[data-saved="true"] {
+  color: var(--text);
+}
+
+.shown-page-save[data-saved="true"] .icon path {
+  fill: currentcolor;
+}
+
+.saved-bar {
+  margin-bottom: var(--space-3);
+}
+
+.saved-search {
+  width: 100%;
+}
+
+.saved-card {
+  padding: 0;
+}
+
+.saved-card > .saved-row {
+  align-items: center;
+}
+
+.saved-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .saved-open:hover .row-title {
+    text-decoration: underline;
+  }
+}
+
+.saved-chat {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+/* A pinned row is told apart by its pin button being pressed. */
+.saved-row[data-pinned="true"] .row-actions .icon-btn[aria-pressed="true"] {
+  color: var(--text);
+}

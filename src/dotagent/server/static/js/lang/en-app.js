@@ -772,6 +772,7 @@ export const EN_APP = {
   "main.handoffs": "Handoffs",
   "main.team": "Team",
   "main.watch": "Watch",
+  "main.saved": "Saved",
   "main.settings": "Settings",
   "main.controls": "Controls",
   "main.thisPageTriesAgainBy": "This page tries again by itself.",
@@ -966,6 +967,9 @@ export const EN_APP = {
   "pageframe.thePageLoadedAnotherPage": "The page loaded another page in its place, so Dot closed it.",
   "pageframe.fullScreen": "Full screen",
   "pageframe.openInYourBrowser": "Open in your browser",
+  "pageframe.save": "Save",
+  "pageframe.saved": "Saved. Open the Saved list",
+  "pageframe.savedToast": "Saved. When Dot updates this page, it becomes a new revision.",
   // panels.js
   "panels.savingTheEnd": "saving the end",
   "panels.aboutTitle": "About {title}",

@@ -120,6 +120,8 @@ const ROUTES = [
     parent: ([tab, id]) =>
       tab === undefined || !PHONE.matches ? null : id !== undefined ? `/settings/${tab}` : listedAs(tab) === tab ? "/settings" : `/settings/${listedAs(tab)}`,
   },
+  // What the owner saved from a chat, with its revisions (item 2867).
+  { tab: "saved", layout: "page", title: t("main.saved"), pattern: /^\/saved$/, load: () => import("./views/saved.js"), parent: () => null },
   // Every control of the interface on one page, for checking a look; not linked from the sidebar.
   { tab: "settings", layout: "page", title: t("main.controls"), pattern: /^\/controls$/, load: () => import("./views/controls.js"), parent: () => null },
 ];

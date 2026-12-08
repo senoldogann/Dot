@@ -1263,6 +1263,10 @@ the revisions, the newest first, each with a `page_id` that opens at `/pages/<pa
 any shown page. `POST /api/saved/{id}/restore` with `{"revision": n, "expected_revision": m}` publishes revision `n` as a
 new current revision, a copy under a page id of its own, and removes none, so a restore can be restored in turn;
 `expected_revision` is the revision the caller saw as current, and another change since answers 409 and writes nothing.
+On the web, **Save** is the button over the corner of a shown page, beside Full screen; once saved it reads "Saved" and
+leads to the **Saved** page (item 2867, `#/saved`, the bookmark at the sidebar's foot), which lists the outputs, pins and
+removes them, searches the titles and opens one's current revision in the viewer of pages (the page's sandboxed frame,
+unchanged). Its picker of revisions and Restore, and Dot Next's list, come after.
 **Deleting a chat deletes the outputs saved from it**, with their revisions, and nothing else deletes them.
 
 **Cards in the conversation (item 1967).** Charts and product cards are Experimental. `show_cards(cards)` shows up to six validated cards, in order, as one stored

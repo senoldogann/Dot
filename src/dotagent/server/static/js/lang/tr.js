@@ -301,6 +301,7 @@ const CORE = {
   "sidebar.cancelSelection": "Seçimi iptal et",
   "sidebar.schedules": "Rutinler",
   "sidebar.watch": "Mac'i izle",
+  "sidebar.saved": "Kaydedilenler",
   "watch.title": "İzle",
   "watch.about": "Mac'in ekranı canlı olarak burada; bir görev çalışsa da çalışmasa da. Bu sayfa kapalıyken ya da görünmüyorken hiçbir şey kaydedilmez; açıkken macOS ekran kaydı simgesini gösterir.",
   "watch.screen": "Mac'in ekranı, canlı",

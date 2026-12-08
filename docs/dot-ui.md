@@ -49,8 +49,8 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
   while an unread chat stands behind it; a
   search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. One rule decides what needs the owner and what counts as unread, here and on the phone (item 2843, `sidebotwords.js`, `tests/fixtures/needs_owner.json`): a chat needs you when an ask waits in it (its newest run's, an older run's, a helper's or a task's) or its run is blocked on one, and then it stands in **Needs you** and is never left under Hidden, whatever its flag; the chats you hid and a bot's own work add no unread count, and **Needs you** is a section that is always in sight, never a filter. And at the
-  foot three small buttons: Settings, Connect
-  apps and Watch the Mac. The bots
+  foot four small buttons: Settings, Connect
+  apps, Saved (item 2867) and Watch the Mac. The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
   page, then All bots, New bot and Ready-made bots (item 2327, `#/settings/agents?ready=bots`: the Bots page with the
   single ready-made bots open and in sight). Routines has no icon here: its page is Settings › Scheduled tasks (`#/settings/schedules`, a row of `settingstabs.js`). A row's face (item
@@ -113,6 +113,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |
 | One team | `teams.js` | A team's bots, its name and purpose, and a box to message it; under it a bot's page's sections in a bot's page's order (item 2289, the one profile standard below): the schedules of its chats (by their `thread_id`) and its chats. |
 | Watch | `watch.js` | The Mac's screen, live, whether a task works or not. |
+| Saved | `saved.js` | The pages saved from a chat (item 2867, `#/saved`, the bookmark at the sidebar's foot): the pinned ones first, then the latest; a search by title; each row says its revision, when it changed and its chat, and pins, removes or opens: opened, the output's current revision is the page full screen in the viewer of pages, the same sandboxed frame. Save is the button over the corner of a shown page, by Full screen; once saved it leads here. See Saved outputs in [Runs](runs.md). |
 | Scheduled tasks | `schedules.js` | Settings › Scheduled tasks: goals once or on a cron schedule while the daemon runs, a list of rows and a page for the form. |
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
 | Settings | `settings.js` | The settings shell: the breadcrumb in the bar, the page of the open tab (the nav is in the sidebar, `settingsnav.js`), and on a phone the sheet of the pages. Every setting with a route is on these pages; the iPhone app Dot Next has each of them too, or shows it read only where the daemon refuses a phone's key (owner's decision 2026-11-29; the table is [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)). |
