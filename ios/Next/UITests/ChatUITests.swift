@@ -298,8 +298,9 @@ final class ChatUITests: XCTestCase {
     }
 
     /// Item 2105 (the owner's word of 2026-11-28): a run that simply works has no segment in the capsule and the capsule
-    /// no Stop; the live line says it works, and the composer's button, the field empty, is the one Stop, a tap away.
-    func testAWorkingRunHasNoStatusOrStopInTheCapsuleAndTheComposerIsItsStop() {
+    /// no Stop; the live line says it works and, since item 2946 (the owner's decision of 2026-12-08), carries the one
+    /// Stop at its right end, while the composer's button stays the Send.
+    func testAWorkingRunHasNoStatusOrStopInTheCapsuleAndItsStopIsOnTheLiveLine() {
         let app: XCUIApplication = launch("n2-chat")
         let plan: XCUIElement = app.buttons["capsule.plan"]
         XCTAssertTrue(plan.waitForExistence(timeout: 10), "the capsule keeps what else it has to say")
@@ -307,7 +308,11 @@ final class ChatUITests: XCTestCase {
         XCTAssertFalse(app.buttons["capsule.stop"].exists, "no Stop in the capsule")
         let send: XCUIElement = app.buttons["composer.send"]
         XCTAssertTrue(send.exists)
-        XCTAssertEqual(send.label, "Stop", "the composer's button stops the run")
+        XCTAssertEqual(send.label, "Send", "the composer's button stays the Send while the run works")
+        let stop: XCUIElement = app.buttons["work.stop"]
+        for _ in 0..<4 where !stop.exists { app.swipeUp() }
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the run's Stop is on its live line")
+        XCTAssertEqual(stop.label, "Stop")
         let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         shot.name = "capsule-working"
         shot.lifetime = .keepAlways
@@ -366,38 +371,29 @@ final class ChatUITests: XCTestCase {
         beside.terminate()
     }
 
-    /// The owner's order of 2026-11-25: a long press on the composer's button while a run works opens Steer now and
-    /// Queue, the follow-up setting's way (Queue) checked; each pick sends the draft. No Stop in the chat's header.
-    func testALongPressOnSendOffersSteerNowAndQueue() {
-        let app: XCUIApplication = launch("n2-chat", defaults: ["-followUp", "queue"])
+    /// Item 2946 (the owner's decision of 2026-12-08, after the order of 2026-11-25 that a long press offered Steer now
+    /// and Queue): while a run works the composer's button is the Send, the box says "Message Dot", a long press offers
+    /// no other way, and a tap sends the draft into the run. No Stop in the chat's header; the run's is on its live line.
+    func testWhileARunWorksTheSendStaysTheSendAndSteers() {
+        let app: XCUIApplication = launch("n2-chat")
         let field: XCUIElement = app.descendants(matching: .any).matching(identifier: "composer.field").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertFalse(app.navigationBars.buttons["Stop"].exists, "no Stop in the chat's header")
-        for (way, words) in [("Steer now", "Look at the logs first"), ("Queue", "Then book the car service")] {
-            field.tap()
-            field.typeText(words)
-            let send: XCUIElement = app.buttons["composer.send"]
-            XCTAssertEqual(send.label, "Queue: starts after this task", "a tap queues, as the setting says")
-            send.press(forDuration: 1.2)
-            // The menu's subtitles join the title in the label on some iOS versions; the shots show them.
-            let steer: XCUIElement = app.buttons["composer.followUp.steer"]
-            let queue: XCUIElement = app.buttons["composer.followUp.queue"]
-            XCTAssertTrue(steer.waitForExistence(timeout: 3), "the menu opened")
-            XCTAssertTrue(steer.label.hasPrefix("Steer now"), "the title, with its subtitle where the tree has it: \(steer.label)")
-            XCTAssertTrue(queue.label.hasPrefix("Queue"), "the title, with its subtitle where the tree has it: \(queue.label)")
-            let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
-            shot.name = "composer-follow-up-menu"
-            shot.lifetime = .keepAlways
-            add(shot)
-            XCTAssertTrue(queue.isSelected, "the setting's way is checked")
-            XCTAssertFalse(steer.isSelected)
-            (way == "Steer now" ? steer : queue).tap()
-            // Polled, the field read afresh each time: on GitHub's runner a predicate expectation on the field kept
-            // seeing the draft long after the field was empty (item 1903).
-            let deadline: Date = Date().addingTimeInterval(15)
-            while ((field.value as? String) ?? "").contains(words), Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.25)) }
-            XCTAssertFalse(((field.value as? String) ?? "").contains(words), "\(way) sent the draft: \(String(describing: field.value))")
-        }
+        XCTAssertEqual(field.placeholderValue, "Message Dot", "the box keeps its own words over a run at work")
+        let words: String = "Look at the logs first"
+        field.tap()
+        field.typeText(words)
+        let send: XCUIElement = app.buttons["composer.send"]
+        XCTAssertEqual(send.label, "Send", "a tap sends, as the web's does")
+        send.press(forDuration: 1.2)
+        XCTAssertFalse(app.buttons["composer.followUp.steer"].waitForExistence(timeout: 2), "no other way is offered")
+        XCTAssertFalse(app.buttons["composer.followUp.queue"].exists)
+        send.tap()
+        // Polled, the field read afresh each time: on GitHub's runner a predicate expectation on the field kept
+        // seeing the draft long after the field was empty (item 1903).
+        let deadline: Date = Date().addingTimeInterval(15)
+        while ((field.value as? String) ?? "").contains(words), Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.25)) }
+        XCTAssertFalse(((field.value as? String) ?? "").contains(words), "the Send sent the draft: \(String(describing: field.value))")
     }
 
     /// Item 1880: the plan is a segment of the one working pill, never a card in the stream; a tap opens its checklist.
@@ -851,6 +847,7 @@ final class ChatUITests: XCTestCase {
         // "No matches found for work.line" when the read met the redraw (run 47201544881).
         let waiting: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Waiting for you"), object: line)
         XCTAssertEqual(XCTWaiter.wait(for: [waiting], timeout: 5), .completed, "the line says what it waits for")
+        XCTAssertFalse(app.buttons["work.stop"].exists, "an ask waits: the dock's Stop is the run's one Stop (item 2946)")
         XCTAssertGreaterThanOrEqual(line.frame.height, 44 - 0.01, "the line is a button: a 44 pt tap target (the design bar; a frame comes out as 43.99999 on this simulator)")
         // The run's calls, one line in plain words since item 1909 ("Started 1 helper and opened 1 page").
         let step: XCUIElement = app.buttons["tools.group"].firstMatch

@@ -770,7 +770,7 @@ struct BotNewChat: View {
                 placeholder: team != nil ? String(localized: "Message the team", comment: "Group chat: the placeholder of the new chat's box") : bot.map { $0.isDot ? String(localized: "Message Dot", comment: "Placeholder of the composer") : askPlaceholder($0.record.name) }
                     ?? String(localized: "Message Dot", comment: "Placeholder of the composer"),
                 buttons: composerButtons(
-                    hasContent: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty, runActive: false, followUp: .queue, editing: false),
+                    hasContent: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty, editing: false),
                 perform: { _ in send() }, model: chip, openSettings: { choosing = true }, suggestions: starterSuggestions)
             .disabled(keepingMessage)
             .padding(.horizontal, Space.s)

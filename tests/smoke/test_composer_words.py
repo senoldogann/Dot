@@ -276,12 +276,11 @@ async def test_while_a_run_works_a_message_steers_it_and_the_choice_for_one_mess
                 dock: Locator = page.locator(".dock .composer")
                 pill: Locator = dock.locator(".composer-pill[data-pill='reasoning']")
                 box: Locator = dock.locator("textarea")
-                # A message sent while a run works steers it (item 2772): the box says so, and the send has one way.
-                await expect(box).to_have_attribute("placeholder", re.compile(r"^Tell the running task"))
+                # A message sent while a run works steers it (item 2772), and the box keeps its own words and its Send
+                # (item 2950): the run's Stop is on its status line.
+                await expect(box).to_have_attribute("placeholder", re.compile(r"^Message "))
                 await box.fill("one more")
-                await expect(dock.locator(".btn.send")).to_have_attribute(
-                    "aria-label", "Send now into the running task"
-                )
+                await expect(dock.locator(".btn.send")).to_have_attribute("aria-label", "Send")
                 await expect(page.get_by_role("menu")).to_have_count(0)
                 await dock.locator(".btn.send").click(button="right")
                 await expect(page.get_by_role("menu")).to_have_count(0)

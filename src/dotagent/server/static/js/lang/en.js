@@ -77,8 +77,6 @@ const CORE = {
   "intent.sendToTask": "Send to task",
   "intent.held": "The task is on hold: write to let it go on",
   "intent.heldShort": "Write to let it go on",
-  "intent.steerPlaceholder": "Tell the running task",
-  "intent.steerPlaceholderShort": "Tell the running task",
   "intent.queuePlaceholder": "Queue a message",
   "intent.queuePlaceholderShort": "Queue a message",
   // The composer (composer.js).

@@ -72,8 +72,10 @@ it calls nothing, or nothing but finish, or folds them with the steps; before it
 folded once the step ended. Nothing is said that the run is not doing: while it writes a
 message the line is not there. A step that waits on something is said on a quiet line of its own in the line's place
 (item 1909, as Dot Next's `WaitingLine` draws it): the terminal's mark, “Waiting · pull request #554 is merged” and
-**Details**, which opens the run's Outcome in the side panel, while the work line stands aside; Stop is the composer's
-alone on both surfaces. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
+**Details**, which opens the run's Outcome in the side panel, while the work line stands aside. The run's **Stop** is a small
+button at the right end of whichever of the two shows (item 2950: the composer's send stays Send while a run works, and
+its box keeps its own words, "Message Dot"; the run's Stop is here, on its live status line, and `/stop` still stops it
+from the box); a delegated run's pill has its own. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
 over and took a step of its own, the line can stay as the fold of that work: “Worked for 2m 14s”, how long it took, with a
 chevron that points down once the steps are open (item 2662, as Dot Next folds a finished stretch of work; item 1904:
 the reading is how long, the steps a tap away), pressed to show the steps and again to fold them back. On the Mac it is
@@ -625,7 +627,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   its next check, item 1685), and a step past the run's limit ends with its finish. It also clears the run's
   untrusted mark (see [Safety](safety.md#safety)); a reaction on one of its messages reaches it the same way and
   clears nothing (see
-  [Reactions on Dot's messages](#reactions-on-dots-messages)).
+  [Reactions on Dot's messages](#reactions-on-dots-messages)). The note stored under the goal of a run that your message
+  started in the app tells it how to answer such a message (item 2955): in one short line of text before it goes on
+  ("Okay, I'll also check X") when the message changes the plan or asks something, and with no reply when it only adds
+  detail.
 - A run belongs to the daemon, not to the page that started it: leave the chat and it goes on, its status stays live in
   the sidebar, and you can steer it when you come back.
 - `dotx run` hands its run to the daemon while one runs (item 1203, [The command line](command-line.md)): it is then the
@@ -729,7 +734,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
 - The tasks on the pages and the phone (item 2013, slice 3): a chat with a lane lists its tasks over the composer,
   **Tasks**, the chat's own first (*This chat*), each with how it stands (*Working*, *Waits for you*, *Done*,
   *Stopped*, *Failed*), a **Stop** for one at work and **Open** for another than the page's; on a phone the capsule
-  says *2 tasks* and opens the same rows in a sheet. A task's own page draws no line of whose task it is. The composer's Stop of a chat with tasks stops every one of them; a row's Stop stops its task alone. A
+  says *2 tasks* and opens the same rows in a sheet. A task's own page draws no line of whose task it is. The run's Stop, at the right end of its live status line (item
+  2950; on the phone the live line's, item 2946), stops every task of a chat with tasks; a row's Stop stops its task alone. A
   message routed elsewhere is told in a toast (*Sent to <task>*, *Started a new task: <task>*, *Stopped every task*),
   with **Move** for a message queued in a task, a task's run its words started, or a new task: it offers the chat's
   other tasks and, but for a new task, **New task**. A message steered into a run already at work on its own task
@@ -795,7 +801,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   how often it asks again ("Loops every 30 minutes", "Loops every day at 10:00" for a schedule a run of it made, where it
   read `cron 0 10 * * *` before item 590) and when next, and, as well as the pencil, the play and the switch every
   schedule has, a **Stop repeating** (an ✕) that asks first and deletes the schedule (the task at work goes on; the
-  composer's Stop stops that). On a phone the panel is the **Task details** button's sheet. A rhythm a cron
+  Stop on its live status line stops that). On a phone the panel is the **Task details** button's sheet. A rhythm a cron
   expression cannot keep exactly, or one shorter than `[scheduler] min_interval_s`, is refused (422); a new chat then
   starts nothing, nor when `[scheduler] max_schedules` are switched on already.
 - Files can go with a goal or a steering message (attach, drop or paste them in the web UI; at most 10 of 20 MB
@@ -812,8 +818,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   reads any attached file, as material rather than instructions; the pencil on its chip puts it back into the box as
   text. A message of files alone goes too (item 445): a send with an empty box and a file or a picture starts the run
   with the line its files are worth — "See the attached file." for one, "See the attached files." for more — and the
-  files attached; with neither, the box stays put, and on a run at work a send with a file listed is a send, never the
-  Stop an empty box makes it. Text, code, PDF, Word, Excel and PowerPoint files are put into the message as text (a long one
+  files attached; with neither, the box stays put, and on a run at work a send with a file listed is a send. Text, code, PDF, Word, Excel and PowerPoint files are put into the message as text (a long one
   shortened, with its path to read the rest), images go to the model as images or, for a model that cannot see, as the
   main model's
   description. A Word document (`.docx`) reads as its paragraphs and tables in order, headings and list items marked as

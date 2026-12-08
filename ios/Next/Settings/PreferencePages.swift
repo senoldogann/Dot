@@ -80,10 +80,10 @@ struct ProfilePage: View {
 
 // MARK: General
 
-/// Settings › General: the language, timestamps, follow-up, confirmations, and dictation.
+/// Settings › General: the language, timestamps, confirmations, and dictation. A message sent while a run works steers it
+/// (item 2946), so there is no follow-up choice.
 struct GeneralPage: View {
     @AppStorage(PrefKey.timestampFormat) private var timestampRaw: String = TimestampFormat.system.rawValue
-    @AppStorage(PrefKey.followUp) private var followUpRaw: String = FollowUp.queue.rawValue
     @AppStorage(PrefKey.confirmDelete) private var confirmDelete: Bool = true
     @AppStorage(PrefKey.dictationLanguage) private var dictationRaw: String = DictationLanguage.app.rawValue
     @State private var appLanguage: AppLanguage = AppLanguage.chosen(.standard)
@@ -109,19 +109,6 @@ struct GeneralPage: View {
                 ForEach(TimestampFormat.allCases, id: \.self) { format in
                     RadioRow(title: format.title, description: clockWords(sampleTime, format: format, locale: locale), isSelected: timestampRaw == format.rawValue) { timestampRaw = format.rawValue }
                 }
-            }
-            GroupedSection(
-                header: String(localized: "Follow-up while Dot works", comment: "Settings section: what a message written during a run does"),
-                footer: String(localized: "The other way is always on a long press of the button.", comment: "Footer of the follow-up setting")
-            ) {
-                RadioRow(
-                    title: String(localized: "Queue", comment: "Follow-up setting: queued after the run"),
-                    description: String(localized: "Starts after the task at work", comment: "Follow-up setting: what Queue does"), isSelected: followUpRaw == FollowUp.queue.rawValue
-                ) { followUpRaw = FollowUp.queue.rawValue }
-                RadioRow(
-                    title: String(localized: "Steer", comment: "Follow-up setting: sent into the run"),
-                    description: String(localized: "Goes into the running task; an unrelated request starts a task of its own", comment: "Follow-up setting: what Steer does"), isSelected: followUpRaw == FollowUp.steer.rawValue
-                ) { followUpRaw = FollowUp.steer.rawValue }
             }
             GroupedSection(header: String(localized: "Confirmations", comment: "General section: which actions ask first"), footer: nil) {
                 ToggleRow(systemImage: "trash", title: String(localized: "Ask before deleting a chat", comment: "General: confirm deleting a chat"), description: nil, isOn: $confirmDelete)

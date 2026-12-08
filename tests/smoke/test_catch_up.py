@@ -202,7 +202,8 @@ async def test_a_runs_page_shows_a_message_queued_while_its_connection_was_broke
             await model.asked.wait()
         async with _page(server, f"runs/{run.id}") as page:
             queue: Locator = page.locator(".dock .queue")
-            await expect(page.locator(".dock .btn.send")).to_have_attribute("aria-label", "Stop")
+            await expect(page.locator(".dock .btn.send")).to_have_attribute("aria-label", "Send")
+            await expect(page.locator(".work-stop").first).to_be_visible()
             await expect(queue).to_be_hidden()
             await _break(page, server)
             await manager.queue(
