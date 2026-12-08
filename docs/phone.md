@@ -848,6 +848,10 @@ can be moved through. The chat of a run older than the newest the phone holds sh
 web page shows the same tiles in its box and over a sent message ([Runs](runs.md#tools)). The model button in the
 composer wears the provider's mark; a model of OpenCode or OpenCode Go always wears OpenCode's mark, and a DeepSeek,
 Kimi, GLM, Qwen or MiniMax model that OpenRouter or Ollama hosts wears a neutral symbol instead of the gateway's.
+A message sent while a task works says *👋 Seen* under its bubble once the task has read it at its next step (item 2947):
+the phone reads the run's `steer_seen` event, which stands right after that message's `steer` event, so each message of
+several keeps its own; one the task has not read yet shows its delivery line as before, and a note of Dot's or an answer to
+a question gets none. The web draws the same as a 👋 chip on the bubble ([Runs](runs.md#dots-reactions-on-your-messages)).
 
 After Send, the message's photos and videos stand in its bubble at once, from the phone's own previews, each with a quiet
 ring of its share sent while it uploads (item 2109); under the bubble *Pending* and **Cancel upload** (no line of its own

@@ -413,6 +413,43 @@ final class ConversationTests: XCTestCase {
             conversation(of: cold, pending: [], streaming: true, context: .none).map(\.id), ["u:run_a", "chart:11:0", "products:11:0", "r:run_a"])
     }
 
+    /// An action card (`show_cards`, kind `action`, item 2942) stands where it was shown, in the conversation and after a cold
+    /// reopen, one item to a card, in the event's order and numbered among the action cards of its event; a card with an action the daemon does not
+    /// know, no target or a setting it does not list is left out, and so is every other kind.
+    func testAnActionCardStandsWhereItWasShownAndABadOneIsLeftOut() throws {
+        func card(_ action: String, _ target: String?) -> JSONValue {
+            var fields: [String: JSONValue] = ["kind": .string("action"), "action": .string(action)]
+            if let target { fields["target"] = .string(target) }
+            return .object(fields)
+        }
+        let chart: JSONValue = .object([
+            "kind": .string("chart"), "title": .string("Sales"), "chart_type": .string("bar"), "x": .array([.string("Jan")]),
+            "series": .array([.object(["name": .string("a"), "values": .array([.int(1)])])]),
+        ])
+        let cards: [JSONValue] = [
+            card("connect_connector", "github"), card("open_url", "github"), card("choose_scope", nil), card("open_setting", "vault"), chart,
+            card("choose_scope", "github"), card("open_setting", "schedules"),
+        ]
+        let shown: EventRecord = event(11, "cards_shown", ["version": .int(1), "cards": .array(cards)])
+        XCTAssertEqual(
+            ShownAction.cards(of: shown),
+            [
+                ShownAction(kind: .connectConnector, target: "github"), ShownAction(kind: .chooseScope, target: "github"),
+                ShownAction(kind: .openSetting, target: "schedules"),
+            ])
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Connect GitHub first, then choose the repositories.", []), shown,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Waiting for GitHub.")]),
+        ], pageEvents: nil)
+        XCTAssertEqual(
+            conversation(of: live, pending: [], streaming: true, context: .none).map(\.id),
+            ["u:run_a", "a:10", "action:11:0", "chart:11:0", "action:11:1", "action:11:2", "r:run_a"])
+        let cold: ChatProjection = chat(status: "done", [], pageEvents: [shown])
+        XCTAssertEqual(
+            conversation(of: cold, pending: [], streaming: true, context: .none).map(\.id),
+            ["u:run_a", "action:11:0", "chart:11:0", "action:11:1", "action:11:2", "r:run_a"])
+    }
+
     /// Social posts (`show_cards`, kind `post`, item 2188) next to each other stand as one row where they were shown,
     /// a chart between two posts splitting them in two rows; a malformed post is left out of its row without splitting
     /// it, a link off the platform's own site or on a draft is dropped, and an earlier Dot's `post_draft` is the owner's

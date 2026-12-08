@@ -4542,6 +4542,17 @@
         }
       }
     },
+    "Choose": {
+      "comment": "Action card: the button that opens a connected app's own page to choose what Dot may reach",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seç"
+          }
+        }
+      }
+    },
     "Choose a file": {
       "comment": "Ask dock: picks the key file a card of secrets asks for",
       "localizations": {
@@ -14748,6 +14759,17 @@
         }
       }
     },
+    "Open page": {
+      "comment": "Action card: the button that opens a page of Settings",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayfayı aç"
+          }
+        }
+      }
+    },
     "Open source licences": {
       "comment": "Settings: the licences of what Dot uses (item 2214)",
       "localizations": {
@@ -18133,6 +18155,17 @@
         }
       }
     },
+    "Seen": {
+      "comment": "Under an owner's message sent while a task works: the task read it at its next step (item 2947); a waving hand stands before the word",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görüldü"
+          }
+        }
+      }
+    },
     "Seen %lld times · last %@": {
       "comment": "Problems: how often a problem was seen and when last; the arguments are the count and how long ago",
       "localizations": {
@@ -20631,6 +20664,17 @@
         }
       }
     },
+    "Tasks Dot starts by itself": {
+      "comment": "Action card: the line under Scheduled tasks",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un kendiliğinden başlattığı görevler"
+          }
+        }
+      }
+    },
     "Tasks are handed this note again.": {
       "comment": "Memory: a note about the owner was said to be right",
       "localizations": {
@@ -21170,6 +21214,17 @@
         }
       }
     },
+    "The apps and services Dot works with": {
+      "comment": "Action card: the line under Connect apps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un çalıştığı uygulamalar ve hizmetler"
+          }
+        }
+      }
+    },
     "The camera closed because something else took it. Tap Show Dot to try again.": {
       "comment": "Call screen: the camera was interrupted (another app, a call) while Show Dot was open",
       "localizations": {
@@ -21309,6 +21364,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anahtar bu telefonda saklanamadı."
+          }
+        }
+      }
+    },
+    "The keys of the AI services": {
+      "comment": "Action card: the line under AI services",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapay zekâ hizmetlerinin anahtarları"
           }
         }
       }
