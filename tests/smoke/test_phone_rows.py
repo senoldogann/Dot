@@ -1,6 +1,7 @@
 """The touch work log keeps a short, steady pitch for a group of successful calls."""
 
-# Test-change: Seed the file so all the calls succeed and form a group under the phone rule.
+# Test-change: the calls are listings of the workspace, not reads of a file. A read lists its file under its row as a
+# chip (item 2781), so the rows stood 68 px apart; a listing names no file, so the rows' own pitch is what is measured.
 
 import asyncio
 import time
@@ -29,7 +30,8 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "phone-rows-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
-_READ: ScriptedCall = ScriptedCall(tool="read_file", arguments={"path": "notes.txt"})
+# A call that names no file: a read lists its file under its row (item 2781), which is not the pitch measured here.
+_LIST: ScriptedCall = ScriptedCall(tool="list_dir", arguments={"path": "."})
 _RUN_WAIT_S: float = 60.0
 # What a row may be on a phone: a line's height and a thumb's, and never a button's 40 with a paragraph's gaps.
 _ROW_MIN_PX: int = 28
@@ -39,7 +41,7 @@ _PITCH_MAX_PX: int = 34
 
 def _script() -> list[ScriptedTurn]:
     return [
-        ScriptedTurn(text="", calls=(_READ, _READ, _READ)),
+        ScriptedTurn(text="", calls=(_LIST, _LIST, _LIST)),
         ScriptedTurn(text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Done.", "success": True}),)),
     ]
 
@@ -55,7 +57,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     )
     workspace = home / "workspace"
     workspace.mkdir()
-    (workspace / "notes.txt").write_text("Notes for the work log.\n", encoding="utf-8")
+    (workspace / "notes.txt").write_text("Notes for the work log.\n", encoding="utf-8")  # so the listing is not empty
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
     patch.setenv("DOT_HOME", str(home))
     patch.setenv("DOT_CHROME_DIR", str(tmp_path_factory.mktemp("chrome")))
@@ -199,7 +201,7 @@ async def _settled_rows(page: Page) -> dict[str, object]:
 async def test_a_runs_rows_stand_close_on_a_phone(served: tuple[RunManager, str]) -> None:
     manager, _address = served
     run: RunRecord = await manager.start(
-        "Read the notes.", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
+        "List the workspace.", "task", SCRIPTED_MODEL, None, "test", None, None, "standard", None, "yolo", False, ()
     )
     async with asyncio.timeout(_RUN_WAIT_S):
         ended: RunRecord = await manager.wait(run.id)
