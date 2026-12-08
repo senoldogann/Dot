@@ -389,9 +389,10 @@ export function chatNoteLine(noted) {
   );
 }
 
-// What each reaction of Dot's on a message of yours says, for its tooltip and a screen reader (item 664).
+// What each reaction of Dot's on a message of yours says, for its tooltip and a screen reader (item 664). The 👋 is the
+// run's "seen": it read the message you sent as it worked (item 2945).
 /** @type {Record<string, import("./i18n.js").WordKey>} */
-const DOT_REACTION_WORDS = { "👍": "messages.reactionUnderstood", "👀": "messages.reactionLooking" };
+const DOT_REACTION_WORDS = { "👍": "messages.reactionUnderstood", "👀": "messages.reactionLooking", "👋": "messages.reactionSeen" };
 
 /** Dot's reaction `reaction` on the message `message` (a `userMessage`, item 664): a small round badge on the corner of
  * its bubble, as a chat shows one. A second one takes the first one's place. Its name says what it means, the same on

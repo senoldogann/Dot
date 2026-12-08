@@ -15,12 +15,15 @@ from pydantic import JsonValue, ValidationError
 
 from dotagent.agent.attachments import (
     ATTACHMENTS_EVENT,
+    STEER_SEEN_EVENT,
     RunInbox,
     StoredAttachment,
     UserInput,
     attachment_summary,
     message_with_attachments,
     steer_event,
+    steer_seen_by_the_run,
+    steer_seen_event,
 )
 from dotagent.agent.bounds import bounded_tools
 from dotagent.agent.cache_report import cache_ttl_for
@@ -3848,6 +3851,14 @@ async def _finish_at_limit(
     return _with_restated(restating, at_limit)
 
 
+async def _emit_steer(runtime: Runtime, run_id: str, sent: UserInput, tainted: bool) -> None:
+    """The ``steer`` event of a message that reached the run, and, for a message of the owner's own, the run's "seen"
+    of it (item 2945), which the pages show on that message."""
+    await runtime.bus.emit(run_id, "steer", steer_event(sent, tainted), True)
+    if steer_seen_by_the_run(sent):
+        await runtime.bus.emit(run_id, STEER_SEEN_EVENT, steer_seen_event(), True)
+
+
 async def run_agent(agent: AgentRun) -> RunOutcome:
     started: float = time.monotonic()
     runtime: Runtime = agent.runtime
@@ -4228,7 +4239,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
             await runtime.store.append_messages(run.thread_id, [note])
             # Taken once it is in the thread, with nothing awaited between: a stop before leaves it to the run's end.
             agent.inbox.get_nowait()
-            await runtime.bus.emit(run.id, "steer", steer_event(sent, agent.gate.tainted), True)
+            await _emit_steer(runtime, run.id, sent, agent.gate.tainted)
             # A ✋ of the owner holds the run (item 586); what they write next, or their ✋ taken back, lets it go on. A
             # note about any other reaction changes nothing of that.
             if sent.reaction == "hold" and held_since is None:

@@ -5368,6 +5368,17 @@
         }
       }
     },
+    "Could not confirm this message was sent": {
+      "comment": "Under a message whose sending the Mac could not confirm",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu mesajın gönderildiği doğrulanamadı"
+          }
+        }
+      }
+    },
     "Could not prepare %@ as a video.": {
       "comment": "Composer attachment error; argument is the file name",
       "localizations": {
@@ -18162,6 +18173,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eklere bak."
+          }
+        }
+      }
+    },
+    "Seen": {
+      "comment": "Under an owner's message sent while a task works: the task read it at its next step (item 2947); a waving hand stands before the word",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görüldü"
           }
         }
       }

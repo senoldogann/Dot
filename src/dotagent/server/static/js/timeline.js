@@ -1531,6 +1531,14 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       }
     },
 
+    // The run read a message you sent as it worked (item 2945): the 👋 of "seen" stands on that message, which is the
+    // latest of yours, as the steer event just before this one drew it.
+    steer_seen(scope, record) {
+      if (scope.runId === rootRunId) {
+        onDotReaction(record.data.reaction);
+      }
+    },
+
     // The files that came with the goal; they sit under the goal's bubble.
     attachments(scope, record) {
       if (scope.runId === rootRunId && onGoalFiles !== null) {

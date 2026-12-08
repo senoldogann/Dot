@@ -14341,6 +14341,42 @@ dialog.product-sheet::backdrop {
   white-space: normal;
 }
 
+/* An action card (item 2941) is one row: the mark of the app, its name over its line, and its one button, which wraps
+   under the words on a narrow screen. */
+.action-card {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.action-card-text {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.action-card-text > :is(h3, p) {
+  margin: 0;
+}
+
+.action-card-text > p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 480px) {
+  .action-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .action-card-control {
+    grid-column: 1 / -1;
+  }
+}
+
 /* A card's table is the app's: quiet heads a size under its rows, a hairline under each row, and a scroll of its own
    when its columns are wider than the card, so the conversation never scrolls sideways. */
 .chat-card-table {

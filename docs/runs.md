@@ -627,7 +627,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   its next check, item 1685), and a step past the run's limit ends with its finish. It also clears the run's
   untrusted mark (see [Safety](safety.md#safety)); a reaction on one of its messages reaches it the same way and
   clears nothing (see
-  [Reactions on Dot's messages](#reactions-on-dots-messages)).
+  [Reactions on Dot's messages](#reactions-on-dots-messages)). The note stored under the goal of a run that your message
+  started in the app tells it how to answer such a message (item 2955): in one short line of text before it goes on
+  ("Okay, I'll also check X") when the message changes the plan or asks something, and with no reply when it only adds
+  detail.
 - A run belongs to the daemon, not to the page that started it: leave the chat and it goes on, its status stays live in
   the sidebar, and you can steer it when you come back.
 - `dotx run` hands its run to the daemon while one runs (item 1203, [The command line](command-line.md)): it is then the
@@ -1022,6 +1025,14 @@ nor is a run no message of yours started (a schedule's firing, a watcher's look,
 a background command's note), whose 👍 would stand on words you never wrote; an agent's own run keeps it as it keeps
 `finish` and `ask_user`.
 
+**Seen (item 2945).** A message you send while a run works gets a 👋 on its bubble once the run has read it, at its next
+step: the run's `steer_seen` event (`{"reaction": "👋"}`), emitted right after the message's own `steer` event, once for
+each message of yours that it reads, as a chat shows a message seen. It is the same small round badge as the reactions
+above, its name for a screen reader "Reacted 👋: seen, the task read your message", drawn live and on the earlier turn.
+It is no `react` of the model, so it never uses up that one, and a 👍 or 👀 the model puts later takes its place. A note
+of Dot's (a helper's report, a work order, the note of a reaction of yours), the answer to a question a run left and a
+message that reaches the run too late to be read get none.
+
 ## Tools
 
 | Area            | Tools                                                                                                              |
@@ -1330,6 +1341,18 @@ app's mark, name and line and one button that opens the Connect apps sheet at th
 phone may start (an app only the Mac can connect says so there), or the settings page; the card reads where the app stands as it appears, when the sheet closes
 and when the app comes to the front, and again every five seconds while Dot connects the app, so it says Connected when the owner is done. It does not draw
 the other cards (tables, choices, image galleries), and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
+
+**Action cards (item 2941).** When a run needs something only you can do in Dot's own screens, it shows an action card
+instead of describing the steps: `show_cards` with `kind` `action`, an `action` of `connect_connector` (connect an app of
+Settings › Connectors), `choose_scope` (choose which tools of a connected app Dot may use) or `open_setting` (one of
+Access, Browser, Connectors, AI services or Scheduled tasks), and a `target`: the app's id in the Connectors list
+(`github`, `gmail`) or the setting's page. The run writes no label, line, icon or address, and an app or a setting that
+Dot's lists do not hold is refused. The web draws the card from those lists: the app's own icon, its name, a line of what
+it is for and one button, which runs the Connectors page's own step (the key's dialog, the sign-in page, Connect) and never
+an address of the run's. The card's state is read where it is shown, so it says **Connected** once you have connected the
+app and come back to the page, and again when the chat is opened later; a second card (**Choose**, which opens the app's
+tools to tick) is the next step. As for every card, the run's own words must carry what the card says: the channels draw
+none.
 
 A post card shows a draft or a posted post and nothing more: no button of it posts, and the daemon keeps no share of a card (item
 2732 removed the Share, the accounts it posted from and the run that did it). Asked to prepare, draft or suggest posts or

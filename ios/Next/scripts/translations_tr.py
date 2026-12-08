@@ -180,6 +180,7 @@ TR: dict[str, str] = {
     "Looks each night at %@": "Her gece saat %@ bakar",
     "Last looked %@": "Son bakış: %@",
     "Not looked yet": "Henüz bakılmadı",
+    "Seen": "Görüldü",
     "Seen %lld times · last %@": "%1$lld kez görüldü · son: %2$@",
     "First seen %@": "İlk görülme: %@",
     "Dot lists a problem once it has gone wrong %lld times.": "Dot, bir sorunu %lld kez ters gittikten sonra listeler.",
@@ -2561,6 +2562,7 @@ TR.update(
 TR.update(
     {
         "Not sent: your Mac's disk is nearly full. Free some space, then try again.": "Gönderilmedi: Mac'inizin diski neredeyse dolu. Biraz yer açın, sonra yeniden deneyin.",
+        "Could not confirm this message was sent": "Bu mesajın gönderildiği doğrulanamadı",
         "Not sent: your Mac did not answer": "Gönderilmedi: Mac'iniz yanıt vermedi",
     }
 )

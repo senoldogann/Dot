@@ -927,7 +927,8 @@ private func runItems(
             } else if event.data["of_dot"]?.bool == true || event.data["vouches"]?.bool == false {
                 items.append(Built(item: .note(id: "n:\(event.id)", text: text), category: .note, start: event.ts, end: event.ts))
             } else if let timeline {
-                let delivery: Delivery? = readsAfterStep(steer: event, in: timeline) ? .readsAfterStep : nil
+                let delivery: Delivery? =
+                    seenByRun(steer: event, in: timeline) ? .seen : readsAfterStep(steer: event, in: timeline) ? .readsAfterStep : nil
                 items.append(
                     Built(
                         item: .owner(id: "s:\(event.id)", text: text, delivery: delivery, files: attachedFiles(event.data["files"])), category: .owner,

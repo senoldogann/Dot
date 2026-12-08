@@ -3116,7 +3116,7 @@
     }
   },
   {
-    "description": "Show charts, tables, choices, galleries, products, or social post cards (x, linkedin, facebook, threads, bluesky, mastodon user@instance, instagram) inline — never use show_page for social posts. Batch post cards one call per swipeable row (replies set in_reply_to; mark posted with url only once published; cards never publish). Use draft_message for email/iMessage drafts. Products cards compare items with https links and downloaded workspace raster images. Limits: titles/labels 120 chars, post 5,000, note 80, table cell 240. Web renders all cards, phone renders charts/posts/products, channels none — include key facts in your text.",
+    "description": "Show cards inline: charts, tables, choices, galleries, products, social posts (x, linkedin, facebook, threads, bluesky, mastodon user@instance, instagram; not show_page), and kind action when only the owner can connect an app or open a setting: one button runs Dot's own flow, the card updates when done. Posts: one call per swipeable row; in_reply_to for replies; url only once posted; cards never publish. draft_message for email/iMessage. Products: https links, workspace raster images. Limits: labels 120, post 5,000, note 80, cell 240. Web renders all, phone charts/posts/products, channels none: put key facts in text.",
     "name": "show_cards",
     "parameters": {
       "additionalProperties": false,
@@ -3509,6 +3509,34 @@
                   "kind",
                   "title",
                   "items"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "action": {
+                    "description": "Connect an app; choose what a connected app may reach; open a setting.",
+                    "enum": [
+                      "connect_connector",
+                      "choose_scope",
+                      "open_setting"
+                    ],
+                    "type": "string"
+                  },
+                  "kind": {
+                    "const": "action",
+                    "type": "string"
+                  },
+                  "target": {
+                    "description": "A Connectors app id (github, gmail), or a setting: access, browser, connectors, keys, schedules.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "action",
+                  "target"
                 ],
                 "type": "object"
               }

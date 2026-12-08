@@ -2504,18 +2504,22 @@ class Store:
         )
         await self._db.commit()
 
-    @_writing
     async def kv_update(self, key: str, update: Callable[[str | None], str]) -> str:
-        """Set ``key`` to what ``update`` makes of its value (``None`` while it has none), read and written in one write
-        that no other one interleaves; returns the value set."""
-        row: aiosqlite.Row | None = await self._one("SELECT value FROM kv WHERE key = ?", (key,))
-        value: str = update(None if row is None else str(row["value"]))
-        await self._db.execute(
-            "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (key, value),
-        )
-        await self._db.commit()
-        return value
+        """Set ``key`` to what ``update`` makes of its value (``None`` while it has none) and return the value set. The
+        read and the write are one ``BEGIN IMMEDIATE`` unit (item 2952), so a writer in another process (the daemon
+        and a ``dotx`` command updating the same key at once) cannot slip between them and have its write silently
+        overwritten by a value made from the one before it."""
+
+        async def statements() -> str:
+            row: aiosqlite.Row | None = await self._one("SELECT value FROM kv WHERE key = ?", (key,))
+            value: str = update(None if row is None else str(row["value"]))
+            await self._db.execute(
+                "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (key, value),
+            )
+            return value
+
+        return await self._unit(statements)
 
     @_writing
     async def kv_delete(self, key: str) -> None:
@@ -4599,6 +4603,13 @@ class Store:
             working,
         )
         await self._db.commit()
+
+    async def settled_sent_target(self, key: str, kept_after: float) -> str | None:
+        """Read a settled receipt without claiming, refreshing or re-sending a message."""
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT target FROM sent_messages WHERE key = ? AND sent_at >= ?", (key, kept_after)
+        )
+        return None if row is None or row["target"] is None else str(row["target"])
 
     async def claim_sent(self, key: str, now: float, stale_before: float, forget_before: float) -> SentMessage | None:
         """Take the key of a message the pages send for this sending, in one write: ``None`` when it is taken, else
