@@ -5357,6 +5357,17 @@
         }
       }
     },
+    "Could not confirm this message was sent": {
+      "comment": "Under a message whose sending the Mac could not confirm",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu mesajın gönderildiği doğrulanamadı"
+          }
+        }
+      }
+    },
     "Could not prepare %@ as a video.": {
       "comment": "Composer attachment error; argument is the file name",
       "localizations": {

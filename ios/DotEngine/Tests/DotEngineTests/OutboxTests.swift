@@ -197,13 +197,87 @@ final class OutboxTests: XCTestCase {
         XCTAssertEqual(queue.messages.map(\.text), ["exactly once"])
     }
 
-    func testAMessageBeingSentAlreadyOnTheMacIsWaitedOutNotRefused() async throws {
-        daemon.failNext("/api/threads/thr_1/queue", status: 409, body: #"{"detail":"the message is being sent already"}"#)
+    func testAMessageBeingSentAlreadyIsConfirmedFromItsReceiptWithoutPostingAgain() async throws {
+        let path: String = "/api/threads/thr_1/queue"
+        let receipt: String = "/api/outbox/receipt"
+        let key: String = newMessageKey()
+        daemon.failNext(path, status: 409, body: #"{"detail":"the message is being sent already"}"#)
+        daemon.failNext("GET", path: receipt, status: 200, body: #"{"accepted":false}"#)
+        daemon.failNext("GET", path: receipt, status: 200, body: #"{"accepted":true,"queue":{"held":false,"messages":[]}}"#)
         let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
-        try await outbox.enqueue(message("patient"), id: newMessageKey(), images: [])
-        try await clock.advancePastSleep(of: 0.5, count: 1, since: 0)
-        try await items(outbox, "delivered") { $0.isEmpty }
-        XCTAssertEqual(daemon.acceptedTexts, ["patient"])
+        let outcomes: Collected = await collect(outbox)
+        try await outbox.enqueue(message("patient"), id: key, images: [])
+        try await clock.waitForSleep(of: 5, count: 1, since: 0)
+        clock.advance(5)
+        try await clock.waitForSleep(of: 5, count: 2, since: 0)
+        clock.advance(115)
+        try await items(outbox, "confirmed at the ceiling") { $0.isEmpty }
+        try await outcomes.wait { $0.count == 1 }
+        guard case .delivered(let item, _)? = outcomes.all.first else { return XCTFail("the receipt confirms delivery") }
+        XCTAssertEqual(item.id, key)
+        XCTAssertEqual(daemon.count("POST", path), 1)
+        XCTAssertEqual(daemon.requests.filter { $0.path == receipt }.map { $0.query["key"] }, [key, key])
+    }
+
+    func testAStopAndCardAnswerPassAWaitingMessageButTheNextMessageDoesNot() async throws {
+        let path: String = "/api/threads/thr_1/queue"
+        let receipt: String = "/api/outbox/receipt"
+        let key: String = newMessageKey()
+        daemon.failNext(path, status: 409, body: #"{"detail":"the message is being sent already"}"#)
+        daemon.failNext("GET", path: receipt, status: 200, body: #"{"accepted":false}"#)
+        let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        try await outbox.enqueue(message("head"), id: key, images: [])
+        try await clock.waitForSleep(of: 5, count: 1, since: 0)
+        try await outbox.enqueue(message("second"), id: newMessageKey(), images: [])
+        try await outbox.enqueue(.stop(run: "run_1", thread: "thr_1"), id: newMessageKey(), images: [])
+        try await outbox.enqueue(
+            .decision(approval: "apr_ok", run: "run_1", thread: "thr_1", approve: true, note: "", remember: false),
+            id: newMessageKey(), images: [])
+        try await items(outbox, "the Stop and answer left while both messages wait") {
+            $0.count == 2 && $0.allSatisfy { $0.isMessage && $0.phase == .waiting }
+        }
+        XCTAssertEqual(daemon.count("POST", "/api/runs/run_1/cancel"), 1)
+        XCTAssertEqual(daemon.count("POST", "/api/approvals/apr_ok/decision"), 1)
+        XCTAssertEqual(daemon.count("POST", path), 1, "the second message did not pass the head")
+
+        try await clock.waitForSleep(of: 5, count: 2, since: 0)
+        clock.advance(120)
+        try await items(outbox, "the head is available for Try again and the next message went") {
+            $0.count == 1 && $0.first?.failure == .deliveryUnconfirmed
+        }
+        XCTAssertEqual(daemon.count("GET", receipt), 1)
+        XCTAssertEqual(daemon.acceptedTexts, ["second"])
+        let disk: [OutboxItem] = try onDisk()
+        XCTAssertEqual(disk.first?.id, key)
+        XCTAssertEqual(disk.first?.failure, .deliveryUnconfirmed)
+        await outbox.retry(key)
+        try await items(outbox, "Try again keeps the original key") { $0.isEmpty }
+        let posts = daemon.requests.filter { $0.method == "POST" && $0.path == path }
+        guard posts.count == 3 else { return XCTFail("expected the original send, second message and explicit retry") }
+        let keys: [String?] = try posts.map { post in
+            let body: Data = try XCTUnwrap(post.body)
+            let fields: [String: JSONValue] = try JSONDecoder().decode([String: JSONValue].self, from: body)
+            return fields["key"]?.string
+        }
+        XCTAssertEqual(keys[0], key)
+        XCTAssertEqual(keys[2], key)
+    }
+
+    func testReopeningDoesNotRestartTheWaitAndAnOlderMacStillGetsTryAgain() async throws {
+        let path: String = "/api/threads/thr_1/queue"
+        let key: String = newMessageKey()
+        daemon.failNext(path, status: 409, body: #"{"detail":"the message is being sent already"}"#)
+        let first: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        try await first.enqueue(message("waiting"), id: key, images: [])
+        try await clock.waitForSleep(of: 5, count: 1, since: 0)
+        await first.suspend()
+        clock.advance(120)
+
+        let reopened: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        await reopened.start()
+        try await items(reopened, "the older route's 404 leaves Try again") { $0.first?.failure == .deliveryUnconfirmed }
+        XCTAssertEqual(daemon.count("GET", "/api/outbox/receipt"), 1)
+        XCTAssertEqual(daemon.count("POST", path), 1)
     }
 
     /// Item 2108: the Mac's disk below its floor refused a photo's upload with 507 and the phone tried it again unseen for

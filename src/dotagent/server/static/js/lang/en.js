@@ -863,6 +863,7 @@ const CORE = {
   "messages.reacted": "Reacted {reaction}: {words}",
   "messages.reactionUnderstood": "understood",
   "messages.reactionLooking": "looking into it",
+  "messages.reactionSeen": "seen, the task read your message",
   // How often a schedule asks again, and when one that runs once runs (rhythm.js).
   "rhythm.onceAt": "{date} at {time}",
   "rhythm.today": "today",
