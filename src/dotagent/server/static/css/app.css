@@ -145,7 +145,7 @@
   /* Where an answer's words start: its face's column (28 px) and the gap after it (`.answer`); what stands under the
      answer in its column, the attention block, starts there too. A chat with one speaker draws no face beside what
      is said (below, `.run-thread:not([data-team])`): its words start at the column's edge. */
-  --face-w: 28px;
+  --face-w: var(--face-answer);
   --face-gap: var(--space-2);
   --answer-inset: calc(var(--face-w) + var(--face-gap));
   --radius-joined: 4px;
@@ -178,6 +178,8 @@
   --touch-target: var(--control-h);
   /* The stroke of an icon (item 1205): 1.75, and 1.5 in a menu, where the icons sit beside small words. */
   --icon-stroke: 1.75;
+  /* The face that starts an answer: the one place a face is larger than a row's (--face-row), its lane 28 px wide. */
+  --face-answer: 28px;
   /* A box of the pages, a card or a settings' group: no frame, no ring and no shadow, as the phone draws its cards
      (DotNext's `Palette`: "no surface has a stroke"): it stands off the page by its tone alone, the page a step under
      it in light and a step below it in dark (themes.css, appearance/tokens.js `groupedRoles`). Only what floats over
@@ -292,6 +294,22 @@
   --leading-xl: calc(26px * var(--type-scale));
   --text-2xl: calc(24px * var(--type-scale));
   --leading-2xl: calc(30px * var(--type-scale));
+  /* The chat's rows say one thing at one size (the owner's ask of 2026-12-08: a clear hierarchy, everything at a level
+     equal). A row's words are --row-size over --row-leading (a command, a step group, a thought, a helper's line, a
+     report's, a file chip), their metadata --meta-size over --meta-leading (a time, a state, what a helper does now, the
+     line of an attention block's title); the words of a message are --message-size, an answer's headings the
+     --answer-heading step. Weights: --weight-text for the words, --weight-label for a row's name or an attention's title,
+     --weight-title for a heading alone. An icon in a line of words is --icon-meta (a chevron, a file's mark), the mark
+     that leads a row --icon-row, and the face of Dot or of a bot in a row is --face-row, the same box as that mark; only
+     the face that starts an answer is larger (--face-answer, a lane of its own). All of them follow --type-scale, so that
+     Settings › Appearance moves them as one. */
+  --row-size: calc(13px * var(--type-scale));
+  --row-leading: calc(18px * var(--type-scale));
+  --meta-size: calc(12px * var(--type-scale));
+  --meta-leading: calc(16px * var(--type-scale));
+  --icon-meta: calc(14px * var(--type-scale));
+  --icon-row: calc(16px * var(--type-scale));
+  --face-row: var(--icon-row);
 }
 
 /* The two areas read their own scale and family (the tokens above, declared again here from the area's own scale), and
@@ -353,6 +371,9 @@
     --leading-xl: calc(28px * var(--type-scale));
     --text-2xl: calc(26px * var(--type-scale));
     --leading-2xl: calc(32px * var(--type-scale));
+    /* The phone's floor of 13 px holds for the rows' metadata too; its rows are 13 already. */
+    --meta-size: calc(13px * var(--type-scale));
+    --meta-leading: calc(18px * var(--type-scale));
   }
 
   :root {
@@ -772,8 +793,8 @@ input[type="radio"] {
 }
 
 .turn-face .avatar {
-  width: 28px;
-  height: 28px;
+  width: var(--face-answer);
+  height: var(--face-answer);
   animation: none;
 }
 
@@ -1036,8 +1057,8 @@ input[type="radio"] {
   animation-play-state: running, var(--endless);
 }
 
-/* The faces in the rows and the sidebar: 24 px; in a list's row 28. */
-.child-face .avatar,
+/* The faces in the sidebar and the home's rows: 24 px; in a list's row 28. The chat's own rows draw theirs at
+   --face-row (`.timeline .child-face`, below). */
 .side-run .avatar,
 .activity-row .avatar {
   width: 24px;
@@ -6048,6 +6069,8 @@ dialog.modal.versions-dialog {
   padding: 0;
   border: 0;
   background: none;
+  /* The code's one monospace in every box (a step's command and result stood in the browser's own monospace). */
+  font-family: var(--mono);
   font-size: inherit;
 }
 
@@ -6134,14 +6157,15 @@ dialog.modal.versions-dialog {
   background: var(--surface-2);
   color: var(--muted);
   font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--row-size);
+  line-height: var(--row-leading);
   cursor: pointer;
 }
 
 .step-file svg {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: var(--icon-meta);
+  height: var(--icon-meta);
 }
 
 .step-file span {
@@ -6334,6 +6358,19 @@ dialog.modal.versions-dialog {
   place-items: center;
   flex: none;
   color: var(--muted);
+}
+
+/* The marks of the chat's rows are boxes of the scale (the root's token block), not 1.15 em of whatever size the line
+   around them has: the mark that leads a row, --icon-row; the chevron and the way-out at its end, --icon-meta. */
+:is(.tool-state, .steps-state, .report-note-head) > .icon {
+  width: var(--icon-row);
+  height: var(--icon-row);
+}
+
+:is(.step-chevron, .report-note-head .chev, .helpers > summary .chev, .child > summary .chev, .child-open) > .icon,
+:is(.work-fold-mark, .work-hide-mark) > .icon {
+  width: var(--icon-meta);
+  height: var(--icon-meta);
 }
 
 .tool-sum {
@@ -6737,7 +6774,7 @@ html[data-chat-details="on"] .chat-internal {
 .thought-label {
   flex: none;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--row-size);
   font-weight: var(--weight-label);
 }
 
@@ -6752,11 +6789,11 @@ html[data-chat-details="on"] .chat-internal {
 }
 
 .thought-text {
-  max-height: calc(var(--leading-sm) * 20);
+  max-height: calc(var(--row-leading) * 20);
   overflow: auto;
   color: var(--text-2);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
+  font-size: var(--row-size);
+  line-height: var(--row-leading);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -7248,6 +7285,8 @@ html[data-chat-details="on"] .chat-internal {
   gap: var(--space-2);
   cursor: pointer;
   list-style: none;
+  font-size: var(--row-size);
+  line-height: var(--row-leading);
 }
 
 .report-note-head::-webkit-details-marker {
@@ -7277,8 +7316,8 @@ html[data-chat-details="on"] .chat-internal {
 }
 
 .work-report-head .report-note-face .avatar {
-  width: 18px;
-  height: 18px;
+  width: var(--face-row);
+  height: var(--face-row);
 }
 
 .work-report-head .report-note-title {
@@ -7620,6 +7659,18 @@ summary::-webkit-details-marker {
   height: 24px;
 }
 
+/* In the conversation a helper's face is the size of every other mark of a row (--face-row), in the box of 24 px the
+   dock's and the sidebar's rows keep; the state's ring at its corner follows it. */
+.timeline .child-face {
+  display: grid;
+  place-items: center;
+}
+
+.timeline .child-face .avatar {
+  width: var(--face-row);
+  height: var(--face-row);
+}
+
 .child-face .status-ring {
   position: absolute;
   right: -3px;
@@ -7627,6 +7678,13 @@ summary::-webkit-details-marker {
   width: 10px;
   height: 10px;
   background: var(--bg);
+}
+
+.timeline .child-face .status-ring {
+  right: 2px;
+  bottom: 2px;
+  width: 8px;
+  height: 8px;
 }
 
 .child-main {
@@ -7641,6 +7699,8 @@ summary::-webkit-details-marker {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: var(--row-size);
+  line-height: var(--row-leading);
   font-weight: var(--weight-label);
 }
 
@@ -7666,7 +7726,8 @@ summary::-webkit-details-marker {
   align-items: baseline;
   gap: var(--space-2);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--meta-size);
+  line-height: var(--meta-leading);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -7696,9 +7757,12 @@ summary::-webkit-details-marker {
   border-left: 1px solid var(--border);
 }
 
-/* A row's last line stays one line (item 245): what it does now, or the start of its answer, cut where the row ends. */
+/* A row's last line stays one line (item 245): what it does now, or the start of its answer, cut where the row ends.
+   It is the row's metadata, a level under its title. */
 .child-progress {
   flex-wrap: nowrap;
+  font-size: var(--meta-size);
+  line-height: var(--meta-leading);
 }
 
 .child-progress > :last-child {
@@ -7750,13 +7814,13 @@ summary::-webkit-details-marker {
 
 .helpers-faces .avatar,
 .helpers-more {
-  height: 24px;
+  height: var(--face-row);
   border-radius: 50%;
   box-shadow: 0 0 0 2px var(--bg);
 }
 
 .helpers-faces .avatar {
-  width: 24px;
+  width: var(--face-row);
 }
 
 /* The count is a pill that grows with its digits ("+12" does not spill out of a circle), and its text starts clear of
@@ -7764,13 +7828,13 @@ summary::-webkit-details-marker {
 .helpers-more {
   display: inline-grid;
   place-items: center;
-  min-width: 24px;
+  min-width: var(--face-row);
   padding-inline: var(--space-2) var(--space-1);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: var(--text-xs);
+  font-size: var(--meta-size);
   font-variant-numeric: tabular-nums;
-  line-height: var(--leading-xs);
+  line-height: var(--meta-leading);
   white-space: nowrap;
   border-radius: var(--radius-pill);
 }
@@ -7784,6 +7848,8 @@ summary::-webkit-details-marker {
 }
 
 .helpers-title {
+  font-size: var(--row-size);
+  line-height: var(--row-leading);
   font-weight: var(--weight-label);
 }
 
@@ -7792,7 +7858,8 @@ summary::-webkit-details-marker {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--meta-size);
+  line-height: var(--meta-leading);
 }
 
 .helpers[data-live] .helpers-state {
@@ -7806,7 +7873,8 @@ summary::-webkit-details-marker {
 .helpers-time {
   flex: none;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--meta-size);
+  line-height: var(--meta-leading);
   font-variant-numeric: tabular-nums;
 }
 
@@ -7825,7 +7893,8 @@ summary::-webkit-details-marker {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: var(--meta-size);
+  line-height: var(--meta-leading);
 }
 
 .helpers[data-live] .helpers-how {
@@ -7913,13 +7982,13 @@ summary::-webkit-details-marker {
 
 .helper-card-face {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: var(--face-row);
+  height: var(--face-row);
 }
 
 .helper-card-face .avatar {
-  width: 24px;
-  height: 24px;
+  width: var(--face-row);
+  height: var(--face-row);
 }
 
 .helper-card-goal {
@@ -7937,8 +8006,8 @@ summary::-webkit-details-marker {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
+  font-size: var(--row-size);
+  line-height: var(--row-leading);
 }
 
 .helper-card-meta {
@@ -10614,7 +10683,7 @@ dialog.modal.file-dialog[open] {
    the accent. It stands after the answer, in the answer's column. */
 .attention {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-columns: var(--icon-row) minmax(0, 1fr);
   column-gap: var(--space-2);
   row-gap: var(--space-1);
   align-items: start;
@@ -10633,16 +10702,16 @@ dialog.modal.file-dialog[open] {
 
 .attention > .icon {
   grid-row: 1;
-  width: 16px;
-  height: 16px;
+  width: var(--icon-row);
+  height: var(--icon-row);
   margin-top: var(--space-half);
   color: var(--attention-accent);
 }
 
 .attention-title {
-  font-size: var(--text-xs);
+  font-size: var(--meta-size);
   font-weight: var(--weight-label);
-  line-height: var(--leading-xs);
+  line-height: var(--meta-leading);
   color: var(--attention-ink-quiet);
 }
 

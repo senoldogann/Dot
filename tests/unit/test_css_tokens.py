@@ -684,3 +684,58 @@ def test_the_product_sheets_round_buttons_are_44_px_on_a_touch_screen_after_thei
 
 def _themes_text() -> str:
     return (_CSS / "themes.css").read_text(encoding="utf-8")
+
+
+def _rule(sheet: str, selector: str) -> str:
+    """The body of the first rule of ``sheet`` whose selector list is exactly ``selector``."""
+    found: re.Match[str] | None = re.search(r"(?:^|\n)" + re.escape(selector) + r" \{(.*?)\n\}", sheet, re.S)
+    assert found is not None, selector
+    return found.group(1)
+
+
+def test_the_chats_rows_draw_their_marks_faces_and_words_on_one_scale() -> None:
+    """Item 2940 (the owner's ask of 2026-12-08: icons, faces and text of the chat's rows in one hierarchy): a mark is a
+    box of a token, not 1.15 em of whatever size the line around it has, a face in a row is the mark's box, and a row's
+    words and metadata are the two sizes of the scale; every one of them follows Settings › Appearance's size."""
+    app: str = (_CSS / "app.css").read_text(encoding="utf-8")
+    run: str = (_CSS / "run.css").read_text(encoding="utf-8")
+    declared: dict[str, str] = {}
+    for name, value in re.findall(r"^\s+(--[a-z0-9-]+): ([^;]+);", app, re.M):
+        declared.setdefault(name, value)  # the first is the Mac's
+    assert declared["--row-size"] == "calc(13px * var(--type-scale))"
+    assert declared["--row-leading"] == "calc(18px * var(--type-scale))"
+    assert declared["--meta-size"] == "calc(12px * var(--type-scale))"
+    assert declared["--meta-leading"] == "calc(16px * var(--type-scale))"
+    assert declared["--icon-meta"] == "calc(14px * var(--type-scale))"
+    assert declared["--icon-row"] == "calc(16px * var(--type-scale))"
+    assert declared["--face-row"] == "var(--icon-row)"
+    # A phone draws no text under 13 px, the metadata included.
+    phone: str = app[app.index("@media (pointer: coarse) and (max-width: 720px)") :]
+    assert "--meta-size: calc(13px * var(--type-scale));" in phone
+    for selector, tokens in (
+        (":is(.tool-state, .steps-state, .report-note-head) > .icon", ("--icon-row",)),
+        (
+            ":is(.step-chevron, .report-note-head .chev, .helpers > summary .chev, .child > summary .chev, .child-open)"
+            " > .icon,\n:is(.work-fold-mark, .work-hide-mark) > .icon",
+            ("--icon-meta",),
+        ),
+        (".step-file svg", ("--icon-meta",)),
+        (".attention > .icon", ("--icon-row",)),
+        (".attention-title", ("--meta-size", "--meta-leading")),
+        (".timeline .child-face .avatar", ("--face-row",)),
+        (".work-report-head .report-note-face .avatar", ("--face-row",)),
+        (".helpers-faces .avatar", ("--face-row",)),
+        (".helper-card-face .avatar", ("--face-row",)),
+        (".child-title", ("--row-size", "--row-leading")),
+        (".child-progress", ("--meta-size", "--meta-leading")),
+        (".child-state", ("--meta-size", "--meta-leading")),
+        (".turn-face .avatar", ("--face-answer",)),
+    ):
+        body: str = _rule(app, selector)
+        for token in tokens:
+            assert f"var({token})" in body, (selector, token)
+        assert not re.search(r"(width|height|font-size):\s*[0-9.]+px", body), selector
+    assert "font-family: var(--mono);" in _rule(app, ".code-block pre code")
+    step_rows: str = _rule(run, ".step-run :is(.steps-head, .tool-head)")
+    assert "font-size: var(--row-size);" in step_rows
+    assert "line-height: var(--row-leading);" in step_rows
