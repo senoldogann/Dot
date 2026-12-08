@@ -904,9 +904,12 @@ a phone's page that the browser loads again opens; what was typed there and not 
 run of the chat (opened from the sidebar's Activity, a link or its address) stays where it is, and so does a page while
 a question its run left is open on it, until none is (item 451). The box holds the home's choices too, in its Chat settings (item 2015): the mode (Auto, which a chat keeps for its next messages, each settled by its own words), the model with its reasoning, and the approvals and goal mode of the chat, and a follow-up or a queued message starts its run with them on the same thread, for the same agent. The chat keeps them (item 199): those its first run started with, then each one chosen in the box, at once and
 for every browser, so a reload, a restart of the daemon or a run moved to a standby model leaves them as they are (a
-chat from before has the open run's until its next run starts; a Task kept before Auto, item 495, reads as Auto, which
-settles a task unless a message's words ask only to look). They are not kept in the browser as the home's are, and
-Keep going stays a new chat's choice. A message to a chat that leaves a choice out of its request takes the chat's
+chat from before has the open run's model, level and approvals until its next run starts; a Task kept before Auto, item
+495, reads as Auto, which settles a task unless a message's words ask only to look). They are not kept in the browser as the home's are, and
+Keep going stays a new chat's choice. A chat starts on Auto (item 2881): the
+mode a chat keeps from its first run is Auto when that message was sent on Auto, not the mode its words settled, and a
+chat that keeps none shows Auto, not the mode of its newest run (a notice's Chat); only a mode picked in
+the chat's own box stays. Dot Next starts a new chat and a chat with none kept on Auto the same way. A message to a chat that leaves a choice out of its request takes the chat's
 (item 2071: the iPhone's follow-up names none, and a chat on Claude Haiku ran on the default model): `POST
 /threads/{id}/queue`, and `POST /runs` with a `thread_id`; a choice the request names, `"model": null` (the daemon's
 default) among them, stays its own, and a model it names brings its own level and speed. The chat's model then wins over
