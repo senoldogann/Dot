@@ -947,7 +947,7 @@ private func runItems(
             let restated: Set<Int> = Set((event.data["restated"]?.array ?? []).compactMap(\.int))
             items = items.filter { built in
                 guard case .answer(let id, let text, _, _) = built.item else { return true }
-                return text != result && !(stepOf[id].map(restated.contains) ?? false)
+                return !sameWords(text, result) && !(stepOf[id].map(restated.contains) ?? false)
             }
             let error: [String: JSONValue]? = event.data["error"]?.object
             if status != "done", error?["kind"]?.string == "plan_limit" {
@@ -1092,6 +1092,17 @@ private func foldable(_ category: Category) -> Bool {
 
 /// The tool that ends a run with its answer.
 let finishTool: String = "finish"
+
+/// Whether two texts say the same words, as the web compares a reply with the answer (`repeatsAnswer`, dom.js): the
+/// marks of markdown and the spacing do not count, nor the case. The goal check's note is not in the answer it is
+/// given (`answerWords`). Pure.
+func sameWords(_ one: String, _ other: String) -> Bool {
+    func words(_ text: String) -> [Substring] {
+        text.lowercased().replacingOccurrences(of: "[*_`#>\\[\\]()|]", with: " ", options: .regularExpression)
+            .split(whereSeparator: \.isWhitespace)
+    }
+    return words(one) == words(other)
+}
 
 /// The tools whose calls the transcript shows as their own rows instead (an ask's anchor, the plan's card).
 let silentTools: Set<String> = ["ask_user", "ask_secret", "update_plan", "mark_plan_step"]

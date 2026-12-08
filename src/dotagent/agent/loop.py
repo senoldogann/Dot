@@ -198,7 +198,7 @@ from dotagent.agent.refusal import (
     refusal_grounds,
     refusal_switch_note,
 )
-from dotagent.agent.restating import restates
+from dotagent.agent.restating import answer_words, restates, said_again
 from dotagent.agent.resume import RESUME_SOURCE, RESUMED_EVENT, Resumption, origin_source, resumed_event_data
 from dotagent.agent.review import (
     CheckpointJudge,
@@ -1521,8 +1521,28 @@ def _with_restated(restating: Sequence[tuple[int, str]], outcome: RunOutcome) ->
     page's comparison of words cannot tell (the owner's chat showed a screenshot's description twice, 2026-10-24). A
     reply the answer does not restate (:func:`restates`: one it only points at, or one with a line, a number or a "not"
     it left out) stands. Nothing awaits here: the run ends at once after its inbox was found empty."""
-    steps: tuple[int, ...] = tuple(step for step, text in restating if restates(text, outcome.result))
+    # The goal check's note under the answer is no part of it: what the answer restates is judged without it.
+    answer: str = answer_words(outcome.result)
+    steps: tuple[int, ...] = tuple(step for step, text in restating if restates(text, answer))
     return outcome.model_copy(update={"restated": steps}) if steps else outcome
+
+
+def _said_last(said: tuple[int, str] | None, step: int, text: str) -> tuple[int, str] | None:
+    """The newest text the run said, as its step and words: ``text`` when it holds words, else what was said before."""
+    return (step, text) if text.strip() else said
+
+
+def _restating_at_finish(
+    noted: Sequence[tuple[int, str]], said: tuple[int, str] | None, answer: str
+) -> tuple[tuple[int, str], ...]:
+    """The replies a finish with ``answer`` may restate: the ones the loop told to finish (``NO_TOOL_NOTE``), and the
+    newest text the run said when the answer holds it whole, however the run came to say it (a reply that ended a chat
+    run and was sent back, a text beside the finish itself). One rule of the daemon, which the web and the phone read as
+    the ``restated`` steps of the run's end."""
+    held: tuple[tuple[int, str], ...] = tuple(noted)
+    if said is not None and said not in held and said_again(said[1], answer):
+        held = (*held, said)
+    return held
 
 
 def _carries_skill(history: Sequence[Message], name: str) -> bool:
@@ -3612,6 +3632,8 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
     # The text replies the loop told to finish (``NO_TOOL_NOTE``) since the run last acted: their steps and texts. A
     # finish that follows them with no other call may restate them (item 620).
     noted_replies: list[tuple[int, str]] = []
+    # The newest text the run said, by its step: a finish whose answer holds it whole restates it.
+    last_said: tuple[int, str] | None = None
     used_tools: bool = False
     # A run that goes on from another keeps that run's ledger and progress ladder when a snapshot was stored. The
     # limit clock is this run's own either way.
@@ -4083,6 +4105,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
         # The tokens join the run's totals as the router records the call; the side calls' tokens join them too.
         await runtime.store.set_run_steps(run.id, steps)
         assistant: Message = assistant_from_reply(reply, step_ref.label)
+        last_said = _said_last(last_said, steps, reply.text)
         history.append(assistant)
         # Stored before the tools run: a stop or crash while they run then leaves the calls in the thread, and the next
         # run reads them as interrupted (``repair_history``) instead of as never made.
@@ -4203,7 +4226,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 ended = _finish_result(finished)
                 unread = _failed_before_finish(outcomes, finished)
                 # The finish takes the replies told to finish before it; one sent back is a new start for them.
-                restating = tuple(noted_replies)
+                restating = _restating_at_finish(noted_replies, last_said, ended.result)
                 noted_replies = []
             elif past_limit is not None:
                 return await _limit_end(agent, past_limit, ledger, reply.text)
