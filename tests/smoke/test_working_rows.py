@@ -38,6 +38,16 @@ _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _WAIT_COMMAND: str = "sleep 300"
 _STEP_WAIT_S: float = 20.0
 _RUN_WAIT_S: float = 30.0
+# The sidebar is drawn again as the daemon's answers come in, and a row that changed is made anew, which takes a menu
+# opened from it away (item 2757): the menu is opened once the sidebar has stood still for this long.
+_STILL_MS: int = 500
+_SIDEBAR_STILL: str = """(still) => new Promise((done) => {
+  let timer = setTimeout(() => done(null), still);
+  new MutationObserver(() => {
+    clearTimeout(timer);
+    timer = setTimeout(() => done(null), still);
+  }).observe(document.querySelector('#sidebar'), { childList: true, subtree: true, characterData: true });
+})"""
 # The units of the time worked: seconds under a minute, minutes under an hour, then hours and minutes.
 _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = (
     (1280, "light"),
@@ -237,6 +247,7 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
             await expect(
                 sidebar.locator(f"[data-section=working] a.side-run[href='#/runs/{working.id}']")
             ).to_have_count(0)
+            await page.evaluate(_SIDEBAR_STILL, _STILL_MS)
             await page.get_by_role("button", name="More for Count the files").click()
             await page.get_by_role("menuitem", name="Pin").click()
             pinned: Locator = sidebar.locator(".side-runs > .side-group").first.locator(
