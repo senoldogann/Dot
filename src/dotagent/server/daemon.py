@@ -39,7 +39,7 @@ from dotagent.events import (
     EventBus,
     Subscription,
 )
-from dotagent.health.deploy import check_after_deploy, checkout_of_package, running_code
+from dotagent.health.deploy import check_after_deploy, check_daily_canary, checkout_of_package, running_code
 from dotagent.launchd import inspect_job, service_runs
 from dotagent.llm.price_list import keep_prices
 from dotagent.loop_watch import LoopWatch
@@ -266,14 +266,21 @@ def _log_warm_end(task: "asyncio.Task[None]") -> None:
         log.warning("help_vectors_warming_failed", error_type=type(error).__name__, error=str(error))
 
 
-async def _check_deploy(runtime: Runtime, manager: RunManager) -> None:
-    """Check the code this daemon runs once it is new (item 2487, :func:`check_after_deploy`), in the service's own
+_DAILY_CANARY_POLL_S: float = 3600.0
+
+
+async def _check_deploy(runtime: Runtime, manager: RunManager, poll_s: float = _DAILY_CANARY_POLL_S) -> None:
+    """Check the code this daemon runs once it is new (item 2487, :func:`check_after_deploy`), and repeat the probe
+    daily while the service stays up on the same code (item 2934, :func:`check_daily_canary`), in the service's own
     process only (launchd's job): a daemon started by hand or by a test is no deploy of the owner's Dot."""
     if not service_runs(await inspect_job(os.getuid()), (os.getpid(), os.getppid())):
         log.info("deploy_check_skipped", why="this daemon is not the service's own process")
         return
     code: str = await running_code(checkout_of_package(), runtime.shell_env)
     await check_after_deploy(runtime, manager, run_quick_checks, code)
+    while True:
+        await asyncio.sleep(poll_s)
+        await check_daily_canary(runtime, manager, run_quick_checks, code)
 
 
 def _log_deploy_check_end(task: asyncio.Task[None]) -> None:
