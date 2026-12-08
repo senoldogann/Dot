@@ -4,6 +4,7 @@
 import { t } from "./i18n.js";
 import { api, query } from "./api.js";
 import { visibleInConversation } from "./chatnoise.js";
+import { messageWords } from "./answerwords.js";
 import { compact, el, repeatsAnswer } from "./dom.js";
 import { icon } from "./icons.js";
 import { foldSteps, PHONE } from "./layout.js";
@@ -553,7 +554,7 @@ function whenNear(element, ops, asked, run, signal, reactions, onRead, bots) {
  * read once the turn comes near what is seen. The answer and what the run said have the reactions' button and chips
  * (item 586) when `reactions` is given. `signal` ends with the page. `bots` are the chat's bots' runs that failed or
  * were stopped, of which this turn's are drawn (item 2738). */
-function turn(past, editFromHereOf, known, signal, reactions, bots) {
+function turn(past, editFromHereOf, known, signal, reactions, bots, branchOf) {
   const href = `#/runs/${past.id}`;
   const ended = FINISHED.has(past.status);
   const ops = el("div", { class: "turn-ops", hidden: true });
@@ -569,6 +570,7 @@ function turn(past, editFromHereOf, known, signal, reactions, bots) {
       reactions,
       runId: past.id,
       id: `r:${past.id}`,
+      branch: status === "done" ? branchOf(past) : null,
     });
   let answer = ended
     ? answerAs(outcomeOf(past.status, "", false, past.end_reason))
@@ -627,7 +629,7 @@ function turn(past, editFromHereOf, known, signal, reactions, bots) {
             : ROUTINE_SOURCES.has(past.source)
               ? routineMessage({ goal: past.goal, threadId: past.thread_id })
               : userMessage({
-                  text: past.goal,
+                  text: messageWords(past.goal),
                   sentAt: past.created_at,
                   files: [],
                   editFromHere: editFromHereOf(past),
@@ -654,12 +656,13 @@ function turn(past, editFromHereOf, known, signal, reactions, bots) {
  * are none. `editFromHereOf(run)` gives what rewinds the chat to before the message of an earlier run (item 282), or null
  * where it cannot be; `signal` ends with the page, and what the turns read with it. `reactions` are the page's reactions
  * of the chat (reactions.js), whose button and chips stand under the messages of the turns (item 586); null for none.
+ * `branchOf(run)` gives what starts a new chat from the answer of an earlier run (item 2862), or null where it cannot.
  * A chat draws its newest `DRAWN_TURNS` turns (items 2633 and 2673), the ones at its foot whole from the work
  * `loadHistory` read before the page was drawn, not every turn the page read; the rest is held for "Load earlier
  * activity" (`earlierPill`). `ended` (the history's) are the ends of the chat's bots' runs that failed or were stopped,
  * which each turn among them draws (item 2738).
  */
-export function earlierTurns({ earlier, read, cut, from, threadId, ended: bots = [] }, editFromHereOf, signal, reactions = null) {
+export function earlierTurns({ earlier, read, cut, from, threadId, ended: bots = [] }, editFromHereOf, signal, reactions = null, branchOf = (/** @type {any} */ _past) => null) {
   if (earlier.length === 0 && !cut) {
     return null;
   }
@@ -667,12 +670,12 @@ export function earlierTurns({ earlier, read, cut, from, threadId, ended: bots =
   const history = el(
     "div",
     { class: "history", role: "region", "aria-label": t("history.earlierInThisConversation") },
-    earlier.slice(start).map((past) => turn(past, editFromHereOf, read.get(past.id), signal, reactions, bots)),
+    earlier.slice(start).map((past) => turn(past, editFromHereOf, read.get(past.id), signal, reactions, bots, branchOf)),
   );
   const held = earlier.slice(0, start);
   if (held.length > 0 || cut) {
     // Also above a page of helpers' runs alone, which draws no turn: the runs before it are still read.
-    history.prepend(earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions, bots }));
+    history.prepend(earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions, bots, branchOf }));
   }
   markInternal(history);
   skipWhenSized(history, signal);
@@ -702,7 +705,7 @@ function markInternal(history) {
  * wheel, a touch, a key) draws them too, so scrolling up goes on into the older turns. A failed read says why on the
  * pill, and a click tries again.
  */
-function earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions, bots }) {
+function earlierPill({ history, threadId, from, held, cut, editFromHereOf, signal, reactions, bots, branchOf }) {
   const words = el("span", null, t("history.loadEarlier"));
   const pill = el("button", { class: "load-earlier", type: "button" }, icon("chevronUp"), words);
   // The runs read but not drawn yet, oldest first; the oldest run read, for the page before; and whether runs may be
@@ -736,7 +739,7 @@ function earlierPill({ history, threadId, from, held, cut, editFromHereOf, signa
         more = page.cut;
       }
       if (older.length > 0) {
-        const turns = older.map((past) => turn(past, editFromHereOf, undefined, signal, reactions, bots));
+        const turns = older.map((past) => turn(past, editFromHereOf, undefined, signal, reactions, bots, branchOf));
         prependKeepingPlace(history, pill, turns, signal);
         markInternal(history);
       }

@@ -17,6 +17,7 @@ import { createAttachments } from "./attachments.js";
 import { composerActionGlyph, composerActionWords } from "./composerbuttons.js";
 import { actorFace, rememberLook, teamDuo } from "./actors.js";
 import { composerShape } from "./composershape.js";
+import { draftWithExample } from "./exampledraft.js";
 import { api, sharedGet } from "./api.js";
 import { dayMonth, el, hourMinute, setText } from "./dom.js";
 import { t } from "./i18n.js";
@@ -99,6 +100,12 @@ function readDraft(key) {
  * takes it up when it is next made: a message a rewind gave back (item 282). */
 export function keepDraft(draftKey, draft) {
   writePref(`${DRAFT_PREFIX}${draftKey}`, JSON.stringify(draft));
+}
+
+/** Put `example` into the draft of the composer of `draftKey`, after what it holds, as an unsent draft that the composer
+ * takes up when it is next made: Try on a skill (item 2863). */
+export function addToDraft(draftKey, example) {
+  keepDraft(draftKey, draftWithExample(readDraft(draftKey), example));
 }
 
 /** Move the draft of the composer of `fromKey` to the composer of `toKey`: what was typed for a run goes with its chat

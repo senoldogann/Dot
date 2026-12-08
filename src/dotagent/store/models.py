@@ -20,10 +20,9 @@ WorkingStatus = Literal["queued", "running", "blocked"]
 # A run whose end is decided but not stored yet (``ending``) is one of them: whatever asks whether a run works on a
 # chat or a restart reads it as at work, so a new run does not start beside it, a chat is not deleted under
 # it, and a restart closes it as a run left at work. Its own name keeps a page from showing it running, and nothing
-# moves it back to running (phases.py).
+# moves it back to running (``Store.set_run_status``).
 WORKING_STATUSES: frozenset[RunStatus] = frozenset({"queued", "running", "blocked", "ending"})
 OCCUPIED_STATUSES: frozenset[RunStatus] = WORKING_STATUSES
-TERMINAL_STATUSES: frozenset[RunStatus] = frozenset({"done", "failed", "cancelled"})
 # The events that say whether a run is tainted after them (item 243): it starts so or not (``run_queued``), a tool's
 # result may taint it (``tool_result``), and a message of the owner that steers it clears the taint (``steer``); Dot's
 # words that the owner did a step kept for them vouch for nothing and keep it as it was (item 482).
@@ -116,6 +115,29 @@ class ThreadRecord(FrozenModel):
     # The chat this thread is a lane of (item 1984): a task that works beside the chat's own run, which the chat list
     # does not show; ``None`` for a chat, and for every thread from before lanes.
     lane_of: str | None = None
+
+
+class BranchedChat(FrozenModel):
+    """A chat started from a finished answer of another (item 2864): the new chat and its newest run (the copy of the
+    answer, which the pages open it by), the chat and the answer it was started from, how many turns of the source it
+    holds, and whether this call made it (``False`` when the same key had made it already)."""
+
+    thread_id: str
+    run_id: str
+    title: str
+    source_thread_id: str
+    source_run_id: str
+    runs: int
+    created: bool
+
+
+class BranchOrigin(FrozenModel):
+    """Where a chat that was started from an answer came from (item 2864): the chat it was started from, by its
+    current name, and the answer's run, which opens the source at that turn."""
+
+    thread_id: str
+    title: str
+    run_id: str
 
 
 class ModeAudit(FrozenModel):

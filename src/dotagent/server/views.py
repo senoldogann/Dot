@@ -548,6 +548,14 @@ class SavedRestore(FrozenModel):
     expected_revision: Annotated[int, Field(strict=True, ge=1)]
 
 
+class BranchRequest(FrozenModel):
+    """Start a chat from a finished answer (item 2864): ``run_id`` is the answer's run, ``key`` the caller's own (as
+    ``POST /runs`` takes), which makes the same call safe to send again."""
+
+    run_id: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    key: MessageKey
+
+
 class ThreadChange(FrozenModel):
     """What the owner changes on a chat: from its menu (item 130), its name, its pin, whether it is seen (item 131) or
     hidden from the lists (item 2465); from its composer, the choices its next follow-up starts with (item 199). One of
@@ -1888,13 +1896,15 @@ class OllamaPullRequest(FrozenModel):
 class PaletteSkill(FrozenModel):
     """A skill of the palette: its name, what it is for, where it was found (``skills/catalog.py``), its own ``icon``
     (item 408), and whether it is ``imported``, Dot's copy of another agent's skill (item 165), which its Customize
-    card marks as such, and so does the composer's menu (item 477)."""
+    card marks as such, and so does the composer's menu (item 477). ``example`` is the skill's example prompt, when it
+    has one (item 2863): what Customize's Try puts in the message box."""
 
     name: str
     description: str
     source: str
     icon: str
     imported: bool
+    example: str | None = None
 
 
 class PaletteTool(FrozenModel):

@@ -512,6 +512,16 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   pending question beside it or not. A question that asks for a secret refuses the finish, as
   `ask_user` refuses it. In every mode, yolo and free too, a question left so is a card nothing waits on, as a question
   `ask_user` leaves there is.
+- A finish does not end a run while a question it asked with `ask_user` is open (item 2888). In a run you watch and
+  can answer while it works (not yolo or free mode, not a helper's, a schedule's or another run nobody watches), the
+  run waits instead: its status is `blocked` ("Waiting for you"), its context is kept, and your answer, or any
+  message you send into the chat, goes on in the same run as its next turn, with no new run and no second copy of
+  your message. The wait is `[policy] approval_timeout_s` long and is no part of the run's own limits; a finish that
+  names its own questions (`questions`) still ends at once. When the time passes the run ends **Waiting for you** as
+  before, and a stop or a restart of the daemon ends it as it ends any run; in each case your answer starts a run on
+  the chat, whose message shows the answer alone: the request it goes on with is the message of the run that asked, on the web and on the phone
+  (the run's goal still holds both for the daemon, `messageWords` in `answerwords.js`). A yolo run and one nobody
+  watches end at their finish, as before.
 - `finish` can say what the run could not do without you that is not a decision (`needs_from_user`): the run's page
   shows it under the answer as "What Dot needs from you", and `dotx run` prints it after the answer. A run that failed so is stored `failed`, but
   its page says "Waiting on you", not "The task failed", and the line that offers Continue says that a message below

@@ -172,7 +172,7 @@ struct MemoryPage: View {
                     Text(String(localized: "Proposed", comment: "Memory proposal: the run's words")).textRole(.label).foregroundStyle(Tone.secondary)
                     if proposed.tainted {
                         Text(String(localized: "From outside content", comment: "Memory proposal: the run had read outside content")).textRole(.label).foregroundStyle(Tone.warn)
-                            .padding(.horizontal, Space.xs).padding(.vertical, 2).background(Tone.warnFill, in: Capsule())
+                            .padding(.horizontal, Space.xs).padding(.vertical, 2).background(Tone.attentionFill, in: Capsule())
                     }
                 }
                 Text(proposed.content).textRole(.body).foregroundStyle(Tone.text)

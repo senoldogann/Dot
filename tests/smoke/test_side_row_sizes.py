@@ -1,6 +1,6 @@
 """Every row of the sidebar's list wears its face at one size and stands as tall as the others (the owner's ask of
-2026-12-08, item 2873): a bot's row, a chat's row of that bot and a chat's row of Dot's own looked unlike, a bot's with
-a 28 px face and two lines, a chat's with a 20 px badge on the first of three. Served by a real server over a bot and
+2026-12-08, item 2878): a bot's row, a chat's row of that bot and a chat's row of Dot's own looked unlike, a bot's one
+line of a name shorter than a chat's two. Served by a real server over a bot and
 chats in a real store, in Chrome, wide and on a phone's width."""
 
 from collections.abc import AsyncIterator
@@ -89,13 +89,7 @@ async def test_every_row_has_one_face_size_and_one_height(runtime: Runtime, addr
                 for size in sizes:
                     assert abs(size["width"] - sizes[0]["width"]) <= _TOLERANCE_PX, sizes
                     assert abs(size["height"] - sizes[0]["height"]) <= _TOLERANCE_PX, sizes
-                # One height for every row that holds no more than two lines: the bots' (a name) and the chats' (an
-                # agent's name and a title). A chat's row has a third line while the sidebar shows its last words
-                # (item 2872 removes it), so that line is left out here: the rule is for the two the rows share.
-                await page.evaluate(
-                    """() => document.querySelectorAll('#sidebar .side-chat-last')
-                        .forEach((node) => { node.style.display = 'none'; })"""
-                )
+                # One height for every row: the bots' (a name) and the chats' (an agent's name and a title).
                 heights: list[float] = [(await _box(row))["height"] for row in (*await bots.all(), *await chats.all())]
                 assert max(heights) - min(heights) <= _TOLERANCE_PX, heights
                 await page.close()

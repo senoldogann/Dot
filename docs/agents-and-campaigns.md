@@ -281,7 +281,7 @@ what it is for, its bots by name, each a link to its page, a box for a message t
 which starts as a bot's box does, on Auto, with Dot's model and approvals); the page lists none of the team's chats
 (item 2730). A team has one main
 chat, as a bot has (item 2650, after items 2608 and 2609): the box goes on in it, and **Start fresh** in the group's menu in the sidebar leaves it for an empty chat, whose first
-message starts the team's new main chat (the page's bar has no button and nothing stands under its box, item 2856); the old chat stays among the team's chats. A team that has no
+message starts the team's new main chat (the page's bar has no button and nothing stands under its box, item 2856); the old chat stays among the team's chats. The menu reads the team's chats as it opens, so Start fresh is there from the first message and gone once it is used, and the team's page, if open, goes on in the new chat (item 2889). A team that has no
 bot left says so on its page and its card, and takes no message: its box is not there, and the daemon refuses a new
 chat with it (422) until you give it a bot.
 
