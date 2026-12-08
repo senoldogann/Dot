@@ -20,6 +20,12 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2942: a run's action card, its button and the settings it opens.
+    "Choose": "Seç",
+    "Open page": "Sayfayı aç",
+    "Tasks Dot starts by itself": "Dot'un kendiliğinden başlattığı görevler",
+    "The apps and services Dot works with": "Dot'un çalıştığı uygulamalar ve hizmetler",
+    "The keys of the AI services": "Yapay zekâ hizmetlerinin anahtarları",
     # Item 2936: the banner over the live picture while Dot waits on the owner.
     "+%lld more": "+%lld tane daha",
     "Opens the question over the live picture.": "Soruyu canlı görüntünün üstünde açar.",

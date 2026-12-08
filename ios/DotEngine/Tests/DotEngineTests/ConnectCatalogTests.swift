@@ -152,4 +152,27 @@ final class ConnectCatalogTests: XCTestCase {
         XCTAssertEqual(filterSkills(skills, query: "ship").map(\.name), ["deploy"])
         XCTAssertEqual(filterSkills(skills, query: " "), [], "skills are listed only while searching")
     }
+
+    /// The one button of an action card (item 2942) follows where its app stands: Connected once it is connected (Choose,
+    /// for the card that chooses what it may reach), Connecting while Dot tries it, Authorize when its sign-in ran out, the
+    /// sheet's own step otherwise; a setting's card always opens, and an app the list does not hold has nothing to press.
+    func testAnActionCardsButtonFollowsWhereItsAppStands() {
+        func app(_ action: ConnectAction) -> ConnectApp {
+            ConnectApp(id: "github", name: "GitHub", section: "popular", does: "does", logo: nil, glyph: nil, ways: [], action: action, accounts: [], removals: [], readOnly: nil)
+        }
+        let connect: ShownAction = ShownAction(kind: .connectConnector, target: "github")
+        let choose: ShownAction = ShownAction(kind: .chooseScope, target: "github")
+        let setting: ShownAction = ShownAction(kind: .openSetting, target: "browser")
+        XCTAssertEqual(actionCardStanding(connect, app: app(.signInHere(service: "github"))), .connect)
+        XCTAssertEqual(actionCardStanding(connect, app: app(.stepOnMac(app: "github"))), .connect)
+        XCTAssertEqual(actionCardStanding(connect, app: app(.onMacOnly)), .connect)
+        XCTAssertEqual(actionCardStanding(connect, app: app(.authorizeHere(server: "github"))), .authorize)
+        XCTAssertEqual(actionCardStanding(connect, app: app(.waiting)), .connecting)
+        XCTAssertEqual(actionCardStanding(connect, app: app(.connected)), .connected)
+        XCTAssertEqual(actionCardStanding(connect, app: app(.nothing)), .nothing)
+        XCTAssertEqual(actionCardStanding(choose, app: app(.connected)), .choose)
+        XCTAssertEqual(actionCardStanding(choose, app: app(.signInHere(service: "github"))), .connect)
+        XCTAssertEqual(actionCardStanding(connect, app: nil), .nothing)
+        XCTAssertEqual(actionCardStanding(setting, app: nil), .open)
+    }
 }

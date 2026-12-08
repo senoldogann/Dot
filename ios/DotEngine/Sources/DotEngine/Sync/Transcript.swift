@@ -325,6 +325,9 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// A row of social posts the run showed (`show_cards`, kind `post`, item 2188): the posts next to each other in one
     /// call, kept at its event as a chart is.
     case posts(id: String, posts: ShownPosts)
+    /// An action card the run showed (`show_cards`, kind `action`, item 2942): one button for a step only the owner can take,
+    /// kept at its event as a chart is.
+    case action(id: String, action: ShownAction)
     /// Hosts the run added to a program's scope (item 2215), kept at its event: one line with Remove.
     case scopeAdded(id: String, scope: AddedScope)
     /// The pictures a run made (`madeImages`, item 2432): one strip of them under its final answer once it ended, so
@@ -351,7 +354,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .taskResult(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .jobReplay(let id, _, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
+            .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .jobReplay(let id, _, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .action(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
             .images(let id, _):
             id
         case .tool(let entry): entry.id
@@ -799,9 +802,10 @@ private func runItems(
             guard let page: ShownPage = ShownPage(event: event) else { continue }
             items.append(Built(item: .page(id: "page:\(event.id)", page: page), category: .page, start: event.ts, end: event.ts))
         case "cards_shown":
-            // Each card the phone draws, in the event's order: a chart, a products row or a row of the posts next to each
-            // other (the other kinds are the web's), each numbered among the cards of its kind.
+            // Each card the phone draws, in the event's order: a chart, a products row, an action card or a row of the posts
+            // next to each other (the other kinds are the web's), each numbered among the cards of its kind.
             var charts: Int = 0
+            var actions: Int = 0
             var rows: Int = 0
             var postRows: Int = 0
             var row: [ShownPosts.Post] = []
@@ -828,6 +832,10 @@ private func runItems(
                             item: .products(id: "products:\(event.id):\(rows)", products: products), category: .page, start: event.ts,
                             end: event.ts))
                     rows += 1
+                } else if let action: ShownAction = ShownAction(card: card) {
+                    items.append(
+                        Built(item: .action(id: "action:\(event.id):\(actions)", action: action), category: .page, start: event.ts, end: event.ts))
+                    actions += 1
                 }
             }
             endRow()

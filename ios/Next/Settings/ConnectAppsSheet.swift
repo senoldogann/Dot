@@ -654,8 +654,8 @@ private var connectingWord: String { String(localized: "Connecting", comment: "C
 /// The word of a service whose sign-in ran out and is signed in to again (item 2460).
 private var authorizeWord: String { String(localized: "Authorize", comment: "Connect apps: the pill of a service whose sign-in ran out; signs in to it again") }
 
-/// How a row's pill looks: Connect in ink, Authorize in the accent, Connected quiet, Connecting quiet with a spinner.
-private enum PillStyle {
+/// How a row's pill looks (the chat's action cards wear it too, item 2942): Connect in ink, Authorize in the accent, Connected quiet, Connecting quiet with a spinner.
+enum PillStyle {
     case ink
     case accent
     case quiet
@@ -663,7 +663,7 @@ private enum PillStyle {
 }
 
 /// The trailing pill of a row.
-private struct ConnectPill: View {
+struct ConnectPill: View {
     let title: String
     let style: PillStyle
     let action: () -> Void
