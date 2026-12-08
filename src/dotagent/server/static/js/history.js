@@ -4,6 +4,7 @@
 import { t } from "./i18n.js";
 import { api, query } from "./api.js";
 import { visibleInConversation } from "./chatnoise.js";
+import { messageWords } from "./answerwords.js";
 import { compact, el, repeatsAnswer } from "./dom.js";
 import { icon } from "./icons.js";
 import { foldSteps, PHONE } from "./layout.js";
@@ -628,7 +629,7 @@ function turn(past, editFromHereOf, known, signal, reactions, bots, branchOf) {
             : ROUTINE_SOURCES.has(past.source)
               ? routineMessage({ goal: past.goal, threadId: past.thread_id })
               : userMessage({
-                  text: past.goal,
+                  text: messageWords(past.goal),
                   sentAt: past.created_at,
                   files: [],
                   editFromHere: editFromHereOf(past),

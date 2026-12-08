@@ -20,10 +20,9 @@ WorkingStatus = Literal["queued", "running", "blocked"]
 # A run whose end is decided but not stored yet (``ending``) is one of them: whatever asks whether a run works on a
 # chat or a restart reads it as at work, so a new run does not start beside it, a chat is not deleted under
 # it, and a restart closes it as a run left at work. Its own name keeps a page from showing it running, and nothing
-# moves it back to running (phases.py).
+# moves it back to running (``Store.set_run_status``).
 WORKING_STATUSES: frozenset[RunStatus] = frozenset({"queued", "running", "blocked", "ending"})
 OCCUPIED_STATUSES: frozenset[RunStatus] = WORKING_STATUSES
-TERMINAL_STATUSES: frozenset[RunStatus] = frozenset({"done", "failed", "cancelled"})
 # The events that say whether a run is tainted after them (item 243): it starts so or not (``run_queued``), a tool's
 # result may taint it (``tool_result``), and a message of the owner that steers it clears the taint (``steer``); Dot's
 # words that the owner did a step kept for them vouch for nothing and keep it as it was (item 482).
@@ -538,6 +537,9 @@ class TeamRecord(FrozenModel):
     agents: tuple[str, ...]
     created_at: float
     ready_team: str | None
+    # When the owner hid the team's row from the lists (item 2880); ``None`` while it is in sight. Its chats, asks and
+    # runs go on as any team's do: hiding only moves its row.
+    hidden_at: float | None = None
 
 
 def chat_team(team: TeamRecord | None) -> ChatTeam | None:

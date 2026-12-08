@@ -2741,6 +2741,7 @@ TR.update(
         "Hidden": "Gizli",
         "Hidden (%lld)": "Gizli (%lld)",
         "Chat hidden. It is under Hidden at the end of the list.": "Sohbet gizlendi. Listenin sonundaki Gizli bölümünde.",
+        "%@ is hidden. Its chats keep running.": "%@ gizlendi. Sohbetleri çalışmaya devam eder.",
         "%@ is hidden. Its schedules and watchers keep running.": "%@ gizlendi. Zamanlanmış işleri ve izleyicileri çalışmaya devam eder.",
         "Hidden chats stay on your Mac. Their questions and notifications still reach you.": "Gizli sohbetler Mac'inde kalır. Soruları ve bildirimleri sana ulaşmaya devam eder.",
         "Hidden bots keep working: their schedules and watchers run, and their questions reach you.": "Gizli botlar çalışmaya devam eder: zamanlanmış işleri ve izleyicileri çalışır, soruları sana ulaşır.",
@@ -2780,14 +2781,6 @@ EN_PLURALS.update(
         ),
     }
 )
-# Item 2715: a Claude Code session renewal has its row (issue 1864).
-TR.update(
-    {
-        "Claude Code's session was renewed; the task goes on in a new one": "Claude Code oturumu yenilendi; görev yeni bir oturumda sürüyor.",
-        "Claude Code's session was renewed at step %@; the task goes on in a new one": "Claude Code oturumu %@. adımda yenilendi; görev yeni bir oturumda sürüyor.",
-    }
-)
-
 # Item 2767: the call screen's own settings and living backgrounds (the web's talk.* words).
 TR.update(
     {

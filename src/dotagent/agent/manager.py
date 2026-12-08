@@ -25,7 +25,13 @@ from dotagent.agent.attachments import (
 )
 from dotagent.agent.bounds import bounded_tools
 from dotagent.agent.busy import OpenTask, RouteVerdict, is_separate, route_message
-from dotagent.agent.chat_choices import MessageChoices, ResumeChoices, message_choices, resume_choices
+from dotagent.agent.chat_choices import (
+    MessageChoices,
+    ResumeChoices,
+    first_chat_mode,
+    message_choices,
+    resume_choices,
+)
 from dotagent.agent.chat_title import give_chat_title, thread_title, titles_chat
 from dotagent.agent.command_run import run_command_firing
 from dotagent.agent.first_text import measures_first_text, record_first_text
@@ -1683,6 +1689,102 @@ class RunManager:
         runtime.bus.publish(queued)
         return await runtime.store.get_run(run.id)
 
+    async def open_spoken(self, thread_id: str, words: str) -> RunRecord:
+        """Open a run that no model works (item 2883): the owner's spoken line in a Talk call, stored as a running run
+        of the source :data:`VOICE_SOURCE`, in chat mode, so that the chat shows it as it shows a typed message and the
+        words Dot says in answer stream into it as a model's do (``delta`` events, :meth:`end_spoken`'s result at the
+        end). Its ``goal`` is what the owner has said so far (:meth:`Store.set_run_goal` keeps it as it grows). It
+        holds the chat as any run does, and is ended by :meth:`end_spoken` before a task starts in the chat. Raises
+        :class:`RunConflict` while a run works in the chat. The words are the owner's, and nothing the run holds goes
+        to a model: the chat's history for its model is left as it is."""
+        self._claim_thread(thread_id)
+        try:
+            return await self._open_spoken(thread_id, words)
+        except BaseException:
+            self._claimed.discard(thread_id)
+            raise
+
+    async def _open_spoken(self, thread_id: str, words: str) -> RunRecord:
+        runtime: Runtime = self._runtime
+        model: str = self.main_model()
+        approvals: ApprovalMode = runtime.config.policy.approvals
+
+        async def stored() -> RunRecord:
+            return await runtime.store.create_run(
+                thread_id,
+                words,
+                "chat",
+                model,
+                None,
+                VOICE_SOURCE,
+                runtime.config.models.effort,
+                "standard",
+                None,
+                approvals,
+                False,
+                None,
+                self._owner_id(),
+            )
+
+        run: RunRecord = await self._stored_run(stored)
+        opened: bool = False
+        try:
+            await runtime.bus.emit(
+                run.id,
+                "run_queued",
+                {
+                    "goal": words,
+                    "mode": "chat",
+                    "model": model,
+                    "effort": runtime.config.models.effort,
+                    "speed": "standard",
+                    "approvals": approvals,
+                    "goal_mode": False,
+                    "parent_run_id": None,
+                    "agent_id": None,
+                    "tainted": False,
+                    "models": {"steps": model},
+                },
+                True,
+            )
+            if not await runtime.store.set_run_status(run.id, "running"):
+                raise RunAlreadyEnded("the run ended before it started", {"run_id": run.id})
+            await runtime.bus.emit(run.id, "run_started", {"model": model, "parent_run_id": None}, True)
+            opened = True
+        finally:
+            if not opened:
+                await _uncancelled(self._end_unstarted(run))
+        return run
+
+    async def end_spoken(self, run: RunRecord, said: str) -> None:
+        """End the run :meth:`open_spoken` opened, done, with ``said`` (what Dot said, maybe nothing) as its result, and
+        free its chat, which moves the chat's queue on. An end the store refuses is logged and left to
+        :meth:`store_left_ends`, as any run's is."""
+        data: JsonObject = {"status": "done", "result": said, "needs": ""}
+        try:
+            try:
+                ended: EventRecord | None = await self._runtime.store.end_run(run.id, "done", said, data)
+            except DotError as exc:
+                log.error("run_end_not_recorded", run_id=run.id, status="done", error=exc.message, context=exc.context)
+                self._left_ends[run.id] = _LeftEnd(
+                    run=run,
+                    status="done",
+                    result=said,
+                    needs="",
+                    data={**data, "end_reason": classify_ending("done", said)},
+                    reason=classify_ending("done", said),
+                )
+                return
+            if ended is not None:
+                self._runtime.bus.publish(ended)
+        finally:
+            self._claimed.discard(run.thread_id)
+        # A message sent in the chat while the spoken run held it waits in the chat's queue, as behind any run.
+        try:
+            await self._follow_queue(run, "done")
+        except Exception:
+            log.exception("queue_not_followed", run_id=run.id, thread_id=run.thread_id)
+
     async def start_for_agent(
         self,
         agent: AgentRecord,
@@ -2899,6 +3001,9 @@ class RunManager:
         )
         await self._queue_changed(thread_id, None, None, None)
         holder: RunHandle | None = self._active_on(thread_id)
+        if holder is not None:
+            # A run that holds for the answers to its questions ends instead: this message starts the next one.
+            holder.inbox.note_queued()
         if holder is not None and holder.inbox.holding and follow_up is None:
             # A run whose end is being recorded reads nothing more, and needs no letting go.
             with suppress(RunConflict):
@@ -5509,7 +5614,7 @@ class RunManager:
                 await runtime.store.keep_first_chat_choices(
                     thread_id,
                     ChatChoices(
-                        mode=mode,
+                        mode=first_chat_mode(mode, opening.mode_audit),
                         model=model_ref,
                         effort=level,
                         speed=speed,

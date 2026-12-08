@@ -14,6 +14,7 @@ from collections.abc import Awaitable, Callable
 import pytest
 from starlette.websockets import WebSocketState
 
+from dotagent.voice.talk_chat import NoChat
 from dotagent.voice.talk_session import (
     Conversation,
     ConversationFactory,
@@ -85,6 +86,7 @@ class NoBridge:
     """The work of a session that never got as far as a run."""
 
     open_calls: int = 0
+    chat: NoChat = NoChat()
 
     async def work(self, request: str, on_status: Callable[[str], Awaitable[None]] | None) -> str:
         raise AssertionError("a startup that failed calls no work")

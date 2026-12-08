@@ -65,7 +65,6 @@
      the ok colours stay for what is a convention of the data (a diff's additions, a string in code, a trade that rose). */
   --fine: var(--text-2);
   --fine-weak: var(--surface-2);
-  --on-fine: var(--surface);
   --warn: light-dark(#a14a07, #fbbf24);
   --warn-weak: light-dark(#fdf3df, #2a210a);
   --warn-border: light-dark(#e8c27a, #5c4513);
@@ -162,12 +161,9 @@
   --mark-ground: #ffffff;
   --mark-ink: #2a2a2a;
   --mark-ring: rgb(0 0 0 / 10%);
-  /* Six colours dark enough for a white icon in every look and scheme, for the few things drawn in colour on purpose:
+  /* Four colours dark enough for a white icon in every look and scheme, for the few things drawn in colour on purpose:
      the loop's and the initiative's marks, a file's kind. */
-  --mark-on-hue: #ffffff;
   --mark-blue: #2f6fdb;
-  --mark-pink: #c4378f;
-  --mark-violet: #7a4fe0;
   --mark-teal: #0f8a78;
   --mark-orange: #c95b14;
   --mark-green: #2a8d5c;

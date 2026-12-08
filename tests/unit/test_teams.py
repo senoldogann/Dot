@@ -5,12 +5,18 @@ team opens with the team, its purpose and its agents, as the team is when the ru
 import asyncio
 import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
+from typing import cast
 
+import httpx
 import pytest
+from fastapi import FastAPI
 
 from dotagent.agent.loop import team_brief
 from dotagent.agent.prompt import AgentBrief, TeamBrief, build_system_prompt, collect_prompt_inputs
 from dotagent.core.errors import InvalidValueError, NotFoundError
+from dotagent.server.context import ServerContext
+from dotagent.server.routes_teams import team_hiding_router
 from dotagent.store.db import Store
 from dotagent.store.models import AgentRecord, RunRecord, TeamRecord, ThreadRecord, ThreadSummary
 from dotagent.tools.team import MESSAGE_AGENT_TOOL
@@ -197,6 +203,67 @@ async def test_the_chats_of_a_store_from_before_teams_are_with_no_team(tmp_path:
         scout: AgentRecord = await _agent(store, "Scout")
         team: TeamRecord = await store.create_team("Desk", "", [scout.id], None)
         assert (await store.create_thread("After", "ui", team.id)).team_id == team.id
+    finally:
+        await store.close()
+
+
+def _drop_hidden_column(path: Path) -> None:
+    connection: sqlite3.Connection = sqlite3.connect(path)
+    try:
+        connection.execute("ALTER TABLE teams DROP COLUMN hidden_at")
+        connection.commit()
+    finally:
+        connection.close()
+
+
+async def test_a_team_is_hidden_by_a_flag_and_nothing_else_moves_and_a_store_from_before_it_gains_the_column(
+    tmp_path: Path,
+) -> None:
+    """Item 2880: the flag is on the team (its id is no agent's, so an agent's hide cannot reach it)."""
+    path: Path = tmp_path / "dot.sqlite3"
+    store: Store = await Store.open(path, tmp_path / "screenshots")
+    try:
+        scout: AgentRecord = await _agent(store, "Scout")
+        team: TeamRecord = await store.create_team("Desk", "Plans", [scout.id], None)
+        other: TeamRecord = await store.create_team("Lab", "", [scout.id], None)
+        chat: ThreadRecord = await store.create_thread("Plan", "ui", team.id)
+        assert team.hidden_at is None
+        hidden: TeamRecord = await store.set_team_hidden(team.id, 1_700_000_000.0)
+        assert hidden.hidden_at == 1_700_000_000.0
+        assert hidden.model_copy(update={"hidden_at": None}) == team
+        assert [each.hidden_at for each in await store.list_teams()] == [1_700_000_000.0, None]
+        assert (await store.get_thread(chat.id)).team_id == team.id and other.hidden_at is None
+        assert (await store.set_team_hidden(team.id, None)).hidden_at is None
+        with pytest.raises(NotFoundError):
+            await store.set_team_hidden("team_gone", 1.0)
+        await store.set_team_hidden(other.id, 5.0)
+    finally:
+        await store.close()
+    await asyncio.to_thread(_drop_hidden_column, path)
+    store = await Store.open(path, tmp_path / "screenshots")
+    try:
+        assert [(each.name, each.hidden_at) for each in await store.list_teams()] == [("Desk", None), ("Lab", None)]
+    finally:
+        await store.close()
+
+
+async def test_the_hide_and_unhide_routes_of_a_team_store_the_flag_the_list_of_teams_carries(tmp_path: Path) -> None:
+    store: Store = await _store(tmp_path)
+    try:
+        scout: AgentRecord = await _agent(store, "Scout")
+        team: TeamRecord = await store.create_team("Desk", "Plans", [scout.id], None)
+        app: FastAPI = FastAPI()
+        ctx: ServerContext = cast(ServerContext, SimpleNamespace(runtime=SimpleNamespace(store=store)))
+        app.include_router(team_hiding_router(ctx))
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://dot") as http:
+            hidden: httpx.Response = await http.post(f"/api/teams/{team.id}/hide")
+            assert hidden.status_code == 200 and isinstance(hidden.json()["hidden_at"], float)
+            assert (await store.get_team(team.id)).hidden_at == hidden.json()["hidden_at"]
+            back: httpx.Response = await http.post(f"/api/teams/{team.id}/unhide")
+            assert back.status_code == 200 and back.json()["hidden_at"] is None
+            assert (await store.get_team(team.id)).hidden_at is None
+            with pytest.raises(NotFoundError):
+                await http.post("/api/teams/team_gone/hide")
     finally:
         await store.close()
 

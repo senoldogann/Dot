@@ -273,6 +273,17 @@
         }
       }
     },
+    "%@ is hidden. Its chats keep running.": {
+      "comment": "Toast: a group chat was hidden; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gizlendi. Sohbetleri çalışmaya devam eder."
+          }
+        }
+      }
+    },
     "%@ is hidden. Its schedules and watchers keep running.": {
       "comment": "Toast: a bot was hidden; the argument is its name",
       "localizations": {
@@ -4560,28 +4571,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şehir"
-          }
-        }
-      }
-    },
-    "Claude Code's session was renewed at step %@; the task goes on in a new one": {
-      "comment": "Chat: the run's Claude Code session was renewed at a step; the argument is the step's number",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code oturumu %@. adımda yenilendi; görev yeni bir oturumda sürüyor."
-          }
-        }
-      }
-    },
-    "Claude Code's session was renewed; the task goes on in a new one": {
-      "comment": "Chat: the run's Claude Code session was renewed and the task goes on in a new session",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code oturumu yenilendi; görev yeni bir oturumda sürüyor."
           }
         }
       }

@@ -366,8 +366,9 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
 ) -> None:
     """Item 2326: holding a group chat's row showed nothing, and a bot's row had no menu either. A right-click, the
     context-menu key and the row's "…" open it: a group chat's Mark read while one of its chats is unread, Group
-    settings to its page and Remove… with its page's confirmation; a bot's Delete… with its page's; Dot with nothing
-    unread has none. Wide and on a phone, light and dark."""
+    settings to its page, Start fresh (item 2650: the group has a main chat to leave) and Remove… with its page's
+    confirmation; a bot's Delete… with its page's; Dot with nothing unread has none. Wide and on a phone, light and
+    dark."""
     _, address = served
     scribe: AgentRecord = await runtime.store.create_agent(
         "Scribe", "Writes the weekly note", "", None, None, (), None, None
@@ -393,7 +394,7 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                     await row.click(button="right")
                     menu: Locator = page.get_by_role("menu", name="Desk")
                     await expect(menu.get_by_role("menuitem")).to_have_text(
-                        ["Mark read", "Pin", "Group settings", "Remove…"]
+                        ["Mark read", "Pin", "Hide", "Group settings", "Start fresh", "Remove…"]
                     )
                     await page.screenshot(path=str(tmp_path / f"team-menu-{width}-{scheme}.png"))
                     await expect(menu.get_by_role("menuitem").first).to_be_focused()
@@ -410,9 +411,11 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                 # The context-menu key opens it from the focused row, with nothing unread now.
                 await row.focus()
                 await page.keyboard.press("ContextMenu")
-                await expect(menu.get_by_role("menuitem")).to_have_text(["Pin", "Group settings", "Remove…"])
+                await expect(menu.get_by_role("menuitem")).to_have_text(
+                    ["Pin", "Hide", "Group settings", "Start fresh", "Remove…"]
+                )
                 await menu.get_by_role("menuitem", name="Group settings").click()
-                await expect(page).to_have_url(f"{address}/#/teams/{team.id}")
+                await expect(page).to_have_url(f"{address}/#/teams/{team.id}/edit")
                 # Dot with nothing unread has no menu.
                 await page.locator(".side-bot[data-bot='dot']").click(button="right")
                 await expect(page.get_by_role("menu")).to_have_count(0)
