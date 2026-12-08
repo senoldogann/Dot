@@ -203,13 +203,16 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
                     await expect(_row(page, title).locator(".side-agent")).to_have_text("Dot")
                 await expect(_row(page, FLIGHTS).locator(".side-badge-face")).to_have_attribute("data-actor", scout.id)
                 await expect(_row(page, FLIGHTS).locator(".side-agent")).to_have_text("Scout")
-                # A row shows only its face, its agent's name and the chat's name (the owner's ask of 2026-12-08):
-                # no live mark, no age, no last line. The chat at work says so in its name, and so does a failed one.
+                # A row shows only its face, its agent's name, its time and the chat's name (the owner's asks of
+                # 2026-12-08, item 2905): no live mark, no last line. The chat at work says so in its name, and so does a
+                # failed one.
                 await expect(_row(page, TIDY).locator("a.side-run")).to_have_attribute(
                     "aria-label", re.compile(r"\brunning\b")
                 )
-                for gone in (".side-live", ".side-age", ".side-chat-last", ".side-chat-words"):
+                for gone in (".side-live", ".side-chat-last", ".side-chat-words"):
                     await expect(page.locator(f"#sidebar .side-chat {gone}")).to_have_count(0)
+                rows: int = await page.locator("#sidebar .side-chat > a.side-run").count()
+                await expect(page.locator("#sidebar .side-chat > a.side-run .side-age")).to_have_count(rows)
                 await expect(_row(page, FORM).locator("a.side-run")).to_have_attribute(
                     "aria-label", re.compile(r"\bfailed\b")
                 )

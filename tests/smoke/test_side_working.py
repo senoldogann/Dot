@@ -262,7 +262,9 @@ async def test_a_chat_at_work_stands_once_in_working_and_a_pinned_one_stays_pinn
                 asked: Locator = waiting.locator(f".side-chat > a.side-run[href='#/runs/{asking.id}']")
                 await expect(asked).to_have_count(1)
                 await expect(asked.locator(".side-run-goal")).to_have_text("Pick a shelf")
-                await expect(asked.locator(".side-chat-waits, .side-age, .side-live")).to_have_count(0)
+                await expect(asked.locator(".side-chat-waits, .side-live")).to_have_count(0)
+                # Its time stands at the right, as on every row (item 2905).
+                await expect(asked.locator(".side-age")).to_have_count(1)
                 assert "needs you: Which shelf?, waits for your answer" in (
                     await asked.get_attribute("aria-label") or ""
                 )
