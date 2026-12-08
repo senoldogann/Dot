@@ -118,7 +118,7 @@ catalogue (`GET /api/plugins`, `/connections`, `/mcp/servers`, `/vault`, `/accou
 pill that lists the connected services alone, the catalogue's sections as chips, Featured (the web's Popular, at most
 eight), then each section; a row per service with its logo (the web's own files, `Resources/PluginLogos.xcassets`, made
 by `scripts/sync_plugin_logos.py`, drawn in the theme's ink; else its glyph or its initial), its line and a Connect or
-Connected pill; a floating search over the services and the skills. A row opens the service's detail: what each way
+Connected pill; a floating search over the services and the skills (a skill that has an example prompt has Try, which puts it in the new chat's draft after what is typed there and closes the sheet; nothing is sent, item 2865). A row opens the service's detail: what each way
 does and how it connects, who it is connected as, Disconnect with a confirmation for what Dot can take back (a
 connected app added on the Mac or from another agent, 1Password's token, an official sign-in). Connect takes the
 daemon's step: a Mac application's, a synced folder's and Dot's browser's sign-in (`POST /api/connections/{id}`) are
