@@ -14,12 +14,14 @@ import { t } from "./i18n.js";
 const MIN_MESSAGES = 2;
 // The marks stand this far apart until the column is as tall as the window lets it be; past that they come closer.
 const SPACING_PX = 8;
-// The column stands this far into the room at the left of the conversation, and is at most this wide.
-const INSET_PX = 12;
-const WIDTH_PX = 40;
-// With less room than this at the left of the conversation, the column stays away: the inset, a whole mark (24 px) and a
-// little air. The conversation leaves it 44 px (run.css, --outline-room).
-const ROOM_PX = 40;
+// The column stands right beside the conversation's left edge, this far from it (item 2919: the owner's ask of 2026-12-08;
+// it floated in the empty room at the window's left, far from the text), and is at most this wide: a whole mark (24 px) and
+// a little air.
+const GAP_PX = 12;
+const WIDTH_PX = 28;
+// With less room than this at the left of the conversation, the column stays away: the gap, a whole mark and a little
+// air. The conversation leaves it 44 px (run.css, --outline-room).
+const ROOM_PX = 44;
 // The marks are counted again once the conversation has stopped changing for this long.
 const SETTLE_MS = 150;
 // How far a mark is from the one chosen, as its data says it; the ones farther away are all the shortest.
@@ -225,12 +227,15 @@ export function messageOutline({ layout, main, thread, dock }) {
     layout.dataset.outline = FINE_POINTER.matches ? "on" : "off";
     const sidebar = document.querySelector(".shell[data-nav='docked'][data-sidebar='open'] .sidebar");
     const leftEdge = sidebar instanceof HTMLElement && sidebar.offsetWidth > 0 ? sidebar.getBoundingClientRect().right : 0;
-    const room = main.getBoundingClientRect().left - leftEdge;
+    const mainLeft = main.getBoundingClientRect().left;
+    const room = mainLeft - leftEdge;
     const scrolls = document.documentElement.scrollHeight > window.innerHeight + 1;
     const shown = FINE_POINTER.matches && messages.length >= MIN_MESSAGES && room >= ROOM_PX && scrolls;
     element.hidden = !shown;
     if (shown) {
-      element.style.setProperty("--outline-w", `${Math.min(WIDTH_PX, Math.floor(room) - INSET_PX)}px`);
+      const width = Math.min(WIDTH_PX, Math.floor(room) - GAP_PX);
+      element.style.setProperty("--outline-w", `${width}px`);
+      element.style.setProperty("--outline-left", `${Math.round(mainLeft - GAP_PX - width)}px`);
     }
   }
 
