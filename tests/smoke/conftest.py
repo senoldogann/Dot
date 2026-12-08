@@ -1,10 +1,10 @@
 """What every smoke test shares: the ``opencode`` program Dot would start for Zen's free models (item 283) is one that
 does not exist, so that no test starts the owner's OpenCode or reaches Zen by listing models, and so is the ``claude``
 program a run on the owner's Claude plan starts (item 1013); the live tests of
-OpenCode point it back at the real one. Tailscale's command line and ``caffeinate`` (item 271) are ones that do not
-exist too, so that no test reads or changes the owner's tailnet or keeps the Mac awake, and so is the ``open`` that
-Settings › Phone opens the App Store or Tailscale with (item 421); the tests of Settings › Phone point them at
-stand-ins. The tests of the accounts signed in (items 422 and 424) keep their tokens in a keychain of their own
+OpenCode point it back at the real one. ``caffeinate`` (item 271) is one that does not exist too, so that no test
+keeps the Mac awake (Tailscale's command line is one for every test, set in tests/conftest.py), and so is the
+``open`` that Settings › Phone opens the App Store or Tailscale with (item 421); the tests of Settings › Phone point
+them at stand-ins. The tests of the accounts signed in (items 422 and 424) keep their tokens in a keychain of their own
 (``keychain_file``). A test that opens the Connectors page for its layout alone has macOS answer at once
 (``mac_at_rest``): the page waits for ``GET /api/connections``, which asks macOS's permission service about each
 application that runs, and that service takes seconds when the Mac is busy. The Swift compiler that builds the program
@@ -35,7 +35,6 @@ from .linux_smoke import MACOS_IMPORTS, install_linux_smoke_stand_ins, macos_tes
 
 MISSING_OPENCODE: str = "/nonexistent/dot-tests/opencode"
 MISSING_CLAUDE: str = "/nonexistent/dot-tests/claude"
-MISSING_TAILSCALE: str = "/nonexistent/dot-tests/tailscale"
 MISSING_CAFFEINATE: str = "/nonexistent/dot-tests/caffeinate"
 MISSING_OPEN: str = "/nonexistent/dot-tests/open"
 MISSING_SWIFTC: str = "/nonexistent/dot-tests/swiftc"
@@ -141,7 +140,6 @@ def pytest_configure(config: pytest.Config) -> None:
         raise pytest.UsageError("--linux-smoke is only for the Linux runner")
     os.environ["DOT_OPENCODE"] = MISSING_OPENCODE
     os.environ["DOT_CLAUDE"] = MISSING_CLAUDE
-    os.environ["DOT_TAILSCALE"] = MISSING_TAILSCALE
     os.environ["DOT_CAFFEINATE"] = MISSING_CAFFEINATE
     os.environ["DOT_OPEN"] = MISSING_OPEN
     os.environ["DOT_SWIFTC"] = MISSING_SWIFTC

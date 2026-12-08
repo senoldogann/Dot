@@ -46,7 +46,8 @@ page in the Mac App Store, where a click installs it; while it is installed but 
 Tailscale** opens its app, which shows its sign-in (`POST /api/phone/tailscale`); when Tailscale cannot be asked, its
 app closed or a call that failed, the step says what it said. **Dot on your Tailscale network**: **Set up** has `tailscale serve
 --bg <port>` present Dot over HTTPS and writes the Mac's name into `[server] reach` (`POST /api/phone/tailnet`, 422 with
-why when Tailscale is missing or not signed in); when the tailnet has HTTPS off, Tailscale names the page that turns it
+why when Tailscale is missing or not signed in, or when Dot itself does not answer its health check on that port, so
+the tailnet never points at a port where Dot is not); when the tailnet has HTTPS off, Tailscale names the page that turns it
 on, and the step offers it as **Turn on secure connections**, then Set up again. **Dot answers to the name**: the
 daemon answers to it from its next start, and **Restart Dot** starts it again once you say yes, and says when runs
 going on would stop with it (`GET /api/phone` reads the state). The card's switch **Keep this Mac awake while it
