@@ -1,0 +1,7 @@
+{
+  "mode": "auto",
+  "model": "anthropic:claude-sonnet-4-5",
+  "effort": "off",
+  "approvals": "supervised",
+  "goal_mode": false
+}

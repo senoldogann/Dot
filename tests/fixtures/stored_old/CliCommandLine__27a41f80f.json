@@ -1,0 +1,5 @@
+{
+  "event": "cli_command_ran",
+  "timestamp": "2026-12-01T12:00:00+00:00",
+  "command": "status"
+}

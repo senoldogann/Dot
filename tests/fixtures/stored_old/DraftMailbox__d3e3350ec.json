@@ -1,0 +1,8 @@
+{
+  "provider": "google",
+  "account": "sample-account",
+  "remote_id": "sample-remote_id",
+  "version": "sample-version",
+  "reply_to": "sample-reply_to",
+  "link": "sample-link"
+}
