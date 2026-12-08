@@ -15,6 +15,10 @@ public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
     /// `GET /api/proof` got an answer that is neither a proof nor a known refusal (a status other than 404 that is not
     /// transient, words that do not read): the key was not sent, and the next connection asks again.
     case proofUnanswered(host: String, detail: String)
+    /// What answers at the saved address has no `GET /api/proof` (404): a Dot from before the proof, "Update Dot on your
+    /// Mac". The key was not sent. It carries no status code on purpose: a caller that reads a 404 of its own route as
+    /// "already gone" (a stop, a queued message removed) must never take a proof the address did not give for that.
+    case daemonTooOld(host: String)
 
     public var description: String {
         switch self {
@@ -23,6 +27,7 @@ public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
         case .undecodable(let path, let detail): "\(path) answered what the app cannot read: \(detail.prefix(300))"
         case .unproven(let host): "\(host) did not prove it holds this phone's key, so the key was not sent"
         case .proofUnanswered(let host, let detail): "\(host) answered the proof with neither a proof nor a refusal: \(detail.prefix(300))"
+        case .daemonTooOld(let host): "\(host) has no /api/proof (a Dot too old for this app), so the key was not sent"
         }
     }
 
@@ -32,7 +37,7 @@ public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
         switch self {
         case .status(_, let code, _): code >= 500 || code == 408 || code == 429
         case .transport, .proofUnanswered: true
-        case .undecodable, .unproven: false
+        case .undecodable, .unproven, .daemonTooOld: false
         }
     }
 

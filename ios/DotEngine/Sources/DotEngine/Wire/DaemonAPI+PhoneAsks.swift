@@ -20,9 +20,9 @@ extension DaemonAPI {
             // The stream session: the request session gives up after 10 s of silence, and this one waits 20.
             (data, response) = try await streamSession.data(for: built)
         } catch let error as URLError {
-            throw .transport(path: path, underlying: error)
+            throw await lost(error, path: path)
         } catch {
-            throw .transport(path: path, underlying: URLError(.unknown))
+            throw await lost(URLError(.unknown), path: path)
         }
         guard let http: HTTPURLResponse = response as? HTTPURLResponse else {
             throw .transport(path: path, underlying: URLError(.badServerResponse))
@@ -86,10 +86,10 @@ public actor PhoneAskLoop {
                 attempt = 0
             } catch {
                 if Task.isCancelled { return }
-                if case .unproven = error {
-                    // The address did not prove it is this owner's Dot: the key was not sent, and asking again
-                    // will not change it (item 2957).
-                    logger.warning("asks stopped: the address did not prove it holds this phone's key")
+                // An address that did not prove it holds the key (item 2957) was sent nothing: asked again below with
+                // the growing wait, so the asks come again by themselves once it proves itself.
+                if case .daemonTooOld = error {
+                    logger.warning("asks stopped: the Mac's Dot has no /api/proof")
                     loop = nil
                     return
                 }

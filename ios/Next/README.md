@@ -87,7 +87,8 @@ order of the microphones, `Data/VoiceRules.swift`). A call, Siri, the app leavin
 end a recording with what was heard.
 
 Wave N3 made Settings whole (`Settings/`): the reference's structure with Dot's pages. This Mac (status, address, the
-daemon's proof that it holds this phone's key, `GET /api/proof`, which since item 2957 every request with the key waits for; the diagnosis hop by hop,
+daemon's proof that it holds this phone's key, `GET /api/proof`, which since item 2957 every request with the key waits
+for; the diagnosis hop by hop,
 iPhone network → Tailscale → the Mac → Dot → the key, with Copy diagnostics and a trace id; Tailscale on the Mac;
 Forget this phone's key), Notifications (the three kinds of `/api/phone/push-settings`), General (Dot's and the owner's
 names, the language, the clock, Queue or Steer, the confirmation of deleting a chat, dictation's language), Appearance

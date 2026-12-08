@@ -169,7 +169,8 @@ extension DaemonAPI {
     /// connection, with a fresh nonce and no key sent, as the desktop shell asks. A phone's key names its id and
     /// the proof is keyed with the key's hash; any other key is proved as the desktop proves the installation's.
     /// - A well-formed proof of another key is `.unproven`: the key is not sent.
-    /// - 404 is a daemon from before `/api/proof`, thrown as it came, which callers read as "Update Dot on your Mac".
+    /// - 404 is a daemon from before `/api/proof`: `.daemonTooOld`, never the 404 itself, which a caller would read as
+    ///   its own route's "not there" and take a doing as done that was never sent.
     /// - No answer and a transient status (5xx, 408, 429) are thrown as they came, retryable.
     /// - Any other status, or a 200 whose words do not read, is `.proofUnanswered`: retryable, as it says nothing of
     ///   whose address this is (a 403 from a proxy is not this phone's key refused, which was never sent).
@@ -197,8 +198,9 @@ extension DaemonAPI {
 /// What a failed `GET /api/proof` request is to the request that waited on it (pure): see `proveDaemon`.
 func proofFailure(_ error: DaemonRequestError, host: String) -> DaemonRequestError {
     switch error {
-    case .transport, .unproven, .proofUnanswered: error
-    case .status(_, let code, _) where code == 404 || error.isRetryable: error
+    case .transport, .unproven, .proofUnanswered, .daemonTooOld: error
+    case .status(_, 404, _): .daemonTooOld(host: host)
+    case .status where error.isRetryable: error
     case .status, .undecodable: .proofUnanswered(host: host, detail: error.description)
     }
 }

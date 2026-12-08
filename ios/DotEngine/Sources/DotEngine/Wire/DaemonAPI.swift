@@ -103,8 +103,9 @@ public struct DaemonAPI: Sendable {
     }
 
     /// A request that got no answer: whatever answers at the host next must prove it holds the key again, as a tailnet
-    /// name may have moved to another device meanwhile (a cancel is the app's own doing and keeps the proof).
-    private func lost(_ error: URLError, path: String) async -> DaemonRequestError {
+    /// name may have moved to another device meanwhile (a cancel is the app's own doing and keeps the proof). Every
+    /// request with the key that fails at the transport goes through here.
+    func lost(_ error: URLError, path: String) async -> DaemonRequestError {
         if error.code != .cancelled { await proofGate.forget() }
         return .transport(path: path, underlying: error)
     }
@@ -455,9 +456,9 @@ extension DaemonAPI {
         do {
             (data, response) = try await streamSession.upload(for: request, fromFile: file, delegate: AttachmentProgressDelegate(progress))
         } catch let error as URLError {
-            throw .transport(path: path, underlying: error)
+            throw await lost(error, path: path)
         } catch {
-            throw .transport(path: path, underlying: URLError(.unknown))
+            throw await lost(URLError(.unknown), path: path)
         }
         guard let http: HTTPURLResponse = response as? HTTPURLResponse else {
             throw .transport(path: path, underlying: URLError(.badServerResponse))

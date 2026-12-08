@@ -164,9 +164,10 @@ extension DaemonAPI {
         do {
             (bytes, response) = try await streamSession.bytes(for: built)
         } catch let error as URLError {
-            throw error.code == .cancelled ? MediaSaveFailure.cancelled : MediaSaveFailure.request(.transport(path: route, underlying: error))
+            if error.code == .cancelled { throw .cancelled }
+            throw .request(await lost(error, path: route))
         } catch {
-            throw .request(.transport(path: route, underlying: URLError(.unknown)))
+            throw .request(await lost(URLError(.unknown), path: route))
         }
         guard let http: HTTPURLResponse = response as? HTTPURLResponse else {
             throw .request(.transport(path: route, underlying: URLError(.badServerResponse)))

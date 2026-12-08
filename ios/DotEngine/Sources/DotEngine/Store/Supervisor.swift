@@ -27,6 +27,9 @@ public actor Supervisor {
         case gone
         /// Nothing more can be done until the owner acts (key refused, daemon too old).
         case halted
+        /// The address did not prove it holds this phone's key, so nothing was sent (item 2957): asked again after a
+        /// growing wait, so the app goes on by itself once the address proves itself.
+        case unproven
     }
 
     public static let tail: Int = 20
@@ -123,8 +126,10 @@ public actor Supervisor {
         await outbox.suspend()
     }
 
-    /// The app is back: the streams ended in the background are opened again from their cursors.
+    /// The app is back: the streams ended in the background are opened again from their cursors, and the address proves
+    /// again that it holds the key before any of them sends it (item 2957: the name may lead elsewhere after a suspend).
     public func enterForeground() async {
+        await api.connectionBroke()
         await outbox.start()
         backgroundAt = nil
         await seeOpenChats()
@@ -190,6 +195,13 @@ public actor Supervisor {
             case .gone, .halted:
                 loops[key] = nil
                 return
+            case .unproven:
+                // The transport says "did not prove" meanwhile, not "Reconnecting"; the wait grows as a broken stream's.
+                if Task.isCancelled { return }
+                immediate.remove(key)
+                attempt += 1
+                await waker.wait(seconds: reconnectWait(attempt: attempt, jitter: jitter()), clock: clock, seen: seen)
+                continue
             case .ended(let upFor):
                 if upFor >= StreamRules.stableAfter { attempt = 0 }
             }
@@ -297,12 +309,16 @@ public actor Supervisor {
         }
     }
 
-    /// A refused key, an old daemon (one with no `/api/proof` too) or an address that did not prove it holds this
-    /// phone's key stop everything until the owner acts; `nil` for any other failure.
+    /// A refused key or an old daemon (one with no `/api/proof` too) stop everything until the owner acts; an address
+    /// that did not prove it holds this phone's key is `.unproven`, asked again by the loop; `nil` for any other failure.
     private func halt(on error: DaemonRequestError) async -> Ending? {
         if case .unproven = error {
-            halted = true
             await store.set(transport: .notYourDot)
+            return .unproven
+        }
+        if case .daemonTooOld = error {
+            halted = true
+            await store.set(transport: .daemonTooOld)
             return .halted
         }
         guard let code: Int = error.statusCode else { return nil }
@@ -311,7 +327,7 @@ public actor Supervisor {
             await store.set(transport: .keyRefused)
             return .halted
         }
-        if code == 404, case .status(let path, _, _) = error, path == "/api/threads/stream" || path == "/api/status" || path == "/api/proof" {
+        if code == 404, case .status(let path, _, _) = error, path == "/api/threads/stream" || path == "/api/status" {
             halted = true
             await store.set(transport: .daemonTooOld)
             return .halted
@@ -439,9 +455,11 @@ public actor Supervisor {
         } catch {
             logger.warning("list read failed error=\(error.description, privacy: .public)")
             await store.listFailed()
-            if case .unproven = error {
+            // The list's own loop asks the address again (item 2957); this read says why the list is not live meanwhile.
+            if case .unproven = error { await store.set(transport: .notYourDot) }
+            if case .daemonTooOld = error {
                 halted = true
-                await store.set(transport: .notYourDot)
+                await store.set(transport: .daemonTooOld)
                 end(.list)
             }
             if error.statusCode == 404 {
@@ -466,7 +484,9 @@ public actor Supervisor {
             logger.warning("view read failed thread=\(thread, privacy: .public) error=\(error.description, privacy: .public)")
             let missing: Bool = error.statusCode == 404
             perform(await store.chatViewFailed(thread, missing: missing))
+            // The chat's stream asks the address again and reads the view once it proves itself (item 2957).
             if case .unproven = error { return }
+            if case .daemonTooOld = error { return }
             if missing || error.statusCode == 401 || error.statusCode == 403 { return }
             let failures: Int = (viewFailures[thread] ?? 0) + 1
             viewFailures[thread] = failures

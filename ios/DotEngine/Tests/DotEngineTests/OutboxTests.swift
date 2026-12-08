@@ -327,6 +327,23 @@ final class OutboxTests: XCTestCase {
         XCTAssertEqual(deliveryVerdict(.unproven(host: "mac.ts.net"), failures: 99), .hold)
         XCTAssertEqual(deliveryVerdict(.proofUnanswered(host: "mac.ts.net", detail: "403"), failures: 99), .hold)
         XCTAssertEqual(deliveryVerdict(.status(path: "/api/proof", code: 404, body: ""), failures: 99), .hold)
+        XCTAssertEqual(deliveryVerdict(.daemonTooOld(host: "mac.ts.net"), failures: 99), .hold)
+    }
+
+    /// A Stop reads its route's 404 as "already over"; the proof's 404 is never that, so the Stop is not done unsent.
+    func testAStopIsNotDoneWhenTheAddressHasNoProof() async throws {
+        daemon.failNext("GET", path: "/api/proof", status: 404, body: #"{"detail":"Not Found"}"#)
+        let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        let outcomes: Collected = await collect(outbox)
+        try await outbox.enqueue(.stop(run: "run_1", thread: "thr_1"), id: newMessageKey(), images: [])
+        let daemon: FakeDaemon = daemon
+        try await items(outbox, "the Stop held after the proof's 404") { $0.first?.phase == .waiting && daemon.count("GET", "/api/proof") >= 1 }
+        XCTAssertTrue(outcomes.all.isEmpty, "not done: nothing was sent")
+        XCTAssertEqual(daemon.count("POST", "/api/runs/run_1/cancel"), 0)
+        await outbox.nudge()
+        try await outcomes.wait { $0.count == 1 }
+        guard case .done = outcomes.all[0] else { return XCTFail("done once sent: \(outcomes.all[0])") }
+        XCTAssertEqual(daemon.count("POST", "/api/runs/run_1/cancel"), 1)
     }
 
     func testAMessageIsHeldWhileTheAddressDoesNotProveItselfAndSentOnceItDoes() async throws {

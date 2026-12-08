@@ -128,6 +128,7 @@ public func pair(host: DaemonHost, typedCode: String, session: URLSession, keys:
         _ = try await api.threadsView()
     } catch {
         if case .unproven = error { throw .notYourDot }
+        if case .daemonTooOld = error { throw .daemonTooOld }
         if error.statusCode == 404 { throw .daemonTooOld }
         throw .unreachable(detail: error.description)
     }

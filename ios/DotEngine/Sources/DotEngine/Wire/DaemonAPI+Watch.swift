@@ -40,7 +40,9 @@ extension DaemonAPI {
         built.timeoutInterval = 3600
         let configuration: URLSessionConfiguration = streamSession.configuration
         return AsyncThrowingStream(Data.self, bufferingPolicy: .unbounded) { continuation in
-            let receiver: ChunkReceiver = ChunkReceiver(path: path, continuation: continuation)
+            let receiver: ChunkReceiver = ChunkReceiver(path: path, continuation: continuation) { [api = self] error in
+                await api.lost(error, path: path)
+            }
             let session: URLSession = URLSession(configuration: configuration, delegate: receiver, delegateQueue: nil)
             let task: URLSessionDataTask = session.dataTask(with: built)
             // The key on the request goes out only once the host has proved it holds it (item 2957).
@@ -71,13 +73,19 @@ extension DaemonAPI {
 final class ChunkReceiver: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let path: String
     private let continuation: AsyncThrowingStream<Data, any Error>.Continuation
+    /// What a transfer that got no answer is to the reader, once the connection's proof was dropped (`DaemonAPI.lost`).
+    private let lost: @Sendable (URLError) async -> DaemonRequestError
     // Set on the session's serial delegate queue only.
     private var refusedCode: Int?
     private var refusedBody: Data = Data()
 
-    init(path: String, continuation: AsyncThrowingStream<Data, any Error>.Continuation) {
+    init(
+        path: String, continuation: AsyncThrowingStream<Data, any Error>.Continuation,
+        lost: @escaping @Sendable (URLError) async -> DaemonRequestError
+    ) {
         self.path = path
         self.continuation = continuation
+        self.lost = lost
     }
 
     func urlSession(
@@ -101,10 +109,12 @@ final class ChunkReceiver: NSObject, URLSessionDataDelegate, @unchecked Sendable
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         if let refusedCode {
             continuation.finish(throwing: DaemonRequestError.status(path: path, code: refusedCode, body: String(decoding: refusedBody, as: UTF8.self)))
-        } else if let error = error as? URLError {
-            continuation.finish(throwing: error.code == .cancelled ? nil : DaemonRequestError.transport(path: path, underlying: error))
-        } else if error != nil {
-            continuation.finish(throwing: DaemonRequestError.transport(path: path, underlying: URLError(.unknown)))
+        } else if let error = error as? URLError, error.code == .cancelled {
+            continuation.finish()
+        } else if let error {
+            // The proof is dropped before the reader hears of the failure, so its next request proves the host again.
+            let failure: URLError = (error as? URLError) ?? URLError(.unknown)
+            Task { [continuation, lost] in continuation.finish(throwing: await lost(failure)) }
         } else {
             continuation.finish()
         }

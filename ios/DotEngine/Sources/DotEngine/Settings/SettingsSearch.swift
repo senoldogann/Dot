@@ -72,6 +72,7 @@ public func settingsFailure(_ error: DaemonRequestError) -> SettingsFailure {
     switch error {
     case .transport: return .unreachable
     case .unproven: return .notYourDot
+    case .daemonTooOld: return .daemonTooOld
     case .proofUnanswered: return .unreachable
     case .undecodable(let path, _): return .unreadable(path: path)
     case .status(_, let code, _):

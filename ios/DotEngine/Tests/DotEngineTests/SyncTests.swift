@@ -324,6 +324,27 @@ final class SyncTests: XCTestCase {
         XCTAssertTrue(daemon.requests.allSatisfy { $0.authorization == nil }, "no request carried the key")
     }
 
+    func testAnUnprovenAddressIsAskedAgainAndTheAppGoesOnByItselfOnceItProves() async throws {
+        daemon.provedKey = "phone.ffffffffffff." + String(repeating: "R", count: 43)
+        let sleeps: Int = rig.clock.askedCount
+        await rig.supervisor.start()
+        _ = try await snapshot(of: rig.store, "not proven") { $0.transport == .notYourDot }
+        daemon.provedKey = FakeDaemon.key
+        try await rig.clock.advancePastSleep(of: reconnectWait(attempt: 1, jitter: 0), count: 1, since: sleeps)
+        _ = try await snapshot(of: rig.store, "up again, with no Pair again") { $0.transport == .up && $0.list.freshness == .live }
+    }
+
+    /// The app suspended may come back where the name leads elsewhere: the address proves itself again first.
+    func testBackInFrontTheAddressProvesItselfAgain() async throws {
+        _ = try await openLive()
+        let proofs: Int = daemon.count("GET", "/api/proof")
+        await rig.supervisor.enterBackground()
+        try await daemonState(daemon, "every stream closed") { $0.openStreams == 0 }
+        await rig.supervisor.enterForeground()
+        try await daemonState(daemon, "the streams open again") { $0.openStreams == 2 }
+        XCTAssertEqual(daemon.count("GET", "/api/proof"), proofs + 1, "proved again, once, before the key went out")
+    }
+
     func testADaemonWithNoProofSaysUpdateDot() async throws {
         daemon.failNext("GET", path: "/api/proof", status: 404, body: #"{"detail":"Not Found"}"#)
         await rig.supervisor.start()

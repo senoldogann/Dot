@@ -34,7 +34,7 @@ public func isBeingSentAlready(_ body: String) -> Bool {
 /// - Any other answer: refused.
 public func deliveryVerdict(_ failure: DaemonRequestError, failures: Int) -> DeliveryVerdict {
     switch failure {
-    case .status("/api/proof", _, _), .unproven, .proofUnanswered: .hold
+    case .status("/api/proof", _, _), .unproven, .proofUnanswered, .daemonTooOld: .hold
     case .status(_, 409, let body): isBeingSentAlready(body) ? .again : .refuse
     case .status(_, 507, _), .status(_, 413, _): .refuse
     case .status: failure.isRetryable && failures < mostAnsweredFailures ? .again : .refuse

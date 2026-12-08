@@ -106,10 +106,34 @@ final class ProofGateTests: XCTestCase {
             _ = try await api(host: "old.test").status()
             XCTFail("a daemon with no proof is sent no key")
         } catch {
-            XCTAssertEqual(error.statusCode, 404)
+            XCTAssertEqual(error, .daemonTooOld(host: "old.test"))
+            XCTAssertNil(error.statusCode, "never a 404 a caller would read as its own route's \"already gone\"")
             XCTAssertEqual(settingsFailure(error), .daemonTooOld, "Update Dot on your Mac")
+            XCTAssertEqual(deliveryVerdict(error, failures: 1), .hold)
         }
         XCTAssertEqual(ProofStandIn.seen.map(\.path), ["/api/proof"])
+    }
+
+    func testAProofAnsweredAfterTheConnectionFailedIsNotKept() async throws {
+        let gate: ProofGate = ProofGate()
+        let asks: AskCount = AskCount()
+        let (asked, askedTell): (AsyncStream<Void>, AsyncStream<Void>.Continuation) = AsyncStream.makeStream(of: Void.self)
+        let (answer, answerTell): (AsyncStream<Void>, AsyncStream<Void>.Continuation) = AsyncStream.makeStream(of: Void.self)
+        let ask: @Sendable () async throws(DaemonRequestError) -> Void = { () async throws(DaemonRequestError) -> Void in
+            await asks.add()
+            askedTell.yield()
+            for await _ in answer { break }
+        }
+        let first: Task<Void, any Error> = Task { try await gate.prove(ask) }
+        for await _ in asked { break }
+        // The connection fails while the proof is on its way: the address may have moved meanwhile.
+        await gate.forget()
+        answerTell.yield()
+        try await first.value
+        answerTell.yield()
+        try await gate.prove(ask)
+        let count: Int = await asks.count
+        XCTAssertEqual(count, 2, "the proof answered after the failure was not kept, so the next request asked again")
     }
 
     func testAnUnreadableOrRefusedProofStaysRetryableAndSendsNoKey() async throws {
@@ -174,6 +198,11 @@ final class ProofGateTests: XCTestCase {
         _ = try await daemon.status()
         XCTAssertEqual(ProofStandIn.seen.map(\.path), ["/api/proof", "/api/proof", "/api/status"])
     }
+}
+
+private actor AskCount {
+    private(set) var count: Int = 0
+    func add() { count += 1 }
 }
 
 /// A host that answers `/api/proof` with the proof of the key it is told it holds, and `/api/status` plainly;
