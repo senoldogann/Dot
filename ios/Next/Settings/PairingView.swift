@@ -198,6 +198,8 @@ func pairingWords(_ problem: PairingProblem) -> String {
         String(localized: "Your Mac pairs no more phones. Remove one on the Mac in Settings › Phone, then try again.", comment: "Pairing error: the Mac holds keys for as many phones as it takes")
     case .pairing(.daemonTooOld):
         String(localized: "Update Dot on your Mac: it is too old for this app.", comment: "Pairing error: the Mac's Dot lacks the sync calls")
+    case .pairing(.notYourDot):
+        String(localized: "This address did not prove this phone's key", comment: "The saved address did not prove it holds this phone's key, so the key was not sent: moved, or this phone was removed on the Mac")
     case .pairing(.unreachable):
         String(localized: "Your Mac could not be reached. Check that it is on and connected to your Tailscale network.", comment: "Pairing error: no answer from the Mac")
     case .pairing(.keychain):

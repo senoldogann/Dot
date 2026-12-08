@@ -315,6 +315,23 @@ final class SyncTests: XCTestCase {
         _ = try await snapshot(of: rig.store, "too old") { $0.transport == .daemonTooOld }
     }
 
+    func testAnAddressThatProvesAnotherKeyIsSentNoKeyAndAsksToPairAgain() async throws {
+        // A phone removed on the Mac gets a proof under a random secret, as an address that moved does (item 2957).
+        daemon.provedKey = "phone.ffffffffffff." + String(repeating: "R", count: 43)
+        await rig.supervisor.start()
+        let stopped: EngineSnapshot = try await snapshot(of: rig.store, "not proven") { $0.transport == .notYourDot }
+        XCTAssertTrue(stopped.transport.asksToPairAgain, "the same Pair again as a refused key")
+        XCTAssertTrue(daemon.requests.allSatisfy { $0.authorization == nil }, "no request carried the key")
+    }
+
+    func testADaemonWithNoProofSaysUpdateDot() async throws {
+        daemon.failNext("GET", path: "/api/proof", status: 404, body: #"{"detail":"Not Found"}"#)
+        await rig.supervisor.start()
+        let stopped: EngineSnapshot = try await snapshot(of: rig.store, "too old") { $0.transport == .daemonTooOld }
+        XCTAssertFalse(stopped.transport.asksToPairAgain)
+        XCTAssertTrue(daemon.requests.allSatisfy { $0.authorization == nil }, "no request carried the key")
+    }
+
     func testARefusedKeyStopsTryingAndSaysSo() async throws {
         daemon.failNext("/api/status", status: 401, body: #"{"detail":"unknown token"}"#)
         await rig.supervisor.start()
@@ -598,7 +615,7 @@ final class SyncTests: XCTestCase {
         let retry: Double = reconnectWait(attempt: 1, jitter: 0)
         try await after.clock.waitForSleep(of: 5, count: 1, since: sleeps)
         try await after.clock.waitForSleep(of: retry, count: 1, since: sleeps)
-        XCTAssertEqual(reset.requests.map(\.path), ["/api/status"], "nothing is sent before the daemon is heard")
+        XCTAssertEqual(reset.requests.map(\.path), ["/api/proof", "/api/status"], "nothing with the key is sent before the daemon is heard and proved")
         after.clock.advance(retry)
         let live: EngineSnapshot = try await snapshot(of: after.store, "the reset daemon's list is live and the new chat sent") {
             $0.list.freshness == .live && $0.outbox.isEmpty && $0.reset != nil

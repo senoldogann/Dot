@@ -283,6 +283,8 @@ public actor Supervisor {
         if beats[key] === beat { beats[key] = nil }
         if key == .list { await store.reached(at: beat.last) }
         if !Task.isCancelled, immediate.contains(key) == false { Traffic.shared.streamBroke() }
+        // A stream that ended may have ended because the name now leads elsewhere: the next request proves the host again.
+        if !Task.isCancelled { await api.connectionBroke() }
         await broke(key, connection: connection)
         if case .chat(let thread) = key, await store.chat(thread)?.freshness == .deleted { return .gone }
         return .ended(upFor: clock.now() - began)
@@ -295,15 +297,21 @@ public actor Supervisor {
         }
     }
 
-    /// A refused key or an old daemon stop everything until the owner acts; `nil` for any other failure.
+    /// A refused key, an old daemon (one with no `/api/proof` too) or an address that did not prove it holds this
+    /// phone's key stop everything until the owner acts; `nil` for any other failure.
     private func halt(on error: DaemonRequestError) async -> Ending? {
+        if case .unproven = error {
+            halted = true
+            await store.set(transport: .notYourDot)
+            return .halted
+        }
         guard let code: Int = error.statusCode else { return nil }
         if code == 401 || code == 403 {
             halted = true
             await store.set(transport: .keyRefused)
             return .halted
         }
-        if code == 404, case .status(let path, _, _) = error, path == "/api/threads/stream" || path == "/api/status" {
+        if code == 404, case .status(let path, _, _) = error, path == "/api/threads/stream" || path == "/api/status" || path == "/api/proof" {
             halted = true
             await store.set(transport: .daemonTooOld)
             return .halted
@@ -431,6 +439,11 @@ public actor Supervisor {
         } catch {
             logger.warning("list read failed error=\(error.description, privacy: .public)")
             await store.listFailed()
+            if case .unproven = error {
+                halted = true
+                await store.set(transport: .notYourDot)
+                end(.list)
+            }
             if error.statusCode == 404 {
                 halted = true
                 await store.set(transport: .daemonTooOld)
@@ -453,6 +466,7 @@ public actor Supervisor {
             logger.warning("view read failed thread=\(thread, privacy: .public) error=\(error.description, privacy: .public)")
             let missing: Bool = error.statusCode == 404
             perform(await store.chatViewFailed(thread, missing: missing))
+            if case .unproven = error { return }
             if missing || error.statusCode == 401 || error.statusCode == 403 { return }
             let failures: Int = (viewFailures[thread] ?? 0) + 1
             viewFailures[thread] = failures

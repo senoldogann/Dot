@@ -323,6 +323,29 @@ final class OutboxTests: XCTestCase {
         XCTAssertEqual(deliveryVerdict(.transport(path: path, underlying: URLError(.timedOut)), failures: 4), .again)
         XCTAssertEqual(deliveryVerdict(.transport(path: path, underlying: URLError(.timedOut)), failures: 5), .refuse)
         XCTAssertEqual(deliveryVerdict(.status(path: path, code: 400, body: ""), failures: 1), .refuse)
+        // Nothing went out when the proof stopped it (item 2957): held, however many times, never refused.
+        XCTAssertEqual(deliveryVerdict(.unproven(host: "mac.ts.net"), failures: 99), .hold)
+        XCTAssertEqual(deliveryVerdict(.proofUnanswered(host: "mac.ts.net", detail: "403"), failures: 99), .hold)
+        XCTAssertEqual(deliveryVerdict(.status(path: "/api/proof", code: 404, body: ""), failures: 99), .hold)
+    }
+
+    func testAMessageIsHeldWhileTheAddressDoesNotProveItselfAndSentOnceItDoes() async throws {
+        daemon.provedKey = "phone.ffffffffffff." + String(repeating: "R", count: 43)
+        let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        try await outbox.enqueue(message("held"), id: newMessageKey(), images: [])
+        let daemon: FakeDaemon = daemon
+        try await items(outbox, "held after the proof failed") { $0.first?.phase == .waiting && daemon.count("GET", "/api/proof") >= 1 }
+        let current: [OutboxItem] = await outbox.current
+        let held: OutboxItem = try XCTUnwrap(current.first)
+        XCTAssertNil(held.failure, "not refused: the Mac was never sent it")
+        XCTAssertEqual(held.attempts, 0, "the try that stopped at the proof is not counted")
+        XCTAssertTrue(daemon.requests.allSatisfy { $0.authorization == nil }, "no request carried the key")
+        XCTAssertEqual(daemon.acceptedTexts, [])
+        // The address is fixed: the next look proves it and sends the message.
+        daemon.provedKey = FakeDaemon.key
+        await outbox.nudge()
+        try await items(outbox, "sent once proven") { $0.isEmpty }
+        XCTAssertEqual(daemon.acceptedTexts, ["held"])
     }
 
     func testAMessageTheDaemonRefusesStaysAsNotSentWithItsReasonAndDoesNotBlockTheNext() async throws {

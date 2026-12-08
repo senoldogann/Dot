@@ -9,6 +9,7 @@ extension DaemonAPI {
 
     /// The next ask for this phone, or `nil` when the daemon had none in its wait (204). Only a phone's key may.
     public func nextAsk() async throws(DaemonRequestError) -> PhoneAsk? {
+        try await proveDaemon()
         let path: String = "/api/phone/asks/next"
         var built: URLRequest = request(method: "GET", path: path, query: [], body: nil)
         built.timeoutInterval = Self.askWait
@@ -85,6 +86,13 @@ public actor PhoneAskLoop {
                 attempt = 0
             } catch {
                 if Task.isCancelled { return }
+                if case .unproven = error {
+                    // The address did not prove it is this owner's Dot: the key was not sent, and asking again
+                    // will not change it (item 2957).
+                    logger.warning("asks stopped: the address did not prove it holds this phone's key")
+                    loop = nil
+                    return
+                }
                 if let code: Int = error.statusCode, [401, 403, 404].contains(code) {
                     // The key is refused, or the daemon is older than item 2051: nothing to ask again until the app starts again.
                     logger.warning("asks stopped path=/api/phone/asks/next status=\(code, privacy: .public)")

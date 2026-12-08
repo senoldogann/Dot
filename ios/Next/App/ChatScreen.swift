@@ -354,6 +354,12 @@ struct ChatScreen: View {
             EmptyState(
                 title: String(localized: "This chat was deleted", comment: "Chat subtitle: the chat was deleted on the Mac or the web"), systemImage: "trash",
                 detail: String(localized: "It was deleted on your Mac or another device.", comment: "Empty state of a deleted chat"), actionTitle: nil, action: {})
+        } else if items.isEmpty, model.transport == .notYourDot {
+            EmptyState(
+                title: String(localized: "This address did not prove this phone's key", comment: "The saved address did not prove it holds this phone's key, so the key was not sent: moved, or this phone was removed on the Mac"),
+                systemImage: "wifi.slash",
+                detail: String(localized: "This address did not prove it holds this phone's key. Pair again if this phone was removed.", comment: "The saved address did not prove it holds this phone's key: it moved, or the Mac removed this phone"),
+                actionTitle: String(localized: "Pair again", comment: "Settings: forgets the refused key and opens pairing"), action: { model.pairAgain() })
         } else if items.isEmpty, model.transport == .offline || model.transport == .keyRefused {
             EmptyState(
                 title: model.transport == .keyRefused
@@ -1129,7 +1135,7 @@ struct ChatScreen: View {
     /// 2026-11-27).
     private var subtitleSaysTheLink: Bool {
         switch model.transport {
-        case .keyRefused, .daemonTooOld: true
+        case .keyRefused, .daemonTooOld, .notYourDot: true
         case .offline, .reconnecting, .connecting, .up: false
         }
     }

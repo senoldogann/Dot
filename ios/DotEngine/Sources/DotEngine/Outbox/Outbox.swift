@@ -375,6 +375,17 @@ public actor Outbox {
                         receiptCheck = (item.id, current + Self.receiptPoll)
                         save()
                     }
+                } else if !isBeingSent(failure), deliveryVerdict(failure, failures: failures) == .hold {
+                    // The address did not prove it holds the key, so nothing went out (item 2957): the doing waits,
+                    // its try uncounted (no key of it can have reached the Mac), until the address proves itself.
+                    if let held: Int = items.firstIndex(where: { $0.id == item.id && $0.phase == .sending }) {
+                        items[held].phase = .waiting
+                        items[held].attachmentUpload = nil
+                        items[held].attempts -= 1
+                        save()
+                    }
+                    logger.warning("outbox held until the address proves itself id=\(item.id, privacy: .public) error=\(failure.description, privacy: .public)")
+                    await waker.wait(seconds: 30, clock: clock, seen: seen)
                 } else if !isBeingSent(failure), deliveryVerdict(failure, failures: failures) == .again {
                     if let again: Int = items.firstIndex(where: { $0.id == item.id }) {
                         items[again].phase = .waiting

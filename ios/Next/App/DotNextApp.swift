@@ -176,9 +176,9 @@ struct RootView: View {
             String(localized: "Pair this phone with another Mac?", comment: "Alert: a pair link opened while the phone is paired"),
             // The buttons alone settle the link: Cancel drops it, Pair again keeps it for the pairing screen, which then shows
             // the link's Mac and code for one tap (item 2187: a dismissal that cleared it left the screen without them). A
-            // refused key asks nothing: `AppModel.open(url:)` opens the pairing screen with the link at once.
+            // refused or unproven key asks nothing: `AppModel.open(url:)` opens the pairing screen with the link at once.
             isPresented: Binding(
-                get: { model.phase == .ready && !model.forgetting && model.transport != .keyRefused && model.pairingStartWaiting != nil },
+                get: { model.phase == .ready && !model.forgetting && !model.transport.asksToPairAgain && model.pairingStartWaiting != nil },
                 set: { _ in })
         ) {
             Button(String(localized: "Pair again", comment: "Settings: forgets the refused key and opens pairing")) { model.pairAgain() }

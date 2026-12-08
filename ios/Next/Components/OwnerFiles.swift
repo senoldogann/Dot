@@ -130,9 +130,15 @@ private struct OwnerVideoTile: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var preview: VideoPreview?
     @State private var playing: Bool = false
+    @State private var asset: AVURLAsset?
 
     var body: some View {
-        Button { playing = true } label: {
+        Button {
+            Task {
+                asset = await model.attachmentAsset(file.id)
+                if asset != nil { playing = true }
+            }
+        } label: {
             MediaTile(preview: preview?.frame, duration: preview?.duration, playable: true, icon: "film", progress: nil)
         }
         .buttonStyle(.plain)
@@ -140,7 +146,7 @@ private struct OwnerVideoTile: View {
         .accessibilityIdentifier("owner.file.video")
         .task(id: file.id) { preview = await model.attachmentVideo(file.id) }
         .fullScreenCover(isPresented: $playing) {
-            if let asset = model.attachmentAsset(file.id) {
+            if let asset {
                 MediaPlayerScreen(asset: asset, close: { playing = false })
             }
         }
@@ -151,6 +157,7 @@ private struct OwnerFileChip: View {
     let file: AttachedFile
     @Environment(AppModel.self) private var model: AppModel
     @State private var playing: Bool = false
+    @State private var asset: AVURLAsset?
 
     @State private var showing: Bool = false
 
@@ -169,11 +176,16 @@ private struct OwnerFileChip: View {
         .padding(.vertical, Space.xs)
         .background(Tone.nested, in: rounded(Radius.inner))
         if isSound {
-            Button { playing = true } label: { chip }
+            Button {
+                Task {
+                    asset = await model.attachmentAsset(file.id)
+                    if asset != nil { playing = true }
+                }
+            } label: { chip }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("owner.file.sound")
                 .fullScreenCover(isPresented: $playing) {
-                    if let asset = model.attachmentAsset(file.id) { MediaPlayerScreen(asset: asset, close: { playing = false }) }
+                    if let asset { MediaPlayerScreen(asset: asset, close: { playing = false }) }
                 }
         } else {
             // A document, a table, a page or any other file: its preview in the sheet (item 2781), as a path an answer names.

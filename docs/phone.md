@@ -627,7 +627,16 @@ phone's own (`POST /api/phone/pair`, one of the routes that take no token, besid
 call to a [hook](hooks.md); the Host and Origin checks hold for it as for any other; item 670): `phone.<id>.<secret>`, which the daemon keeps nowhere: it
 keeps the key's SHA-256, the phone's name (iPhone, iPad, Android phone, read from its browser), and when it was paired
 and last used, in `<home>/phones.json`, readable by you only. The phone proves the daemon with its key as with any token
-(the proof is keyed with the key's hash, the one thing the daemon holds of it). The daemon is not proven before a code
+(the proof is keyed with the key's hash, the one thing the daemon holds of it): before the first request of a connection
+that carries the key, Dot Next asks what answers at the saved address to prove it holds the key (`GET /api/proof`, item
+2957, as the desktop shell asks), and sends the key only when the proof matches, so a tailnet name that moved to another
+device is never sent it. The proof is kept for the connection until a request or a stream of it fails for want of an
+answer; a new address proves again. An address that answers with the proof of another key stops the app with "This
+address did not prove it holds this phone's key. Pair again if this phone was removed." and offers Pair again, as for a
+refused key: the daemon answers a phone it does not list with a proof under a random secret, so a moved address and a
+removed phone look the same. A Dot too old to have the proof says "Update Dot on your Mac". No answer, a transient
+status (5xx, 408, 429), any other status or words that do not read stay a retryable failure without sending the key.
+What the outbox holds is not refused for the proof: it waits, and goes once the address proves itself. The daemon is not proven before a code
 goes, so the screen sends nothing that cannot be a code: a token pasted into the code's field stays on the phone. A
 code is as good as a key while it lasts: whoever reads it and reaches the port first is let in, so it is asked for when
 the phone is at hand, and a phone that the code then refuses means that someone else used it. `POST /api/phone/pairing`
@@ -926,7 +935,8 @@ What the native iPhone app asks of the daemon, as a contract the app can be writ
 `/api` of the tailnet address the app was given (`https://<mac>.<tailnet>.ts.net`); bodies and answers are JSON.
 
 **Auth.** `Authorization: Bearer phone.<id>.<secret>`: the phone's own key, from pairing with the code of Settings › Phone
-(`POST /api/phone/pair`). A call that belongs to one phone (its switches, its tokens) answers **403** to the
+(`POST /api/phone/pair`). The key is sent only after the host has proved it holds it (`GET /api/proof?nonce=...&phone=<id>`,
+no key on that call, item 2957), once per connection. A call that belongs to one phone (its switches, its tokens) answers **403** to the
 Mac's own token, which belongs to none; `GET /api/away` and `GET` and `POST /api/away/read` are
 read with either. With no valid token every call is a **401** (`a valid bearer token is required`), also with the key of a
 phone that was removed. A request from another origin is a 403 and one to a host that is not Dot's a 421, before that.

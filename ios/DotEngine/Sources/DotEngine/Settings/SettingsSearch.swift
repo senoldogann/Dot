@@ -61,6 +61,8 @@ public enum SettingsFailure: Sendable, Equatable {
     case daemonTooOld
     /// The Mac answered with what this app cannot read (a Dot of another version): the route's path.
     case unreadable(path: String)
+    /// The address did not prove it holds this phone's key, so the key was not sent (item 2957).
+    case notYourDot
     /// Anything else, with the daemon's words or the code.
     case other(String)
 }
@@ -69,6 +71,8 @@ public enum SettingsFailure: Sendable, Equatable {
 public func settingsFailure(_ error: DaemonRequestError) -> SettingsFailure {
     switch error {
     case .transport: return .unreachable
+    case .unproven: return .notYourDot
+    case .proofUnanswered: return .unreachable
     case .undecodable(let path, _): return .unreadable(path: path)
     case .status(_, let code, _):
         if code == 401 { return .keyRefused }

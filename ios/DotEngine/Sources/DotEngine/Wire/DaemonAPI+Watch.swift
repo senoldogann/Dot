@@ -43,11 +43,26 @@ extension DaemonAPI {
             let receiver: ChunkReceiver = ChunkReceiver(path: path, continuation: continuation)
             let session: URLSession = URLSession(configuration: configuration, delegate: receiver, delegateQueue: nil)
             let task: URLSessionDataTask = session.dataTask(with: built)
+            // The key on the request goes out only once the host has proved it holds it (item 2957).
+            let gate: Task<Void, Never> = Task { [api = self] in
+                do {
+                    try await api.proveDaemon()
+                } catch {
+                    continuation.finish(throwing: error)
+                    session.invalidateAndCancel()
+                    return
+                }
+                if Task.isCancelled {
+                    session.invalidateAndCancel()
+                    return
+                }
+                task.resume()
+            }
             continuation.onTermination = { _ in
+                gate.cancel()
                 task.cancel()
                 session.invalidateAndCancel()
             }
-            task.resume()
         }
     }
 }

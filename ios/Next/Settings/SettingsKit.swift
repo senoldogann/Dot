@@ -127,6 +127,8 @@ func failureWords(_ failure: SettingsFailure, macPlace: String) -> String {
             comment: "Settings: the daemon refused a phone's key; first argument its words, second where on the Mac")
     case .daemonTooOld:
         String(localized: "Update Dot on your Mac: this page needs a newer Dot.", comment: "Settings: the Mac's Dot lacks this page's route")
+    case .notYourDot:
+        String(localized: "This address did not prove it holds this phone's key. Pair again if this phone was removed.", comment: "The saved address did not prove it holds this phone's key: it moved, or the Mac removed this phone")
     case .unreadable(let path):
         String(
             localized: "Your Mac answered with what this app cannot read (\(path)). Update Dot on the Mac or this app.",
@@ -154,7 +156,7 @@ struct FailureBanner: View {
                     }
                     .buttonStyle(SecondaryButtonStyle())
                     if let retry { retryButton(retry) }
-                case .keyRefused:
+                case .keyRefused, .notYourDot:
                     Button(String(localized: "Pair again", comment: "Settings: forgets the refused key and opens pairing")) { Task { await model.forget() } }
                         .buttonStyle(SecondaryButtonStyle())
                 case .notForAPhone:

@@ -32,6 +32,9 @@ TR: dict[str, str] = {
     "Plush": "Pelüş",
     "The icon of Dot Next on this iPhone's Home Screen.": "Dot Next'in bu iPhone'un ana ekranındaki simgesi.",
     "The icon could not be changed: %@": "Simge değiştirilemedi: %@",
+    # Item 2957: the proof gate on the phone.
+    "This address did not prove this phone's key": "Bu adres bu telefonun anahtarını kanıtlamadı",
+    "This address did not prove it holds this phone's key. Pair again if this phone was removed.": "Bu adres bu telefonun anahtarını tuttuğunu kanıtlamadı. Bu telefon Mac'ten kaldırıldıysa yeniden eşleyin.",
     # Item 2936: the banner over the live picture while Dot waits on the owner.
     "+%lld more": "+%lld tane daha",
     "Opens the question over the live picture.": "Soruyu canlı görüntünün üstünde açar.",

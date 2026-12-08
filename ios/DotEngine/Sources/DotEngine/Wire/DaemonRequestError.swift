@@ -8,21 +8,31 @@ public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
     case transport(path: String, underlying: URLError)
     /// The answer came but could not be read as the contract says.
     case undecodable(path: String, detail: String)
+    /// What answers at the saved address answered `GET /api/proof` with a well-formed proof that is not this phone's
+    /// key's, so the key was not sent. It cannot tell an address that moved to another device from a Mac that removed
+    /// this phone (the daemon answers an unlisted phone with a proof under a random secret, `routes_system.py`).
+    case unproven(host: String)
+    /// `GET /api/proof` got an answer that is neither a proof nor a known refusal (a status other than 404 that is not
+    /// transient, words that do not read): the key was not sent, and the next connection asks again.
+    case proofUnanswered(host: String, detail: String)
 
     public var description: String {
         switch self {
         case .status(let path, let code, let body): "\(path) answered \(code): \(body.prefix(300))"
         case .transport(let path, let underlying): "\(path) failed: \(underlying.code.rawValue) \(underlying.localizedDescription)"
         case .undecodable(let path, let detail): "\(path) answered what the app cannot read: \(detail.prefix(300))"
+        case .unproven(let host): "\(host) did not prove it holds this phone's key, so the key was not sent"
+        case .proofUnanswered(let host, let detail): "\(host) answered the proof with neither a proof nor a refusal: \(detail.prefix(300))"
         }
     }
 
-    /// 4xx other than 408 and 429 will not change on a retry; neither will an answer the app cannot read.
+    /// 4xx other than 408 and 429 will not change on a retry; neither will an answer the app cannot read nor a proof
+    /// of another key. An unreadable answer to the proof says nothing of whose address this is, so it is asked again.
     public var isRetryable: Bool {
         switch self {
         case .status(_, let code, _): code >= 500 || code == 408 || code == 429
-        case .transport: true
-        case .undecodable: false
+        case .transport, .proofUnanswered: true
+        case .undecodable, .unproven: false
         }
     }
 
@@ -34,6 +44,7 @@ public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
     /// The daemon's own words of a refusal, at most 160 characters; empty when it gave none. Dot's errors carry
     /// `{"message": ..., "context": ...}` (`server/app.py`); FastAPI's own (an unknown route) carry `{"detail": ...}`.
     public var detail: String {
+        if case .unproven = self { return "This address did not prove it holds this phone's key" }
         guard case .status(_, _, let body) = self, let data: Data = body.data(using: .utf8),
             let answer: ErrorBody = try? JSONDecoder().decode(ErrorBody.self, from: data)
         else { return "" }

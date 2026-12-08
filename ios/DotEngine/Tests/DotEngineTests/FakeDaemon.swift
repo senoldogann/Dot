@@ -14,7 +14,12 @@ final class FakeDaemon: @unchecked Sendable {
         let path: String
         let query: [String: String]
         let body: Data?
+        /// The `Authorization` header the request carried, so a test can see whether the key went out (item 2957).
+        let authorization: String?
     }
+
+    /// The key `api()` sends, and the one this daemon proves it holds.
+    static let key: String = "phone-key"
 
     struct Chat {
         var record: ThreadRecord
@@ -80,6 +85,13 @@ final class FakeDaemon: @unchecked Sendable {
 
     /// The daemon from before item 1686: the sync calls answer 404.
     var old: Bool = false
+    /// The key whose proof `/api/proof` answers: another key is an address that moved, or a Mac that removed this phone
+    /// (the daemon answers an id it does not list with a proof under a random secret).
+    var provedKey: String {
+        get { lock.withLock { proving } }
+        set { lock.withLock { proving = newValue } }
+    }
+    private var proving: String = FakeDaemon.key
     /// A chat's stream opens but says nothing (not its replay, not `synchronized`) until `releaseStreamStarts`.
     var holdStreamStarts: Bool {
         get { lock.withLock { holding } }
@@ -124,7 +136,7 @@ final class FakeDaemon: @unchecked Sendable {
 
     func api() -> DaemonAPI {
         let session: URLSession = session()
-        return DaemonAPI(host: host, key: "phone-key", session: session, streamSession: session)
+        return DaemonAPI(host: host, key: Self.key, session: session, streamSession: session)
     }
 
     // MARK: Watching
@@ -370,9 +382,9 @@ final class FakeDaemon: @unchecked Sendable {
     }
 
     /// The fate of a request before it reaches the routes: offline, a failure the test asked for.
-    func fate(method: String, path: String, query: [String: String], body: Data?) -> Reply? {
+    func fate(method: String, path: String, query: [String: String], body: Data?, authorization: String?) -> Reply? {
         lock.withLock {
-            log.append(Seen(method: method, path: path, query: query, body: body))
+            log.append(Seen(method: method, path: path, query: query, body: body, authorization: authorization))
             if isOffline { return Reply(status: 0, body: Data(), stream: false, lost: true) }
             if let at: Int = failures.firstIndex(where: { $0.matches(method, path) }) {
                 let failure: (matches: @Sendable (String, String) -> Bool, status: Int, body: String) = failures.remove(at: at)
@@ -386,6 +398,10 @@ final class FakeDaemon: @unchecked Sendable {
         defer { told() }
         let parts: [String] = path.split(separator: "/").map(String.init)
         if old, path == "/api/threads/view" || path.hasSuffix("/stream") || path.hasSuffix("/view") { return Self.refused(404, "Not Found") }
+        if method == "GET", Self.match(parts, ["api", "proof"]) != nil {
+            let proof: String = expectedProof(key: provedKey, nonce: query["nonce"] ?? "")
+            return Reply(status: 200, body: Data("{\"proof\":\"\(proof)\"}".utf8), stream: false, lost: false)
+        }
         if method == "GET", let found: [String] = Self.match(parts, ["api", "status"]) {
             _ = found
             return Reply(status: 200, body: Self.json(DaemonStatus(version: version, storeId: store)), stream: false, lost: false)
@@ -946,7 +962,7 @@ final class FakeProtocol: URLProtocol, @unchecked Sendable {
         if (method == "POST" && url.path == "/api/attachments") || (method == "PUT" && url.path == "/api/attachments/stream"), found.holdUploads { return }
         DispatchQueue.global().async { [self] in
             let reply: FakeDaemon.Reply =
-                found.fate(method: method, path: url.path, query: query, body: body)
+                found.fate(method: method, path: url.path, query: query, body: body, authorization: request.value(forHTTPHeaderField: "Authorization"))
                 ?? found.reply(method: method, path: url.path, query: query, body: body)
             if isStopped { return }
             if reply.lost {

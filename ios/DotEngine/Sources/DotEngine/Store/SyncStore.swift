@@ -12,6 +12,15 @@ public enum Transport: Sendable, Equatable {
     case keyRefused
     /// The daemon answers the sync calls 404: it is from before item 1686 ("Update Dot on your Mac").
     case daemonTooOld
+    /// What answers at the saved address did not prove it holds this phone's key, so the key was not sent (item 2957).
+    /// It cannot tell an address that moved from a Mac that removed this phone, so the way on is pairing again too.
+    case notYourDot
+}
+
+extension Transport {
+    /// The key is refused, or the address no longer proves it holds it (a phone removed on the Mac gets a proof under
+    /// another secret): either way the owner's way on is to pair again.
+    public var asksToPairAgain: Bool { self == .keyRefused || self == .notYourDot }
 }
 
 /// The chats a delete in the outbox is on its way for (pure): one waiting or being sent, not one the daemon refused.

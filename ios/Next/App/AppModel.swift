@@ -203,7 +203,7 @@ final class AppModel {
         if next.transport != transport {
             transport = next.transport
             // A pair link parked while the first request was on its way (a camera scan starts the app) is opened once the
-            // Mac refuses the key (item 2187).
+            // Mac refuses the key (item 2187) or the address does not prove it holds it (item 2957).
             forgetForParkedLink()
         }
         showLink(linkLine(transport: next.transport, lastContact: next.lastContact))
@@ -518,7 +518,7 @@ final class AppModel {
     /// when the transport changes, so a link opened before the refusal was known is opened too. A key that works still
     /// asks, so a link cannot unpair the phone unseen.
     private func forgetForParkedLink() {
-        guard phase == .ready, transport == .keyRefused, pairingStartWaiting != nil, !forgetting else { return }
+        guard phase == .ready, transport.asksToPairAgain, pairingStartWaiting != nil, !forgetting else { return }
         pairAgain()
     }
 
@@ -1026,9 +1026,15 @@ extension AppModel {
     }
 
     /// The asset a message's video or sound is played from, streamed from the Mac in ranges with the phone's key.
-    func attachmentAsset(_ id: String) -> AVURLAsset? {
+    func attachmentAsset(_ id: String) async -> AVURLAsset? {
         guard let engine else { return nil }
-        let media: (url: URL, headers: [String: String]) = engine.api.attachmentMedia(id)
+        let media: (url: URL, headers: [String: String])
+        do {
+            media = try await engine.api.attachmentMedia(id)
+        } catch {
+            logger.warning("an attached video could not be opened id=\(id, privacy: .public) error=\(String(describing: error), privacy: .public)")
+            return nil
+        }
         // The key AVFoundation reads for the headers of its requests: a player has no other way to carry a bearer token.
         return AVURLAsset(url: media.url, options: ["AVURLAssetHTTPHeaderFieldsKey": media.headers])
     }
@@ -1036,7 +1042,7 @@ extension AppModel {
     /// The first frame and the length of a message's video, kept for the session.
     func attachmentVideo(_ id: String) async -> VideoPreview? {
         if let held: VideoPreviewBox = videoPreviews.object(forKey: id as NSString) { return held.preview }
-        guard let asset: AVURLAsset = attachmentAsset(id) else { return nil }
+        guard let asset: AVURLAsset = await attachmentAsset(id) else { return nil }
         do {
             let duration: Double = try await asset.load(.duration).seconds
             let generator: AVAssetImageGenerator = AVAssetImageGenerator(asset: asset)

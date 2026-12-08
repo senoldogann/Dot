@@ -22006,6 +22006,17 @@
         }
       }
     },
+    "This address did not prove it holds this phone's key. Pair again if this phone was removed.": {
+      "comment": "The saved address did not prove it holds this phone's key: it moved, or the Mac removed this phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres bu telefonun anahtarını tuttuğunu kanıtlamadı. Bu telefon Mac'ten kaldırıldıysa yeniden eşleyin."
+          }
+        }
+      }
+    },
     "This address did not prove it holds this phone's key; the key was not sent.": {
       "comment": "This Mac: the proof did not match",
       "localizations": {
@@ -22013,6 +22024,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu adres, bu telefonun anahtarını tuttuğunu kanıtlamadı; anahtar gönderilmedi."
+          }
+        }
+      }
+    },
+    "This address did not prove this phone's key": {
+      "comment": "The saved address did not prove it holds this phone's key, so the key was not sent: moved, or this phone was removed on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres bu telefonun anahtarını kanıtlamadı"
           }
         }
       }
