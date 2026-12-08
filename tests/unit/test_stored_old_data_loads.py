@@ -22,15 +22,64 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel, ValidationError
 
+from dotagent.agent.context_parts import ContextParts
+from dotagent.agent.handover import ChatSession
+from dotagent.agent.prompt_pin import PromptPin
 from dotagent.agent.team_review import TeamReviewState
+from dotagent.browser.extensions import ExtensionRecord
+from dotagent.browser.job_replay import JobRecording
+from dotagent.browser.site_action_store import AuditLine
+from dotagent.browser.site_actions import SiteAction
 from dotagent.channels.handles import ImessageState
+from dotagent.channels.imessage import SentLog, SentPictures
+from dotagent.channels.seen import SeenCommand
+from dotagent.claude_code.models import PlanModels
+from dotagent.cli_stats import CliCommandLine
+from dotagent.evals.real_runs import Suite
+from dotagent.evals.results import EvalReport
+from dotagent.help.added import AddedServers
+from dotagent.help.elsewhere import SkillCopy
+from dotagent.hooks.model import HookFile
+from dotagent.llm.pricing import PriceBook
+from dotagent.mcp.connected import ConnectedServers
 from dotagent.mcp.signin import StoredSignIn
+from dotagent.memory.service import OwnerSection
 from dotagent.notify.settings import PushSettings
+from dotagent.payments.keys import KeysFile
+from dotagent.payments.proof import PaymentProof
+from dotagent.phone.access import KeptReports
+from dotagent.plugins.gallery import GalleryMarker
+from dotagent.plugins.scout_types import ScoutState
 from dotagent.pr_review.model import ReviewState
+from dotagent.proactive.brief import BriefState
+from dotagent.proactive.checkin import CheckinState
+from dotagent.proactive.defaults import Given
+from dotagent.proactive.todos import InitiativeState
+from dotagent.proactive.watchers import Book
+from dotagent.process_groups import GroupRecord
+from dotagent.restart_flag import RestartFlag
+from dotagent.scheduler.failures import FiringFailures
+from dotagent.scheduler.idle import IdleState
 from dotagent.scheduler.recovery import ScheduleRetries
 from dotagent.scheduler.watch import WatchState
-from dotagent.store.models import ObjectiveWorkflow
+from dotagent.server.phone_metrics import _Kept
+from dotagent.store.daily import DailyMetric
+from dotagent.store.models import (
+    AgentLook,
+    ChatChoices,
+    DraftMailbox,
+    EventRecord,
+    FollowUpOf,
+    MemoryRecord,
+    ModeAudit,
+    ObjectiveWorkflow,
+    RunPicks,
+    ScheduleCommand,
+)
+from dotagent.themes import ThemeFile
+from dotagent.undo.journal import JournalEntry
 from dotagent.updates.state import UpdatesState
+from dotagent.watchdog import WatchdogState
 
 ROOT: Path = Path(__file__).resolve().parents[2]
 FIXTURES: Path = ROOT / "tests" / "fixtures" / "stored_old"
@@ -38,32 +87,67 @@ SOURCE: Path = ROOT / "src" / "dotagent"
 
 # The models that have a fixture: by name, the model of today. The file is ``<name>__<commit>.json``.
 MODELS: dict[str, type[BaseModel]] = {
+    "AddedServers": AddedServers,
+    "AgentLook": AgentLook,
+    "AuditLine": AuditLine,
+    "Book": Book,
+    "BriefState": BriefState,
+    "ChatChoices": ChatChoices,
+    "ChatSession": ChatSession,
+    "CheckinState": CheckinState,
+    "CliCommandLine": CliCommandLine,
+    "ConnectedServers": ConnectedServers,
+    "ContextParts": ContextParts,
+    "DailyMetric": DailyMetric,
+    "DraftMailbox": DraftMailbox,
+    "EvalReport": EvalReport,
+    "EventRecord": EventRecord,
+    "ExtensionRecord": ExtensionRecord,
+    "FiringFailures": FiringFailures,
+    "FollowUpOf": FollowUpOf,
+    "GalleryMarker": GalleryMarker,
+    "Given": Given,
+    "GroupRecord": GroupRecord,
+    "HookFile": HookFile,
+    "IdleState": IdleState,
     "ImessageState": ImessageState,
+    "InitiativeState": InitiativeState,
+    "JobRecording": JobRecording,
+    "JournalEntry": JournalEntry,
+    "KeptReports": KeptReports,
+    "KeysFile": KeysFile,
+    "MemoryRecord": MemoryRecord,
+    "ModeAudit": ModeAudit,
     "ObjectiveWorkflow": ObjectiveWorkflow,
+    "OwnerSection": OwnerSection,
+    "PaymentProof": PaymentProof,
+    "PlanModels": PlanModels,
+    "PriceBook": PriceBook,
+    "PromptPin": PromptPin,
     "PushSettings": PushSettings,
+    "RestartFlag": RestartFlag,
     "ReviewState": ReviewState,
+    "RunPicks": RunPicks,
+    "ScheduleCommand": ScheduleCommand,
     "ScheduleRetries": ScheduleRetries,
+    "ScoutState": ScoutState,
+    "SeenCommand": SeenCommand,
+    "SentLog": SentLog,
+    "SentPictures": SentPictures,
+    "SiteAction": SiteAction,
+    "SkillCopy": SkillCopy,
     "StoredSignIn": StoredSignIn,
+    "Suite": Suite,
     "TeamReviewState": TeamReviewState,
+    "ThemeFile": ThemeFile,
     "UpdatesState": UpdatesState,
     "WatchState": WatchState,
+    "WatchdogState": WatchdogState,
+    "_Kept": _Kept,
 }
 
-# Read from storage by Dot, no fixture yet: each is a gap of this file, not a decision that it is safe
-# (roadmap/2706.md).
-NOT_YET: frozenset[str] = frozenset(
-    {
-        "AddedServers", "AgentLook", "AuditLine", "Book", "BriefState", "ChatChoices", "ChatSession", "CheckinState",
-        "CliCommandLine", "ConnectedServers", "ContextParts", "DailyMetric", "DraftMailbox", "EvalReport",
-        "EventRecord", "ExtensionRecord", "FiringFailures", "FollowUpOf", "GalleryMarker", "Given", "JobRecording",
-        "GroupRecord", "HookFile", "IdleState", "InitiativeState", "JournalEntry", "KeptReports",
-        "KeysFile", "MemoryRecord", "ModeAudit",
-        "OwnerSection", "PaymentProof", "PlanModels", "PriceBook", "PromptPin",
-        "RestartFlag", "RunPicks", "ScheduleCommand", "ScoutState", "SeenCommand", "SentLog", "SentPictures",
-        "SiteAction", "SkillCopy", "Suite", "ThemeFile", "WatchdogState",
-        "_Kept",
-    }
-)  # fmt: skip
+# Read from storage by Dot, no fixture yet: empty as of item 2928.
+NOT_YET: frozenset[str] = frozenset()
 
 # Read from storage by Dot but not kept by it across releases: what another program or server answered, and a
 # message between two processes that start together. Each is read as it is written in the same release.

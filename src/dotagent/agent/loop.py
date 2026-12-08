@@ -3627,27 +3627,234 @@ async def _shrunk_for_overflow(
     return None
 
 
+@dataclass(frozen=True)
+class _ResolvedSpecs:
+    specs: tuple[ToolSpec, ...]
+    helpers: tuple[str, ...]
+    known_agents: set[str]
+    may_message: bool
+    surface: Literal["full", "grouped"]
+    surface_reason: str
+    groups: tuple[str, ...]
+    grouped: bool
+    callable_tools: ToolRegistry
+
+
+async def _emit_opening_events(runtime: Runtime, run: RunRecord, opening: RunOpening) -> None:
+    """Emit a run's opening events before anything that can fail (items 967 and 1853)."""
+    if opening.resumed is not None:
+        await runtime.bus.emit(run.id, RESUMED_EVENT, resumed_event_data(opening.resumed), True)
+        if opening.resumed.plan.steps:
+            await runtime.bus.emit(run.id, PLAN_EVENT, plan_event_data(opening.resumed.plan), True)
+    for check in (*opening.proof, *(() if opening.resumed is None else opening.resumed.proof)):
+        await runtime.bus.emit(run.id, PROOF_EVENT, proof_event_data(check), True)
+    if opening.files:
+        await runtime.bus.emit(run.id, ATTACHMENTS_EVENT, {"files": attachment_summary(opening.files)}, True)
+    if opening.picks != NO_PICKS:
+        await runtime.bus.emit(run.id, PICKS_EVENT, picks_event_data(opening.picks), True)
+
+
+async def _resolve_run_specs(
+    runtime: Runtime,
+    run: RunRecord,
+    opening: RunOpening,
+    ref: ModelRef,
+    info: ModelInfo,
+    reads: StartReads,
+    team: tuple[AgentRecord, ...],
+    surface: Literal["full", "grouped"],
+    surface_reason: str,
+) -> _ResolvedSpecs:
+    """Compute the tool specs, groups and callable registry offered to ``run`` (item 2931)."""
+    specs: tuple[ToolSpec, ...] = specs_for_mode(runtime.registry, run.mode) if info.tools else ()
+    specs = await delegated_specs(runtime.store, run, specs)
+    specs = terminal_specs_for_run(specs, run)
+    agent_tools: frozenset[str] | None = bounded_tools(reads.agent_record)
+    if agent_tools is not None:
+        picked_before: frozenset[str] = await runtime.store.picked_servers(run.thread_id, PICKS_EVENT)
+        owner_servers: frozenset[str] = owner_server_groups(opening.picks, picked_before)
+        specs = tuple(spec for spec in specs if spec.name in agent_tools or group_of(spec.name) in owner_servers)
+    if run.parent_run_id is not None or run.source in _UNASKED_SOURCES:
+        specs = tuple(spec for spec in specs if spec.name != REACT_TOOL)
+    uses_helpers: bool = any(spec.name in (CONSULT_TOOL, DELEGATE_TOOL) for spec in specs)
+    helpers: tuple[str, ...] = await run_helpers(runtime, ref.label) if uses_helpers else ()
+    withheld: frozenset[str] = await withheld_tools(
+        runtime,
+        run,
+        team,
+        frozenset(spec.name for spec in specs),
+        bool(reads.signed_in),
+        bool(reads.skills.skills),
+        helpers,
+    )
+    specs = tuple(spec for spec in specs if spec.name not in withheld)
+    known_agents: set[str] = {member.id for member in team} | ({run.agent_id} if run.agent_id is not None else set())
+    may_message: bool = any(spec.name == MESSAGE_AGENT_TOOL for spec in specs)
+    surface, surface_reason = surface_for_tools(surface, surface_reason, len(specs))
+    groups: tuple[str, ...] = (CORE_GROUP, *groups_of([spec.name for spec in specs]))
+    grouped: bool = surface == "grouped" and len(groups) > 1
+    if not grouped:
+        specs = tuple(spec for spec in specs if spec.name != USE_TOOLS_TOOL)
+    return _ResolvedSpecs(
+        specs=specs,
+        helpers=helpers,
+        known_agents=known_agents,
+        may_message=may_message,
+        surface=surface,
+        surface_reason=surface_reason,
+        groups=groups,
+        grouped=grouped,
+        callable_tools=_run_tools(runtime.registry, run.mode, specs),
+    )
+
+
+@dataclass(frozen=True)
+class _WaitState:
+    unreachable_since: float | None
+    spent_since: float | None
+    asked_again: int
+
+
+def _wait_budget(
+    error: DotError,
+    ref: ModelRef,
+    config: AgentConfig,
+    spent: str | None,
+    state: _WaitState,
+    now: float,
+) -> tuple[float, _WaitState]:
+    """Compute remaining wait seconds and updated wait state, or raise when the wait is disabled or spent."""
+    unreachable_since: float | None = state.unreachable_since
+    asked_again: int = state.asked_again
+    if unreachable_since is None:
+        unreachable_since, asked_again = now, 0
+    spent_since: float | None = now if (spent is not None and state.spent_since is None) else state.spent_since
+    waiting_since: float = unreachable_since if spent_since is None else spent_since
+    wait_s: float = config.model_wait_s if spent_since is None else config.quota_wait_s
+    if wait_s <= 0:
+        raise error
+    left_s: float = wait_s - (now - waiting_since)
+    if left_s <= 0:
+        if spent is not None:
+            raise error
+        raise ProviderTransportError(
+            f"the model could not be reached for {wait_s:g} s: {_unreachable_reason(error)}",
+            {**error.context, "model": ref.label, "waited_s": round(now - waiting_since, 1)},
+        ) from error
+    return left_s, _WaitState(unreachable_since=unreachable_since, spent_since=spent_since, asked_again=asked_again)
+
+
+async def _wait_unreachable_model(
+    agent: AgentRun,
+    ref: ModelRef,
+    error: DotError,
+    steps: int,
+    config: AgentConfig,
+    sink: StreamMask,
+    state: _WaitState,
+) -> _WaitState:
+    """Wait through a spent quota (item 713) or unreachable model (item 769), emitting status events, or re-raise."""
+    spent: str | None = _spent(error)
+    if not (spent is not None or _connection_broke(error)):
+        raise error
+    now: float = time.monotonic()
+    left_s, next_state = _wait_budget(error, ref, config, spent, state, now)
+    runtime: Runtime = agent.runtime
+    run: RunRecord = agent.run
+    offline: str | None = None if spent is not None else await _offline_host(runtime, ref, error)
+    retry_in: float | None = (
+        _quota_retry(error, left_s)
+        if spent is not None
+        else None
+        if offline is not None
+        else _retry_delay(next_state.asked_again, config.model_wait_s, left_s)
+    )
+    asked_again: int = next_state.asked_again + (1 if offline is None else 0)
+    log.warning(
+        "model_unreachable",
+        run_id=run.id,
+        model=ref.label,
+        step=steps,
+        retry_in_s=None if retry_in is None else round(retry_in, 1),
+        offline=offline,
+        error=str(error),
+    )
+    await runtime.bus.emit(
+        run.id,
+        MODEL_WAITING_EVENT,
+        {
+            "model": ref.label,
+            "error": _unreachable_reason(error)[:300],
+            "step": steps,
+            "retry_in_s": None if retry_in is None else round(retry_in, 1),
+            "until": time.time() + left_s,
+            "spent": spent,
+            "offline": offline,
+        },
+        True,
+    )
+    await sink(_RESET)
+    if retry_in is not None:
+        await _wait_unless_stopped(agent.cancel, retry_in)
+    elif await _until_reached(agent.cancel, runtime, ref, left_s):
+        silent: JsonValue = error.context.get(SILENT_S)
+        lost_s: float = float(silent) if isinstance(silent, int | float) else 0.0
+        offline_for: float = round(time.monotonic() - now + lost_s, 1)
+        log.info("model_reconnected", run_id=run.id, model=ref.label, step=steps, offline_s=offline_for)
+        await runtime.bus.emit(
+            run.id,
+            MODEL_RECONNECTED_EVENT,
+            {"model": ref.label, "host": offline, "step": steps, "offline_s": offline_for},
+            True,
+        )
+    return _WaitState(
+        unreachable_since=next_state.unreachable_since, spent_since=next_state.spent_since, asked_again=asked_again
+    )
+
+
+async def _finish_at_limit(
+    agent: AgentRun,
+    checker: GoalChecker | None,
+    history: list[Message],
+    goal: Message,
+    ended: RunOutcome,
+    sent_back: int,
+    facts: RunFacts,
+    callable_tools: ToolRegistry,
+    context: ToolContext,
+    vision: bool,
+    proof_looks: int,
+    restating: tuple[tuple[int, str], ...],
+) -> RunOutcome:
+    """Resolve a run's final outcome once it is past its limit (proof checks, open acts, goal check)."""
+    runtime: Runtime = agent.runtime
+    run: RunRecord = agent.run
+    limit_checks: tuple[ProofCheck, ...] = (
+        await run_checks(runtime.store, run.id) if ended.status == "done" and run.mode == "task" else ()
+    )
+    if limit_checks:
+        limit_ran, limit_proof = await _run_proof(
+            agent, history, callable_tools, context, vision, limit_checks, proof_looks + 1
+        )
+        facts = with_outcomes(facts, with_nested(limit_ran))
+        unproved: RunOutcome | None = _after_proof_at_limit(limit_proof, ended)
+        if unproved is not None:
+            return _with_restated(restating, unproved)
+    if ended.status == "done" and facts.open_acts:
+        return _with_restated(restating, unverified_end(facts, ended))
+    at_limit: RunOutcome = (
+        ended if checker is None else await _check_goal_at_limit(agent, checker, history, goal, ended, sent_back, facts)
+    )
+    return _with_restated(restating, at_limit)
+
+
 async def run_agent(agent: AgentRun) -> RunOutcome:
     started: float = time.monotonic()
     runtime: Runtime = agent.runtime
     run: RunRecord = agent.run
     config: AgentConfig = runtime.config.agent
     opening: RunOpening = agent.opening
-    # Before anything that can fail, so that a resumed run that ends at once still tells which run it goes on from.
-    if opening.resumed is not None:
-        await runtime.bus.emit(run.id, RESUMED_EVENT, resumed_event_data(opening.resumed), True)
-        # The plan of the run it resumes becomes this run's plan: the plan tools and the plan reminder go on with it.
-        if opening.resumed.plan.steps:
-            await runtime.bus.emit(run.id, PLAN_EVENT, plan_event_data(opening.resumed.plan), True)
-    # The proof checks it carries (item 1853), before its first step: the owner's, and those of a run it goes on from.
-    for check in (*opening.proof, *(() if opening.resumed is None else opening.resumed.proof)):
-        await runtime.bus.emit(run.id, PROOF_EVENT, proof_event_data(check), True)
-    # What the message came with stands under it at once (item 967): the run's start (the notes recalled, the skills
-    # matched, the browser, the main model describing the pictures) takes seconds, and the page waited for it.
-    if opening.files:
-        await runtime.bus.emit(run.id, ATTACHMENTS_EVENT, {"files": attachment_summary(opening.files)}, True)
-    if opening.picks != NO_PICKS:
-        await runtime.bus.emit(run.id, PICKS_EVENT, picks_event_data(opening.picks), True)
+    await _emit_opening_events(runtime, run, opening)
     ref: ModelRef = parse_model_ref(run.model)
     info: ModelInfo = await runtime.router.model_info(ref)
     if not info.tools and run.mode != "chat":
@@ -3662,43 +3869,27 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
     )
     scaffold: Scaffold = scaffold_for(config, reads.profile)
     surface, surface_reason = surface_for(config, scaffold)
-    specs: tuple[ToolSpec, ...] = specs_for_mode(runtime.registry, run.mode) if info.tools else ()
-    specs = await delegated_specs(runtime.store, run, specs)
-    specs = terminal_specs_for_run(specs, run)
-    # The agent the run belongs to (item 86) bounds its tools: the ones it names, the core tools in any case, and the
-    # MCP servers the owner opened to it (item 415): the ones picked for its message or an earlier one of its chat.
     agent_record: AgentRecord | None = reads.agent_record
     # The team (item 87): the other agents, whom the run may message.
     team: tuple[AgentRecord, ...] = tuple(member for member in reads.agents if member.id != run.agent_id)
-    agent_tools: frozenset[str] | None = bounded_tools(agent_record)
-    if agent_tools is not None:
-        picked_before: frozenset[str] = await runtime.store.picked_servers(run.thread_id, PICKS_EVENT)
-        owner_servers: frozenset[str] = owner_server_groups(opening.picks, picked_before)
-        specs = tuple(spec for spec in specs if spec.name in agent_tools or group_of(spec.name) in owner_servers)
-    # A run another run handed its work to, and one no message of the owner's started (a schedule's firing, a watcher's
-    # look, the nightly reflection, a resumed run, a background command's note), has no message of theirs to react to
-    # (item 664): its 👍 would stand on words they never wrote.
-    if run.parent_run_id is not None or run.source in _UNASKED_SOURCES:
-        specs = tuple(spec for spec in specs if spec.name != REACT_TOOL)
     signed_in: list[Account] = list(reads.signed_in)
     skills: SkillCatalog = reads.skills
-    # The helpers that can answer as the run starts, besides its own model; only for a run with a tool that uses them.
-    uses_helpers: bool = any(spec.name in (CONSULT_TOOL, DELEGATE_TOOL) for spec in specs)
-    helpers: tuple[str, ...] = await run_helpers(runtime, ref.label) if uses_helpers else ()
-    withheld: frozenset[str] = await withheld_tools(
-        runtime, run, team, frozenset(spec.name for spec in specs), bool(signed_in), bool(skills.skills), helpers
+    resolved: _ResolvedSpecs = await _resolve_run_specs(
+        runtime, run, opening, ref, info, reads, team, surface, surface_reason
     )
-    specs = tuple(spec for spec in specs if spec.name not in withheld)
-    # The agents the run knows of (item 99): the ones at its start; a newcomer is noted at the next step.
-    known_agents: set[str] = {member.id for member in team} | ({run.agent_id} if run.agent_id is not None else set())
-    may_message: bool = any(spec.name == MESSAGE_AGENT_TOOL for spec in specs)
-    surface, surface_reason = surface_for_tools(surface, surface_reason, len(specs))
-    # Every tool group of the run, core first. A run with no group besides core has nothing to turn on.
-    groups: tuple[str, ...] = (CORE_GROUP, *groups_of([spec.name for spec in specs]))
-    grouped: bool = surface == "grouped" and len(groups) > 1
-    if not grouped:
-        specs = tuple(spec for spec in specs if spec.name != USE_TOOLS_TOOL)
-    callable_tools: ToolRegistry = _run_tools(runtime.registry, run.mode, specs)
+    specs, helpers, known_agents, may_message = (
+        resolved.specs,
+        resolved.helpers,
+        resolved.known_agents,
+        resolved.may_message,
+    )
+    surface, surface_reason, groups, grouped, callable_tools = (
+        resolved.surface,
+        resolved.surface_reason,
+        resolved.groups,
+        resolved.grouped,
+        resolved.callable_tools,
+    )
     # The last note about the other runs at work (item 301); empty while there were none.
     peers_said: str = ""
     query: str = reads.query
@@ -4263,81 +4454,14 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
             if standby is None and isinstance(error, ProviderEmptyError):
                 return RunOutcome(status="failed", result=RESULT_EMPTY_REPLIES, needs="")
             if standby is None:
-                # A spent quota or rate waits for [agent] quota_wait_s (item 713), a model out of reach for
-                # model_wait_s; spent credits and any other error end the run.
-                spent: str | None = _spent(error)
-                if not (spent is not None or _connection_broke(error)):
-                    raise
-                now: float = time.monotonic()
-                if unreachable_since is None:
-                    unreachable_since, asked_again = now, 0
-                if spent is not None and spent_since is None:
-                    spent_since = now
-                # A wait for a spent quota goes on through a broken connection (a Mac that wakes, a network that drops).
-                waiting_since: float = unreachable_since if spent_since is None else spent_since
-                wait_s: float = config.model_wait_s if spent_since is None else config.quota_wait_s
-                if wait_s <= 0:
-                    raise
-                left_s: float = wait_s - (now - waiting_since)
-                if left_s <= 0:
-                    if spent is not None:
-                        # Still spent once the wait is over: the run ends with the provider's own words.
-                        raise
-                    raise ProviderTransportError(
-                        f"the model could not be reached for {wait_s:g} s: {_unreachable_reason(error)}",
-                        {**error.context, "model": ref.label, "waited_s": round(now - waiting_since, 1)},
-                    ) from error
-                # A server that cannot be connected to is asked again as soon as it can be (item 769), not on a
-                # schedule: the network is down, or a local server is not running.
-                offline: str | None = None if spent is not None else await _offline_host(runtime, ref, error)
-                retry_in: float | None = (
-                    _quota_retry(error, left_s)
-                    if spent is not None
-                    else None
-                    if offline is not None
-                    else _retry_delay(asked_again, config.model_wait_s, left_s)
+                waited = await _wait_unreachable_model(
+                    agent, ref, error, steps, config, sink, _WaitState(unreachable_since, spent_since, asked_again)
                 )
-                if offline is None:
-                    asked_again += 1
-                log.warning(
-                    "model_unreachable",
-                    run_id=run.id,
-                    model=ref.label,
-                    step=steps,
-                    retry_in_s=None if retry_in is None else round(retry_in, 1),
-                    offline=offline,
-                    error=str(error),
+                unreachable_since, spent_since, asked_again = (
+                    waited.unreachable_since,
+                    waited.spent_since,
+                    waited.asked_again,
                 )
-                await runtime.bus.emit(
-                    run.id,
-                    MODEL_WAITING_EVENT,
-                    {
-                        "model": ref.label,
-                        "error": _unreachable_reason(error)[:300],
-                        "step": steps,
-                        "retry_in_s": None if retry_in is None else round(retry_in, 1),
-                        "until": time.time() + left_s,
-                        "spent": spent,
-                        "offline": offline,
-                    },
-                    True,
-                )
-                await sink(_RESET)
-                if retry_in is not None:
-                    await _wait_unless_stopped(agent.cancel, retry_in)
-                elif await _until_reached(agent.cancel, runtime, ref, left_s):
-                    # Since the connection was lost: a call given up for it had sent nothing for a while before.
-                    silent: JsonValue = error.context.get(SILENT_S)
-                    lost_s: float = float(silent) if isinstance(silent, int | float) else 0.0
-                    offline_for: float = round(time.monotonic() - now + lost_s, 1)
-                    log.info("model_reconnected", run_id=run.id, model=ref.label, step=steps, offline_s=offline_for)
-                    await runtime.bus.emit(
-                        run.id,
-                        MODEL_RECONNECTED_EVENT,
-                        {"model": ref.label, "host": offline, "step": steps, "offline_s": offline_for},
-                        True,
-                    )
-                # The same step is asked again once the wait is over; a stop meanwhile ends the run at the loop's top.
                 steps -= 1
                 continue
             unreachable_since = None
@@ -4627,28 +4751,20 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
         # on it is final, and what the user sent during the step comes too late for it (the manager keeps an answer in
         # the thread for the next run).
         if past_limit is not None:
-            limit_checks: tuple[ProofCheck, ...] = (
-                await run_checks(runtime.store, run.id) if ended.status == "done" and run.mode == "task" else ()
+            return await _finish_at_limit(
+                agent,
+                checker,
+                history,
+                goal,
+                ended,
+                sent_back,
+                facts,
+                callable_tools,
+                context,
+                info.vision,
+                proof_looks,
+                restating,
             )
-            if limit_checks:
-                proof_looks += 1
-                limit_ran, limit_proof = await _run_proof(
-                    agent, history, callable_tools, context, info.vision, limit_checks, proof_looks
-                )
-                facts = with_outcomes(facts, with_nested(limit_ran))
-                unproved: RunOutcome | None = _after_proof_at_limit(limit_proof, ended)
-                if unproved is not None:
-                    return _with_restated(restating, unproved)
-            if ended.status == "done" and facts.open_acts:
-                # Past the limit nothing sends the run back to look: an act no call was seen to hold ends it not
-                # verified (item 2096), and no goal check is asked.
-                return _with_restated(restating, unverified_end(facts, ended))
-            at_limit: RunOutcome = (
-                ended
-                if checker is None
-                else await _check_goal_at_limit(agent, checker, history, goal, ended, sent_back, facts)
-            )
-            return _with_restated(restating, at_limit)
         # Otherwise a finish that came in the reply of a call that did not work is sent back once, to read what
         # happened (item 552). Outside a chat, a plan with open steps does not end the run: each finish is sent back
         # until the steps are closed or abandoned (done, failed or skipped), and at most stall_limit times, after

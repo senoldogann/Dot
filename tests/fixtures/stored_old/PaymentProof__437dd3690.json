@@ -1,0 +1,7 @@
+{
+  "kind": "phone",
+  "key_id": "a",
+  "signature": "a",
+  "client_data": "sample-client_data",
+  "authenticator_data": "sample-authenticator_data"
+}
