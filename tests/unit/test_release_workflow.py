@@ -64,6 +64,7 @@ def test_nothing_is_published_unless_the_tag_and_the_gate_passed() -> None:
         "smoke",
         "desktop",
         "zizmor",
+        "engine",
     }
     # The checks no model is asked for (item 2100) run on every pull request, prose alone included.
     assert gate_jobs["guards"]["if"] == "github.event_name == 'pull_request'"
