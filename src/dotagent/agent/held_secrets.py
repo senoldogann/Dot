@@ -177,17 +177,32 @@ def _held_path(thread_id: str) -> Path | None:
     return None if _THREAD.fullmatch(thread_id) is None else held_dir() / f"{thread_id}.json"
 
 
-def _read(path: Path) -> dict[str, dict[str, object]]:
+type _HeldStatSig = tuple[int, int, int, int, int, int]
+
+
+def _held_stat_sig(stat: os.stat_result) -> _HeldStatSig:
+    return (stat.st_dev, stat.st_ino, stat.st_mode, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+def _read_with_stat(path: Path) -> tuple[_HeldStatSig, dict[str, dict[str, object]]] | None:
+    """Open ``path`` once, read its fstat signature and parse JSON; returns ``None`` on any I/O or JSON error so
+    callers never cache a transient failure."""
     try:
-        raw: object = json.loads(path.read_text(encoding="utf-8"))
-    except FileNotFoundError:
-        return {}
+        with path.open("r", encoding="utf-8") as handle:
+            sig: _HeldStatSig = _held_stat_sig(os.fstat(handle.fileno()))
+            raw: object = json.loads(handle.read())
     except (OSError, ValueError):
-        # A file that cannot be read holds nothing: the run is asked again.
-        return {}
+        return None
     if not isinstance(raw, dict):
-        return {}
-    return {str(name): entry for name, entry in raw.items() if isinstance(entry, dict)}
+        return None
+    entries: dict[str, dict[str, object]] = {str(name): entry for name, entry in raw.items() if isinstance(entry, dict)}
+    return sig, entries
+
+
+def _read(path: Path) -> dict[str, dict[str, object]]:
+    loaded = _read_with_stat(path)
+    # A file that cannot be read holds nothing: the run is asked again.
+    return {} if loaded is None else loaded[1]
 
 
 def _write(path: Path, entries: dict[str, dict[str, object]]) -> None:
@@ -195,6 +210,7 @@ def _write(path: Path, entries: dict[str, dict[str, object]]) -> None:
     moved over it); a chat that holds nothing has no file."""
     if not entries:
         path.unlink(missing_ok=True)
+        _held_file_cache.pop(str(path), None)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     os.chmod(path.parent, 0o700)
@@ -204,6 +220,7 @@ def _write(path: Path, entries: dict[str, dict[str, object]]) -> None:
             json.dump(entries, handle)
         os.chmod(temporary, _FILE_MODE)
         os.replace(temporary, path)
+        _held_file_cache.pop(str(path), None)
     except OSError:
         Path(temporary).unlink(missing_ok=True)
         raise
@@ -418,20 +435,59 @@ def held_values(thread_id: str, now: float | None = None) -> dict[str, str]:
     return {name: str(entry["value"]) for name, entry in entries.items() if _usable_name(name)}
 
 
+# Stat-keyed cache for ``all_held_values`` (item 2926), guarded by ``_lock``: avoids re-opening and JSON-parsing every
+# ``*.json`` file in ``held_dir()`` on every tool call while respecting expiry (``_live``) and cross-process writes.
+_held_file_cache: dict[str, tuple[_HeldStatSig, dict[str, dict[str, object]]]] = {}
+
+
+def _read_cached_held_file(entry: os.DirEntry[str]) -> dict[str, dict[str, object]]:
+    """Read one held-secret JSON file under ``_lock``, reusing the parsed entries when stat metadata matches.
+    Transient read or parse failures are never cached so a later recovery still masks the file's secrets."""
+    try:
+        stat = entry.stat()
+    except OSError:
+        _held_file_cache.pop(entry.path, None)
+        return {}
+    sig: _HeldStatSig = _held_stat_sig(stat)
+    cached = _held_file_cache.get(entry.path)
+    if cached is not None and cached[0] == sig:
+        return cached[1]
+    loaded = _read_with_stat(Path(entry.path))
+    if loaded is None:
+        _held_file_cache.pop(entry.path, None)
+        return {}
+    fstat_sig, parsed = loaded
+    _held_file_cache[entry.path] = (fstat_sig, parsed)
+    return parsed
+
+
+def _prune_held_cache(folder: Path, seen_paths: set[str]) -> None:
+    prefix: str = f"{folder}{os.sep}"
+    for stale in [key for key in _held_file_cache if key.startswith(prefix) and key not in seen_paths]:
+        del _held_file_cache[stale]
+
+
 def all_held_values(now: float | None = None) -> tuple[str, ...]:
     """The values every chat holds now, to mask in what a tool returns: a process reads them from the files, as one
     given on the daemon's page after it started is in the daemon's masks alone (a `dotx run` is a process of its own).
     It removes nothing."""
     at: float = time.time() if now is None else now
     folder: Path = held_dir()
-    if not folder.is_dir():
-        return ()
     with _lock:
+        try:
+            with os.scandir(folder) as scan:
+                entries: list[os.DirEntry[str]] = [entry for entry in scan if entry.name.endswith(".json")]
+        except FileNotFoundError:
+            _prune_held_cache(folder, set())
+            return ()
+        _prune_held_cache(folder, {entry.path for entry in entries})
+        if not entries:
+            return ()
         return tuple(
             part
-            for path in folder.glob("*.json")
-            for entry in _live(_read(path), at).values()
-            for part in masked_parts(str(entry["value"]), str(entry.get("kind", "secret")))
+            for entry in entries
+            for item in _live(_read_cached_held_file(entry), at).values()
+            for part in masked_parts(str(item["value"]), str(item.get("kind", "secret")))
         )
 
 
