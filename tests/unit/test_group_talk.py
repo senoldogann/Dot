@@ -38,9 +38,30 @@ def test_a_message_of_acknowledgements_and_readiness_says_nothing_and_one_with_a
         "👍",
         "",
         "I'm ready, thank you",
+        "Tamam, hazırım!",
+        "TAMAM",
+        "HAZIRIM",
+        "TEŞEKKÜRLER",
+        "Teşekkürler.",
+        "Tes\u0327ekku\u0308rler",
     ):
         assert is_chatter(empty), empty
     for said in ("Use column B.", "ok, the price is 42", "ready: file is in out/a.csv", "Which year?", "no, use USD"):
+        assert not is_chatter(said), said
+
+
+def test_a_message_in_any_script_or_a_number_is_content_and_no_chatter() -> None:
+    """Item 2951: text with no a-z letter has words of its own (it was chatter, since no word of it was a filler)."""
+    for said in (
+        "Да",
+        "Файл готов: out/a.csv",
+        "文件在 out 里",
+        "ملف النتائج جاهز",
+        "404",
+        "ok 404",
+        "Dosya hazır: out/a.csv",
+        "Tamam, rapor yarın",
+    ):
         assert not is_chatter(said), said
 
 
