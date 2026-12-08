@@ -131,7 +131,10 @@ the toast that says so has Undo. Hiding is a flag (`hidden_at`) and nothing else
 notifications and counts go on, and a hidden chat whose run waits for you stands under Needs you like any. A bot's row
 at the head has Hide and Unhide in its menu too, and the same swipe (`POST /api/agents/{id}/hide|unhide`): a hidden bot
 stands under its own **Hidden** fold under the others, its schedules, watchers and runs go on (the toast says so), and
-while one of its chats waits for you it stays in sight; Dot is never hidden. The daemon keeps the pin, the name and the
+while one of its chats waits for you it stays in sight; Dot is never hidden. A group chat's row has the same Hide,
+Unhide and swipe (`POST /api/teams/{id}/hide|unhide`, item 2880): the flag is stored on the team (`hidden_at` in
+`GET /api/teams`), as a bot's is on the bot, so a hidden group stays under Hidden after a reload and on the phone. The
+daemon keeps the pin, the name and the
 hidden marks, so every browser and the phone show them.
 
 A chat whose latest run ended after you last saw it is **unread**: a dot in the accent colour at the right of its row,
