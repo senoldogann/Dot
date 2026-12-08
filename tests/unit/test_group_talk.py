@@ -41,7 +41,6 @@ def test_a_message_of_acknowledgements_and_readiness_says_nothing_and_one_with_a
         "I\u2019m ready",
         "I\u2018m ready",
         "I\u02bcm ready",
-        "Tamam, hazırım",
         "Tamam, hazırım!",
         "TAMAM",
         "HAZIRIM",

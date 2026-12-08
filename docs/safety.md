@@ -406,8 +406,12 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    `gh issue edit`, `gh release edit`, `gh repo create`, `gh discussion create`, `comment` and `edit`, and a `gh api`
    line that writes with POST, PUT or PATCH, or with fields, which make it a POST, on any path (a star or a workflow's
    dispatch asks too), item 2943, as well as `glab mr create`/`new`/`note`/`comment`, `glab issue create`/`new`/`note`,
-   `tea pulls create`/`c`, `tea issues create` and `tea i create`, `gh gist edit`, `gh issue close`/`gh pr close` with `--comment`/`-c` and `gh repo edit` with
-   `--description`/`-d`, item 2961; `gh pr merge` and its
+   `glab mr update`, `glab issue update`, `tea comments` adding or editing a comment,
+   `tea issues create` or `edit`, `tea pulls create` or `edit`, `tea releases create` or `edit`,
+   `tea repos create`, and `tea repos edit` with `--description` or `--desc`, including those commands' short forms. This also covers `gh gist edit`,
+   closing or reopening an issue or pull request with `--comment`/`-c`, and `gh repo edit` with
+   `--description`/`-d`, item 2961. Approval and review messages on `glab` and `tea` and snippets are outside
+   this command classification, which covers direct posts and edits; `gh pr merge` and its
    `gh api` PUT, a `gh api` DELETE, a GraphQL query that is no mutation and a `gh api` read are no post) wait for a yes in every mode that asks, whatever your rules say: yours in `supervised`
    and `ask`, the main model's in `auto`, where it answers the policy's questions; only a rule that hands the step to
    you is stricter. A rule that allows it does not answer for you. A login
