@@ -111,7 +111,7 @@ class GalleryFiles:
     async def thumbnail(self, thread_id: str, item_id: str) -> Response:
         """Show a thumbnail after proving the photo belongs to this chat."""
         asset, _ = await self.gallery.describe(await self.gallery.find(thread_id, item_id))
-        return await asyncio.to_thread(serve_thumbnail, asset, self.gallery.workspace, self.gallery.store.image_dir)
+        return await serve_thumbnail(asset, self.gallery.workspace, self.gallery.store.image_dir)
 
     async def download(self, thread_id: str, item_id: str) -> Response:
         """Download a file or page this chat produced or received."""

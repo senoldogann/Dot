@@ -20,7 +20,7 @@ from dotagent.core.types import FrozenModel
 from dotagent.previews.delivery import describe_asset
 from dotagent.server.context import ServerContext
 from dotagent.store.db import Store
-from dotagent.store.models import EventRecord, GalleryAsset, GalleryKind, SavedOutput
+from dotagent.store.models import EventRecord, GalleryAsset, GalleryEvent, GalleryKind, SavedOutput
 
 log = get_logger(__name__)
 Source = Literal["attachment", "path", "page"]
@@ -72,7 +72,7 @@ class _Record:
         return f"{self.run}.{hashlib.sha256(value.encode()).hexdigest()[:24]}"
 
 
-def _attachment_records(event: EventRecord) -> Iterator[_Record]:
+def _attachment_records(event: EventRecord, run: str) -> Iterator[_Record]:
     if (
         event.kind == "steer"
         and event.data.get("vouches") is not None
@@ -82,7 +82,7 @@ def _attachment_records(event: EventRecord) -> Iterator[_Record]:
     data = event.data.get("files")
     if not isinstance(data, list):
         return
-    message = f"u:{event.run_id}" if event.kind == "attachments" else f"e:{event.id}"
+    message = f"u:{run}" if event.kind == "attachments" else f"e:{event.id}"
     for entry in data:
         try:
             file = AttachedFile.model_validate(entry)
@@ -91,7 +91,7 @@ def _attachment_records(event: EventRecord) -> Iterator[_Record]:
             continue
         if not file.name or Path(file.name).name != file.name or not re.fullmatch(r"att_[0-9a-z]+_[0-9a-f]+", file.id):
             continue
-        yield _Record("attachment", file.id, event.run_id, message, event.ts, name=file.name, size=file.size)
+        yield _Record("attachment", file.id, run, message, event.ts, name=file.name, size=file.size)
 
 
 class _FileReceipt(FrozenModel):
@@ -105,7 +105,7 @@ class _FileReceipt(FrozenModel):
     images: tuple[str, ...] = ()
 
 
-def _tool_records(event: EventRecord) -> Iterator[_Record]:
+def _tool_records(event: EventRecord, run: str) -> Iterator[_Record]:
     """A successful built-in file operation, never an address from the tool's or the answer's words."""
     try:
         receipt = _FileReceipt.model_validate(
@@ -124,7 +124,7 @@ def _tool_records(event: EventRecord) -> Iterator[_Record]:
                 yield _Record(
                     "path",
                     image,
-                    event.run_id,
+                    run,
                     message,
                     event.ts,
                     path=image,
@@ -137,25 +137,40 @@ def _tool_records(event: EventRecord) -> Iterator[_Record]:
         and "***" not in receipt.target  # A redacted action target is not the path the tool wrote.
         and Path(receipt.target).is_absolute()
     ):
-        yield _Record("path", receipt.target, event.run_id, message, event.ts, path=receipt.target)
+        yield _Record("path", receipt.target, run, message, event.ts, path=receipt.target)
 
 
-def _records(events: list[EventRecord], pages: list[tuple[str, str, float, str, int]]) -> list[_Record]:
+def _file_key(record: _Record) -> str:
+    """What one row of the Gallery stands for: a file the chat's tools wrote is one file however often it was written or
+    edited, where every attachment, picture and page is its own."""
+    return f"path\0{record.ref}" if record.source == "path" and not record.generated else record.id
+
+
+def _newest_per_file(records: list[_Record]) -> list[_Record]:
+    """One record per file, its newest, the newest first."""
+    newest: dict[str, _Record] = {}
+    for record in sorted(records, key=lambda item: (item.at, item.id)):
+        newest[_file_key(record)] = record
+    return sorted(newest.values(), key=lambda item: (item.at, item.id), reverse=True)
+
+
+def _records(events: list[GalleryEvent], pages: list[tuple[str, str, float, str, int]]) -> list[_Record]:
     shown: dict[str, int] = {}
     files: list[_Record] = []
-    for event in events:
+    for found in events:
+        event = found.event
         if event.kind in ("attachments", "steer"):
-            files.extend(_attachment_records(event))
+            files.extend(_attachment_records(event, found.chat_run))
         elif event.kind == "page_shown":
             page_id = event.data.get("page_id")
             if isinstance(page_id, str):
                 shown[page_id] = event.id
         elif event.kind == "tool_result":
-            files.extend(_tool_records(event))
+            files.extend(_tool_records(event, found.chat_run))
     for page_id, run, at, title, size in pages:
         anchor = f"e:{shown[page_id]}" if page_id in shown else f"r:{run}"
         files.append(_Record("page", page_id, run, anchor, at, name=title, size=size))
-    return sorted({item.id: item for item in files}.values(), key=lambda item: (item.at, item.id), reverse=True)
+    return _newest_per_file(files)
 
 
 def _before(value: str | None) -> tuple[float, str]:

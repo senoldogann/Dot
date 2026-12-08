@@ -96,6 +96,7 @@ from dotagent.store.models import (
     FileHit,
     FollowUpOf,
     GalleryAsset,
+    GalleryEvent,
     LiveActivity,
     MemoryOrder,
     MemoryOrigin,
@@ -6255,8 +6256,10 @@ class Store:
 
     async def gallery_records(
         self, thread_id: str, run_id: str | None = None
-    ) -> tuple[list[EventRecord], list[tuple[str, str, float, str, int]]]:
-        """Only this chat's visible runs: relevant events and shown-page metadata (not HTML)."""
+    ) -> tuple[list[GalleryEvent], list[tuple[str, str, float, str, int]]]:
+        """Only this chat's visible runs: relevant events and shown-page metadata (not HTML). A helper works in a chat
+        of its own, but the pictures it made show under the answer of the run that delegated to it, so those come
+        too, under that run."""
         await self.get_thread(thread_id)
         scope: str = "r.thread_id = ? AND r.rewound_at IS NULL"
         params: tuple[str, ...] = (thread_id,)
@@ -6264,12 +6267,19 @@ class Store:
             scope += " AND r.id = ?"
             params += (run_id,)
         events = await self._all(
-            "SELECT e.* FROM runs AS r JOIN events AS e ON e.run_id = r.id"
-            f" WHERE {scope} AND (e.kind IN ('attachments', 'steer', 'page_shown')"
+            "WITH RECURSIVE family(id, chat_run) AS ("
+            f"SELECT r.id, r.id FROM runs AS r WHERE {scope}"
+            " UNION SELECT helper.id, family.chat_run FROM runs AS helper JOIN family"
+            " ON helper.parent_run_id = family.id WHERE helper.thread_id != ? AND helper.rewound_at IS NULL)"
+            " SELECT e.*, family.chat_run AS chat_run FROM family JOIN events AS e ON e.run_id = family.id"
+            " WHERE (family.id = family.chat_run AND (e.kind IN ('attachments', 'steer', 'page_shown')"
             " OR (e.kind = 'tool_result'"
             " AND json_extract(e.data, '$.tool') IN ('generate_image', 'write_file', 'edit_file')"
-            " AND json_extract(e.data, '$.ok') = 1))",
-            params,
+            " AND json_extract(e.data, '$.ok') = 1)))"
+            " OR (family.id != family.chat_run AND e.kind = 'tool_result'"
+            " AND json_extract(e.data, '$.tool') = 'generate_image' AND json_extract(e.data, '$.ok') = 1)"
+            " ORDER BY e.id",
+            (*params, thread_id),
         )
         pages = await self._all(
             "SELECT p.id, p.run_id, p.created_at, p.title, length(CAST(p.html AS BLOB)) AS size"
@@ -6277,7 +6287,7 @@ class Store:
             params,
         )
         return (
-            [_event(row) for row in events],
+            [GalleryEvent(chat_run=row["chat_run"], event=_event(row)) for row in events],
             [(row["id"], row["run_id"], row["created_at"], row["title"], row["size"]) for row in pages],
         )
 

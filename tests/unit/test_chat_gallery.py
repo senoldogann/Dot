@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import io
+import threading
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -26,7 +27,7 @@ from dotagent.server.phones import PairedPhones
 from dotagent.server.routes_files import files_router
 from dotagent.server.routes_saved import saved_router
 from dotagent.store.db import Store
-from dotagent.store.models import RunRecord
+from dotagent.store.models import GalleryAsset, RunRecord
 
 
 async def _run(store: Store, title: str) -> RunRecord:
@@ -171,3 +172,136 @@ async def test_gallery_pages_are_scoped_and_gallery_save_uses_saved_outputs(
             assert (await client.get(image["download_url"])).content == png.getvalue()
     finally:
         await store.close()
+
+
+def _plain_app(store: Store, workspace: Path, tmp_path: Path) -> FastAPI:
+    ctx = cast(ServerContext, SimpleNamespace(runtime=SimpleNamespace(store=store, workspace=workspace)))
+    app = FastAPI()
+    app.include_router(chat_gallery_router(ctx))
+    app.include_router(saved_router(ctx))
+    app.include_router(files_router(ctx, open_quick_look(tmp_path / "looks")))
+
+    @app.exception_handler(NotFoundError)
+    async def not_found(_: Request, error: NotFoundError) -> JSONResponse:
+        return JSONResponse({"message": error.message}, status_code=404)
+
+    return app
+
+
+async def test_a_file_written_and_edited_many_times_is_one_row_its_newest(tmp_path: Path) -> None:
+    store = await Store.open(tmp_path / "db", tmp_path / "images")
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    try:
+        first = await _run(store, "Notes")
+        later = await store.create_run(
+            first.thread_id,
+            "More",
+            "task",
+            "scripted:chat",
+            None,
+            "ui",
+            "off",
+            "standard",
+            None,
+            "ask",
+            False,
+            None,
+            None,
+        )
+        notes = workspace / "notes.txt"
+        notes.write_text("Ten edits later")
+        receipt = {"kind": "write", "target": str(notes), "ok": True, "ran": True}
+        await store.add_event(first.id, "tool_result", {"tool": "write_file", **receipt})
+        for _ in range(5):
+            await store.add_event(first.id, "tool_result", {"tool": "edit_file", **receipt})
+        for _ in range(4):
+            newest = await store.add_event(later.id, "tool_result", {"tool": "edit_file", **receipt})
+        app = _plain_app(store, workspace, tmp_path)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1") as client:
+            items = (await client.get(f"/api/threads/{first.thread_id}/gallery")).json()["items"]
+            assert [(item["name"], item["run_id"], item["message_id"]) for item in items] == [
+                ("notes.txt", later.id, f"e:{newest.id}")
+            ]
+            assert (await client.get(items[0]["download_url"])).content == b"Ten edits later"
+            saved = await client.post(f"/api/threads/{first.thread_id}/gallery/{items[0]['id']}/save")
+            assert saved.status_code == 200 and saved.json()["title"] == "notes.txt"
+    finally:
+        await store.close()
+
+
+async def test_a_picture_a_helper_made_is_saved_from_the_chat_that_delegated_it(tmp_path: Path) -> None:
+    store = await Store.open(tmp_path / "db", tmp_path / "images")
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    try:
+        parent = await _run(store, "Draw it")
+        helper_chat = await store.create_thread("Helper", "ui")
+        helper = await store.create_run(
+            helper_chat.id, "Draw", "task", "scripted:chat", parent.id, "delegate", "off", "standard", None, "ask",
+            False, None, None,
+        )  # fmt: skip
+        png = io.BytesIO()
+        Image.new("RGB", (4, 4), "blue").save(png, "PNG")
+        (name,) = await store.save_images(
+            [ImageData(media_type="image/png", data_b64=base64.b64encode(png.getvalue()).decode())]
+        )
+        await store.add_event(
+            helper.id, "tool_result", {"tool": "generate_image", "ok": True, "target": "", "images": [name]}
+        )
+        written = workspace / "helper-notes.txt"
+        written.write_text("The helper's own file")
+        await store.add_event(
+            helper.id,
+            "tool_result",
+            {"tool": "write_file", "kind": "write", "target": str(written), "ok": True, "ran": True},
+        )
+        app = _plain_app(store, workspace, tmp_path)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1") as client:
+            base = f"/api/threads/{parent.thread_id}/gallery"
+            items = (await client.get(base)).json()["items"]
+            assert [(item["source_ref"], item["run_id"]) for item in items] == [(name, parent.id)]
+            saved = await client.post(f"{base}/save", json={"source": "path", "source_ref": name, "run_id": parent.id})
+            assert saved.status_code == 200 and saved.json()["kind"] == "image"
+            assert (await client.get(f"/api/saved/{saved.json()['id']}/image")).content == png.getvalue()
+    finally:
+        await store.close()
+
+
+async def test_thumbnails_draw_on_their_own_bounded_pool(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
+    images = tmp_path / "images"
+    images.mkdir()
+    assets: list[GalleryAsset] = []
+    for shade in range(8):
+        path = images / f"{shade:024x}.png"
+        Image.new("RGB", (4, 4), (shade, 0, 0)).save(path, "PNG")
+        assets.append(GalleryAsset(path=str(path), name=path.name, kind="image", generated=True))
+    drawing = 0
+    most = 0
+    count = threading.Lock()
+    release = threading.Event()
+    full = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    encode = delivery.encode_image
+
+    def slow_encoding(data: bytes, max_edge: int, quality: int) -> EncodedImage:
+        nonlocal drawing, most
+        with count:
+            drawing += 1
+            most = max(most, drawing)
+            if drawing == delivery.THUMBNAIL_WORKERS:
+                loop.call_soon_threadsafe(full.set)
+        release.wait(10)
+        with count:
+            drawing -= 1
+        return encode(data, max_edge, quality)
+
+    monkeypatch.setattr(delivery, "encode_image", slow_encoding)
+    pending = [asyncio.create_task(delivery.serve_thumbnail(asset, tmp_path, images)) for asset in assets]
+    await asyncio.wait_for(full.wait(), 5)
+    # Every thumbnail asked for at once leaves the threads the rest of the API runs on free.
+    assert await asyncio.wait_for(asyncio.to_thread(lambda: "free"), 2) == "free"
+    release.set()
+    answers = await asyncio.gather(*pending)
+    assert all(answer.media_type == "image/jpeg" for answer in answers)
+    assert most == delivery.THUMBNAIL_WORKERS

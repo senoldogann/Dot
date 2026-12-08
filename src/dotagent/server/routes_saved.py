@@ -38,7 +38,7 @@ class SavedFiles:
 
     async def thumbnail(self, output_id: str) -> Response:
         asset = await self.store.saved_asset(output_id)
-        return await asyncio.to_thread(serve_thumbnail, asset, self.workspace, self.store.image_dir)
+        return await serve_thumbnail(asset, self.workspace, self.store.image_dir)
 
 
 def saved_router(ctx: ServerContext) -> APIRouter:

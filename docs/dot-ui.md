@@ -284,8 +284,12 @@ Choose **Gallery** from the chat's **⋯** menu. **Photos** shows a grid from ne
 full-screen view, then use the arrows to move between photos. **Files** lists videos, documents, and pages Dot showed,
 with their name, size and date. **Show in chat** takes you to the message. **Save** is available in the Gallery and
 beside the photos and attachments in the conversation. Gallery files come from attachments, pages Dot showed,
-and recorded work that produced a file in this chat. A filename mentioned in an answer is not enough. **Save**
-keeps a reference in the existing **Saved** list; **Download** gives you a separate copy.
+and recorded work that produced a file in this chat, including pictures a helper made for it. A file written or
+edited many times is one row, at its newest change. A filename mentioned in an answer is not enough. **Save**
+keeps a reference in the existing **Saved** list; **Download** gives you a separate copy. Thumbnails are drawn two at a
+time on a pool of their own, so a Gallery full of photos never holds up the rest of the daemon. A download is read
+into the page before it is saved: Dot's token travels only in a request header, never in an address a plain link
+could carry.
 
 ## Talk to Dot (item 2652)
 

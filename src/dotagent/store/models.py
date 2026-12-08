@@ -770,6 +770,14 @@ class GalleryAsset(FrozenModel):
     generated: bool = False
 
 
+class GalleryEvent(FrozenModel):
+    """An event the chat Gallery reads: one of a run of the chat, or a picture a run it delegated to made, which the
+    chat shows under its own run's answer (``chat_run``)."""
+
+    chat_run: str
+    event: EventRecord
+
+
 # How a revision of a saved output came to be: the owner saved the page, Dot showed the page again under the output's
 # title in its chat, or the owner restored an earlier revision as the current one.
 SavedSource = Literal["save", "update", "restore"]
