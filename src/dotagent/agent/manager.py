@@ -711,6 +711,11 @@ def _unmarked(raw: str | None, run_ids: Sequence[str]) -> str:
     return json.dumps({run_id: at for run_id, at in _emergency_marks(raw).items() if run_id not in run_ids})
 
 
+# How long the report of an agent of a group chat waits for the others that work beside it (item 2893), so that the
+# reports of agents that end together are told to the lead in one run.
+GROUP_REPORT_GRACE_S: float = 2.0
+
+
 class RunManager:
     """Owns the live runs of one process. At most ``max_concurrent_runs`` execute at the same time (0: any number).
 
@@ -1961,6 +1966,7 @@ class RunManager:
         carried: tuple[str, ...] = (
             () if thread_id is None else tuple(run.id for run in await self._runtime.store.list_runs(1, thread_id))
         )
+        self._refuse_unroomed_launch(parent, detachable, wait)
         _, handle = await self._launch_helper(
             goal, mode, model, parent, agent, helper_of, thread_id, opening, tainted, carried
         )
@@ -2015,6 +2021,22 @@ class RunManager:
             await asyncio.wait(racing)
         return not handle_ended(helper)
 
+    def _refuse_unroomed_launch(self, parent: RunRecord, detachable: bool, wait: bool) -> None:
+        """Before :meth:`delegate` launches a run it would let go on at once (item 2893), refuse it when its parent's
+        chat has no room: a lead that tried again at every step started a run and a chat for each, and stopped each."""
+        if not wait and detachable and not self._leaves_queues:
+            self._refuse_without_room(parent)
+
+    def _refuse_without_room(self, parent: RunRecord) -> None:
+        """Refuse, with a ``RunConflict``, another helper going on in the background of ``parent``'s chat when it
+        already has :data:`MOST_DETACHED_PER_CHAT`."""
+        if sum(1 for one in self._detached.values() if one.thread_id == parent.thread_id) >= MOST_DETACHED_PER_CHAT:
+            raise RunConflict(
+                f"this chat already has {MOST_DETACHED_PER_CHAT} helpers working in the background: wait for one of "
+                "them to report before starting another",
+                {"run_id": parent.id, "thread_id": parent.thread_id},
+            )
+
     async def _detach(
         self, helper: RunHandle, parent: RunRecord, plan_step: int | None, asked: bool
     ) -> DelegateOutcome:
@@ -2023,14 +2045,12 @@ class RunManager:
         :meth:`_follow_helper` waits for its end. Refused, with the helper stopped, when the chat already lets
         :data:`MOST_DETACHED_PER_CHAT` helpers go on: the helper is cancelled and the end stored before the refusal, as
         a stop of its parent would."""
-        if sum(1 for one in self._detached.values() if one.thread_id == parent.thread_id) >= MOST_DETACHED_PER_CHAT:
+        try:
+            self._refuse_without_room(parent)
+        except RunConflict:
             self.cancel(helper.run_id)
             await _uncancelled(helper.finished.wait())
-            raise RunConflict(
-                f"this chat already has {MOST_DETACHED_PER_CHAT} helpers working in the background: wait for one of "
-                "them to report before starting another",
-                {"run_id": parent.id, "thread_id": parent.thread_id},
-            )
+            raise
         entry: DetachedHelper = DetachedHelper(
             helper_run_id=helper.run_id,
             parent_run_id=parent.id,
@@ -2069,16 +2089,38 @@ class RunManager:
             return
         try:
             self._untold.setdefault(entry.thread_id, []).append(entry)
+            await self._group_report_grace(entry)
             await self._tell_helper_reports(entry.thread_id)
         except Exception:
             log.exception("helper_report_not_told", run_id=entry.helper_run_id, thread_id=entry.thread_id)
+
+    async def _group_report_grace(self, entry: DetachedHelper) -> None:
+        """Wait :data:`GROUP_REPORT_GRACE_S` before an agent's report is told (item 2893), the report kept meanwhile:
+        agents of a group chat that end within moments of each other are told to the lead in one run, not one run
+        each, for the first to be told takes every report that waits and the others find none."""
+        run: RunRecord = await self._runtime.store.get_run(entry.helper_run_id)
+        if reports_as_agent(run):
+            await asyncio.sleep(GROUP_REPORT_GRACE_S)
 
     async def _stop_detached_of(self, parent_run_id: str) -> None:
         """Stop the helpers a run that does not end done let go on, and wait until their ends are stored: the end of a
         run is stored after the ends of the helpers it started (item 197), the ones it still waited for and the ones it
         stopped waiting for. Their reports are not told: the run that started them was stopped or failed, and what it
         had asked is over. A run that ends done leaves its helpers at work: its chat is told when they end."""
-        stopped: list[DetachedHelper] = [one for one in self._detached.values() if one.parent_run_id == parent_run_id]
+        await self._stop_detached(
+            parent_run_id, [one for one in self._detached.values() if one.parent_run_id == parent_run_id]
+        )
+
+    async def _stop_detached_in(self, thread_ids: Collection[str]) -> list[str]:
+        """Stop the helpers that work on in the chats ``thread_ids`` whatever run let them go, the owner's Stop of a
+        chat whose run ended done and left its agents at work (item 2893), and return their run ids."""
+        stopped: list[DetachedHelper] = [one for one in self._detached.values() if one.thread_id in thread_ids]
+        await self._stop_detached("", stopped)
+        return [one.helper_run_id for one in stopped]
+
+    async def _stop_detached(self, parent_run_id: str, stopped: list[DetachedHelper]) -> None:
+        """Stop the helpers ``stopped``, kept as those of ``parent_run_id`` (what the log names), and wait until their
+        ends are stored."""
         if not stopped:
             return
         for entry in stopped:
@@ -2141,7 +2183,22 @@ class RunManager:
         if run.agent_id is not None and reports_as_agent(run):
             with contextlib.suppress(NotFoundError):
                 bot = await self._runtime.store.get_agent(run.agent_id)
-        return _HelperNote(late_report_note(outcome, entry, bot), tainted)
+        others: list[str] | None = None if bot is None else await self._others_working(entry)
+        return _HelperNote(late_report_note(outcome, entry, bot, others), tainted)
+
+    async def _others_working(self, entry: DetachedHelper) -> list[str]:
+        """The names of the agents of ``entry``'s chat, other than the one that reported, whose run still works there
+        (item 2893): what the lead is told so that it does not summarise while they do."""
+        names: list[str] = []
+        for one in list(self._detached.values()):
+            if one.thread_id != entry.thread_id or one.helper_run_id == entry.helper_run_id:
+                continue
+            run: RunRecord = await self._runtime.store.get_run(one.helper_run_id)
+            if run.status not in WORKING_STATUSES or run.agent_id is None or not reports_as_agent(run):
+                continue
+            with contextlib.suppress(NotFoundError):
+                names.append((await self._runtime.store.get_agent(run.agent_id)).name)
+        return names
 
     async def _hand_reports_to_new_run(self, thread_id: str, run_id: str) -> None:
         """A run starts in a chat whose helpers' reports no run has read (the owner's message after a stop, a queued
@@ -4158,6 +4215,8 @@ class RunManager:
                 log.info("chat_stop_run_ended", thread_id=chat_id, run_id=newest[0].id, reason=exc.message)
                 continue
             stopped.append(newest[0].id)
+        # The agents a lead let go on and then ended done (item 2893) are in no chat's newest run: Stop ends them too.
+        stopped.extend(await self._stop_detached_in({chat_id, *await store.lanes_of(chat_id)}))
         log.info("chat_stopped", thread_id=chat_id, runs=stopped)
         return stopped
 

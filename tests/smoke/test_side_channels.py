@@ -244,7 +244,7 @@ async def test_the_section_folds_and_keeps_its_fold_over_a_reload(
         await expect(sidebar.locator(".side-runs .side-chat")).to_have_count(1)
         await expect(row).to_have_count(0)
         # The days have no fold of their own (item 855): no "Chats" label to fold them.
-        await expect(sidebar.locator(".side-list-head .side-fold")).to_have_count(0)
+        await expect(sidebar.locator(".side-runs h3.side-label .side-fold")).to_have_count(0)
         await _fold(page).click()
         await expect(_fold(page)).to_have_attribute("aria-expanded", "true")
         await expect(row).to_have_count(1)
@@ -379,7 +379,8 @@ async def test_choosing_chats_to_delete_includes_the_chat_of_a_channel_and_the_a
         await expect(last).to_be_focused()
         # Choosing: a box for each chat, the section's included, and Select all counts both.
         await _fold(page).click()
-        await page.get_by_role("button", name="Select", exact=True).click()
+        await last.click(button="right")
+        await page.get_by_role("menu").get_by_role("menuitem", name="Select", exact=True).click()
         await expect(page.locator("#sidebar input.side-check")).to_have_count(2)
         await expect(_section(page).locator("input.side-check")).to_have_count(1)
         await page.get_by_role("button", name="Select all").click()
@@ -526,31 +527,27 @@ async def test_a_swipe_hides_a_chat_under_hidden_and_a_swipe_there_brings_it_bac
     await context.close()
 
 
-async def test_the_chats_have_no_heading_and_select_stands_on_a_line_over_the_first(
+async def test_the_chats_have_no_heading_and_no_select_button_over_the_first(
     browser: Browser, address: str, garden: RunRecord, imessage: ThreadRecord
 ) -> None:
-    """Items 855 and 2763: the owner found the sidebar busy. The chats have no "Chats" heading of their own and no
-    day's, and Select, which starts choosing chats to delete, stands at the right of a line of its own over the first
-    chat, covering none of its row."""
+    """Items 855, 2763 and 2885: the owner found the sidebar busy. The chats have no "Chats" heading of their own, no
+    day's, and no Select button over the first chat: choosing chats to delete starts from a chat row's menu, which ticks
+    that row and gives every other row its box, until Escape leaves it."""
     page: Page = await _open(browser, address, 1280)
     sidebar: Locator = page.locator("#sidebar")
     await expect(sidebar.get_by_role("heading", name="Chats")).to_have_count(0)
     await expect(sidebar.locator(".side-runs h3.side-label")).to_have_count(0)
-    select: Locator = sidebar.get_by_role("button", name="Select", exact=True)
-    await expect(select).to_be_visible()
-    # Both boxes in one frame: the Bots section above the list arrives with its own request and moves the list down
-    # between two separate reads.
-    row, button = await page.evaluate(
-        """() => [
-            document.querySelector('#sidebar .side-runs .side-chat'),
-            document.querySelector('#sidebar .side-list-head > button'),
-        ].map((node) => {
-            const box = node.getBoundingClientRect();
-            return { x: box.x, y: box.y, right: box.right, bottom: box.bottom };
-        })"""
-    )
-    assert button["bottom"] <= row["y"] + 1, (row, button)
-    assert button["right"] > row["right"] - 40, (row, button)
+    await expect(sidebar.get_by_role("button", name="Select", exact=True)).to_have_count(0)
+    await expect(sidebar.locator("input.side-check")).to_have_count(0)
+    first: Locator = sidebar.locator(".side-runs .side-chat a.side-run").first
+    await first.click(button="right")
+    await page.get_by_role("menu").get_by_role("menuitem", name="Select", exact=True).click()
+    boxes: Locator = sidebar.locator("input.side-check")
+    assert await boxes.count() >= 2
+    await expect(sidebar.locator("input.side-check:checked")).to_have_count(1)
+    await expect(sidebar.locator(".side-count")).to_have_text("1 chat selected")
+    await page.keyboard.press("Escape")
+    await expect(boxes).to_have_count(0)
     await page.context.close()
 
 
