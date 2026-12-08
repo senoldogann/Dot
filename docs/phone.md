@@ -141,7 +141,11 @@ chat's ticket (`POST /api/voice/sessions`), and opens `/api/voice/live` with the
 there with no `Origin`; the microphone goes to the Mac as 16 kHz samples and the voice comes back as 24 kHz samples
 (`DotEngine/Voice/Talk.swift`, `Data/TalkSession.swift`). While it is on, a call screen covers the chat
 (`Components/CallScreen.swift`): the bot's face in rings that move with the sound, the voice's state, the call's clock,
-what Dot heard and what it says, Mute (the microphone sends the Mac silence) and End. A gear at its top right
+what Dot heard and what it says, Mute (the microphone sends the Mac silence) and End. What you and Dot say is also written
+into the chat as it happens (item 2886; the daemon's runs of the source `voice`, [Talk to Dot](dot-ui.md#talk-to-dot-item-2652)):
+the chat's stream carries them as it carries a typed chat's, and your line is drawn as your message as the Mac writes it
+down (the live `heard` events, `ChatProjection.heard`, in place of the run's goal until the run ends; the work line says
+nothing while the line is not settled), so the chat under the call screen is whole when the call ends. A gear at its top right
 (`gearshape`) opens *Voice settings* (item 2767, `Components/CallSettingsSheet.swift`), the same as the web's
 ([Talk to Dot](dot-ui.md#talk-to-dot-item-2652)): the voice (eight, labelled female or male), the speaking speed (Slow to
 Very fast, told to the voice model, no audio sped up) and the background (Plain, Aurora, Polar night, Midnight sun,

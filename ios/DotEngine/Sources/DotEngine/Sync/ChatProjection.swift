@@ -104,6 +104,10 @@ public struct ChatProjection: Codable, Sendable, Equatable {
     /// The thinking of a run's open step as the model writes it (id-0 `thinking` deltas), by run id: the step's stored
     /// `assistant` event keeps it from then on. Live only: never cached.
     public internal(set) var thinking: [String: LiveThought] = [:]
+    /// The owner's spoken line of a Talk call as the Mac writes it down (item 2886), by run id: a run no model works,
+    /// whose goal the line settles into (id-0 `heard` events, the whole line so far each). The chat shows it in place of
+    /// the run's goal until the run ends. Live only: never cached.
+    public internal(set) var heard: [String: HeardLine] = [:]
     public internal(set) var freshness: Freshness
     public internal(set) var marks: SyncMarks
     /// How many frames could not be read (the chat says some steps could not be shown).
@@ -201,6 +205,7 @@ public enum ChatReducer {
         next.marks = .none
         next.writing = [:]
         next.thinking = [:]
+        next.heard = [:]
         next.freshness = cached.freshness == .deleted ? .deleted : (cached.view == nil ? .empty : .cached)
         return next
     }
@@ -215,6 +220,7 @@ public enum ChatReducer {
         next.marks.viewConnection = nil
         next.writing = [:]
         next.thinking = [:]
+        next.heard = [:]
         next.freshness = state.view == nil ? .empty : .syncing
         return askView(next)
     }
@@ -236,6 +242,7 @@ public enum ChatReducer {
         next.marks.synchronizedRevision = nil
         next.writing = [:]
         next.thinking = [:]
+        next.heard = [:]
         next.freshness = state.view == nil ? .empty : .cached
         return next
     }
@@ -272,6 +279,7 @@ public enum ChatReducer {
                     if endsWriting(event) {
                         next.writing[event.runId] = nil
                         next.thinking[event.runId] = nil
+                        if event.kind == "run_finished" { next.heard[event.runId] = nil }
                     }
                 }
             }
@@ -329,6 +337,7 @@ public enum ChatReducer {
             if endsWriting(event) {
                 next.writing[event.runId] = nil
                 next.thinking[event.runId] = nil
+                if event.kind == "run_finished" { next.heard[event.runId] = nil }
             }
             if let view: ThreadView = next.view, let at: Int = view.helpers.firstIndex(where: { $0.runId == event.runId }) {
                 // One source for a helper's state (the lead's look at N1c): its own events move its step and, at its end,
@@ -347,8 +356,10 @@ public enum ChatReducer {
             next.writing = writing(next.writing, delta: event, runs: next.runs)
             next.thinking = thinking(next.thinking, delta: event, runs: next.runs)
             return (next, [])
-        case .live:
-            return (state, [])
+        case .live(let event):
+            guard event.kind == StreamKind.heard, let line: HeardLine = heardLine(event, runs: next.runs) else { return (state, []) }
+            next.heard[event.runId] = line
+            return (next, [])
         case .threadChanged(let change):
             guard change.threadId == state.threadId else { return (state, []) }
             if change.deleted {
@@ -477,6 +488,14 @@ public enum ChatReducer {
         return next
     }
 
+    /// The owner's spoken line a `heard` event tells (item 2886), `nil` for one that is no line (no text) or whose run
+    /// has ended: a late event never brings back words the run's goal says.
+    static func heardLine(_ event: EventRecord, runs: [String: RunTimeline]) -> HeardLine? {
+        guard let text: String = event.data["text"]?.string?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        if (runs[event.runId]?.events ?? []).contains(where: { $0.kind == "run_finished" }) { return nil }
+        return HeardLine(text: text, settled: event.data["final"]?.bool ?? false)
+    }
+
     /// Whether a delta belongs to its run's open step: the run has not ended and the step's reply is not stored.
     static func isOpen(_ delta: EventRecord, runs: [String: RunTimeline]) -> Bool {
         let stored: [EventRecord] = runs[delta.runId]?.events ?? []
@@ -504,6 +523,17 @@ public enum ChatReducer {
         var next: [String: String] = current
         next[delta.runId, default: ""] += piece
         return next
+    }
+}
+
+/// The owner's spoken line of a Talk call as it is written down, and whether it has settled into its final words (item 2886).
+public struct HeardLine: Sendable, Equatable {
+    public let text: String
+    public let settled: Bool
+
+    public init(text: String, settled: Bool) {
+        self.text = text
+        self.settled = settled
     }
 }
 
