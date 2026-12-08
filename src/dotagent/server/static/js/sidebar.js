@@ -48,7 +48,7 @@ import { onLifecycle, onLiveRead, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
 import { isHiddenBot, isHiddenChat } from "./hiding.js";
 import { swipeToAct } from "./rowswipe.js";
-import { startFreshWith } from "./fresh.js";
+import { startFreshWith, startFreshWithTeam } from "./fresh.js";
 
 // The chats listed at first, the step by which "Show older chats" lists more, and the most the API lists at once.
 const LIST_LIMIT = 200;
@@ -1104,7 +1104,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return [
       ...(entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(listedAndHome(teamChats(entry.id, chats ?? []), teamList.find(({ record }) => record.id === entry.id)?.home))) }] : []),
       pinAction(entry.id),
-      { label: t("sidebar.groupSettings"), icon: "settings", run: () => openPage(`#/teams/${entry.id}`) },
+      { label: t("sidebar.groupSettings"), icon: "settings", run: () => openPage(`#/teams/${entry.id}/edit`) },
+      // Start fresh (item 2650) was in the group's page bar until that bar went bare (the owner's ask for an empty chat's
+      // screen); it stays here, while the group has a main chat to leave.
+      ...(teamList.find(({ record }) => record.id === entry.id)?.home == null
+        ? []
+        : [{ label: t("fresh.startFresh"), icon: "squarePen", title: t("fresh.startFreshTitle"), run: () => attempt(() => startFreshTeam(entry)) }]),
       "separator",
       {
         label: t("sidebar.removeAsk"),
@@ -1753,6 +1758,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     }
     await load();
     rowNodes.get(chat.id)?.focus({ preventScroll: true });
+  }
+
+  async function startFreshTeam(entry) {
+    await startFreshWithTeam(entry.id);
+    await load();
+    toast("ok", t("fresh.yourNextMessageStartsA", { name: entry.name }));
   }
 
   // Start fresh with the bot whose main chat this is (item 2609): the chat stays in the list as it is, and the bot's

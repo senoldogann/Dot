@@ -1068,7 +1068,8 @@ left it, once the run has ended.
 **Settings** (`#/settings`) is one page with tabs: **General** (Dot's name and yours, Dot's own look, desktop
 notifications, the **Messages** card's keys, the Chat card's "Show what ran without asking", which is off until turned on: off, a
 chat leaves out the lines of the decisions the reviewer made, while a refusal still shows; a step yolo let through
-draws no line either way (items 346, 362 and 500, kept in this browser), and **Sign out of this browser**),
+draws no line either way (items 346, 362 and 500, kept in this browser), and its "Show working time", off until turned
+on: the line "Worked for 2m 14s" under a finished run's answer (item 2861, kept in this browser as `dot.workTime`), and **Sign out of this browser**),
 **Appearance** (the look
 of this browser, below), **AI services** (the AI services Dot signs in to, one card: each on its tile with the tail of its key and a dot
 that says whether it is signed in, and the one chosen with its key, the page where it is made and the models it brings
@@ -1290,7 +1291,10 @@ If the daemon or the browser cannot read a theme, the gallery lists the file and
 usual. A colour a theme leaves out is Rose's. **Interface**: **Contrast**, 50 to 200 % (100, the
 theme's own, by default): under 100 the text tiers and the lines fade toward the page, over it they move toward black in
 light and white in dark, the lines a quarter as far; **Chat width**, how wide the home and a conversation read
-(Comfortable, 768 px, the default; Wide, 1152 px; Full); **Dot's messages** (item 2283), In a bubble (the default) or
+(Comfortable, 768 px, the default; Wide, 1152 px; Full). On a window 1200 px wide or more, with no panel beside it, a
+conversation's column stands right of the middle (item 2860): its left gap is `--lane-shift` (96 px, in `app.css`) larger
+than its right, never more than the room the column leaves; a narrower window or a panel beside it keeps it in the
+middle, and a window narrower than the column gives it its full width. **Dot's messages** (item 2283), In a bubble (the default) or
 Plain, on the chat's own ground (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
 (comfortable or compact); **Fold steps**, which starts groups collapsed by default; and the side panel, which follows
 the theme picked for light until you set it yourself. **Motion**: **Panel animation**, how long the sidebar and

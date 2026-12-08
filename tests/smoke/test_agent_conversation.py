@@ -159,9 +159,8 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
 
             # A message from its page goes on in the same chat, rather than starting a new one.
             await page.goto(page.url.split("#", 1)[0] + f"#/agents/{agent_id}")
-            await expect(page.get_by_role("link", name="Open your chat with Scout")).to_have_attribute(
-                "href", f"#/runs/{first}"
-            )
+            await expect(page.get_by_role("link", name="Open your chat with Scout")).to_have_count(0)
+            await _has_chat_to_leave(page, "Scout", True)
             second: str = await _sent_from_page(manager, page, "And a third one")
             assert second != first
             assert (await client.get(f"/api/runs/{second}")).json()["run"]["thread_id"] == thread
@@ -172,7 +171,7 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
             await page.get_by_role("button", name="More for Scout").click()
             await expect(page.get_by_role("menuitem", name="New chat")).to_have_count(0)
             await page.get_by_role("menuitem", name="Start fresh").click()
-            await expect(page.get_by_role("link", name="Open your chat with Scout")).to_be_hidden()
+            await _has_chat_to_leave(page, "Scout", False)
             assert thread in [chat["id"] for chat in (await client.get("/api/threads?limit=50")).json()]
             third: str = await _sent_from_page(manager, page, "Something else entirely")
             fresh: str = (await client.get(f"/api/runs/{third}")).json()["run"]["thread_id"]
@@ -182,9 +181,7 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
             # The main chat deleted from the sidebar leaves the agent none (item 2608): the page and the entry start
             # afresh rather than go on in a gone chat or an older one.
             await page.goto(page.url.split("#", 1)[0] + f"#/agents/{agent_id}")
-            await expect(page.get_by_role("link", name="Open your chat with Scout")).to_have_attribute(
-                "href", f"#/runs/{third}"
-            )
+            await _has_chat_to_leave(page, "Scout", True)
             row: Locator = page.locator(".side-chat").filter(
                 has=page.get_by_text("Something else entirely", exact=True)
             )
@@ -194,7 +191,7 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
             # The agents are read again as the chat goes, so that the entry leads to the chat left.
             async with page.expect_response(re.compile(r"/api/agents$")):
                 await page.get_by_role("dialog").get_by_role("button", name="Delete").click()
-            await expect(page.get_by_role("link", name="Open your chat with Scout")).to_be_hidden()
+            await _has_chat_to_leave(page, "Scout", False)
             await _opens(page, "Scout", f"/agents/{agent_id}")
 
             # Its conversation's run that ends while you are elsewhere puts the dot of an unread chat on its row
@@ -211,6 +208,15 @@ async def test_an_agent_is_one_conversation(served: tuple[RunManager, httpx.Asyn
             await page.close()
         finally:
             await browser.close()
+
+
+async def _has_chat_to_leave(page: Page, name: str, has: bool) -> None:
+    """Whether the agent's page follows a main chat: its "…" offers Start fresh only while there is one. The page has no
+    link into that chat under its box (the owner's ask for an empty chat's screen)."""
+    await expect(page.get_by_role("link", name=f"Open your chat with {name}")).to_have_count(0)
+    await page.get_by_role("button", name=f"More for {name}").click()
+    await expect(page.get_by_role("menuitem", name="Start fresh")).to_have_count(1 if has else 0)
+    await page.keyboard.press("Escape")
 
 
 async def _sent_from_home(manager: RunManager, page: Page, words: str) -> str:
@@ -366,7 +372,7 @@ async def test_a_phone_opens_an_agent_as_a_chat_and_goes_back_to_the_chats(
                 await held.wait()
                 await route.continue_()
 
-            await page.route("**/api/schedules", hold)
+            await page.route(re.compile(r"/api/agents/[^/]+$"), hold)
             button: Locator = page.locator(".stagebar-left button")
             await button.click()
             await page.get_by_role("button", name="Your bots", exact=True).click()
@@ -393,7 +399,7 @@ async def test_a_phone_opens_an_agent_as_a_chat_and_goes_back_to_the_chats(
             await button.click()
             await expect(page.locator(".sidebar")).to_be_in_viewport()
             await expect(page).to_have_url(re.compile(f"#/agents/{agent_id}$"))
-            await page.unroute("**/api/schedules")
+            await page.unroute(re.compile(r"/api/agents/[^/]+$"))
             # From the agents' page, Back returns to it.
             await page.goto(f"http://127.0.0.1:{port}/#/agents")
             await page.locator(f"a.agent-card[data-agent='{agent_id}']").click()

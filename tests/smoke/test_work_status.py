@@ -115,13 +115,18 @@ async def _start(manager: RunManager) -> RunRecord:
     )
 
 
-async def _open(browser: Browser, port: int, address: str, run_id: str, work: str | None, width: int) -> Page:
+async def _open(
+    browser: Browser, port: int, address: str, run_id: str, work: str | None, width: int, *, time: bool = False
+) -> Page:
     # A desktop's 1440x900 or a phone's 390x844 (the owner's rule of 2026-11-27: phone and desktop move together).
     height: int = 844 if width < 600 else 900
     page: Page = await browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
     await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
     if work is not None:
         await page.add_init_script(f"localStorage.setItem('dot.work', '{work}')")
+    if time:
+        # Settings › General › Chat › Show working time: off until asked, so a finished run's line is gone.
+        await page.add_init_script("localStorage.setItem('dot.workTime', 'shown')")
     await page.goto(ui_url("127.0.0.1", port, TOKEN))
     await page.goto(f"{address}/#/runs/{run_id}")
     return page
@@ -133,7 +138,7 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
         async with async_playwright() as playwright:
             browser: Browser = await playwright.chromium.launch(headless=True)
             try:
-                page: Page = await _open(browser, port, address, run.id, "status", 1280)
+                page: Page = await _open(browser, port, address, run.id, "status", 1280, time=True)
                 line = page.locator(".work-status")
                 words = line.locator(".work-status-words")
                 await expect(line).to_have_attribute("data-state", "working")
@@ -208,7 +213,7 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
                 await page.close()
                 # On a phone's width the button is in the foot, which a touch screen always shows, and the steps fold
                 # out of the conversation as wide.
-                phone: Page = await _open(browser, port, address, run.id, "status", 390)
+                phone: Page = await _open(browser, port, address, run.id, "status", 390, time=True)
                 await expect(phone.locator(".answer-steps")).to_have_text("Show steps")
                 # On a phone the answer wears the bubble a Mac's width gives it: Dot's words are a bubble of their
                 # own on both surfaces (item 2122, after items 854 and 1334 had them on none). What the run said on the
@@ -239,7 +244,9 @@ async def test_the_line_says_what_the_run_does_and_hides_the_steps_until_asked(o
 
 
 async def test_by_default_the_steps_fold_away_and_the_line_offers_them(own_home: Path) -> None:
-    """Item 830: until the owner chooses, a chat shows the conversation as people chat, the steps a press away."""
+    """Item 830: until the owner chooses, a chat shows the conversation as people chat, the steps a press away. Item
+    2859: a finished run's "Worked for" line is not there until Settings › General › Chat › Show working time is on; the
+    steps stay a press away in the answer's foot."""
     async with _served(own_home, _TURNS) as (manager, address, port):
         run: RunRecord = await _start(manager)
         async with asyncio.timeout(30):
@@ -251,10 +258,16 @@ async def test_by_default_the_steps_fold_away_and_the_line_offers_them(own_home:
                 await expect(page.locator(".answer .prose")).to_have_text("Done.")
                 await expect(page.locator(".step-run").first).to_be_hidden()
                 await expect(page.locator(".answer-steps")).to_have_count(1)
-                # The line is the fold of the finished run, as on the phone (item 2662).
-                await expect(page.locator(".work-status")).to_be_visible()
-                await expect(page.locator(".work-status-words")).to_have_text(re.compile(r"^Worked for \d+s$"))
+                # No "Worked for" line under the answer until the setting is on; the steps are in the answer's foot.
+                await expect(page.locator(".work-status")).to_be_hidden()
+                await expect(page.get_by_text(re.compile(r"^Worked for"))).to_have_count(0)
                 await page.close()
+                # With the setting on the line is the fold of the finished run, as on the phone (item 2662).
+                timed: Page = await _open(browser, port, address, run.id, None, 1280, time=True)
+                await expect(timed.locator(".answer .prose")).to_have_text("Done.")
+                await expect(timed.locator(".work-status")).to_be_visible()
+                await expect(timed.locator(".work-status-words")).to_have_text(re.compile(r"^Worked for \d+s$"))
+                await timed.close()
             finally:
                 await browser.close()
 

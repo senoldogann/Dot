@@ -117,6 +117,22 @@
   min-height: calc(100dvh - var(--stagebar-h) - 24px);
 }
 
+/* The column stands right of the middle on a wide window (item 2860): its left gap is `--lane-shift` (app.css) larger
+   than its right, and never more than the room the lane leaves, so that it never runs past the page. Where the panel
+   stands beside it or the window is narrow it keeps the middle, and a window that is narrower than the lane has no room to
+   share: the column is full width. `--lane-left` is the gap at the left, which the rail's room (below) reads too. */
+.run-main {
+  --lane-left: calc((100% - var(--lane-w)) / 2);
+}
+
+@media (min-width: 1200px) {
+  .run-layout:not([data-inspector="on"]) > .run-main {
+    --lane-left: min(max(0px, calc(100% - var(--lane-w))), calc(max(0px, calc(100% - var(--lane-w))) / 2 + var(--lane-shift)));
+    margin-left: var(--lane-left);
+    margin-right: auto;
+  }
+}
+
 .run-thread {
   flex: 1 0 auto;
   min-width: 0;
@@ -1452,7 +1468,7 @@
 
   .run-layout[data-outline="on"] > .run-main {
     max-width: min(var(--lane-w), calc(100% - var(--outline-room)));
-    margin-left: max(var(--outline-room), calc((100% - var(--lane-w)) / 2));
+    margin-left: max(var(--outline-room), var(--lane-left));
   }
 
   /* The full chat width has no reading width to centre. */

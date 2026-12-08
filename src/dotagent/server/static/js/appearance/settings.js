@@ -59,6 +59,16 @@ export const AUTO_LINES = {
   paint: () => undefined,
 };
 
+/** Whether the line "Worked for 2m 14s" stands under an answer once its run is over (the owner's ask of 2026-12-08). It
+ * does not until asked to; the steps stay a press away in the answer's foot ("Show steps"). Settings › General chooses
+ * it; it puts nothing on the page. */
+export const WORK_TIME = {
+  key: "dot.workTime",
+  initial: "hidden",
+  parse: oneOf(["shown", "hidden"]),
+  paint: () => undefined,
+};
+
 /** Whether a new chat shows the day: the now line over its composer (item 72) and under it While you were away (item
  * 466) and the Today strip (what waits, works, is due and ended today, items 124 and 364). It does not
  * until asked to: a new chat is the greeting and the composer alone. Settings › General chooses it; it puts nothing on

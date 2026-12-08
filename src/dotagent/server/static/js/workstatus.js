@@ -173,8 +173,10 @@ function messagesOnly() {
  * with "Messages only", item 1976) until its `run_started` says. With "Messages only" a press shows no step (item 2128:
  * that choice shows none): it calls `onOpen`, which opens the chat's panel, whose Show steps shows them. `onDetails` runs
  * when the reader presses the waiting line's Details (the run's own details, as the phone's WaitingLine opens them).
+ * `showTime()` says whether a finished run keeps its line, "Worked for 2m 14s" (Settings › General › Chat › Show working
+ * time); without it the line is gone once the run is over, and the steps stay in the answer's foot.
  */
-export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, onDetails = () => undefined, face, startedAt }) {
+export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, onDetails = () => undefined, showTime = () => false, face, startedAt }) {
   let words = el("span", { class: "work-status-words" });
   const more = el("span", { class: "work-status-more" });
   // How long the run has worked, beside its words: run.css shows it with "Messages only" (item 1976), as a chat with a
@@ -390,7 +392,8 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     const folds = stepsDrawTheWork(now);
     // A run that took a step of its own, over, keeps its line as the fold of that work: how long it took, which a press
     // opens on the steps (Dot Next's WorkFoldView, item 1904). One that took none leaves no line once it is over.
-    const fold = !working && worked;
+    // A finished run's line is its working time, "Worked for 2m 14s": shown only where Settings › General › Chat says so.
+    const fold = !working && worked && showTime();
     put("data-state", working ? (writing && now === "" ? "quiet" : "working") : "over");
     put("data-kind", folds ? "steps" : now === "" ? kind : now);
     // A still state says its words once, with no "…" after them (Dot Next's workLineMoves).
