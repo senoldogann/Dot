@@ -154,16 +154,16 @@ async def test_a_claimed_success_with_a_pending_question_waits_and_one_with_no_c
         agent: _Agent = _Agent(run=run, runtime=_Runtime(store=store))
         claimed: RunOutcome = RunOutcome(status="done", result=_ANSWER, needs="", owner_questions=1)
         reached: RunOutcome = RunOutcome(status="done", result=_ANSWER, needs="")
-        assert await asked_owner_end(agent, claimed) is claimed  # type: ignore[arg-type]
-        assert await asked_owner_end(agent, reached) is reached  # type: ignore[arg-type]
+        assert await asked_owner_end(agent, claimed, True) is claimed  # type: ignore[arg-type]
+        assert await asked_owner_end(agent, reached, True) is reached  # type: ignore[arg-type]
         await store.create_left_approval(run.id, "ask_user", "Which domain?", "question", {"question": "Which domain?"})
-        waiting: RunOutcome = await asked_owner_end(agent, claimed)  # type: ignore[arg-type]
+        waiting: RunOutcome = await asked_owner_end(agent, claimed, True)  # type: ignore[arg-type]
         assert waiting.status == "done"
         assert classify_ending(waiting.status, waiting.result) == "owner_wait"
         assert (waiting.pending_questions, waiting.pending_approvals) == (1, 0)
         # Item 2720: the wait is the open question, whether or not the finish named it: a reached goal with a question
         # of its task open waits too.
-        asked: RunOutcome = await asked_owner_end(agent, reached)  # type: ignore[arg-type]
+        asked: RunOutcome = await asked_owner_end(agent, reached, True)  # type: ignore[arg-type]
         assert classify_ending(asked.status, asked.result) == "owner_wait"
         # Goal mode: an accepted claim is not reached while the question is still open, and a refusal is.
         agreed: RunOutcome | object = await _agree_owner_wait(agent, reached)  # type: ignore[arg-type]

@@ -1244,7 +1244,8 @@ async def run_in_opencode(agent: AgentRun) -> RunOutcome:
     log.info("opencode_run_ended", run_id=run.id, session=chat.session_id, steps=follow.steps)
     follow.finished = finished[-1] if finished else None
     # A run that left the owner its questions waits on them, as on Dot's own loop and Claude Code (item 2130).
-    return await asked_owner_end(agent, _outcome(follow, answer, run))
+    # Its answers come as a new run, not into this one, so it does not hold for them (item 2888).
+    return await asked_owner_end(agent, _outcome(follow, answer, run), False)
 
 
 async def _noting_finish(finished: list[FinishArgs], run: CallRunner, call: ToolCall) -> ToolResult:
