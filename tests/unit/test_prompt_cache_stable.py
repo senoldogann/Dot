@@ -61,11 +61,34 @@ def test_only_a_run_the_owners_message_started_in_the_app_is_told_how_its_answer
     the line stands in the run's note, so the system prompt is the same for every run. A helper's report to its parent,
     a schedule's answer, a review's and a command's keep their own form, and a channel's message its own line."""
     told: str = started_note(_from(UI_SOURCE, "wait"))
-    assert "Open it with the outcome in one plain sentence" in told
-    assert "A text they asked for (a report, an analysis, a draft, a list, code) follows whole." in told
+    assert "Give the outcome in one plain sentence" in told
+    assert "Include any requested deliverable in full." in told
     for source in (SCHEDULE_SOURCE, DELEGATE_SOURCE, TEAM_SOURCE, CLI_SOURCE, REVIEW_SOURCE, RESUME_SOURCE, "imessage"):
         assert "read in the app" not in started_note(_from(source, "wait")), source
     assert build_system_prompt(_from(UI_SOURCE, "wait")) == build_system_prompt(_from(SCHEDULE_SOURCE, "wait"))
+
+
+def test_the_answer_is_short_by_default_and_its_proof_stays_in_the_steps() -> None:
+    """Item 2953: an answer in the app holds at most four short paragraphs or a short list, restates nothing and holds
+    no evidence dump; details, file lists and proofs come when asked for or when they are the deliverable. The rule that
+    a claim needs evidence stands, and the evidence stays in the run's steps, which the goal check reads."""
+    told: str = started_note(_from(UI_SOURCE, "wait"))
+    for words in (
+        "is short by default",
+        "at most four short paragraphs or a short list",
+        "Do not restate their request",
+        "no evidence dump, command output or list of files",
+        "Give details and proof when requested or part of the deliverable.",
+        "optional next step beyond the request",
+    ):
+        assert words in told, words
+    goal_note: str = "the checker reads the run's steps"
+    assert goal_note not in build_system_prompt(_from(UI_SOURCE, "wait"))
+    for source in (UI_SOURCE, DELEGATE_SOURCE, REVIEW_SOURCE, SCHEDULE_SOURCE):
+        goal: PromptInputs = _from(source, "wait").model_copy(update={"goal_mode": True})
+        assert goal_note in build_system_prompt(goal)
+        assert goal_note not in started_note(goal)
+        assert ("at most four short paragraphs" in started_note(goal)) == (source == UI_SOURCE)
 
 
 def test_a_run_whose_questions_are_left_puts_its_decisions_in_finish_and_one_with_no_finish_in_its_reply() -> None:
