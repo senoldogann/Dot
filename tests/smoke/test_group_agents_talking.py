@@ -234,7 +234,8 @@ async def test_an_agent_that_ends_says_its_answer_to_the_agents_still_at_work(lo
     cast: _Cast = _Cast(
         lead=[_send_all(), _finish("Summary."), *_READ_REPORTS],
         members={
-            "Scout": [_sleep(1), _finish("Scout: the price is 42 euro.")],
+            # Writer ends first: Editor, which ends once it has the price, has read Writer's answer by then.
+            "Scout": [_sleep(2), _finish("Scout: the price is 42 euro.")],
             "Writer": [_sleep(1), _finish("Writer is done.")],
             "Editor": _Until("the price is 42 euro.", "Editor saw 42 euro."),
         },
