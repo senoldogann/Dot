@@ -39,7 +39,7 @@ export function createCapsule({ onWork, onHelpers, onQueued }) {
   // Stop was pressed and the run has not ended yet.
   let halting = false;
 
-  function paint({ status, plan: steps = null, helpers: statuses, released = [], waits, queued: waiting, reconnecting }) {
+  function paint({ status, plan: steps = null, helpers: statuses, released = [], team = false, waits, queued: waiting, reconnecting }) {
     const working = status !== null;
     if (!working) {
       halting = false;
@@ -79,11 +79,12 @@ export function createCapsule({ onWork, onHelpers, onQueued }) {
     // How the helpers stand, and whether the run waits on them or they work on in the background, in the helpers' part's
     // name (item 2251): the line that said it over the composer, with the first helper's goal, Details and a second Stop,
     // is gone (the owner, 2026-11-30: "it looks ugly"); the part opens the Lineage, the composer's send is the Stop.
-    const told = waitsNow ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : letGo > 0 ? tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany") : "";
+    const told = waitsNow ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : letGo > 0 ? (team ? tCount(letGo, "capsule.membersOne", "capsule.membersMany") : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany")) : "";
     const flock = flockState(statuses);
     helpers.setAttribute("aria-label", told === "" ? flock : `${flock}. ${told}`);
     helpers.title = told;
-    helpers.hidden = !working || statuses.length === 0;
+    // Members let go work on after the lead's run ended (item 2896): their part stays while any of them does.
+    helpers.hidden = (!working && letGo === 0) || statuses.length === 0;
     setText(helpersText, flock);
     queued.hidden = waiting === 0;
     setText(queuedText, waiting === 0 ? "" : t("capsule.queued", { count: waiting }));

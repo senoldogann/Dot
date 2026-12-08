@@ -63,6 +63,14 @@ func helperRowLineWithStep(_ facts: HelperRowFacts, agents: [AgentSummary]) -> H
     return HelperRowLine(facts: facts, look: lookOf(facts.actorId, in: agents), doing: doing)
 }
 
+/// The line over the Agents sheet of a group chat (item 2896): how many of its members work at once, so that the rows
+/// under it read as side by side. `nil` while fewer than two work: one member at work needs no such line. Pure.
+func membersTogetherWords(_ helpers: [HelperView], stopsAsked: Set<String> = []) -> String? {
+    let working: Int = helpers.filter { helperRowFacts($0, stopsAsked: stopsAsked).phase.isLive }.count
+    guard working >= 2 else { return nil }
+    return String(localized: "\(working) members are working at the same time", comment: "Agents sheet of a group chat: over the rows, how many of the team's members work at once; the argument is how many")
+}
+
 /// The elapsed time of a run in the app's one duration shape ("41 dk 15 sn", §19).
 func elapsedWords(from start: Date, to end: Date) -> String {
     durationWords(Int(end.timeIntervalSince(start)), locale: .current)

@@ -1027,6 +1027,17 @@
         }
       }
     },
+    "%lld members are working at the same time": {
+      "comment": "Agents sheet of a group chat: over the rows, how many of the team's members work at once; the argument is how many",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld üye aynı anda çalışıyor"
+          }
+        }
+      }
+    },
     "%lld min": {
       "comment": "Work line: how long the run has worked, in whole minutes",
       "localizations": {

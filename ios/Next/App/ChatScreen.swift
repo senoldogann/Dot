@@ -1158,7 +1158,7 @@ struct ChatScreen: View {
             PlanSheet(steps: planAtEnd(newestPlan(built.items) ?? [], end: end), end: end)
                 .fittedInspectorSheet(title: String(localized: "Plan", comment: "Inspector section: the run's plan"), close: { self.panel = nil })
         case .agents:
-            LiveAgentsSheet(thread: thread, close: { self.panel = nil })
+            LiveAgentsSheet(thread: thread, members: botChat?.team != nil, close: { self.panel = nil })
         case .background:
             BackgroundWorkSheet(
                 items: (view?.background ?? []).map { work in
