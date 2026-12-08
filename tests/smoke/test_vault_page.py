@@ -139,6 +139,8 @@ async def _open(browser: Browser, address: str, width: int = 1280, height: int =
     await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
     await page.goto(f"{address}/#/settings/vault")
     await expect(page.get_by_role("heading", name="Vault", level=1)).to_be_visible()
+    # The bar's heading is the settings' own; the page draws once its module is here (item 2974).
+    await expect(page.get_by_role("searchbox", name="Search the vault")).to_be_visible()
     return page
 
 

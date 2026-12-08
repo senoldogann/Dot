@@ -46,7 +46,8 @@ page in the Mac App Store, where a click installs it; while it is installed but 
 Tailscale** opens its app, which shows its sign-in (`POST /api/phone/tailscale`); when Tailscale cannot be asked, its
 app closed or a call that failed, the step says what it said. **Dot on your Tailscale network**: **Set up** has `tailscale serve
 --bg <port>` present Dot over HTTPS and writes the Mac's name into `[server] reach` (`POST /api/phone/tailnet`, 422 with
-why when Tailscale is missing or not signed in); when the tailnet has HTTPS off, Tailscale names the page that turns it
+why when Tailscale is missing or not signed in, or when Dot itself does not answer its health check on that port, so
+the tailnet never points at a port where Dot is not); when the tailnet has HTTPS off, Tailscale names the page that turns it
 on, and the step offers it as **Turn on secure connections**, then Set up again. **Dot answers to the name**: the
 daemon answers to it from its next start, and **Restart Dot** starts it again once you say yes, and says when runs
 going on would stop with it (`GET /api/phone` reads the state). The card's switch **Keep this Mac awake while it
@@ -719,6 +720,8 @@ answers, past 1 KiB; the event streams go as they are written, and the fonts and
 are. The page names the modules its entry script imports statically (`modulepreload`), so a phone asks for them at once
 instead of one import after another; a page that is not the chat or the home loads its script when it is first asked
 for, and the browser fetches those scripts once it is idle, so that the first one asked for opens at once (item 388).
+Each page of the settings loads its own script only when it is opened, and none is fetched ahead (item 2974): fetching
+them all at the first idle moment held the first settings page back several times over.
 
 The service worker (`sw.js`) keeps the shell files as a fallback for when the Mac is out of reach and caches nothing
 under `/api`. It keeps them by the build of the pages they are of, which the daemon names in the `X-Dot-Pages` header of
