@@ -1842,6 +1842,11 @@ function mountPage(root, ctx, agentId) {
     } else if (added.length > 0) {
       toast("ok", t("views.agents.itsScheduleIsAddedSwitched"));
     }
+    // The offer is gone as soon as the schedule is made, not once the page has read again: a "…" opened in between
+    // would offer it a second time.
+    if (shownDetail !== null && missed.length === 0) {
+      shownDetail = { ...shownDetail, suggested: null };
+    }
     await refresh();
   }
 

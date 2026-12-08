@@ -35,6 +35,7 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio]
 TOKEN: str = "helper-report-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
 _REPORT: str = "Three accounts moved: **@a** gained 4k.\n\n- @b lost 1k\n- The `watch.md` notes"
+_MEMBER_REPORT: str = "@Dot: the **three** accounts are in `radar.md`.\n\n- @a gained 4k"
 _NONCE: str = "3fb1f238564eb38e"
 # The note the model reads for the late reply of a bot, as the daemon wrote it before the report was a field.
 _NOTE: str = (
@@ -67,8 +68,9 @@ _STEER: dict[str, JsonValue] = {
 
 
 class _ReadingProvider(ScriptedProvider):
-    """A scripted model that answers once, after the run read two late reports: one written before the report was a
-    field (the owner's shot) and one with the fields, stored as the daemon stores what a run reads."""
+    """A scripted model that answers once, after the run read three late reports: one written before the report was a
+    field (the owner's shot), one with the fields and one that is a group chat member's, stored as the daemon stores
+    what a run reads."""
 
     def __init__(self) -> None:
         turn: ScriptedTurn = ScriptedTurn(
@@ -83,6 +85,12 @@ class _ReadingProvider(ScriptedProvider):
         await self.store.add_event(run.id, "steer", {**_STEER, "helper_run_id": "run_old"})
         fields: dict[str, JsonValue] = {"report": _REPORT, "agent_id": "agt_radar", "agent_name": "X Radar"}
         await self.store.add_event(run.id, "steer", {**_STEER, "helper_run_id": "run_new", **fields})
+        # A member's reply in a group chat (item 2912) is the member's own message.
+        await self.store.add_event(
+            run.id,
+            "steer",
+            {**_STEER, "helper_run_id": "run_member", **fields, "report": _MEMBER_REPORT, "group": True},
+        )
         return await super().complete(request, sink)
 
 

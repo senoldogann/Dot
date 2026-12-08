@@ -145,22 +145,22 @@ card ([On its own](#on-its-own)).
 
 ## Next 7 days
 
-**Next 7 days** (item 2859) is the section under the standing orders in Scheduled tasks that lists the coming week's runs
+**Next 7 days** (item 2859) is the section under the standing orders in Scheduled tasks that lists the coming week's tasks
 of every schedule that is switched on (the morning brief, the evening check-in and the loops among them), grouped by day,
-the earliest first, in the Mac's time zone. It is read-only: nothing is started, moved or switched from it. Each run says
+the earliest first, in the Mac's time zone. It is read-only: nothing is started, moved or switched from it. Each task says
 it is **Scheduled**, the bot it runs as (Dot when it has none) and its time, and marks:
 
 - **May not start: watched sources**: the schedule looks at its watched sources first, and a firing that finds them as
-  they were when its last run ended starts no run;
-- **May not start: your check**: the schedule runs your check first, which may say not to start a run;
-- **May not start: Mac asleep**: shown on every run when `[daemon] keep_awake` is off, as then nothing of Dot's keeps the
-  Mac from sleeping. With it on (the default) Dot holds the Mac awake from three minutes before a run, so the section
+  they were when its last task ended starts no task;
+- **May not start: your check**: the schedule runs your check first, which may say not to start a task;
+- **May not start: Mac asleep**: shown on every task when `[daemon] keep_awake` is off, as then nothing of Dot's keeps the
+  Mac from sleeping. With it on (the default) Dot holds the Mac awake from three minutes before a task, so the section
   says once, under the days, that a Mac already asleep or with its lid closed stays asleep: a firing that comes then
   starts late when the Mac wakes, within `[scheduler] catch_up_s`, or not at all;
-- **Overlaps**: a run of another schedule falls within five minutes of this one, named on both.
+- **Overlaps**: a task of another schedule falls within five minutes of this one, named on both.
 
-A schedule that is switched off, or runs as a paused bot, has no runs here. One that fires very often lists its next 48
-runs and the section says it has more. The times are those the scheduler fires at (the same computation, not a second
+A schedule that is switched off, or runs as a paused bot, has no tasks here. One that fires very often lists its next 48
+tasks and the section says it has more. The times are those the scheduler fires at (the same computation, not a second
 one), so a schedule's own time zone and a one-time schedule's moment are as the schedule says. `GET
 /api/standing-orders/agenda` answers it, behind the same token as the rest.
 

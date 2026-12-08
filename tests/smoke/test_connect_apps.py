@@ -154,16 +154,21 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             page: Page = await _page(browser, address, 1280, "light")
             errors: list[str] = []
             page.on("pageerror", lambda error: errors.append(str(error)))
-            # The foot holds three small icon buttons on one line (item 1328): settings, Connect apps and Watch the
-            # Mac; no Schedules icon stands in the sidebar (Settings holds it), no Campaigns, which item 2309 removed,
-            # and no Models, which item 2725 removed.
+            # The foot holds four small icon buttons on one line (item 1328): settings, Connect apps, Saved (item 2867)
+            # and Watch the Mac; no Schedules icon stands in the sidebar (Settings holds it), no Campaigns, which item
+            # 2309 removed, and no Models, which item 2725 removed.
             foot: Locator = page.locator("#sidebar .side-foot")
             tools: Locator = foot.locator(".side-tool")
-            await expect(tools).to_have_count(3)
+            await expect(tools).to_have_count(4)
             names: list[str] = await tools.evaluate_all(
                 "(tools) => tools.map((tool) => tool.getAttribute('aria-label'))"
             )
-            assert [name.split(",")[0] for name in names] == ["Settings", "Connect apps", "Watch the Mac"], names
+            assert [name.split(",")[0] for name in names] == [
+                "Settings",
+                "Connect apps",
+                "Saved",
+                "Watch the Mac",
+            ], names
             button: Locator = foot.get_by_role("button", name="Connect apps")
             await expect(button).to_be_visible()
             settings: FloatRect = await _box(foot.get_by_role("link", name="Settings"))
