@@ -617,6 +617,27 @@ async def test_bots_and_group_chats_stand_in_the_one_list_with_their_faces_and_h
             await page.get_by_role("menuitem", name="Unhide", exact=True).click()
             await expect(hidden).to_have_count(0)
             await expect(sidebar.locator(f".side-runs .side-bot[data-bot='{scribe.id}']")).to_have_count(1)
+            # Item 2880: a group chat hides the same way, stays hidden after a reload and comes back with Unhide.
+            await group.click(button="right")
+            await page.get_by_role("menuitem", name="Hide", exact=True).click()
+            await expect(group).to_have_count(0)
+            await expect(hidden.locator("> .side-label")).to_have_text("Hidden 1")
+            assert (await runtime.store.get_team(team.id)).hidden_at is not None
+            await _reopen(page, width)
+            await expect(sidebar.locator(".side-runs .side-bot[data-bot='dot']")).to_have_count(1)
+            await expect(group).to_have_count(0)
+            await expect(hidden.locator("> .side-label")).to_have_text("Hidden 1")
+            if await hidden.locator(f".side-bot[data-team='{team.id}']").count() == 0:
+                await hidden.locator("> .side-label .side-fold").click()
+            await expect(hidden.locator(f".side-bot[data-team='{team.id}'] .side-team-faces .avatar")).to_have_count(1)
+            await _fits(page, f"{width} with the group chat under Hidden")
+            await hidden.locator(f".side-bot[data-team='{team.id}']").click(button="right")
+            await page.get_by_role("menuitem", name="Unhide", exact=True).click()
+            await expect(hidden).to_have_count(0)
+            while await more.count():
+                await more.first.click()
+            await expect(group).to_have_count(1)
+            assert (await runtime.store.get_team(team.id)).hidden_at is None
             await page.context.close()
     finally:
         await runtime.store.delete_team(team.id)

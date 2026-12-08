@@ -83,8 +83,22 @@ test("a group chat shows two of its bots' faces and what it is for, else who is 
     state: "rest",
     orderAt: 50,
     unread: false,
+    hidden: false,
   });
   assert.equal(plain.state, "rest");
+});
+
+test("a group chat the owner hid says so, and one with no flag is in sight (item 2880)", () => {
+  const [hidden, shown, old] = teamEntries(
+    [
+      { record: { id: "team_a", name: "A", hidden_at: 1_700_000_000 }, members: [] },
+      { record: { id: "team_b", name: "B", hidden_at: null }, members: [] },
+      { record: { id: "team_c", name: "C" }, members: [] },
+    ],
+    [],
+    new Set(),
+  );
+  assert.deepEqual([hidden.hidden, shown.hidden, old.hidden], [true, false, false]);
 });
 
 test("a group chat says where the chats it leads stand, as a bot does", () => {
