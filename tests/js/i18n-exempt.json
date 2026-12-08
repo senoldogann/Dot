@@ -193,5 +193,6 @@
   "cache_share": "the name of a row of the daemon's daily numbers (item 2304), read, never shown",
   "daily-change ${said.tone}": "a class name, not shown",
   "dot-payments": "the WebAuthn user name of Dot's payment passkeys, which the browser keeps, not a line shown by Dot",
-  "Kore": "the name of one of Gemini Live's prebuilt voices, sent to the daemon as it is (it is not translated)"
+  "Kore": "the name of one of Gemini Live's prebuilt voices, sent to the daemon as it is (it is not translated)",
+  "(Answer to a question of the run)": "the mark the daemon writes into the goal of a run an answer started, which only the program reads"
 }

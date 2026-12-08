@@ -76,8 +76,8 @@ enum Tone {
     static let action: Color = Color(uiColor: .dynamic(\.action))
     static let onAction: Color = Color(uiColor: .dynamic(\.onAction))
     static let warn: Color = Color(uiColor: .dynamic(\.warn))
-    static let warnFill: Color = Color(uiColor: .dynamic(\.warnFill))
-    /// The attention block's surface (item 2777): the card with a trace of the warning tone, in every theme.
+    /// The attention block's surface (item 2777): the card with a trace of the warning tone, in every theme. Every mark that
+    /// says something waits for the owner wears it, never a fixed amber (item 2890; the web's `--attention-surface`).
     static let attentionFill: Color = Color(uiColor: .dynamic(\.attentionFill))
     static let failure: Color = Color(uiColor: .dynamic(\.failure))
     /// A helper at work, on its row (item 1957).

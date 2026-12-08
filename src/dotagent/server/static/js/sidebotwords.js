@@ -2,7 +2,6 @@
 // read it (sidebots.js draws the rows).
 
 import { isHiddenChat } from "./hiding.js";
-import { t } from "./i18n.js";
 
 // Dot's id among the agents (actors.js `DOT_ID`, which the page's faces read; that module needs the page).
 const DOT_ID = "dot";
@@ -117,10 +116,10 @@ const TEAM_FACES = 2;
 export const READY_BOTS_HREF = "#/settings/agents?ready=bots";
 
 /**
- * @typedef {{ id: string, name: string, look: object | null, state: "needs" | "working" | "rest", line: string,
- *   at: number | null, orderAt: number, unread: boolean, home: { latest_run_id: string } | null, hidden: boolean }} BotEntry
+ * @typedef {{ id: string, name: string, look: object | null, state: "needs" | "working" | "rest",
+ *   orderAt: number, unread: boolean, home: { latest_run_id: string } | null, hidden: boolean }} BotEntry
  * @typedef {{ id: string, name: string, members: Array<{ id: string, look: object | null }>,
- *   state: "needs" | "working" | "rest", line: string, at: number | null, orderAt: number, unread: boolean }} TeamEntry
+ *   state: "needs" | "working" | "rest", orderAt: number, unread: boolean }} TeamEntry
  */
 
 /**
@@ -242,14 +241,11 @@ export function botEntries(agents, chats, waiting, dotName) {
     const needs = own.some((chat) => needsOwner(chat, waiting));
     const working = conversations.some((chat) => WORKING.has(chat.latest_status));
     const newest = own[0];
-    const said = (newest?.last_message ?? "").trim() || (newest?.title ?? "").trim() || record.role;
     return {
       id: record.id,
       name: record.id === DOT_ID ? dotName : record.name,
       look: record.look ?? null,
       state: needs ? "needs" : working ? "working" : "rest",
-      line: needs ? t("side.needsYou") : working ? t("side.workingNow") : said,
-      at: newest?.updated_at ?? null,
       orderAt: newest?.updated_at ?? record.created_at ?? 0,
       unread: conversations.some((chat) => ordinaryUnread(chat, false)),
       home: home ?? null,
@@ -260,11 +256,11 @@ export function botEntries(agents, chats, waiting, dotName) {
 }
 
 /**
- * The group chats' rows (pure), from `GET /teams`: each team's name, the faces of its first bots, and where it stands
- * as a bot's row says it (item 2277): Needs you or Working… while one of the chats it leads does (`chats`, the list's
- * rows; `waiting`, the ids of those that wait for the owner), else its newest chat's last words, else what it is for or
- * who is in it; with the age of its newest chat and whether one of its chats is unread. A team's row said nothing of
- * its chats: a group chat at work showed nowhere at the head of the sidebar (the owner's report of 2026-11-30).
+ * The group chats' rows (pure), from `GET /teams`: each team's name, the faces of its first bots, where it stands as a
+ * bot's row does (item 2277: `needs` or `working` while one of the chats it leads does, `chats` being the list's rows and
+ * `waiting` the ids of those that wait for the owner; the row shows it in its face and says it to a screen reader) and
+ * whether one of its chats is unread. A team's row said nothing of its chats: a group chat at work showed nowhere at the
+ * head of the sidebar (the owner's report of 2026-11-30).
  * @param {Array<{ record: { id: string, name: string, purpose?: string, created_at?: number }, members?: Array<{ id: string, name: string,
  *   look?: object | null }>, latest?: { updated_at: number } | null, home?: object | null }>} teams
  * @param {Array<{ id: string, actor_id?: string | null, team?: { id: string } | null, latest_status: string,
@@ -275,19 +271,14 @@ export function botEntries(agents, chats, waiting, dotName) {
 export function teamEntries(teams, chats, waiting) {
   return teams.map(({ record, members, latest, home }) => {
     const bots = members ?? [];
-    const purpose = (record.purpose ?? "").trim();
     const own = listedAndHome(teamChats(record.id, chats), home);
     const needs = own.some((chat) => needsOwner(chat, waiting));
     const working = own.some((chat) => WORKING.has(chat.latest_status));
-    const said = (own[0]?.last_message ?? "").trim() || (purpose !== "" ? purpose : bots.map((bot) => bot.name).join(", "));
     return {
       id: record.id,
       name: record.name,
       members: bots.slice(0, TEAM_FACES).map((bot) => ({ id: bot.id, look: bot.look ?? null })),
       state: needs ? "needs" : working ? "working" : "rest",
-      line: needs ? t("side.needsYou") : working ? t("side.workingNow") : said,
-      // The list holds only the newest chats: a team whose chats are all older keeps the age `GET /teams` read.
-      at: own[0]?.updated_at ?? latest?.updated_at ?? null,
       // A team with no chat yet stands where it was made, as a bot with none does.
       orderAt: Math.max(own[0]?.updated_at ?? 0, latest?.updated_at ?? 0, record.created_at ?? 0),
       unread: own.some((chat) => ordinaryUnread(chat, true)),

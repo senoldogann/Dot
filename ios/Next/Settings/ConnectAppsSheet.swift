@@ -16,6 +16,8 @@ import UIKit
 struct ConnectAppsSheet: View {
     /// The service whose detail opens at once (screenshot fixtures); `nil` opens the list.
     let opensDetail: String?
+    /// The draft Try on a skill puts its example in (item 2865): the new chat's, or the one of the chat the sheet opened from.
+    var draftKey: String = AppModel.newChatDraft
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.dismiss) private var dismiss: DismissAction
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession: WebAuthenticationSession
@@ -311,10 +313,23 @@ struct ConnectAppsSheet: View {
                 Text(skill.description).textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(2)
             }
             Spacer(minLength: 0)
+            if let example = skillExample(skill) {
+                Button(String(localized: "Try", comment: "Skills: puts the skill's example in the new chat's box as a draft, to read, change and send")) { tryExample(example) }
+                    .textRole(.footnote).buttonStyle(.bordered)
+                    .accessibilityLabel(String(localized: "Try \(skill.name)", comment: "VoiceOver: Try on a skill; the argument is its name"))
+            }
         }
         .padding(.horizontal, ConnectMetric.inset)
         .padding(.vertical, ConnectMetric.rowPadding)
-        .accessibilityElement(children: .combine)
+        // A row with Try keeps the button its own VoiceOver element, so it can be pressed; one without reads as one.
+        .accessibilityElement(children: skillExample(skill) == nil ? .combine : .contain)
+    }
+
+    /// Try (item 2865): the example goes into the draft as it is typed, after the words already there, and the sheet closes
+    /// on a box that holds it. Nothing is sent.
+    private func tryExample(_ example: String) {
+        model.keep(draft: draftWithExample(model.draft(of: draftKey), example: example), of: draftKey)
+        dismiss()
     }
 
     private var searchCapsule: some View {
