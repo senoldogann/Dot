@@ -61,6 +61,25 @@ def test_words_that_cannot_be_read_are_none_and_never_guessed() -> None:
     assert body_text(None, broken) is None
 
 
+def test_the_fixture_publishes_a_message_and_its_chat_together(db: MessagesDb) -> None:
+    chat: int = db.chat(PHONE)
+    while_joining: list[tuple[list[Row], int]] = []
+
+    def trace(statement: str) -> None:
+        if statement.startswith("INSERT INTO chat_message_join"):
+            while_joining.append(read_new(db.path, 0, [PHONE]))
+
+    db._db.set_trace_callback(trace)
+    try:
+        rowid: int = db.message(chat, "a message to read")
+    finally:
+        db._db.set_trace_callback(None)
+    # The poller must not advance past a message that is only half written.
+    assert while_joining == [([], 0)]
+    rows, cursor = read_new(db.path, 0, [PHONE])
+    assert [row.rowid for row in rows] == [rowid] and cursor == rowid
+
+
 def test_only_the_owners_own_one_to_one_conversation_is_read(db: MessagesDb) -> None:
     own: int = db.chat(PHONE)
     other: int = db.chat("+358409999999")

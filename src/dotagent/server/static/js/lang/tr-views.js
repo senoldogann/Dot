@@ -2173,10 +2173,10 @@ export const TR_VIEWS = {
   "access.neverTold": "iPhone'unuz henüz bildirmedi: üzerinde Dot Next'i açın. Bunları Dot Next'te, Ayarlar › Erişim'de bağlayın.",
   // views/saved.js and savedviewer.js
   "views.saved.title": "Kaydedilenler",
-  "views.saved.about": "Bir sohbetten kaydettiğiniz sayfalar, sabitlenenler önce. Dot kaydedilmiş bir sayfayı o sohbette yeniden gösterdiğinde yeni sayfa yeni bir sürüm olur; önceki bir sürüme bakmak ya da onu geri yüklemek için birini açın. Bir sohbeti silmek, ondan kaydedilenleri de siler.",
+  "views.saved.about": "Sohbetlerden kaydettiğiniz fotoğraflar, dosyalar ve sayfalar. Sabitlenenler önce gelir. Kaydettiğiniz bir sayfanın önceki sürümlerini geri yükleyebilirsiniz. Bir sohbeti silince o sohbetten kaydettikleriniz de silinir.",
   "views.saved.search": "Kayıtlı sayfaları başlığa göre ara",
   "views.saved.emptyTitle": "Henüz kaydedilen yok",
-  "views.saved.emptyLine": "Dot'un bir sohbette gösterdiği sayfanın üstündeki Kaydet'e basın, burada saklanır.",
+  "views.saved.emptyLine": "Bir şeyi burada tutmak için sohbette veya Galeri’de Kaydet’e dokunun.",
   "views.saved.noMatchTitle": "Bu başlıkta kayıtlı sayfa yok",
   "views.saved.meta": "Sürüm {number}, {when} değişti",
   "views.saved.fromChat": "Sohbet: {title}",
