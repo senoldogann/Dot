@@ -2181,6 +2181,8 @@ TR.update(
     }
 )
 EN_PLURALS.update({"Waiting for %lld helpers": ("Waiting for %lld helper", "Waiting for %lld helpers")})
+# A group chat's members side by side (item 2896).
+TR.update({"%lld members are working at the same time": "%lld üye aynı anda çalışıyor"})
 # Chat settings as inset groups, the capsule without a spinner (the owner's report of 2026-11-27).
 
 # HS1 (2026-11-27): empty states in the app's own type.

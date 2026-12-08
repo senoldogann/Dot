@@ -160,3 +160,17 @@ test("a bot with another chat has a Chats segment, counting the others that work
   // Whatever the run does, the segment stands last.
   assert.deepEqual(ids(dockSegments(state({ status: "blocked", queue: { count: 1, held: false, problem: false, sending: false }, chats: { total: 2, attention: 1 } }))), ["status", "queue", "chats"]);
 });
+
+test("members of a group chat that the lead let go keep their segment after its run ended, and the words say they work side by side (item 2896)", () => {
+  // The lead handed the parts out and ended: no status, three members at work, none waited for.
+  const left = dockSegments(state({ team: true, helpers: { live: 3, waitedFor: 0, letGo: 3 } }));
+  assert.deepEqual(ids(left), ["helpers"]);
+  assert.equal(left[0].label, "3 members at work");
+  assert.equal(left[0].name, "3 members at work. 3 members work on their parts at the same time");
+  assert.equal(dockSegments(state({ team: true, helpers: { live: 1, waitedFor: 0, letGo: 1 } }))[0].label, "1 member at work");
+  // Helpers of a chat with no team are "helpers" still, and keep working in the background.
+  assert.equal(dockSegments(state({ helpers: { live: 2, waitedFor: 0, letGo: 2 } }))[0].name, "2 helpers. 2 helpers keep working in the background");
+  // Members the lead still waits for, or none at work, add nothing to a run that ended.
+  assert.deepEqual(dockSegments(state({ team: true, helpers: { live: 2, waitedFor: 2, letGo: 0 } })), []);
+  assert.deepEqual(dockSegments(state({ team: true, helpers: { live: 0, waitedFor: 0, letGo: 0 } })), []);
+});

@@ -15,6 +15,7 @@ import { t, tCount } from "./i18n.js";
  * @property {{ done: number, total: number } | null} plan how far the run's plan has come
  * @property {{ live: number, waitedFor: number, letGo: number }} helpers the helpers that work (waitcounts.js)
  * @property {boolean} waits the run has stopped and only waits for its helpers (`waitsOnHelpers`, waitcounts.js)
+ * @property {boolean} [team] the chat is a group chat: its helpers are the team's members, which work side by side
  * @property {{ count: number, held: boolean, problem: boolean, sending: boolean }} queue the messages queued for after the run
  * @property {{ count: number, problem: boolean }} running the commands at work in the chat
  * @property {{ open: number, unread: number }} tasks the tasks of a chat with several that work or wait for the owner (item
@@ -93,9 +94,12 @@ export function dockSegments(state) {
     });
   }
   const { live, waitedFor, letGo } = state.helpers;
-  if (working && live > 0) {
-    const label = tCount(live, "dock.helperOne", "dock.helperMany");
-    const detail = waitedFor > 0 ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany");
+  // Helpers let go keep working after the run that started them ended (a team's lead hands the parts out and ends, item
+  // 2896): the capsule says so, where the owner would else see an idle chat while the members work.
+  if (live > 0 && (working || letGo > 0)) {
+    const team = state.team === true;
+    const label = team ? tCount(live, "dock.memberOne", "dock.memberMany") : tCount(live, "dock.helperOne", "dock.helperMany");
+    const detail = waitedFor > 0 ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : tCount(letGo, team ? "capsule.membersOne" : "capsule.backgroundOne", team ? "capsule.membersMany" : "capsule.backgroundMany");
     segments.push({ id: "helpers", label, short: String(live), name: `${label}. ${detail}`, tone: "quiet", sheet: true });
   }
   // The tasks of a chat with several (item 2013): how many work or wait for the owner, or ended unseen (item 2756); a
