@@ -67,9 +67,11 @@ final class ChatUITests: XCTestCase {
     /// simulator the chat can stop answering the test's queries (item 2355): the night's runs of 2026-12-04 and 2026-12-08
     /// timed out here after three minutes, as the chat tests that call this do, and passed in 24 seconds on the nights
     /// between, so below iOS 27 that timeout alone is expected, not required (`expectChatQueryTimeoutBelowIOS27`); any other
-    /// failure of the test still fails it.
+    /// failure of the test still fails it. The test stops at its first failure, so the assertion that a timed-out query
+    /// leaves false behind it is never recorded as a second, unmatched one.
     @MainActor
     func testHoldingAMessageOpensItsReactionsAndMenu() {
+        continueAfterFailure = false
         expectChatQueryTimeoutBelowIOS27()
         let app: XCUIApplication = launch("n2-failed", defaults: [])
         let dim: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
