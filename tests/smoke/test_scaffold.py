@@ -20,7 +20,7 @@ from dotagent.agent.compact import estimate_tokens
 from dotagent.agent.loop import compaction_ceiling
 from dotagent.agent.manager import RunManager
 from dotagent.agent.scaffold import summarise_point
-from dotagent.config import CONTEXT_TOKENS, AppConfig, Tier, load_default_config
+from dotagent.config import CONTEXT_TOKENS, AppConfig, OllamaConfig, Tier, load_default_config
 from dotagent.core.errors import ProviderError, ProviderRateLimitError
 from dotagent.core.types import FrozenModel, JsonObject, JsonValue
 from dotagent.evals import EVAL_SOURCE
@@ -144,12 +144,16 @@ async def login_env() -> dict[str, str]:
 
 def _config(tiers: dict[str, Tier], reminder_every: int) -> AppConfig:
     config: AppConfig = eval_config(load_default_config())
+    # The scripted model is a local Ollama one, whose window cuts the context (item 2823): these runs are of the whole
+    # context, so that it asks for as much.
+    ollama: OllamaConfig = config.providers.ollama.model_copy(update={"num_ctx": CONTEXT_TOKENS})
     # Every tool at every step, as before item 1280 made groups the default.
     return config.model_copy(
         update={
+            "providers": config.providers.model_copy(update={"ollama": ollama}),
             "agent": config.agent.model_copy(
                 update={"tiers": tiers, "reminder_every": reminder_every, "tool_surface": "full"}
-            )
+            ),
         }
     )
 

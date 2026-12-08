@@ -942,6 +942,9 @@ public struct AsideAnswer: Codable, Sendable, Hashable {
 public struct PaletteSkill: Codable, Sendable, Hashable {
     public let name: String
     public let description: String
+    /// The skill's example prompt (item 2863, `example` of its SKILL.md): what Try puts in the new chat's box as a draft;
+    /// `nil` for a skill without one, or from a daemon that has no such key.
+    public let example: String?
 }
 
 public struct PaletteAccount: Codable, Sendable, Hashable {

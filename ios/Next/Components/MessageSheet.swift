@@ -211,11 +211,7 @@ struct AnswerMessageActions: ViewModifier {
                 }
             )
             .sheet(isPresented: $selecting) {
-                ScrollView {
-                    Text(text).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(Space.gutter)
-                }
+                SelectableAnswer(markdown: text)
                 .inspectorSheet(title: String(localized: "Select text", comment: "Owner's message menu: opens the message's words to select a part"), close: { selecting = false })
             }
             .alert(

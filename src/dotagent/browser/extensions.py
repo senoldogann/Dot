@@ -43,7 +43,6 @@ MAX_EXTENSION_BYTES: int = 64 * 1024 * 1024
 MAX_EXTENSION_FILES: int = 5000
 # What a copy leaves out: a cloned repository's history is no part of the extension Chrome loads.
 _LEFT_OUT: tuple[str, ...] = (".git",)
-_EXTENSION_ID: re.Pattern[str] = re.compile(r"^[a-p]{32}$")
 _NOT_IN_A_FOLDER_NAME: re.Pattern[str] = re.compile(r"[^A-Za-z0-9_-]+")
 _FOLDER_NAME_CHARS: int = 40
 _SOURCE_HASH_CHARS: int = 12
@@ -133,11 +132,6 @@ def loaded_from(listing: dict[str, JsonValue], extension_id: str, source: Path, 
         "Chrome said it loaded the extension but does not list it",
         {"extension_id": extension_id, "folder": str(folder), "listing": listing},
     )
-
-
-def is_extension_id(text: str) -> bool:
-    """Whether ``text`` has the form of a Chrome extension id: 32 letters from a to p."""
-    return _EXTENSION_ID.fullmatch(text) is not None
 
 
 def copy_folder_name(source: Path) -> str:

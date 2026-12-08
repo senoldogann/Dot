@@ -115,13 +115,14 @@ The Bots tab and the phone's home use one order (item 2721). Dot stays first. Pi
 order, then the ones that need you, are working or have an unread chat, then the rest. In both unpinned tiers the latest
 activity comes first. The web sidebar has no such section (item 2780): its bots and group chats are rows of the one list
 of the chats, newest first by their newest chat, each with its face, the pinned ones under Pinned first; its row menu
-pins or unpins a bot or group in this browser without changing a chat's own pin. Hidden bots stand under the sidebar's
-one **Hidden** fold, at the very bottom, with the chats you hid. A bot that exists only as a member of a team (made
-with the team by Use team or by the run that made the bots and then the team, still in it, and with no chat of its own
-with you) has no row of its own in the sidebar or on the phone's home (item 2892; `GET /api/agents` says `team_only`,
-one rule in `team_only_agents`): you reach it inside its team, on the team's page and among its members, and it
-stays on the Bots page and in Settings › Agents. A bot you made on its own and added to a team later, one you chat with and one you took out of its
-team keep their rows; one of them that waits on you shows too. As on the phone, a bot's
+pins or unpins a bot or group in this browser without changing a chat's own pin. Hidden bots and group chats (the menu's
+Hide or a swipe on the row, item 2880) stand under the sidebar's one **Hidden** fold, at the very bottom, with the chats
+you hid. A bot that exists only as a member of a team (made with the team by Use team or by the run that made the bots
+and then the team, still in it, and with no chat of its own with you) has no row of its own in the sidebar or on the
+phone's home (item 2892; `GET /api/agents` says `team_only`, one rule in `team_only_agents`): you reach it inside its
+team, on the team's page and among its members, and it stays on the Bots page and in Settings › Agents. A bot you made
+on its own and added to a team later, one you chat with and one you took out of its team keep their rows; one of them
+that waits on you shows too. As on the phone, a bot's
 routine, initiative, team hand-off and review chats do not make its row say "Working…" or show the unread dot, and a
 blocked one of them counts as "Needs you" only while a question waits.
 
@@ -286,7 +287,7 @@ what it is for, its bots by name, each a link to its page, a box for a message t
 which starts as a bot's box does, on Auto, with Dot's model and approvals); the page lists none of the team's chats
 (item 2730). A team has one main
 chat, as a bot has (item 2650, after items 2608 and 2609): the box goes on in it, and **Start fresh** in the group's menu in the sidebar leaves it for an empty chat, whose first
-message starts the team's new main chat (the page's bar has no button and nothing stands under its box, item 2856); the old chat stays among the team's chats. A team that has no
+message starts the team's new main chat (the page's bar has no button and nothing stands under its box, item 2856); the old chat stays among the team's chats. The menu reads the team's chats as it opens, so Start fresh is there from the first message and gone once it is used, and the team's page, if open, goes on in the new chat (item 2889). A team that has no
 bot left says so on its page and its card, and takes no message: its box is not there, and the daemon refuses a new
 chat with it (422) until you give it a bot.
 

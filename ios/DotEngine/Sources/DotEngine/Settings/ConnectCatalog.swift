@@ -220,6 +220,18 @@ public func filterSkills(_ skills: [PaletteSkill], query: String) -> [PaletteSki
     return skills.filter { covers(wanted, searchWords($0.name) + searchWords($0.description)) }
 }
 
+/// The example prompt Try puts in a draft (item 2865): the skill's, trimmed, or `nil` for a skill with none.
+public func skillExample(_ skill: PaletteSkill) -> String? {
+    guard let words = skill.example?.trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty else { return nil }
+    return words
+}
+
+/// A chat's draft after Try on a skill (item 2865): what was typed stays, the example follows a blank line, and an example
+/// already in the draft is not added again.
+public func draftWithExample(_ existing: String, example: String) -> String {
+    existing.contains(example) ? existing : DaemonRules.draft(keeping: existing, adding: [example])
+}
+
 private func covers(_ wanted: [String], _ words: [String]) -> Bool {
     wanted.allSatisfy { want in words.contains { $0.hasPrefix(want) } }
 }
