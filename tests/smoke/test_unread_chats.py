@@ -242,7 +242,6 @@ async def test_a_chat_that_waits_says_what_waits_and_shows_no_unread_dot_until_n
             await page.goto(ui_url(host, port, TOKEN))
             waiting: Locator = page.locator("#sidebar [data-section=waiting] .side-chat").filter(has_text=SHELVES)
             link: Locator = waiting.locator("a.side-run")
-            await expect(link.locator(".side-chat-waits")).to_have_text("Needs you")
             await expect(link).to_have_attribute("aria-label", re.compile("needs you: Write shelves.md"))
             await expect(link.locator(".side-unread")).to_have_count(0)
             label: str = await link.get_attribute("aria-label") or ""
@@ -299,8 +298,8 @@ async def test_the_unread_count_beside_the_way_back_lists_the_unread_chats_and_a
             tape: Locator = _row(page, "Tape the lids.")
             await expect(tape).to_have_count(1)
             await expect(_row(page, "Pack the boxes.")).to_have_count(0)
-            # Its work ended and the owner has not read it: Done, in words, beside the dot.
-            await expect(tape.locator(".side-done")).to_have_text("Done")
+            # Its work ended and the owner has not read it: the dot says so, and no word beside it (item 2872).
+            await expect(tape.locator(".side-done")).to_have_count(0)
             await expect(tape.locator(".side-unread")).to_have_count(1)
             await page.screenshot(path=str(tmp_path / "unread-list-390.png"), animations="disabled")
 

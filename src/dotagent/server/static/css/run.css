@@ -167,6 +167,27 @@
   white-space: nowrap;
 }
 
+/* The line at the top of a chat that was started from an answer (item 2862): where it came from, a way back. */
+.branch-origin {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  text-decoration: none;
+}
+
+/* A task of a chat (a lane, item 1984) starts no chat: the daemon refuses it, so its page shows no New chat from here. */
+.run-thread[data-task] .branch-chat {
+  display: none;
+}
+
+@media (hover: hover) {
+  .branch-origin:hover {
+    color: var(--text);
+  }
+}
+
 .run-main > * + * {
   margin-top: 16px;
 }

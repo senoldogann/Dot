@@ -2,6 +2,7 @@
 
 import itertools
 import os
+from collections.abc import Iterator
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -72,6 +73,22 @@ def format_local(moment: float, zone: ZoneInfo) -> str:
     return datetime.fromtimestamp(moment, tz=zone).strftime(_STAMP_FORMAT)
 
 
+def _stream(cron: str, after: float, zone: ZoneInfo) -> Iterator[float]:
+    """The firings of ``cron`` strictly after ``after``, earliest first, as :func:`firings` counts them."""
+    wildcard: bool = any(field.startswith("*") for field in cron.split()[:2])
+    try:
+        cursor: croniter = croniter(cron, datetime.fromtimestamp(after, tz=zone))
+    except CroniterError as exc:
+        raise ToolInputError("not a valid cron expression", {"cron": cron, "error": str(exc)}) from exc
+    while True:
+        try:
+            moment: datetime = cursor.get_next(datetime)
+        except CroniterBadDateError:
+            return
+        if moment.fold == 0 or wildcard:
+            yield moment.timestamp()
+
+
 def firings(cron: str, after: float, zone: ZoneInfo, count: int) -> list[float]:
     """Up to ``count`` firings of ``cron`` strictly after ``after``, earliest first; fewer when the expression runs out.
 
@@ -79,19 +96,22 @@ def firings(cron: str, after: float, zone: ZoneInfo, count: int) -> list[float]:
     back is skipped, unless the minute or hour field is a wildcard (``*``, ``*/5``), as in Vixie cron. A time that the
     clocks jump over fires right after the gap.
     """
-    wildcard: bool = any(field.startswith("*") for field in cron.split()[:2])
-    try:
-        cursor: croniter = croniter(cron, datetime.fromtimestamp(after, tz=zone))
-    except CroniterError as exc:
-        raise ToolInputError("not a valid cron expression", {"cron": cron, "error": str(exc)}) from exc
     found: list[float] = []
-    while len(found) < count:
-        try:
-            moment: datetime = cursor.get_next(datetime)
-        except CroniterBadDateError:
+    for moment in _stream(cron, after, zone):
+        if len(found) >= count:
             break
-        if moment.fold == 0 or wildcard:
-            found.append(moment.timestamp())
+        found.append(moment)
+    return found
+
+
+def firings_until(cron: str, after: float, end: float, zone: ZoneInfo) -> list[float]:
+    """Every firing of ``cron`` in (``after``, ``end``], earliest first, counted as :func:`firings` counts them; the
+    walk stops at the first firing past ``end``, so a sparse expression costs a few steps."""
+    found: list[float] = []
+    for moment in _stream(cron, after, zone):
+        if moment > end:
+            break
+        found.append(moment)
     return found
 
 
