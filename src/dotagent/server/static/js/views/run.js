@@ -71,6 +71,7 @@ import { createReactions, REACTION_EVENTS } from "../reactions.js";
 import { approvalLabel, heldChoice } from "../runmodes.js";
 import { emptyBoxWords } from "../composershape.js";
 import { messageKeys } from "../sending.js";
+import { branchKeys, branchTarget, canBranch, originHref } from "../branchrules.js";
 import { changesSection } from "../changes.js";
 import { runChangesCard } from "../runchanges.js";
 import { setupSection } from "../setup.js";
@@ -1378,6 +1379,18 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     });
   }
 
+  // New chat from here (item 2862): a chat of its own made of this one up to the finished answer of the run `past`, opened at
+  // once; this chat stays as it is. The call keeps the answer's key until it went through, so that a press sent again after a
+  // failure makes one chat.
+  const branching = branchKeys();
+  async function newChatFrom(past) {
+    await attempt(async () => {
+      const made = await api.post(`/threads/${encodeURIComponent(run.thread_id)}/branch`, { run_id: past.id, key: branching.of(past.id) });
+      branching.done(past.id);
+      ctx.navigate(branchTarget(made));
+    });
+  }
+
   // Retry (item 1185): the chat goes back to before the message of the run `past`, as Edit from here does (the files
   // the runs taken out changed taken back when the owner chooses so), and the message goes again with its files, with
   // the choices the composer holds, as the chat's next run or a new chat's first when no run is left.
@@ -2249,6 +2262,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       holding = held;
       syncControls();
     },
+    branchOf: (answerId) => (run.parent_run_id === null ? () => newChatFrom({ id: answerId }) : null),
   });
   // The line of what the run does now, for a reader who chose it over the steps (item 663; run.css shows it then).
   const workStatus = createWorkStatus({
@@ -2353,7 +2367,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
 
   // The conversation grows into the room a short one leaves, so the dock under it stands at the window's foot from the
   // first message (item 129).
-  const earlier = earlierTurns(history, (past) => (past.rewindable ? () => editFromHere(past) : null), signal, reactions);
+  const earlier = earlierTurns(history, (past) => (past.rewindable ? () => editFromHere(past) : null), signal, reactions, (past) => (canBranch(past) ? () => newChatFrom(past) : null));
   // What was done in this chat with no link and has not gone yet shows under its conversation, with Retry now and Edit
   // (item 1523); a message taken back to be edited goes to the box, ahead of what was typed there.
   loadOutbox();
@@ -2384,6 +2398,16 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     pendingPlace,
   );
   paintWorking();
+  // A chat started from an answer says where it came from, a link at its top that opens the source (item 2862); a chat that
+  // was not has no line, and a read that fails leaves it out: the line is only a way back.
+  api
+    .get(`/threads/${encodeURIComponent(run.thread_id)}/branched-from`, { signal })
+    .then((origin) => {
+      if (origin !== null && !signal.aborted) {
+        thread.prepend(el("a", { class: "branch-origin", href: originHref(origin) }, icon("branch"), el("span", null, t("messages.fromChat", { title: origin.title }))));
+      }
+    })
+    .catch(() => undefined);
   const main = el("div", { class: "run-main" }, thread, dock);
   // On a phone the dock floats over the conversation's foot (item 374), a pane of glass with the messages going by
   // under it: its height is kept on the column that holds them both, where the conversation's padding reads it. The
