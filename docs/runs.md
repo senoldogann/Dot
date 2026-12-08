@@ -1586,7 +1586,11 @@ report is not lost. When it ends, its chat is told as a command in the backgroun
 work in the chat reads the report at its next step, in a note of Dot's (its `steer` event says `of_dot: true`, `source:
 "helper_report"` and the helper's `helper_run_id`, item 1686, so a client draws it as Dot's row, not the owner's
 message; the web and the phone fold it to one line, "A helper reported back", that opens to the report alone, without
-the note's words to the model, item 2329; a work order's note to its lead says `source: "work_report"` with the
+the note's words to the model, item 2329, and the event carries the report's own words and its author as fields, so
+that no client reads the note's words (item 2899: `report`, and for a bot's reply to a message `agent_id` and
+`agent_name`, which make the line "Scout reported back"; an event written before the fields is
+read by stripping the note's wrapper, the system note, the run's id, the fence and the lines the note adds after the
+report); a work order's note to its lead says `source: "work_report"` with the
 order's fields, item 2451, and the try's run in `attempt_run_id`, item 2588; every other note of Dot's from another
 run says `of_dot: true`), and a chat with no run at work gets a run started to read it (its source is
 `helper_report`, with the chat's choices and agent), unless the chat's queue holds or

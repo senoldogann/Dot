@@ -8,6 +8,13 @@ final class ChatWordsTests: XCTestCase {
     private let turkish: Locale = Locale(identifier: "tr")
     private let english: Locale = Locale(identifier: "en")
 
+    /// The folded line of a helper's report (item 2899): the bot's name when a bot's reply is the report, else "A helper";
+    /// never the note's words to the model.
+    func testAHelperReportsLineNamesTheBotThatWroteIt() {
+        XCTAssertEqual(helperReportHead(HelperReport(report: "Done.", agentId: nil, agentName: nil)), "A helper reported back")
+        XCTAssertEqual(helperReportHead(HelperReport(report: "Done.", agentId: "agt_1", agentName: "X Radar")), "X Radar reported back")
+    }
+
     func testApprovalTargetShowsInvisibleFormatting() {
         XCTAssertEqual(
             reviewedApprovalText("Türkçe\u{202E}中文\u{00AD}\u{E0100}"),

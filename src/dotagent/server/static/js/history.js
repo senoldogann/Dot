@@ -15,6 +15,7 @@ import { chatCardRenderer } from "./chatcards.js";
 import { ROUTINE_SOURCES } from "./routinewords.js";
 import { pageCard } from "./pageframe.js";
 import { prose } from "./prose.js";
+import { helperReportFrom } from "./helperreport.js";
 import { reportNote, taskResultLine, workReportNote } from "./reportnote.js";
 import { workReportOf } from "./workreport.js";
 import { sayFoot, stepMessage } from "./reactions.js";
@@ -623,7 +624,7 @@ function turn(past, editFromHereOf, known, signal, reactions, bots, branchOf) {
       : past.source === BACKGROUND_SOURCE
         ? backgroundNote(past.goal)
         : past.source === HELPER_REPORT_SOURCE
-          ? reportNote(past.goal)
+          ? reportNote(helperReportFrom({}, past.goal))
           : past.source === WORK_ORDER_SOURCE
             ? workOrderNote(past.goal)
             : ROUTINE_SOURCES.has(past.source)
