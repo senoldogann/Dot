@@ -1099,6 +1099,51 @@ final class ChatUITests: XCTestCase {
         }
     }
 
+    /// Item 2977: a chat at its end stays there while the composer grows. Typing a message of four lines raises the
+    /// composer, and the transcript's newest words stay above it: the gap between them is what it was before the first
+    /// key. In `n2-chat`, and in the big chat (`n2-team`), whose lazy stack measures its last rows again after each scroll.
+    @MainActor
+    func testTypingSeveralLinesKeepsTheNewestWordsAboveTheComposer() {
+        for (scene, newest) in [("n2-chat", "the dentist shows two slots"), ("n2-team", "it was the order of the parts")] {
+            let app: XCUIApplication = launch(scene)
+            let field: XCUIElement = app.descendants(matching: .any).matching(identifier: "composer.field").firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 60), "\(scene): the composer")
+            let line: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", newest)).firstMatch
+            XCTAssertTrue(line.waitForExistence(timeout: 30), "\(scene): the newest words")
+            field.tap()
+            if !app.keyboards.firstMatch.waitForExistence(timeout: 5) { field.tap() }
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+            let gapBefore: CGFloat = settledGap(field: field, line: line)
+            field.typeText(
+                "Book the Thursday slot at the dentist, then move the team call to Friday morning and tell everyone in the "
+                    + "channel, and check that the invoice for November went out before you close the week")
+            let gapAfter: CGFloat = settledGap(field: field, line: line)
+            print("composer-check scene=\(scene) gap_before=\(gapBefore) gap_after=\(gapAfter) field=\(field.frame) line=\(line.frame)")
+            let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "typing-several-lines-\(scene)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            // Both: equal gaps alone would also hold for words that stood under the composer before the first key.
+            XCTAssertGreaterThanOrEqual(gapAfter, 0, "\(scene): the newest words are above the composer: \(line.frame) \(field.frame)")
+            XCTAssertEqual(gapAfter, gapBefore, accuracy: 12, "\(scene): the chat kept its end above the grown composer")
+            app.terminate()
+        }
+    }
+
+    /// The gap between the composer's field and a row once neither has moved for half a second (ten seconds at most).
+    @MainActor
+    private func settledGap(field: XCUIElement, line: XCUIElement) -> CGFloat {
+        var gap: CGFloat = field.frame.minY - line.frame.maxY
+        var still: Int = 0
+        for _ in 0..<40 where still < 2 {
+            usleep(250_000)
+            let now: CGFloat = field.frame.minY - line.frame.maxY
+            still = abs(now - gap) < 0.5 ? still + 1 : 0
+            gap = now
+        }
+        return gap
+    }
+
     /// Item 1915: "Show steps" off in the chat's This chat sheet leaves only the messages: the step rows go, and one live
     /// line under the last text says what the run does.
     func testShowStepsOffLeavesTheMessagesAndOneLiveLine() {

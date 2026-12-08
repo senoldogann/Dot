@@ -36,13 +36,19 @@ struct ScrollFacts: Equatable {
 /// it. A move while the end was already away arms nothing: the end left by another way (the composer grew a line, the
 /// keyboard came), and the lazy stack's own re-measure of the rows coming into sight that follows it is no late row
 /// (ios.yml run 48135454002: each such pass scrolled, and each scroll drew the chat screen again, ten to fourteen times
-/// while typing a sentence). The passes are counted, not timed: a lazy stack's rows each change the height once as they
-/// are measured, and following every move without end held the phone at 100 % CPU (item 1932), so a chat gets `budget`
-/// passes and then the follow of new words (`ChatEnd`) alone. Pure.
+/// while typing a sentence). A pass is a scroll to an end the lazy stack has only estimated, so it may land short: the
+/// rows it brings into sight are measured and move the height with the end still away. Until the end is seen again
+/// (`reached`) the hold is `reaching`, and those moves arm it as a late row does. A finger on the transcript while the
+/// end is away is the owner's and stops the follow (`followsAfterScroll`), so a wait that ends under it lets the hold
+/// go: the owner's own scroll back to the end starts the follow again. The passes are counted, not timed: a lazy stack's
+/// rows each change the height once as they are measured, and following every move without end held the phone at
+/// 100 % CPU (item 1932), so a chat gets `budget` passes and then the follow of new words (`ChatEnd`) alone. Pure.
 struct EndHold: Equatable {
     static let budget: Int = 24
     private(set) var passes: Int = 0
     private(set) var armed: Bool = false
+    /// A pass was taken and the end has not been seen since.
+    private(set) var reaching: Bool = false
 
     /// Whether a pass can come: the chat follows, the owner is not scrolling, and the budget is not spent.
     func due(pinned: Bool, ownerScrolls: Bool) -> Bool {
@@ -53,25 +59,54 @@ struct EndHold: Equatable {
     /// pass starts again.
     mutating func moved(endWasInSight: Bool, pinned: Bool, ownerScrolls: Bool) -> Bool {
         guard due(pinned: pinned, ownerScrolls: ownerScrolls) else { return false }
-        if endWasInSight { armed = true }
+        if endWasInSight || reaching { armed = true }
         return armed
     }
 
+    /// The end came into sight: the last pass reached it.
+    mutating func reached() {
+        reaching = false
+    }
+
+    /// The end was put back by another scroll (the composer grew, `keepsEndOverGrownInset`): the moves that follow it are
+    /// the lazy stack's re-measure of that scroll, no late row, so nothing stays armed or reaching (on the big chat each
+    /// line typed took a pass otherwise, and each pass drew the chat screen again).
+    mutating func letGo() {
+        armed = false
+        reaching = false
+    }
+
     /// The height stood still for the wait: takes a pass if the hold is armed, one is due and the end is away; whether it
-    /// was taken. The hold is disarmed either way.
+    /// was taken. The hold is disarmed either way, and it stays `reaching` only after a pass it took.
     mutating func take(pinned: Bool, ownerScrolls: Bool, atEnd: Bool) -> Bool {
         let wasArmed: Bool = armed
         armed = false
+        reaching = false
         guard wasArmed, due(pinned: pinned, ownerScrolls: ownerScrolls), !atEnd else { return false }
         passes += 1
+        reaching = true
         return true
     }
 }
 
-/// The content's height in whole points and whether the end is in sight, as the transcript's scroll says (`EndHold`).
+/// The content's height and the bottom inset (the composer and the keyboard over the transcript) in whole points, and
+/// whether the end is in sight, as the transcript's scroll says (`EndHold`, `keepsEndOverGrownInset`).
 struct HeightFacts: Equatable {
     let height: Int
+    let inset: Int
     let atEnd: Bool
+}
+
+/// Whether the chat scrolls to its end because what stands over the transcript's bottom grew (the composer took another
+/// line, the keyboard came) while the chat follows: the scroll view keeps its offset when its inset grows, so the newest
+/// words slid under the composer while the chat still counted as pinned (item 2977; the iPhone 17 Pro simulator, iOS
+/// 26.5: four lines typed in `n2-chat` left Dot's last answer 142 pt under the composer's top). It asks whether the chat
+/// follows, not whether the end was in sight just before: the tap on the field moves the end a little out of sight
+/// before the keyboard comes, with the chat still pinned. The composer's first layout (an inset that grows from 0) is the
+/// opening's, whose own scrolls (`showEnd`) put the end in place. One scroll per growth, not a pass of `EndHold`: it does
+/// not wait for a still height, and it never moves the inset again, so it cannot loop. Pure.
+func keepsEndOverGrownInset(before: HeightFacts, now: HeightFacts, pinned: Bool, ownerScrolls: Bool) -> Bool {
+    pinned && !ownerScrolls && before.inset > 0 && now.inset > before.inset
 }
 
 /// What stands at a chat's end: its last row, and the line under it that says a run starts or works. The chat follows
@@ -480,6 +515,8 @@ struct ChatScreen: View {
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.m)
             .modifier(TimeShift(reveal: timeReveal))
+            // The transcript's very end, for the scroll that keeps it above a grown composer (`EndHoldFollow`).
+            .background(alignment: .bottom) { Color.clear.frame(height: 1).id(EndHoldFollow.endID) }
         }
         // The window's first block stays where it is once the chat's view is in (item 2633): a block that streams in at the
         // end adds to the window and never pushes one out of its top, which would move the rows under the owner's eyes.
@@ -1272,7 +1309,8 @@ struct SideAnswer: Identifiable, Equatable {
 }
 
 /// The follow of `EndHold`: a move of the transcript's height the hold is armed for restarts a short wait, and once the
-/// height stood still for it, one pass scrolls to the end if the end is away. Its state is its own (ios.yml run 48135454002): kept in the
+/// height stood still for it, one pass scrolls to the end if the end is away. A bottom inset that grew while the chat
+/// follows scrolls to the end at once (`keepsEndOverGrownInset`). Its state is its own (ios.yml run 48135454002): kept in the
 /// chat screen, each move of the height changed the screen's state and drew the whole screen again, whose rows were
 /// measured again, which moved the height again; on iOS 26 the big chat's first open drew the screen 119 to 134 times
 /// in one hold of the main thread of 3.7 to 12.6 s and made 914 to 1013 row views, against 90 to 106 for the next opens.
@@ -1287,13 +1325,30 @@ private struct EndHoldFollow: ViewModifier {
     @State private var hold: EndHold = EndHold()
     @State private var settleTick: Int = 0
 
+    /// The id of the transcript's last point, which the scroll over a grown composer goes to.
+    static let endID: String = "chat.transcript.end"
+
     func body(content: Content) -> some View {
+        // The scroll over a grown composer goes through the reader, not `position`: a change of `position` draws the whole
+        // chat screen again, once per line the composer takes (`testTypingDoesNotDrawTheChatAgain`).
+        ScrollViewReader { reader in
+            follow(content, reader: reader)
+        }
+    }
+
+    private func follow(_ content: Content, reader: ScrollViewProxy) -> some View {
         content
             .onScrollGeometryChange(for: HeightFacts.self) { geometry in
                 HeightFacts(
-                    height: Int(geometry.contentSize.height.rounded()),
+                    height: Int(geometry.contentSize.height.rounded()), inset: Int(geometry.contentInsets.bottom.rounded()),
                     atEnd: isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height)))
             } action: { before, now in
+                if now.atEnd, hold.reaching { hold.reached() }
+                if keepsEndOverGrownInset(before: before, now: now, pinned: pinned, ownerScrolls: ownerScrolls) {
+                    if hold.armed || hold.reaching { hold.letGo() }
+                    reader.scrollTo(Self.endID, anchor: .bottom)
+                    return
+                }
                 guard now.height != before.height else { return }
                 if hold.moved(endWasInSight: before.atEnd, pinned: pinned, ownerScrolls: ownerScrolls) { settleTick += 1 }
             }

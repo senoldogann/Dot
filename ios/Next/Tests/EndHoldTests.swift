@@ -5,7 +5,8 @@ import XCTest
 /// The hold on a chat's end while its rows settle late (the owner's report of 2026-12-07, item 2748's second cause): a
 /// chat that opened at its end and then grew above it (a picture, a card, a work log group measured late) goes back to
 /// its end, once, while it follows and the owner is not scrolling; it never chases the height without end (item 1932),
-/// and a move of the height while the end was already away (the composer grew a line) takes no pass.
+/// a move of the height while the end was already away (the composer grew a line) takes no pass, and a pass that landed
+/// short of the end is taken again until the end is reached.
 final class EndHoldTests: XCTestCase {
     func testAChatThatFollowsGoesBackToItsEndAfterLateRowsPushedItAway() {
         var hold: EndHold = EndHold()
@@ -53,6 +54,91 @@ final class EndHoldTests: XCTestCase {
         XCTAssertTrue(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: false))
         XCTAssertFalse(hold.take(pinned: false, ownerScrolls: false, atEnd: false), "an owner who went up during the wait is left there")
         XCTAssertEqual(hold.passes, 0)
+    }
+
+    /// A pass scrolls to an end the lazy stack only estimated: the rows it brings into sight are measured and move the
+    /// height with the end still away. Those moves arm the hold again until a wait finds the end in sight.
+    func testAPassThatLandsShortIsTakenAgainUntilTheEndIsReached() {
+        var hold: EndHold = EndHold()
+        XCTAssertTrue(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: false), "a late row pushed the end away")
+        XCTAssertTrue(hold.take(pinned: true, ownerScrolls: false, atEnd: false))
+        XCTAssertTrue(hold.reaching, "the pass may land short")
+        XCTAssertTrue(hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false), "the rows the pass brought in moved the height")
+        XCTAssertTrue(hold.take(pinned: true, ownerScrolls: false, atEnd: false), "it landed short: a second pass")
+        XCTAssertTrue(hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false))
+        XCTAssertFalse(hold.take(pinned: true, ownerScrolls: false, atEnd: true), "the second reached the end")
+        XCTAssertEqual(hold.passes, 2)
+        XCTAssertFalse(hold.reaching)
+        XCTAssertFalse(hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false), "the composer's growth after it arms nothing")
+    }
+
+    /// The end seen between the moves (the pass landed on it) ends the retry, so the moves that come later with the end
+    /// away (typing) take no pass.
+    func testAPassThatReachedTheEndArmsNothingLater() {
+        var hold: EndHold = EndHold()
+        XCTAssertTrue(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: false))
+        XCTAssertTrue(hold.take(pinned: true, ownerScrolls: false, atEnd: false))
+        hold.reached()
+        XCTAssertFalse(hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false))
+        XCTAssertFalse(hold.take(pinned: true, ownerScrolls: false, atEnd: false))
+        XCTAssertEqual(hold.passes, 1)
+    }
+
+    /// A finger that came on the transcript during the retry is the owner's: the hold lets go (the finger with the end
+    /// away already stopped the follow, `followsAfterScroll`), and a later move with the end away arms nothing.
+    func testAFingerDuringTheRetryLetsTheHoldGo() {
+        var hold: EndHold = EndHold()
+        XCTAssertTrue(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: false))
+        XCTAssertTrue(hold.take(pinned: true, ownerScrolls: false, atEnd: false))
+        XCTAssertTrue(hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false))
+        XCTAssertFalse(hold.take(pinned: true, ownerScrolls: true, atEnd: false))
+        XCTAssertFalse(hold.reaching)
+        XCTAssertFalse(hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false))
+        XCTAssertEqual(hold.passes, 1)
+    }
+
+    /// Passes that keep landing short stop at the budget like any others.
+    func testARetryThatNeverReachesTheEndStopsAtTheBudget() {
+        var hold: EndHold = EndHold()
+        XCTAssertTrue(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: false))
+        for _ in 0..<EndHold.budget {
+            XCTAssertTrue(hold.take(pinned: true, ownerScrolls: false, atEnd: false))
+            _ = hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false)
+        }
+        XCTAssertFalse(hold.take(pinned: true, ownerScrolls: false, atEnd: false))
+        XCTAssertFalse(hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false))
+        XCTAssertEqual(hold.passes, EndHold.budget)
+    }
+
+    /// The composer took a line or the keyboard came: the end goes back above them while the chat follows, even when the
+    /// tap on the field had moved it a little out of sight; an owner who left the end, or whose finger is on the
+    /// transcript, stays where they are.
+    func testAGrownComposerKeepsAFollowingChatAtItsEnd() {
+        let atEnd: HeightFacts = HeightFacts(height: 4000, inset: 90, atEnd: true)
+        let grown: HeightFacts = HeightFacts(height: 4000, inset: 112, atEnd: false)
+        XCTAssertTrue(keepsEndOverGrownInset(before: atEnd, now: grown, pinned: true, ownerScrolls: false))
+        XCTAssertFalse(keepsEndOverGrownInset(before: atEnd, now: grown, pinned: false, ownerScrolls: false), "the owner went up")
+        XCTAssertFalse(keepsEndOverGrownInset(before: atEnd, now: grown, pinned: true, ownerScrolls: true), "the owner's finger")
+        let away: HeightFacts = HeightFacts(height: 4000, inset: 90, atEnd: false)
+        XCTAssertTrue(keepsEndOverGrownInset(before: away, now: grown, pinned: true, ownerScrolls: false), "the tap moved the end, the chat follows")
+        XCTAssertFalse(keepsEndOverGrownInset(before: grown, now: atEnd, pinned: true, ownerScrolls: false), "a composer that shrank")
+        let opening: HeightFacts = HeightFacts(height: 4000, inset: 0, atEnd: true)
+        XCTAssertFalse(keepsEndOverGrownInset(before: opening, now: atEnd, pinned: true, ownerScrolls: false), "the composer's first layout is the opening's")
+    }
+
+    /// The composer's scroll put the end back: the lazy stack's re-measure after it arms nothing, even in a retry.
+    func testTheComposersScrollLetsTheHoldGo() {
+        var hold: EndHold = EndHold()
+        XCTAssertTrue(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: false))
+        XCTAssertTrue(hold.take(pinned: true, ownerScrolls: false, atEnd: false))
+        XCTAssertTrue(hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false))
+        hold.letGo()
+        XCTAssertFalse(hold.armed)
+        XCTAssertFalse(hold.reaching)
+        XCTAssertFalse(hold.moved(endWasInSight: false, pinned: true, ownerScrolls: false), "the re-measure after the composer's scroll")
+        XCTAssertFalse(hold.take(pinned: true, ownerScrolls: false, atEnd: false))
+        XCTAssertTrue(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: false), "a late row at the end arms it again")
+        XCTAssertEqual(hold.passes, 1)
     }
 
     func testTheBudgetEndsTheHoldSoALazyStackNeverLoopsWithoutEnd() {
