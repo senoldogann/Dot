@@ -29,20 +29,28 @@ function rowName(entry) {
   return facts.length === 0 ? entry.name : `${entry.name} (${facts.join(", ")})`;
 }
 
+/** What stands at a row's right: the time of its newest chat (`ageSlot`, the list's own) and the unread dot; null for neither. */
+function rowMeta(entry, ageSlot) {
+  const time = entry.orderAt > 0 ? ageSlot(entry.orderAt) : null;
+  const dot = entry.unread ? el("span", { class: "side-bot-unread", title: t("side.unread") }) : null;
+  return time === null && dot === null ? null : el("span", { class: "side-bot-meta" }, time, dot);
+}
+
 /**
- * A bot's row: its face and its name, and at its right the unread dot. `current` marks the bot whose chat is open; `open`
- * goes to its conversation.
+ * A bot's row: its face and its name, and at its right the time of its newest chat and the unread dot. `current` marks
+ * the bot whose chat is open; `open` goes to its conversation.
  * @param {import("./sidebotwords.js").BotEntry} entry
+ * @param {(ts: number) => HTMLElement} ageSlot
  * @param {boolean} current
  * @param {() => void} open
  */
-export function botRow(entry, current, open) {
+export function botRow(entry, ageSlot, current, open) {
   const button = el(
     "button",
     { class: "side-bot", type: "button", dataset: { bot: entry.id, state: entry.state }, "aria-label": rowName(entry), onclick: open },
     botFace(entry),
     el("span", { class: "side-bot-words" }, el("span", { class: "side-bot-name" }, entry.name)),
-    entry.unread ? el("span", { class: "side-bot-meta" }, el("span", { class: "side-bot-unread", title: t("side.unread") })) : null,
+    rowMeta(entry, ageSlot),
   );
   if (current) {
     button.setAttribute("aria-current", "page");
@@ -51,13 +59,14 @@ export function botRow(entry, current, open) {
 }
 
 /**
- * A group chat's row: two of its bots' faces in one square (living while one of its chats works), its name and the unread
- * dot; it leads to its page (`href`).
+ * A group chat's row: two of its bots' faces in one square (living while one of its chats works), its name, the time of
+ * its newest chat and the unread dot; it leads to its page (`href`).
  * @param {import("./sidebotwords.js").TeamEntry} entry
+ * @param {(ts: number) => HTMLElement} ageSlot
  * @param {boolean} current
  * @param {() => void} onNavigate
  */
-export function teamRow(entry, current, onNavigate) {
+export function teamRow(entry, ageSlot, current, onNavigate) {
   const faceState = entry.state === "working" ? "working" : entry.state === "needs" ? "waiting" : "idle";
   const drawn = entry.members.length === 0 ? [{ id: entry.id, look: null }] : entry.members;
   const faces = el(
@@ -76,7 +85,7 @@ export function teamRow(entry, current, onNavigate) {
     { class: "side-bot side-team", href: `#/teams/${entry.id}`, dataset: { team: entry.id, state: entry.state }, "aria-label": rowName(entry), onclick: onNavigate },
     faces,
     el("span", { class: "side-bot-words" }, el("span", { class: "side-bot-name" }, entry.name)),
-    entry.unread ? el("span", { class: "side-bot-meta" }, el("span", { class: "side-bot-unread", title: t("side.unread") })) : null,
+    rowMeta(entry, ageSlot),
   );
   if (current) {
     link.setAttribute("aria-current", "page");
