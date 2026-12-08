@@ -342,6 +342,10 @@ async def test_a_chats_menu_pins_names_copies_chooses_and_deletes_it(
         await books.locator("a.side-run").click()
         await expect(page).to_have_url(re.compile(f"#/runs/{reading.id}$"))
         await expect(books.locator("a.side-run")).to_have_attribute("aria-current", "page")
+        # Only the chat open is marked: its bot's row (here Dot's) stands for the bot, not for the chat (item 2879).
+        await expect(page.locator(".side-bot")).to_have_count(1)
+        await expect(page.locator(".side-bot[aria-current]")).to_have_count(0)
+        await expect(page.locator("a.side-run[aria-current]")).to_have_count(1)
         books_more: Locator = books.get_by_role("button", name="More for Books to read")
         await books_more.click()
         await page.get_by_role("menu", name="Books to read").get_by_role("menuitem", name="Delete").click()
