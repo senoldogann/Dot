@@ -13,26 +13,32 @@ struct ShownPageCard: View {
         if let host: DaemonHost = model.pageHost {
             let url: URL = page.url(on: host)
             PageSurface(url: url, fittedHeight: $height) {
-                Button {
-                    fullScreen = true
-                } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right")
-                        .font(.body)
-                        .frame(width: Metric.hit, height: Metric.hit)
-                        .background(Tone.card, in: rounded(Radius.inner))
+                ZStack {
+                    Button {
+                        fullScreen = true
+                    } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.body)
+                            .frame(width: Metric.hit, height: Metric.hit)
+                            .background(Tone.card, in: rounded(Radius.inner))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(Tone.text)
+                    .accessibilityLabel(
+                        String(localized: "Full screen", comment: "Opens a page shown in the chat full screen")
+                    )
+                    .accessibilityHint(page.title)
+                    .accessibilityIdentifier("shownPage.open")
+                    // Beside the full-screen mark (item 2870): the page is put on the Saved list from here.
+                    SavePageButton(page: page)
+                        .padding(.trailing, Metric.hit + Space.xs)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                        .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(Tone.text)
-                .accessibilityLabel(
-                    String(localized: "Full screen", comment: "Opens a page shown in the chat full screen")
-                )
-                .accessibilityHint(page.title)
-                .accessibilityIdentifier("shownPage.open")
             }
             .fullScreenCover(isPresented: $fullScreen) {
-                FullScreenPage(title: page.title, url: url)
+                FullScreenPage(page: page, url: url)
             }
             .id(url)
         }
@@ -40,14 +46,14 @@ struct ShownPageCard: View {
 }
 
 private struct FullScreenPage: View {
-    let title: String
+    let page: ShownPage
     let url: URL
     @Environment(\.dismiss) private var dismiss: DismissAction
 
     var body: some View {
         NavigationStack {
             PageSurface(url: url, fittedHeight: nil) { EmptyView() }
-                .navigationTitle(title)
+                .navigationTitle(page.title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -59,6 +65,7 @@ private struct FullScreenPage: View {
                         }
                         .accessibilityIdentifier("shownPage.close")
                     }
+                    ToolbarItem(placement: .primaryAction) { SavePageButton(page: page) }
                 }
         }
         .tint(Tone.text)
@@ -71,7 +78,8 @@ private enum PageLoad: Equatable {
     case failed
 }
 
-private struct PageSurface<Overlay: View>: View {
+/// The sandboxed page viewer: the chat's card and full screen use it, and so does a saved page's (item 2870).
+struct PageSurface<Overlay: View>: View {
     let url: URL
     let fittedHeight: Binding<CGFloat>?
     @ViewBuilder let overlay: () -> Overlay
@@ -81,6 +89,12 @@ private struct PageSurface<Overlay: View>: View {
     @Environment(\.appTheme) private var theme: AppTheme
     @Environment(\.colorSchemeContrast) private var contrast: ColorSchemeContrast
     @Environment(\.dynamicTypeSize) private var type: DynamicTypeSize
+
+    init(url: URL, fittedHeight: Binding<CGFloat>?, @ViewBuilder overlay: @escaping () -> Overlay) {
+        self.url = url
+        self.fittedHeight = fittedHeight
+        self.overlay = overlay
+    }
 
     var body: some View {
         Group {
