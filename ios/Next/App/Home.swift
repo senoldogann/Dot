@@ -304,7 +304,10 @@ struct HomeList: View {
                 comment: "Confirmation of deleting a group chat: what happens"))
         }
         .toastHost($toast, seconds: 5) { message in
-            if let bot = undoHides.removeValue(forKey: message.id) { Task { problem = await model.hideBot(bot, hidden: false) } }
+            if let id = undoHides.removeValue(forKey: message.id) {
+                // The id is a bot's or a group chat's team's (item 2882).
+                if model.groups.contains(where: { $0.id == id }) { Task { problem = await model.hideGroup(id, hidden: false) } } else { Task { problem = await model.hideBot(id, hidden: false) } }
+            }
         }
         .sheet(isPresented: $showsHidden) {
             HiddenBotsSheet(open: { route in
@@ -400,14 +403,16 @@ struct HomeList: View {
         LazyVStack(spacing: 0) {
             ForEach(model.chatList) { item in
                 switch item {
-                case .group(let group): groupRow(group)
+                case .group(let group):
+                    // A hidden group chat stays in the foot section unless one of its chats waits on the owner (item 2882).
+                    if !standsHidden(group) { groupRow(group) }
                 case .bot(let bot):
                     // A hidden bot stays in the foot section unless it waits on the owner.
                     if !bot.isDot, !standsHidden(bot) { botRow(bot) }
                 }
             }
         }
-        let hidden: Int = bots.filter(standsHidden).count
+        let hidden: Int = bots.filter(standsHidden).count + model.groups.filter(standsHidden).count
         if hidden > 0 {
             // A swipe that hid the row above moves this one under the finger: its release opens nothing.
             Button { if !swipedJustNow(swipedAt, now: .now) { showsHidden = true } } label: { HiddenRowLabel(count: hidden).padding(.horizontal, Space.gutter) }
@@ -423,8 +428,16 @@ struct HomeList: View {
 
     private func groupRow(_ group: GroupChat) -> some View {
         let muted: Bool = model.mutedBots.contains(group.id)
-        return Button { open(BotRoute(bot: group.id, thread: group.rowChat(muted: muted).thread, find: nil)) } label: {
+        return Button {
+            // The release of a swipe reaches the Button too: it opens nothing then.
+            guard !swipedJustNow(swipedAt, now: .now) else { return }
+            open(BotRoute(bot: group.id, thread: group.rowChat(muted: muted).thread, find: nil))
+        } label: {
             TeamRowView(group: group, muted: muted, pinned: model.pinnedBots.contains(group.id), now: .now)
+                .swipeToHide(
+                    String(localized: "Hide", comment: "Swipe and context action: hides a chat or a bot from the list"), systemImage: "eye.slash",
+                    moved: { swipedAt = .now }
+                ) { hide(group) }
         }
         .buttonStyle(RowPressStyle())
         .background(selection?.bot == group.id ? Tone.nested : Color.clear)
@@ -531,6 +544,13 @@ struct HomeList: View {
             }
         }
         Button(String(localized: "Group settings", comment: "Home: a group chat's menu, opens its profile"), systemImage: "gearshape") { profileOf = group.id }
+        if group.team.record.hiddenAt == nil {
+            Button(String(localized: "Hide", comment: "Swipe and context action: hides a chat or a bot from the list"), systemImage: "eye.slash") { hide(group) }
+        } else {
+            Button(String(localized: "Unhide", comment: "Swipe, menu and button: brings a hidden chat or bot back into the list"), systemImage: "eye") {
+                Task { problem = await model.hideGroup(group.id, hidden: false) }
+            }
+        }
         Divider()
         Button(String(localized: "Remove…", comment: "Home: a group chat's menu, asks before removing it"), systemImage: "trash", role: .destructive) {
             deletingGroup = group
@@ -623,6 +643,20 @@ struct HomeList: View {
             toast = message
         }
     }
+
+    /// Hides the group chat (item 2882): a flag on its team on the Mac, and the toast says its chats go on, with an Undo.
+    private func hide(_ group: GroupChat) {
+        Task {
+            problem = await model.hideGroup(group.id, hidden: true)
+            guard problem == nil else { return }
+            let message: ToastMessage = ToastMessage(
+                id: UUID(),
+                text: String(localized: "\(group.team.record.name) is hidden. Its chats keep running.", comment: "Toast: a group chat was hidden; the argument is its name"),
+                systemImage: "eye.slash", actionTitle: String(localized: "Undo", comment: "Toast action: takes back what was just done"))
+            undoHides = [message.id: group.id]
+            toast = message
+        }
+    }
 }
 
 /// The bots the owner hid (item 2465), each with Unhide (its button, a swipe or its menu); a tap opens its chat. A
@@ -634,6 +668,8 @@ struct HiddenBotsSheet: View {
     @State private var problem: SettingsFailure?
 
     private var hidden: [Bot] { model.bots.filter(standsHidden) }
+    /// The group chats the owner hid (item 2882), listed under the bots.
+    private var hiddenGroups: [GroupChat] { model.groups.filter(standsHidden) }
 
     var body: some View {
         NavigationStack {
@@ -661,11 +697,30 @@ struct HiddenBotsSheet: View {
                             .tint(Tone.glyph)
                     }
                 }
+                ForEach(hiddenGroups) { group in
+                    HStack(spacing: Space.s) {
+                        Button {
+                            open(BotRoute(bot: group.id, thread: group.rowChat(muted: model.mutedBots.contains(group.id)).thread, find: nil))
+                        } label: {
+                            TeamRowView(group: group, muted: model.mutedBots.contains(group.id), pinned: false, now: .now)
+                        }
+                        .buttonStyle(.plain)
+                        Button(String(localized: "Unhide", comment: "Swipe, menu and button: brings a hidden chat or bot back into the list")) { unhide(group) }
+                            .buttonStyle(.bordered)
+                            .accessibilityIdentifier("hidden.unhide")
+                    }
+                    .listRowBackground(Tone.ground)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: Space.gutter))
+                    .swipeActions(edge: .trailing) {
+                        Button(String(localized: "Unhide", comment: "Swipe, menu and button: brings a hidden chat or bot back into the list"), systemImage: "eye") { unhide(group) }
+                            .tint(Tone.glyph)
+                    }
+                }
             }
             .listStyle(.plain)
             .pageGround()
             .overlay {
-                if hidden.isEmpty {
+                if hidden.isEmpty, hiddenGroups.isEmpty {
                     EmptyState(
                         title: String(localized: "Nothing hidden", comment: "Hidden chats list: empty state title"), systemImage: "eye",
                         detail: String(localized: "Swipe a bot to the left to hide it from the list.", comment: "Hidden bots list: empty state detail"),
@@ -684,6 +739,10 @@ struct HiddenBotsSheet: View {
 
     private func unhide(_ bot: Bot) {
         Task { problem = await model.hideBot(bot.id, hidden: false) }
+    }
+
+    private func unhide(_ group: GroupChat) {
+        Task { problem = await model.hideGroup(group.id, hidden: false) }
     }
 }
 

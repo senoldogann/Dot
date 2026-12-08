@@ -31,3 +31,9 @@ public func standsHidden(_ row: ThreadRow, pending: [String: Bool]) -> Bool {
 public func standsHidden(_ bot: Bot) -> Bool {
     !bot.isDot && bot.record.hiddenAt != nil && bot.asks == 0
 }
+
+/// Whether a group chat's row stands under Hidden (item 2882): the owner hid its team (`TeamRecord.hidden_at`) and none of
+/// its chats waits on them. The flag is the team's own, as a bot's is the bot's. Pure.
+public func standsHidden(_ group: GroupChat) -> Bool {
+    group.team.record.hiddenAt != nil && group.asks == 0
+}

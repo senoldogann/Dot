@@ -973,10 +973,14 @@ public struct NamedRecord: Codable, Sendable, Hashable {
     public let purpose: String?
     /// When the team was made (`TeamRecord.created_at`): where a group with no chat yet stands in the one list.
     public var createdAt: Double? = nil
+    /// When the owner hid the team from the lists (`TeamRecord.hidden_at`, item 2882); `nil` while it is in sight, and from
+    /// a Mac before it. An agent's record has its own flag (`AgentRecord.hiddenAt`).
+    public var hiddenAt: Double? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, name, role, purpose
         case createdAt = "created_at"
+        case hiddenAt = "hidden_at"
     }
 }
 
