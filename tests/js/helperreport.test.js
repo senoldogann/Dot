@@ -18,12 +18,13 @@ const WRAPPER = /\[system note\]|run_mx9a1|<\/?agent_reply|<\/?delegate_content|
 
 test("the event's fields are the report and its author", () => {
   const data = { source: "helper_report", report: "@Dot: done.", agent_id: "agt_1", agent_name: "X Radar", text: LATE_REPLY };
-  assert.deepEqual(helperReportOf(data), { report: "@Dot: done.", agentId: "agt_1", agentName: "X Radar" });
-  assert.deepEqual(helperReportFrom(data, LATE_REPLY), { report: "@Dot: done.", agentId: "agt_1", agentName: "X Radar" });
+  assert.deepEqual(helperReportOf(data), { report: "@Dot: done.", agentId: "agt_1", agentName: "X Radar", group: false });
+  assert.deepEqual(helperReportFrom(data, LATE_REPLY), { report: "@Dot: done.", agentId: "agt_1", agentName: "X Radar", group: false });
   assert.deepEqual(helperReportOf({ source: "helper_report", report: "Found 12.", agent_id: null, agent_name: null }), {
     report: "Found 12.",
     agentId: null,
     agentName: null,
+    group: false,
   });
 });
 
@@ -67,4 +68,12 @@ test("a text with none of the marks is kept whole, and a bare system note loses 
   assert.equal(reportWords("  A plain note.  "), "A plain note.");
   assert.equal(reportWords("[system note] Something happened.\nIt went on."), "It went on.");
   assert.equal(reportWords("[system note] Only a line."), "");
+});
+
+test("a member's reply in a group chat says so, and a report written before the field does not", () => {
+  const data = { source: "helper_report", report: "@Dot: done.", agent_id: "agt_1", agent_name: "X Radar", group: true };
+  assert.equal(helperReportOf(data)?.group, true);
+  assert.equal(helperReportOf({ ...data, group: false })?.group, false);
+  assert.equal(helperReportOf({ ...data, group: undefined })?.group, false);
+  assert.equal(helperReportFrom({ source: "helper_report", group: true }, LATE_REPLY).group, false);
 });
