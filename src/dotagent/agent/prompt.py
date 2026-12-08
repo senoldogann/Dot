@@ -252,7 +252,7 @@ products only what their source says, and mark what you could not check as not v
 the timing you wrote yourself, or say first that you depart from them."""
 )
 
-_ENDING_TOOL: str = """- When the goal is achieved or impossible, call finish with the requested result, any \
+_ENDING_TOOL: str = """- When the goal is achieved or impossible, call finish. Give it the requested result, any \
 failures or gaps in verification, and the details the user needs to use the result."""
 
 # Task and research runs only (item 132): a chat turn ends with its reply.
