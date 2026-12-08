@@ -40,6 +40,9 @@ public struct Bot: Sendable, Hashable, Identifiable {
     public let asks: Int
     /// What it carries and why it is overloaded (item 2067); `nil` before the agents were read.
     public let load: BotLoad?
+    /// Whether it exists only as a member of its team (item 2892): the Mac's `team_only`. It has no row of its own in the
+    /// home's list (`listsAsRow`) and is reached inside its team.
+    public let teamOnly: Bool
 
     public var id: String { record.id }
     public var isDot: Bool { record.id == dotAgentId }
@@ -60,7 +63,10 @@ public struct Bot: Sendable, Hashable, Identifiable {
     /// Whether it carries too much (item 2067): its reasons are on its profile.
     public var overloaded: Bool { !(load?.reasons.isEmpty ?? true) }
 
-    public init(record: AgentRecord, chats: [ThreadRow], main: BotMain, canStartFresh: Bool, unread: Int, asks: Int, load: BotLoad?) {
+    public init(
+        record: AgentRecord, chats: [ThreadRow], main: BotMain, canStartFresh: Bool, unread: Int, asks: Int, load: BotLoad?, teamOnly: Bool = false
+    ) {
+        self.teamOnly = teamOnly
         self.record = record
         self.chats = chats
         self.main = main
@@ -218,6 +224,7 @@ public func bots(
     let answers: [String: MacMainChat] = Dictionary(
         agents.map { ($0.record.id, $0.mainChat) }, uniquingKeysWith: { first, _ in first })
     let startsFresh: Bool = macStartsFresh(agents)
+    let teamOnly: Set<String> = Set(agents.filter(\.teamOnly).map(\.record.id))
     func bot(_ record: AgentRecord) -> Bot {
         var held: [ThreadRow] = byBot[record.id] ?? []
         // A home read with the agents is dropped once it went (deleted here, on the Mac or on another phone) or is going
@@ -243,7 +250,7 @@ public func bots(
         return Bot(
             record: record, chats: chats, main: main, canStartFresh: startsFresh,
             unread: chats.filter { ordinaryUnread($0, group: false) }.count, asks: chats.reduce(0) { $0 + askCount($1) },
-            load: loads[record.id])
+            load: loads[record.id], teamOnly: teamOnly.contains(record.id))
     }
     let rank: [String: Int] = Dictionary(pinned.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
     let agentBots: [Bot] = others.map(bot).sorted { left, right in
@@ -255,6 +262,14 @@ public func bots(
         }
     }
     return [bot(dotRecord)] + agentBots
+}
+
+/// Whether a bot has a row of its own in the home's list (item 2892, pure): not one that exists only as a member of its
+/// team (made with the team, no chat of its own with the owner, the Mac's `team_only`), which is reached inside the team;
+/// unless something of it waits on the owner. Dot always has one. A bot with a chat of its own, and one made on its own
+/// and added to a team later, are not `teamOnly`, so they keep theirs.
+public func listsAsRow(_ bot: Bot) -> Bool {
+    bot.isDot || !bot.teamOnly || bot.asks > 0
 }
 
 /// How many bots other than `current` have something unread or waiting on the owner: the "‹ N" of a bot's chat and the
