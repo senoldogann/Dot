@@ -178,7 +178,9 @@ is the answer (a small model that is offered both writes the call out as text).
   model (Dot's own side work). Dot normally uses a budget of 400,000 tokens (item 2729); for a local Ollama model it
   also respects the smaller window it requests (`num_ctx`, item 2823), a cloud model keeping the 400,000. It shortens older tool output at `context_elide_share`
   (0.6, usually 240,000 tokens) and summarises older messages at `context_summarise_share` (0.85, usually 340,000).
-  When a provider rejects a prompt for being too long, Dot uses a smaller budget and tries that same step once if
+  When a provider rejects a prompt for being too long, Dot uses a smaller budget (stepping back to a gentler cut when
+  halving would squeeze below the fixed prompt floor), remembers that smaller ceiling for that model on later steps of
+  the run (item 2925), and tries that same step once if
   the prompt shrinks. It keeps the latest exchange; if that still does not fit, the rejection follows the usual
   error handling. A longer context means fewer summaries and more input tokens per step. The
   summary may use a tenth of the context and never more than 1 500 words, so a long run's summary does not grow with
