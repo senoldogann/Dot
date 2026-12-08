@@ -25,7 +25,7 @@ latest activity. A group chat shows two of a team's bots' faces and its name, to
 Working…, else its newest chat's last words), the age of that chat and the unread dot, to its conversation; a group
 chat's row says where the chats its team leads stand in the same words (item 2277), so a team at work shows as
 Working… there. The section folds. Under them it lists your chats (the conversation threads) as one list, newest activity first, the pinned ones
-above it, and a chat opens at its latest run. A chat is a row of three quiet lines (item 1327, after the reference
+above it, and a chat opens at its latest run, with its own row alone marked as the page's: its bot's or its group's row is not marked with it (item 2879), while a group chat's own page marks that group's row. A chat is a row of three quiet lines (item 1327, after the reference
 app's): its agent's **face** (item 2256, where two letters stood until then: 20 px, still, living while its run works; a
 group chat's two of its bots' faces) and its name, with the run's age at the right; the chat's title under them, in the heavier
 weight, on one line cut by an ellipsis; and a last line that holds the mark of its loop, the team it is
