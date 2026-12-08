@@ -85,10 +85,11 @@ async def test_the_same_role_is_the_same_size_in_the_chat_the_sidebar_and_the_de
                 "() => parseFloat(getComputedStyle(document.querySelector('.prose p')).lineHeight)"
             )
             assert leading == 25.6, leading
-            # The first line of a row, in the sidebar and in the details panel: --text-sm.
-            assert seen[".side-run-goal"] == "13px", seen
-            assert seen[".inspector .lineage-title"] == seen[".side-run-goal"], seen
-            assert seen[".inspector .automation-title"] == seen[".side-run-goal"], seen
+            # The title of a row of the sidebar is --text-lg (16 px, the owner's ask of 2026-12-08); the first line of a
+            # row of the details panel stays --text-sm.
+            assert seen[".side-run-goal"] == "16px", seen
+            assert seen[".inspector .lineage-title"] == "13px", seen
+            assert seen[".inspector .automation-title"] == seen[".inspector .lineage-title"], seen
             # A section's label, and a row's agent name and the lines of the panel: --text-xs.
             assert seen[".side-label"] == "12px", seen
             assert seen[".inspector .panel-section-title"] == seen[".side-label"], seen
@@ -111,7 +112,7 @@ async def test_the_sidebar_and_the_details_panel_take_a_size_and_a_family_of_the
             await expect(page.locator(".inspector .lineage-title:visible").first).to_be_visible()
             row: str = ".inspector .lineage-title"
             before: dict[str, str | None] = await _sizes(page, ".side-run-goal", row, ".prose p")
-            assert (before[".side-run-goal"], before[row]) == ("13px", "13px"), before
+            assert (before[".side-run-goal"], before[row]) == ("16px", "13px"), before
             assert (await _family(page, ".sidebar")).startswith("system-ui")
 
             await page.goto(f"{address}/#/settings/appearance")
@@ -141,8 +142,9 @@ async def test_the_sidebar_and_the_details_panel_take_a_size_and_a_family_of_the
                 await page.get_by_role("button", name="Task details").click()
             await expect(page.locator(".inspector .lineage-title:visible").first).to_be_visible()
             after: dict[str, str | None] = await _sizes(page, ".side-run-goal", row, ".prose p")
-            # 13 px at the interface's 14 scales with the area's 17 and 12 (a browser computes four decimals).
-            assert after[".side-run-goal"] == f"{round(13 * 17 / 14, 4)}px", after
+            # 16 px (the sidebar's title) and 13 px (the panel's row) at the interface's 14 scale with the areas' 17
+            # and 12 (a browser computes four decimals).
+            assert after[".side-run-goal"] == f"{round(16 * 17 / 14, 4)}px", after
             assert after[row] == f"{round(13 * 12 / 14, 4)}px", after
             assert after[".prose p"] == before[".prose p"], after
             assert (await _family(page, ".sidebar")).startswith("ui-serif")
