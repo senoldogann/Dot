@@ -286,7 +286,7 @@ from dotagent.help.listed import SkillListing, listed_skills, skill_text, tools_
 from dotagent.help.meaning import HelpVectorsCold
 from dotagent.llm.calls import CallOrigin
 from dotagent.llm.http import is_retryable_provider_error
-from dotagent.llm.ollama import num_ctx_for
+from dotagent.llm.ollama import is_cloud_model, num_ctx_for
 from dotagent.llm.provider_errors import WireError, parse_wire_error, wire_error_from_object
 from dotagent.llm.reach import OFFLINE, host_of, out_of_reach
 from dotagent.llm.router import ModelRef, offers_fast_mode, parse_model_ref, unavailable_reason
@@ -1013,12 +1013,53 @@ def compaction_ceiling(summarise_at: float) -> float:
 
 
 def _context_tokens(config: AppConfig, ref: ModelRef) -> int:
-    """The loop's usual budget, never above the window the Ollama request itself asks for."""
-    return (
-        min(CONTEXT_TOKENS, num_ctx_for(ref.model, config.providers.ollama))
-        if ref.provider == "ollama"
-        else CONTEXT_TOKENS
+    """The loop's usual budget (:data:`~dotagent.config.CONTEXT_TOKENS`), cut to the window Dot asks of a model that
+    runs on this Mac (``num_ctx``) when that is smaller. A cloud model keeps the whole budget, whatever
+    ``num_ctx_cloud`` asks of its server."""
+    if ref.provider == "ollama" and not is_cloud_model(ref.model):
+        return min(CONTEXT_TOKENS, num_ctx_for(ref.model, config.providers.ollama))
+    return CONTEXT_TOKENS
+
+
+class ContextTooSmallError(ConfigError):
+    """The newest messages alone do not fit the window of the step, even after a summary and with the largest tool
+    results shortened: another summary would not make the prompt smaller, so the run stops instead."""
+
+
+# The least a tool result in the newest messages is shortened to when they are cut down to fit a window.
+_TAIL_RESULT_FLOOR: int = 2_000
+
+
+def _too_small(window: int, needed: int) -> ContextTooSmallError:
+    return ContextTooSmallError(
+        f"this chat does not fit the model's context window of {window:,} tokens: the latest messages alone need about "
+        f"{needed:,} even after Dot summarised the rest. Raise [providers.ollama] num_ctx, choose a model with a "
+        "larger window, or start a new chat.",
+        {"window": window, "needed": needed},
     )
+
+
+def _shrink_tail(tail: Sequence[Message], max_tokens: int) -> list[Message] | None:
+    """``tail`` cut down to ``max_tokens`` estimated tokens by shortening its largest tool results (each at most by
+    half at a time, none below :data:`_TAIL_RESULT_FLOOR` characters), or None when that is not enough."""
+    current: list[Message] = list(tail)
+    while estimate_tokens(current, ()) > max_tokens:
+        index: int | None = max(
+            (
+                i
+                for i, message in enumerate(current)
+                if message.role == "tool" and len(message.content) > _TAIL_RESULT_FLOOR
+            ),
+            key=lambda i: len(current[i].content),
+            default=None,
+        )
+        if index is None:
+            return None
+        content: str = current[index].content
+        current[index] = current[index].model_copy(
+            update={"content": truncate_middle(content, max(_TAIL_RESULT_FLOOR, len(content) // 2))}
+        )
+    return current
 
 
 _CONTEXT_CODES: frozenset[str] = frozenset({"context_length_exceeded", "model_context_window_exceeded"})
@@ -1057,8 +1098,8 @@ def kept_tail_tokens(summarise_at: float, ratio: float, fixed: int, context_toke
     ``estimate_tokens`` against the provider's counts and ``fixed`` the estimate of the system prompt with the tool
     definitions: what :func:`compaction_ceiling` leaves once the fixed part and the note (its summary and its pinned
     facts, ``_SUMMARY_SHARE`` of the context each) are counted. Below the newest exchange when the fixed part is too
-    large for the context: :func:`dotagent.agent.compact.split_for_summary` then keeps that exchange alone, and the
-    prompt after the compaction may stand above the ceiling."""
+    large for the context: :func:`dotagent.agent.compact.split_for_summary` then keeps that exchange alone, and
+    :func:`_fit_context` shortens its largest tool results to fit, or stops the run when they cannot."""
     # The context in the units of estimate_tokens, before its calibration.
     plain: float = context_tokens / ratio
     return round(compaction_ceiling(summarise_at) / ratio - 2 * _SUMMARY_SHARE * plain) - fixed
@@ -1087,6 +1128,12 @@ async def _fit_context(
         tail_tokens: int = kept_tail_tokens(summarise_at, ratio, estimate_tokens([system], specs), context_tokens)
         head, tail = split_for_summary(current, tail_tokens)
         if head:
+            # The kept messages are cut to what a compaction can leave standing before anything is summarised: a
+            # summary that leaves the prompt as large as it was would be asked for again at the next step.
+            fitted: list[Message] | None = _shrink_tail(tail, tail_tokens) if tail_tokens > 0 else None
+            if fitted is None:
+                raise _too_small(context_tokens, estimated)
+            tail = fitted
             ledger = with_compaction(ledger)
             part_chars: int = round(context_tokens / ratio * _SUMMARY_SHARE * CHARS_PER_TOKEN)
             compaction: Compaction = await _compact(agent, head, ledger, part_chars)
@@ -1097,6 +1144,10 @@ async def _fit_context(
             before: int = estimated
             current = [compaction.note, *tail]
             estimated = round(estimate_tokens([system, *current], specs) * ratio)
+            if estimated >= before or estimated > summarise_at:
+                # The note and the kept messages stand no lower than the prompt did, or still above the point of
+                # summary: a compaction at every step would follow, each leaving the prompt as large.
+                raise _too_small(context_tokens, estimated)
             if compaction.check is not None and not compaction.check.ok:
                 log.warning(
                     "compaction_check_failed",
@@ -3917,7 +3968,11 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
             if not already_retried and _context_overflow(error):
                 # The exact window may be unknown and the estimate may be wrong. Leave substantially more room,
                 # but keep the same model and step, and do not resend when history could not be shortened.
-                reduced: int = await fit_step_context(min(step_window, max(1, estimated // 2)), offered)
+                try:
+                    reduced: int = await fit_step_context(min(step_window, max(1, estimated // 2)), offered)
+                except ContextTooSmallError:
+                    # Nothing more can be cut: the provider's own rejection is the answer, handled as any other.
+                    reduced = estimated
                 if reduced < estimated:
                     log.info(
                         "step_context_retry",

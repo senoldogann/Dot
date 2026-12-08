@@ -173,8 +173,8 @@ shows it as the last message of the conversation, `dotx run` prints it. A `chat`
 is the answer (a small model that is offered both writes the call out as text).
 
 - Old tool results and screenshots are trimmed, and the oldest part of the conversation is summarised by the main
-  model (Dot's own side work). Dot normally uses a budget of 400,000 tokens (item 2729); for Ollama it also respects
-  the smaller local or cloud window it requests (item 2823). It shortens older tool output at `context_elide_share`
+  model (Dot's own side work). Dot normally uses a budget of 400,000 tokens (item 2729); for a local Ollama model it
+  also respects the smaller window it requests (`num_ctx`, item 2823), a cloud model keeping the 400,000. It shortens older tool output at `context_elide_share`
   (0.6, usually 240,000 tokens) and summarises older messages at `context_summarise_share` (0.85, usually 340,000).
   When a provider rejects a prompt for being too long, Dot uses a smaller budget and tries that same step once if
   the prompt shrinks. It keeps the latest exchange; if that still does not fit, the rejection follows the usual
@@ -183,7 +183,10 @@ is the answer (a small model that is offered both writes the call out as text).
   each compaction until every step compacts, and does not cost the main model minutes of writing. A compaction keeps as
   many of the newest messages as fit next to the system prompt, the tool definitions and its note in 85 % of the size at
   which it starts (340 000 tokens), and
-  never less than the model's last reply with its results, so the steps after it have room. Its writer may write the
+  never less than the model's last reply with its results, so the steps after it have room: when that reply's results
+  are too large for the window, Dot shortens the largest of them to fit, and when they still cannot, or a summary
+  would leave the prompt no smaller, the run ends with an error that names `num_ctx` rather than summarising again
+  (item 2823). Its writer may write the
   words of a summary at its limit and slack and 4 000 tokens of thinking at most (7 000 tokens for 1 500 words, item
   1191: a writer that ran on wrote 35 060 tokens in 400 s while its run waited; a writer on the Claude plan,
   `claude_code`, is not held to it, as the `claude` command takes no such limit). It is tried three times: a summary
