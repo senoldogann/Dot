@@ -36,7 +36,7 @@ curl -fsS -X POST -H "$main" -H "Content-Type: application/json" \
     -d '{"name":"E2E brief","goal":"Say good morning.","cron":"0 8 * * *","mode":"task"}' "$base/api/schedules" >/dev/null
 curl -fsS -X PUT -H "$main" -H "Content-Type: application/json" -d '{"free":true}' "$base/api/policy/free" >/dev/null
 curl -fsS -X POST -H "$main" -H "Content-Type: application/json" \
-    -d '{"name":"E2E Scout","role":"Finds leads","instructions":"","model":"","effort":null,"approvals":null}' "$base/api/agents" >/dev/null
+    -d '{"name":"E2E Scout","role":"Finds leads","instructions":"","effort":null,"approvals":null}' "$base/api/agents" >/dev/null
 
 notification_run=$(curl -fsS -H "$phone" "$base/api/runs?limit=1" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])')
 

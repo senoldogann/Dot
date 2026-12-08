@@ -338,6 +338,9 @@ struct ThemeSlider: View {
     @State private var position: ScrollPosition = ScrollPosition(idType: AppTheme.self)
     /// The cards wholly in sight, which a tap leaves where they are.
     @State private var whole: Set<AppTheme> = []
+    /// Whether the owner's finger moved the slider: until then the chosen card is placed again each time the slider's
+    /// width changes.
+    @State private var ownerMoved: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
 
     var body: some View {
@@ -359,8 +362,19 @@ struct ThemeSlider: View {
         .contentMargins(.horizontal, Space.gutter, for: .scrollContent)
         .padding(.horizontal, -Space.gutter)
         .scrollPosition($position)
-        // A position given before the first layout is not taken: the chosen card is brought in once the cards stand.
-        .onAppear { position.scrollTo(id: ThemeSlider.leading(showing: AppTheme.chosen(themeRaw)), anchor: .leading) }
+        // The chosen card is placed by its offset, from the slider's width, once the slider has one, and again if that
+        // width changes before the owner moves the slider. iOS 26 laid the cards out at the screen's width first and at
+        // the column's after, and `scrollTo(id:anchor: .leading)` kept what it found on the first: the chosen theme's
+        // neighbour stood at the right edge and the chosen one half past it (ios.yml run 48135454002,
+        // `testTheSliderOpensOnTheChosenThemeInTheGutter`). The slider's own width stays the column's throughout.
+        .onScrollGeometryChange(for: Int.self) { geometry in
+            Int(geometry.containerSize.width.rounded())
+        } action: { _, width in
+            if !ownerMoved { placeChosen(sliderWidth: CGFloat(width)) }
+        }
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting { ownerMoved = true }
+        }
         .onScrollTargetVisibilityChange(idType: AppTheme.self, threshold: 0.99) { shown in whole = Set(shown) }
         .accessibilityIdentifier("theme-slider")
     }
@@ -371,12 +385,25 @@ struct ThemeSlider: View {
         min(156, (length - 2 * Space.s) / 2.5)
     }
 
+    /// The scroll offset that stands card `index` on the page's gutter in a slider `sliderWidth` wide: the cards before
+    /// it with their spacing, less the gutter the row's margin keeps before the first. Pure.
+    static func offset(ofCard index: Int, sliderWidth: CGFloat) -> CGFloat {
+        CGFloat(index) * (cardWidth(sliderWidth) + Space.s) - Space.gutter
+    }
+
     /// The card that stands first when `theme` is to be in sight with its neighbour before it: that neighbour, or the
     /// theme itself when it is the first.
     static func leading(showing theme: AppTheme) -> AppTheme {
         let all: [AppTheme] = AppTheme.allCases
         guard let index = all.firstIndex(of: theme), index > 0 else { return theme }
         return all[index - 1]
+    }
+
+    /// The chosen card second, its neighbour before it on the gutter (the first card when it is the first), in a slider
+    /// `sliderWidth` wide.
+    private func placeChosen(sliderWidth: CGFloat) {
+        let first: Int = AppTheme.allCases.firstIndex(of: ThemeSlider.leading(showing: AppTheme.chosen(themeRaw))) ?? 0
+        position.scrollTo(x: ThemeSlider.offset(ofCard: first, sliderWidth: sliderWidth))
     }
 
     private func choose(_ theme: AppTheme) {
