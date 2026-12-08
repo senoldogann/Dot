@@ -31,7 +31,19 @@ final class AnswerOnceTests: XCTestCase {
         chat.runs["run_a"] = timeline
         chat.freshness = .live
         let items: [TranscriptItem] = transcript(of: chat, pending: [], mode: .showAll, streaming: true, context: .none)
-        return items.compactMap { if case .answer(_, let text, _, _) = $0 { text } else { nil } }
+        return answerTexts(items)
+    }
+
+    /// The answers' words in the order the chat shows them, a step's text folded into the run's work included: a step's
+    /// words that stay stand in the fold above the answer, not beside it.
+    private func answerTexts(_ items: [TranscriptItem]) -> [String] {
+        items.flatMap { item -> [String] in
+            switch item {
+            case .answer(_, let text, _, _): [text]
+            case .work(let fold): answerTexts(fold.items)
+            default: []
+            }
+        }
     }
 
     func testAStepsTextThatIsTheAnswerWithTheGoalChecksNoteUnderItStandsOnce() {
