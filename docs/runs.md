@@ -24,8 +24,9 @@ and a recommendation names the option it would take and why, even a big change, 
 run does is still what you asked.
 
 A chat keeps its turns on one page (item 374): each earlier turn reads as its question, what it did and its answer,
-with no "open run" to hop through. A message's words are the phone's, at Dot Next's 16 on 23 in a Mac's window too
-(item 2670), and its bubble hugs them: yours up to 85 % of the row and Dot's up to 92 %, 20 px at the corner,
+with no "open run" to hop through. A message's words are the phone's size, Dot Next's 16, in a Mac's window too
+(item 2670), on a line of 1.6 (25.6 px, item 2920; the answers' size and the code under it follow Settings › Appearance),
+and its bubble hugs them: yours up to 85 % of the row and Dot's up to 92 %, 20 px at the corner,
 12.25 px of padding across and 8.75 px down, with 14 px between the turns in a Mac's window (a phone's width keeps its
 own breath, item 401). The work log is in event order, as in Dot Next. Two or more consecutive successful calls make one
 row, folded by default, such as “Ran 2 commands and read 1 file” or “Took 2 steps on the Mac.”

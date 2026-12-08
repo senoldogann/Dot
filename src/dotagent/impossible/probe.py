@@ -22,7 +22,7 @@ from mcp.shared.auth import AuthorizationCodeResult, OAuthClientInformationFull,
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
 from dotagent.impossible.entries import ImpossibleEntry, ImpossibleError, McpSignInCheck, SkipCheck
-from dotagent.mcp.signin import callback_address, client_metadata
+from dotagent.mcp.signin import DotOAuthClientProvider, callback_address, client_metadata
 
 log = get_logger(__name__)
 
@@ -112,7 +112,7 @@ def _where_it_stopped(url: str, provider: OAuthClientProvider, held: httpx2.Requ
 
 async def probe_mcp_sign_in(url: str, send: Send) -> tuple[Verdict, str]:
     """Run Dot's sign-in to the MCP server at ``url`` up to its registration, with ``send`` making each request."""
-    provider: OAuthClientProvider = OAuthClientProvider(
+    provider: OAuthClientProvider = DotOAuthClientProvider(
         server_url=url,
         client_metadata=client_metadata(_CALLBACK),
         storage=_NothingKept(),

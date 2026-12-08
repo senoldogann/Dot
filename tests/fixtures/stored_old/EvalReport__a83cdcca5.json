@@ -1,0 +1,17 @@
+{
+  "model": "sample-model",
+  "started_at": 1.0,
+  "finished_at": 1.0,
+  "settings": {
+    "effort": "sample-effort",
+    "goal_mode": false,
+    "preset": "sample-preset",
+    "stall_escalation": false,
+    "tier": "standard",
+    "tool_surface": "full",
+    "verify_answer_paths": false,
+    "prompt": "full",
+    "mcp_purposes": false
+  },
+  "outcomes": []
+}

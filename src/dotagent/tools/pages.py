@@ -36,35 +36,19 @@ _PAGE_MAX_BYTES: int = PAGE_MAX_CHARS * 4
 
 # What the tool says of a page; since item 521 it asks for one that lives: animated, with values on hover.
 _DESCRIPTION: str = (
-    "Show the user a page you write in HTML, in the conversation where they read you: a chart, a table, a diagram, a "
-    "3D view, a mockup or anything that says more drawn than written. Show a document (a CV) as its text, not a "
-    "picture: zoomed, text stays sharp. "
-    "It is part of your answer: no title over it and "
-    "no box round it, on the conversation's own ground, as wide as the conversation (about 360px on a phone) and as "
-    "tall as the page; the user can open it full screen. Give it a quiet heading of its own if it needs one, not a "
-    "banner; leave html, body and the outermost element without a background, a border or side padding, and give a "
-    "box that needs its own ground 16px of padding and var(--radius) corners. Keep its top right corner (about 72 by "
-    "40 pixels) free of controls: Full screen and Open sit there, always on a phone. Write a whole document or only "
-    "its body. Its scripts run but fetch nothing except the libraries they load "
-    f"from {', '.join(LIBRARY_HOSTS)}: put the data in the page itself. Pictures, sounds and videos load only "
-    "written in: name a workspace file by its relative path or write a data: address; a web address is refused. "
-    "Give charts and 3D views a height in pixels: a height in vh follows the frame, which grows with the page, so "
-    "the page grows again (clamp one between pixels if you must). Take the look of the user's theme, light or dark, "
-    f"from the CSS variables {', '.join(name for name, _ in THEME_VARIABLES if not name.startswith('--chart-'))}. "
-    "Charts, unless the user asked for a design: series --chart-1 to -8 in order, a magnitude --chart-seq-1 to -5, "
-    "around a midpoint --chart-div-neg/-mid/-pos, gains and losses --chart-pos/-neg. "
-    'To let the user choose, give each option an element with data-answer="Option B": a tap writes those words '
-    "into their message box, for them to send. "
-    'A plan or a ranked list: <aside class="callout"> for the line that matters and <ol class="steps"> for the '
-    "steps, each <li> a <strong> title over its detail and links, are styled for you. "
-    "Make it live: animate its entrance, show values on hover, let a table sort and a chart toggle its "
-    "series, and keep still under prefers-reduced-motion. Libraries that fit, in a pinned version: Apache ECharts or "
-    "Chart.js for charts, Mermaid for diagrams, D3 for a drawing of your own, three.js for 3D. A page you made in the "
-    f"workspace ({', '.join(sorted(PAGE_SUFFIXES))}) is shown by its path instead of html. The workspace's files a "
-    "page names by a relative path (style sheets, scripts, pictures, fonts) are written in; a frame, an object or an "
-    "embed loads nothing, and neither does what a script loads by itself. The "
-    "answer gives the page's address: open it with your browser at a phone's width and the conversation's to see "
-    "what you showed, and show it again if something is cut, crowded or unreadable."
+    "Show an interactive HTML page inline in the conversation (chart, table, diagram, 3D view, mockup, or sharp-text "
+    "document such as a CV). Renders frameless on the conversation ground (~360px on phone, full-screenable): give "
+    "html/body/root no background, border, or side padding; inner boxes get 16px padding and var(--radius). Keep the "
+    "top-right 72x40px free of controls (Full screen/Open sit there). Pass a full document, a body fragment, or a "
+    f"workspace file path ({', '.join(sorted(PAGE_SUFFIXES))}) instead of html; relative workspace assets (CSS, JS, "
+    "images, fonts) are inlined (no external media URLs, frames, objects, embeds, or script fetches except pinned "
+    f"libraries from {', '.join(LIBRARY_HOSTS)}: ECharts/Chart.js, Mermaid, D3, three.js). Size charts/3D in px, not "
+    "vh. Use theme vars "
+    f"{', '.join(name for name, _ in THEME_VARIABLES if not name.startswith('--chart-'))}; charts use --chart-1..-8, "
+    '--chart-seq-1..-5, --chart-div-neg/-mid/-pos, --chart-pos/-neg. Interactive helpers: data-answer="Option" '
+    'writes into the composer; <aside class="callout"> and <ol class="steps"><li><strong>Title</strong>...</li> '
+    "are pre-styled. Animate entrance, show hover values, support table sorting/series toggles, and respect "
+    "prefers-reduced-motion. Open the returned URL in the browser at phone and conversation widths to verify layout."
 )
 
 

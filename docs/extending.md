@@ -634,6 +634,7 @@ headers = { Authorization = "Bearer ${DOCS_TOKEN}" }  # ${NAME} as above; header
 name = "slack"
 url = "https://mcp.slack.com/mcp"
 oauth = true                                # signed in to on Settings › Connectors
+# client_metadata_url = "https://example.com/dot-client.json"  # optional CIMD URL (item 2929)
 [mcp.owner_client]                          # an OAuth client you registered with the service (item 2111)
 client_id = "${SLACK_CLIENT_ID}"            # references to secrets, never the values
 client_secret = "${SLACK_CLIENT_SECRET}"    # left out for a public client
@@ -641,6 +642,12 @@ scopes = ["search:read"]                    # empty: those the server's metadata
 # authorize_params = { access_type = "offline" }  # more parameters of the authorization request
 # issuer = "https://slack.com"              # the only authorization server the secret goes to
 ```
+
+When a remote OAuth server's protected-resource metadata lists a root authorization-server URL with a trailing slash
+(`https://auth.example.com/`) while that server's own metadata omits the slash (`https://auth.example.com`), Dot
+normalizes the root slash during discovery so RFC 8414 issuer validation passes (item 2929). For servers that require a
+Client ID Metadata Document (CIMD) instead of dynamic client registration, set `client_metadata_url` to a hosted HTTPS
+document URL (without `owner_client`).
 
 A server at the address of a service of the list, saved with your client but with neither `authorize_params` nor
 `issuer`, asks what the service asks (item 2587): Google's Drive or Calendar added by its address signs in with

@@ -80,6 +80,18 @@
           "title": "Call Timeout S",
           "type": "number"
         },
+        "client_metadata_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Metadata Url"
+        },
         "command": {
           "anyOf": [
             {

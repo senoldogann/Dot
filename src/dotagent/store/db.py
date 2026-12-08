@@ -2002,24 +2002,46 @@ async def _migrate(connection: aiosqlite.Connection, path: Path) -> None:
         log.info("store_schema_migrated", path=str(path), from_version=found, to_version=SCHEMA_VERSION)
 
 
+async def _memory_index_differs(connection: aiosqlite.Connection) -> tuple[bool, list[tuple[str, str, str]]]:
+    """Compare ``memories`` against ``memories_fts`` without sorting both tables in memory; returns ``(differs,
+    wanted_rows)`` where ``wanted_rows`` is populated only when a rebuild is needed."""
+    async with connection.execute("SELECT id, content, tags FROM memories_fts") as cursor:
+        indexed: dict[str, tuple[str, str]] = {
+            str(row["id"]): (str(row["content"]), str(row["tags"])) for row in await cursor.fetchall()
+        }
+    async with connection.execute("SELECT id, content, tags FROM memories") as cursor:
+        notes = list(await cursor.fetchall())
+    if len(notes) != len(indexed):
+        wanted: list[tuple[str, str, str]] = [
+            (str(note["id"]), fold_search(str(note["content"])), fold_search(str(note["tags"]))) for note in notes
+        ]
+        return True, wanted
+    for note in notes:
+        note_id: str = str(note["id"])
+        folded: tuple[str, str] = (fold_search(str(note["content"])), fold_search(str(note["tags"])))
+        if indexed.get(note_id) != folded:
+            wanted = [
+                (str(item["id"]), fold_search(str(item["content"])), fold_search(str(item["tags"]))) for item in notes
+            ]
+            return True, wanted
+    return False, []
+
+
 async def _refresh_memory_index(connection: aiosqlite.Connection) -> None:
     """Make the search index of the notes say what the notes say, in the folded form the queries use, and write it
     again whole when it does not (an index made by an older version, or by a process that did not fold yet). The index
-    only holds a copy of the notes, so nothing a person wrote is touched. One transaction that holds the write lock
-    from its start: a note another process (the daemon, ``dotx run``) adds meanwhile is in what is read, or is added
-    after the index is written, never dropped from it."""
+    only holds a copy of the notes, so nothing a person wrote is touched.
+
+    First checks on a read-only WAL snapshot so steady-state opens take no write lock (item 2930); when a difference is
+    seen, re-checks inside ``BEGIN IMMEDIATE`` so a note another process (the daemon, ``dotx run``) adds meanwhile is
+    in what is read or added after the rebuild, never dropped from it."""
+    differs, _ = await _memory_index_differs(connection)
+    if not differs:
+        return
     await connection.execute("BEGIN IMMEDIATE")
     try:
-        async with connection.execute("SELECT id, content, tags FROM memories") as cursor:
-            wanted: list[tuple[str, str, str]] = sorted(
-                (str(note["id"]), fold_search(str(note["content"])), fold_search(str(note["tags"])))
-                for note in await cursor.fetchall()
-            )
-        async with connection.execute("SELECT id, content, tags FROM memories_fts") as cursor:
-            indexed: list[tuple[str, str, str]] = sorted(
-                (str(row["id"]), str(row["content"]), str(row["tags"])) for row in await cursor.fetchall()
-            )
-        if indexed != wanted:
+        still_differs, wanted = await _memory_index_differs(connection)
+        if still_differs:
             await connection.execute("DELETE FROM memories_fts")
             await connection.executemany("INSERT INTO memories_fts(id, content, tags) VALUES(?, ?, ?)", wanted)
     except BaseException:
@@ -2232,6 +2254,8 @@ class Store:
             await connection.execute("PRAGMA journal_mode=WAL")
             await connection.execute("PRAGMA synchronous=NORMAL")
             await connection.execute("PRAGMA busy_timeout=10000")
+            await connection.execute("PRAGMA cache_size=-16384")
+            await connection.execute("PRAGMA temp_store=MEMORY")
             await _migrate(connection, path)
             await _refresh_memory_index(connection)
             # The planner's statistics (item 647), made for the tables that have none or have grown since: without
