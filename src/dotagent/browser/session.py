@@ -69,8 +69,10 @@ from dotagent.browser.driver import (
     measure_viewport,
     navigate,
     no_dialog_open,
+    page_lines,
     page_pulse,
     page_title,
+    refs_of_one_frame,
     run_script,
     run_step,
     screenshot_jpeg,
@@ -146,7 +148,7 @@ from dotagent.browser.profiles import (
 )
 from dotagent.browser.remote_input import InputEvent, InputResult, MouseButton, ScreenHold, dispatch, let_go
 from dotagent.browser.render import describe_step
-from dotagent.browser.safety import UrlVerdict, check_browser_url, request_verdict
+from dotagent.browser.safety import UrlVerdict, check_browser_url, paying_controls, request_verdict
 from dotagent.browser.site_trail import PeekedLines, SiteTrail
 from dotagent.browser.snapshot import (
     HIDDEN_VALUE,
@@ -4931,6 +4933,28 @@ class BrowserSession:
         mask_error(error, self._vault_values.get(thread_id, ()))
         mask_error(error, self._cookie_values.get(thread_id, ()), HIDDEN_VALUE)
 
+    async def _refuse_paying_page(self, tab: Tab) -> None:
+        """:class:`BrowserError` when the page of ``tab`` holds a control that pays (item 2976), as the detector of
+        ``browser_act`` flags one (:func:`paying_controls`), or cannot be read whole in time to tell, in every approval
+        mode, yolo too: a script's click passes no payment's ask and no allowance the owner gave, which bind to a
+        named button of ``browser_act``."""
+        try:
+            lines: tuple[SnapshotLine, ...] = await page_lines(tab.page, _ms(self._config.action_timeout_s))
+        except BrowserError as error:
+            raise BrowserError(
+                "a script stays off a page Dot could not read in time to tell whether it can pay: use browser_act on "
+                "the button you mean, so that a payment is asked of the owner",
+                {**error.context, "url": tab.page.url},
+            ) from error
+        # The controls' names are the page's words, which an error does not carry as untrusted: only their count.
+        paying: tuple[Element, ...] = paying_controls(lines)
+        if paying:
+            raise BrowserError(
+                "a script stays off a page with a control that pays (a purchase, a payment, a donation, a booking):"
+                " use browser_act on the named button so the owner can approve the payment",
+                {"url": tab.page.url, "paying_controls": len(paying)},
+            )
+
     async def run_script(
         self, thread_id: str, script: str, timeout_s: float, hide_secrets: bool, refs: Sequence[str] = ()
     ) -> ScriptRun:
@@ -4970,6 +4994,8 @@ class BrowserSession:
                     "values, or ask the user to take over the browser",
                     {"url": tab.page.url},
                 )
+            refs_of_one_frame(refs, tab.page.url)
+            await self._refuse_paying_page(tab)
             thread.scripted = True
             address: str = tab.page.url
             # What the page sends while the script runs and the page settles (item 741): the run's record and the

@@ -18,6 +18,7 @@ from collections.abc import AsyncIterator, Iterator
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import get_args
 from urllib.parse import urlsplit
 
 import pytest
@@ -36,7 +37,7 @@ from dotagent.core.errors import BrowserError, ForbiddenUrlError
 from dotagent.core.paths import workspace_dir
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.policy.engine import preset_verdict
-from dotagent.policy.types import ActionInfo, Preset
+from dotagent.policy.types import ActionInfo, ApprovalMode, Preset
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.store.models import RunRecord, ThreadRecord
 from dotagent.tools.base import PreparedCall, ToolResult
@@ -57,6 +58,9 @@ _PAGES: dict[str, str] = {
     "/mine": "<!doctype html><title>The user's page</title>",
     "/login": '<!doctype html><title>Sign in</title><input type="password" aria-label="Password" value="hunter2">',
     "/slow": "<!doctype html><title>Slow page</title><h1>Late</h1>",
+    # A page with a button that pays (item 2976).
+    "/pay": '<!doctype html><title>Checkout</title><p id="paid">unpaid</p>'
+    "<button onclick=\"document.getElementById('paid').textContent = 'paid'\">Pay now</button>",
     "/sign-in": '<!doctype html><title>Sign in</title><input id="name" aria-label="Name"><p id="marker">first load</p>',
     # A button that a click does not move, as some of Slack's do: it answers its own event alone (item 738).
     "/stubborn": """<!doctype html><title>Stubborn page</title>
@@ -409,6 +413,27 @@ async def test_the_tool_keeps_a_script_off_a_page_with_a_secret_field_and_hides_
     await yolo.browser.open_url(yolo.thread_id, f"{site}/", True)
     visible: ToolResult = await (await eval_tool.prepare({"script": "document.cookie"}, yolo)).run(yolo)
     assert "session=abcdef0123456789" in visible.text, visible.text
+
+
+async def test_a_page_with_a_control_that_pays_keeps_every_script_off_in_every_mode(
+    runtime: Runtime, site: str
+) -> None:
+    """Item 2976: a script's click passes no payment's ask, so a page whose controls the payment detector of browser_act
+    flags keeps browser_eval off in every approval mode, yolo too, a selector's click and a read alike; an ordinary page
+    still runs it."""
+    eval_tool = runtime.registry.tools["browser_eval"]
+    for mode in get_args(ApprovalMode):
+        ctx: ToolContext = replace(await _run_context(runtime), approvals=mode)
+        await ctx.browser.open_url(ctx.thread_id, f"{site}/pay", True)
+        for args in ({"script": "(el) => el.click()", "selector": "button"}, {"script": "document.title"}):
+            refused: PreparedCall = await eval_tool.prepare(args, ctx)
+            with pytest.raises(BrowserError, match="use browser_act on the named button so the owner can approve"):
+                await refused.run(ctx)
+        # The button was never pressed.
+        assert "paid" not in (await ctx.browser.snapshot(ctx.thread_id, False)).body.replace("unpaid", "")
+        await ctx.browser.open_url(ctx.thread_id, f"{site}/", True)
+        listed: ToolResult = await (await eval_tool.prepare({"script": _LIST}, ctx)).run(ctx)
+        assert (listed.is_error, "Grace" in listed.text) == (False, True), (mode, listed.text)
 
 
 async def test_a_refused_address_that_carries_a_cookie_is_told_without_it(browser: BrowserSession, site: str) -> None:

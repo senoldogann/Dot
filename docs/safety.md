@@ -1237,7 +1237,10 @@ checks hold for such a run, and neither asks you:
   of the run in it (item 554); a form the page was the answer of is not sent again, and the run is told in its next view.
   You act there, not Dot: nothing passes the policy,
   and in Dot's own Chrome the URL rules judge where your taps lead as they judge a run's; in your own Chrome (`attach`)
-  they do not, as for a run's clicks. In `yolo` nothing is masked (item 443): the run reads all it is shown. A page
+  they do not, as for a run's clicks. In `yolo` nothing is masked (item 443): the run reads all it is shown. In every
+  mode, `yolo` and free mode too, a page script (`browser_eval`) is refused on a page with a control whose press
+  `browser_act` would judge a payment, and on one it cannot read in time to tell (item 2976): a script's click passes
+  no payment's ask and no allowance, so the button is pressed with `browser_act`, where the payment is asked. A page
   script (`browser_eval`) reads a field's value whole, a value Chrome filled in from its password manager too, so
   outside `yolo` it is refused on a page that holds such a field, in any frame (item 533: use the other browser tools,
   which hide it, or take over), and from then on no text a browser tool of that chat gives back, no page text a judge
