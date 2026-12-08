@@ -8,7 +8,6 @@ own message that starts a follow-up run, in words that hold no quote of what Dot
 words as the owner's instruction, and Dot's text, which may repeat what a stranger wrote, must not become one. The quote
 goes under the words, for the run to read."""
 
-import re
 from collections.abc import Sequence
 from typing import Final
 
@@ -31,7 +30,6 @@ STEP_PREFIX: Final[str] = "step-"
 # 1). A message has one key: ``step-01`` and ``step-0001`` named the first step as ``step-1`` does, and were each a
 # message of their own to the claim of a follow-up, so one reaction started one follow-up run for each (item 612).
 MESSAGE_PATTERN: Final[str] = rf"^(?:{ANSWER}|{STEP_PREFIX}[1-9][0-9]{{0,5}})$"
-_MESSAGE: Final[re.Pattern[str]] = re.compile(MESSAGE_PATTERN)
 
 # How much of a message the note a run at work reads quotes, and how much the follow-up of a finished run reads.
 QUOTE_CHARS: Final[int] = 240
@@ -92,16 +90,6 @@ def hold_lapsed_text(minutes: float) -> str:
         f"Held at your word, and nobody wrote to it for {minutes:g} minutes: the run stopped here, with all it did "
         "kept in this chat. Write to it to go on."
     )
-
-
-def step_message(step: int) -> str:
-    """The key of what a run said in its step ``step``."""
-    return f"{STEP_PREFIX}{step}"
-
-
-def is_message(message: str) -> bool:
-    """Whether ``message`` is a key: ``answer`` or ``step-<n>``."""
-    return _MESSAGE.fullmatch(message) is not None
 
 
 def message_step(message: str) -> int | None:
