@@ -155,6 +155,18 @@
           ],
           "title": "Made By"
         },
+        "made_with_team": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Made With Team"
+        },
         "name": {
           "title": "Name",
           "type": "string"

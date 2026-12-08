@@ -24,7 +24,7 @@ struct AgentsHome: View {
                     header: nil,
                     footer: String(localized: "Ask Dot for a big job and it hands parts to them. New agents are made on your Mac.", comment: "Agents: what agents are for")
                 ) {
-                    ForEach(model.chatList) { item in
+                    ForEach(model.agentList) { item in
                         switch item {
                         case .bot(let bot):
                             if bot.isDot {

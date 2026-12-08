@@ -45,6 +45,8 @@ struct BotsMemo {
     let bots: [Bot]
     let groups: [GroupChat]
     let chatList: [ChatListItem]
+    /// Every bot and group chat in the same order, the ones Home leaves out included (item 2892).
+    let agentList: [ChatListItem]
 }
 
 /// The app's one adapter to the engine (plan §5): it holds the engine of the paired daemon, mirrors the store's snapshot
