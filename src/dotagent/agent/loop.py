@@ -1781,7 +1781,8 @@ async def _asked_while_working(agent: AgentRun) -> list[ApprovalRecord]:
 async def _hold_for_answers(agent: AgentRun) -> None:
     """A finish does not end a run while a question it asked with ``ask_user`` is open (item 2888): the run waits for
     the owner, as "Waiting for you" (its status is ``blocked``), and returns once something reached its inbox, which an
-    answer does (``RunManager._carry_on``), or the question's time (``[policy] approval_timeout_s``) passed, when the
+    answer does (``RunManager._carry_on``), or a message reached the chat's queue, which starts the next run once this
+    one ends (``RunInbox.note_queued``), or the question's time (``[policy] approval_timeout_s``) passed, when the
     run ends as a wait as it did. The answer is read by the loop as the run's next turn, in the same run with its
     context. Only a run the owner watches and can answer while it works holds: a yolo run, a delegated run and a run
     nobody watches (a schedule's firing) end and are carried on by their answers, as before. The time it waited does not
@@ -1793,11 +1794,15 @@ async def _hold_for_answers(agent: AgentRun) -> None:
     if not can_answer or agent.inbox.asks() or not await _watched_top(agent):
         return
     store = agent.runtime.store
+    # Read before the queue is: a message queued in between still ends the hold.
+    seen: int = agent.inbox.queued_count
+    if await store.list_queued(run.thread_id):
+        return
     waited: float = time.monotonic()
     await store.set_run_status(run.id, "blocked")
     try:
         async with asyncio.timeout(agent.runtime.config.policy.approval_timeout_s):
-            await agent.inbox.arrival()
+            await agent.inbox.arrival_or_queued(seen)
     except TimeoutError:
         log.info("answers_not_given_in_time", run_id=run.id)
     finally:
