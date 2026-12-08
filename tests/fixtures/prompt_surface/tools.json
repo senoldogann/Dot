@@ -35,7 +35,7 @@
     }
   },
   {
-    "description": "Run AppleScript or JXA via osascript and return text output. Faster and more reliable than UI automation for scriptable apps (Finder, Mail, Calendar, Reminders, Notes, Music, Safari, Messages, System Events, Office); use find_help or `sdef <app>` to inspect dictionaries. First use may trigger a macOS Automation permission prompt; pass timeout_s (max 110) for slow scripts. Outside yolo the sandbox seals the script's files, not the target app's own permissions. Prefer desktop_act for UI controls and browser_eval for web pages.",
+    "description": "Run AppleScript or JXA via osascript and return its text. More reliable than UI automation for scriptable apps (Finder, Mail, Calendar, Notes, Safari, Messages, System Events, Office); find_help or `sdef <app>` shows dictionaries. First use may ask macOS for Automation permission; pass timeout_s (max 110) for slow scripts. A timed-out script may still run in its app; check before resending. Outside yolo the sandbox seals the script's files, not the app's own powers. Prefer desktop_act for UI controls and browser_eval for web pages.",
     "name": "apple_script",
     "parameters": {
       "additionalProperties": false,

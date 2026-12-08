@@ -1093,8 +1093,9 @@ times out is killed with the commands it started (it runs as the leader of a pro
 is killed, and a process that does not exit when killed is logged, never raised in place of the timeout's own error,
 item 1299), after `[desktop] osascript_timeout_s` or the `timeout_s` the run gives a script that starts an
 application or works on a large document (at most 110 s, item 1180); the application may go on with what it was asked,
-which the timeout says. A tool's own limit (the `timeout_s` its `tool_call` event carries) holds the time the tool
-spends, not the time its call spends at the gate or in a hold of the run: a `tool_result` carries `seconds` (the whole
+which the timeout says and the tool's description too (item 2951), so that the model looks before it sends a
+timed-out script again, as a mail would otherwise be sent twice. A tool's own limit (the `timeout_s` its `tool_call`
+event carries) holds the time the tool spends, not the time its call spends at the gate or in a hold of the run: a `tool_result` carries `seconds` (the whole
 call), `waited_s` (at the gate, and in a hold), `ran_s` (in the tool, item 1406) and `ran` (whether the call reached its tool
 at all, item 2356), and a tool that is still running
 more than five seconds past its limit, cut or not, is logged as `tool_overran`. The calls a `code_run`'s code makes are calls of the run's own with the same two events, which carry `"via": "code"` and `"parent_call_id"`, the id of the `code_run` call (item 1501; [Code mode](code-mode.md)). `web_search` climbs a ladder of engines until one answers. Settings › Web search orders them (items
