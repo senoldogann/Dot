@@ -73,7 +73,7 @@ final class AppModel {
     /// team's bots at work). The dictionary itself changes only when a chat is opened or closed.
     private(set) var chatSlots: [String: ChatSlot] = [:]
     private(set) var galleryCache = GalleryCache()
-    @ObservationIgnored private var galleryReads: [String: (id: UUID, task: Task<SettingsFailure?, Never>)] = [:]
+    @ObservationIgnored private var galleryReads: [String: (id: UUID, cursor: String?, task: Task<SettingsFailure?, Never>)] = [:]
     @ObservationIgnored private(set) var galleryEpoch = UUID()
     private(set) var outbox: [OutboxItem] = []
     private(set) var accepted: [String: AcceptedMessage] = [:]
@@ -1046,7 +1046,13 @@ extension AppModel {
 
     func readGallery(_ thread: String, before cursor: String?) async -> SettingsFailure? {
         guard !goneChats.contains(thread) else { return nil }
-        if let waiting = galleryReads[thread] { return await waiting.task.value }
+        // A read of the same page is joined; a read of the first page replaces a "Load more" still on its way, whose page
+        // the cache would drop anyway once the first page resets the list.
+        if let waiting = galleryReads[thread] {
+            if waiting.cursor == cursor { return await waiting.task.value }
+            guard cursor == nil else { return nil }
+            waiting.task.cancel()
+        }
         let reading = UUID()
         let task = Task { [weak self] () -> SettingsFailure? in
             guard let self else { return nil }
@@ -1061,7 +1067,7 @@ extension AppModel {
             case .loading: return nil
             }
         }
-        galleryReads[thread] = (reading, task)
+        galleryReads[thread] = (reading, cursor, task)
         return await task.value
     }
 
