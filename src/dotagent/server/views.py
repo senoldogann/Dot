@@ -897,6 +897,16 @@ class DecisionRequest(FrozenModel):
     by: Literal["ui", "cli"] = "ui"
     # A payment's yes carries the owner's own proof (item 2339): Face ID in Dot Next, a passkey in the web UI.
     proof: PaymentProof | None = None
+    # With a yes to a hand-off's card of a payment, "Allow Dot to do this payment" (item 2965): the yes then needs the
+    # proof, and no note.
+    allow_payment: bool = False
+
+    @model_validator(mode="after")
+    def _allowing_is_a_plain_yes_of_the_pages(self) -> "DecisionRequest":
+        """Allowing a payment is a yes of the pages, with no "don't ask again" (item 2965)."""
+        if self.allow_payment and not (self.approve and not self.remember and self.by == "ui"):
+            raise ValueError("allowing a payment is a yes of the pages, with no 'don't ask again'")
+        return self
 
 
 class RuleRequest(FrozenModel):

@@ -1,6 +1,7 @@
 // Files attached to a message: picked, dropped or pasted, uploaded at once, and listed with their state until the message goes.
 // A long text pasted goes as a file of its own (item 269), and a file listed opens beside the conversation once uploaded.
 
+import { bubbleSave } from "./gallery.js";
 import { api, blobUrl, partialBlob, uploadFile } from "./api.js";
 import { el, requestFile } from "./dom.js";
 import { icon } from "./icons.js";
@@ -223,7 +224,7 @@ export function sentFiles(files) {
     "div",
     { class: "attach-list sent" },
     others.map((file) =>
-      el(
+      el("div", { class: "gallery-bubble-item" }, el(
         "button",
         {
           class: "attach-chip ready",
@@ -239,7 +240,7 @@ export function sentFiles(files) {
           el("span", { class: "attach-file-name" }, middleName(file.name)),
           el("span", { class: "muted" }, sizeLabel(file.size)),
         ),
-      ),
+      ), bubbleSave("attachment", file.id)),
     ),
   );
 }
@@ -355,7 +356,8 @@ function sentVideo(file) {
  * shows them. Null when it carried none. */
 export function sentPictures(files) {
   const tiles = files.filter((file) => file.kind === "image" || file.kind === "video");
-  return tiles.length === 0 ? null : el("div", { class: "attach-list sent pictures" }, tiles.map((file) => (file.kind === "video" ? sentVideo(file) : sentPicture(file))));
+  return tiles.length === 0 ? null : el("div", { class: "attach-list sent pictures" }, tiles.map((file) => el("div", { class: "gallery-bubble-item" },
+    file.kind === "video" ? sentVideo(file) : sentPicture(file), bubbleSave("attachment", file.id))));
 }
 
 /**

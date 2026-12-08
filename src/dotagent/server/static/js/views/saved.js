@@ -3,12 +3,14 @@
 // under a saved title in its chat, it becomes the output's next revision, and an earlier one can be restored. Pin keeps a
 // row on top, Remove takes one out with all its revisions; deleting the chat it came from takes it out too.
 
-import { api, query, sharedGet } from "../api.js";
+import { api, blobUrl, query, sharedGet } from "../api.js";
 import { ago, clip, el } from "../dom.js";
+import { downloadGalleryFile } from "../gallery.js";
 import { icon } from "../icons.js";
 import { emptyPanel, errorPanel, loadingPanel, pageHead } from "../panels.js";
 import { forgetSaved } from "../savedstate.js";
 import { openSaved } from "../savedviewer.js";
+import { openViewer } from "../viewer.js";
 import { savedMeta } from "../savedwords.js";
 import { t } from "../i18n.js";
 import { attempt, confirmDialog, toast } from "../ui.js";
@@ -40,7 +42,19 @@ export function mount(root) {
 
   function row(output) {
     const open = el("button", { class: "saved-open", type: "button" }, el("span", { class: "row-title" }, output.title));
-    open.addEventListener("click", () => void attempt(() => openSaved(output, open, () => void load())));
+    open.addEventListener("click", () => {
+      if (output.kind === "image") {
+        void attempt(async () => {
+          const url = await blobUrl(`/saved/${encodeURIComponent(output.id)}/image`);
+          openViewer({ title: output.title, page: false, content: el("img", { class: "viewer-picture-image", alt: output.title, src: url }),
+            onClose: () => { URL.revokeObjectURL(url); open.focus(); } });
+        });
+      } else if (output.kind === "file" || output.kind === "video") {
+        void downloadGalleryFile(`/api/saved/${encodeURIComponent(output.id)}/file`, output.title);
+      } else {
+        void attempt(() => openSaved(output, open, () => void load()));
+      }
+    });
     const chat = chats.get(output.thread_id);
     const from =
       chat === undefined

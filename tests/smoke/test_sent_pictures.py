@@ -10,6 +10,7 @@ import zlib
 from collections.abc import AsyncIterator
 from pathlib import Path
 
+import httpx
 import pytest
 import pytest_asyncio
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
@@ -74,8 +75,8 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
     )
     # The pictures are described first, by the vision model, which is the scripted one here.
     described: ScriptedTurn = ScriptedTurn(text="A red square and a blue one.", calls=())
-    # Three runs of the module, each described and answered: the turns are taken in order, whichever test runs first.
-    await built.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, [described, answer] * 3))
+    # Each run of the module is described and answered, whichever test runs first.
+    await built.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, [described, answer] * 4))
     try:
         yield built
     finally:
@@ -277,5 +278,52 @@ async def test_a_photo_opens_full_screen_at_its_own_size_from_the_box_and_from_t
             await tile.click()
             await _shows_at_its_own_size(page, "terrace.png", 640, 480)
             await expect(tile).to_be_focused()
+        finally:
+            await browser.close()
+
+
+async def test_gallery_shows_a_sent_photo_and_saves_it_to_saved(
+    runtime: Runtime, served: tuple[RunManager, str]
+) -> None:
+    _, address = served
+    photo = await asyncio.to_thread(
+        store_attachment, runtime.workspace, "on-holiday.png", "image/png", _png(100, 80, 120, 185, 210)
+    )
+    async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as client:
+        sent = await client.post(
+            "/api/runs", json={"goal": "A holiday photo", "model": SCRIPTED_MODEL, "attachments": [photo.id]}
+        )
+        assert sent.status_code == 201, sent.text
+        run = await _ended(runtime, sent.json()["id"])
+        assert run.status == "done"
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
+        try:
+            page = await browser.new_page(viewport={"width": 1280, "height": 800})
+            await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+            await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+            await page.goto(f"{address}/#/runs/{run.id}")
+            # Save the owner's message before the Gallery has a chance to keep it.
+            message = page.locator(".run-thread .user-message")
+            await message.get_by_role("button", name="Save", exact=True).click()
+            await expect(message.get_by_role("button", name="Saved", exact=True)).to_be_disabled()
+            await page.goto(f"{address}/#/saved")
+            await expect(page.locator(".saved-row").get_by_role("button", name=photo.name)).to_have_count(1)
+            await page.goto(f"{address}/#/runs/{run.id}")
+            await page.get_by_test_id("chat-more").click()
+            await page.get_by_role("menuitem", name="Gallery").click()
+            gallery = page.get_by_role("dialog", name="Gallery")
+            await expect(gallery).to_be_visible()
+            await expect(gallery.get_by_role("button", name=photo.name)).to_be_visible()
+            await expect(gallery.locator(".gallery-grid img")).to_have_js_property("naturalWidth", 100)
+            await gallery.get_by_role("button", name=photo.name).click()
+            await expect(page.get_by_role("dialog", name=photo.name)).to_be_visible()
+            await page.keyboard.press("Escape")
+            await gallery.get_by_role("button", name="Save", exact=True).click()
+            await expect(gallery.get_by_role("button", name="Saved", exact=True)).to_be_disabled()
+            await gallery.get_by_role("button", name="Show in chat").click()
+            await expect(page.locator(".user-message.find-hit")).to_have_count(1)
+            await page.goto(f"{address}/#/saved")
+            await expect(page.locator(".saved-row").get_by_role("button", name=photo.name)).to_have_count(1)
         finally:
             await browser.close()

@@ -148,11 +148,13 @@ GET /api/doctor
 GET /api/drafts
 GET /api/drafts/{draft_id}
 GET /api/failsafe
-GET /api/files/image
+GET /api/files/download # Download an item proven to belong to the requested chat.
+GET /api/files/image # Show a file preview, or an image checked against this chat's Gallery.
 GET /api/files/look
 GET /api/files/media
 GET /api/files/page
 GET /api/files/preview
+GET /api/files/thumbnail # Read the cached thumbnail of a verified Gallery item.
 GET /api/files/web-page
 GET /api/images/{name}
 GET /api/initiative
@@ -209,6 +211,9 @@ GET /api/runs/{run_id}/stats
 GET /api/runs/{run_id}/stream
 GET /api/saved
 GET /api/saved/{output_id}
+GET /api/saved/{output_id}/file # Copy a file the owner kept in Saved.
+GET /api/saved/{output_id}/image # Preview a photo the owner kept in Saved.
+GET /api/saved/{output_id}/thumbnail # Draw a thumbnail for a photo in Saved.
 GET /api/schedule-offers
 GET /api/schedules
 GET /api/schedules/results
@@ -243,6 +248,7 @@ GET /api/threads/stream
 GET /api/threads/view
 GET /api/threads/{thread_id}/automations
 GET /api/threads/{thread_id}/branched-from
+GET /api/threads/{thread_id}/gallery # List this chat's attachments and tool-produced files.
 GET /api/threads/{thread_id}/helpers
 GET /api/threads/{thread_id}/queue
 GET /api/threads/{thread_id}/reactions
@@ -400,6 +406,8 @@ POST /api/teams/{team_id}/hide
 POST /api/teams/{team_id}/unhide
 POST /api/tells/dismissed
 POST /api/threads/{thread_id}/branch
+POST /api/threads/{thread_id}/gallery/save # Save a verified item from an open chat message.
+POST /api/threads/{thread_id}/gallery/{item_id}/save # Keep a verified Gallery item in Saved.
 POST /api/threads/{thread_id}/queue
 POST /api/threads/{thread_id}/queue/resume
 POST /api/threads/{thread_id}/send-result
@@ -450,7 +458,8 @@ WS /api/voice/live
 def _phone_routes() -> dict[str, PhoneAccess]:
     routes: dict[str, PhoneAccess] = {}
     for access, declarations in _DECLARATIONS.items():
-        for key in declarations.strip().splitlines():
+        for line in declarations.strip().splitlines():
+            key = line.partition(" # ")[0]
             if key in routes:
                 raise RuntimeError(f"duplicate phone access declaration: {key}")
             routes[key] = access

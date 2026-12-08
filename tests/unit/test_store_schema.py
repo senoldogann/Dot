@@ -30,6 +30,7 @@ _PINNED: dict[int, str] = {
     7: "96d00a6bce194993f850d0fa7daba29ff539b1d4c2c5392ee45e1bbd2c7702c8",
     8: "2328b6ff7e008b5953b29765517ead4c3e89b25a0ec97e6c0467abca91d1edee",
     9: "13716559261ba852525b07c39f604f8aa834331f03d1702aa80b1850504da0a9",
+    10: "1ff5518b61962bea6870ff06804837b1a6ad2b6e7426f72db21d8c2681438460",
 }
 
 
@@ -78,6 +79,64 @@ async def test_a_new_database_is_made_at_the_schema_version_with_the_pinned_tabl
     )
     # A new database has nothing to keep: no copy is made.
     assert not (tmp_path / BEFORE_UPGRADE_DIR).exists()
+
+
+async def test_a_version_9_database_keeps_saved_pages_when_files_can_share_their_titles(tmp_path: Path) -> None:
+    database: Path = tmp_path / "dot.sqlite3"
+    with sqlite3.connect(database) as legacy:
+        legacy.executescript(
+            """
+            PRAGMA user_version = 9;
+            CREATE TABLE saved_outputs (
+                id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL, pinned_at REAL,
+                created_at REAL NOT NULL, updated_at REAL NOT NULL, revision INTEGER NOT NULL
+            );
+            CREATE UNIQUE INDEX saved_outputs_title ON saved_outputs(thread_id, title);
+            INSERT INTO saved_outputs VALUES ('saved-page', 'chat', 'report', 'page', NULL, 1, 2, 1);
+            CREATE TABLE saved_output_revisions (
+                output_id TEXT NOT NULL, revision INTEGER NOT NULL, page_id TEXT NOT NULL UNIQUE, run_id TEXT NOT NULL,
+                html TEXT NOT NULL, source TEXT NOT NULL, created_at REAL NOT NULL, PRIMARY KEY (output_id, revision)
+            );
+            INSERT INTO saved_output_revisions VALUES ('saved-page', 1, 'page-1', 'run', '<p>Report</p>', 'save', 1);
+            """
+        )
+    store: Store = await Store.open(database, tmp_path / "images")
+    try:
+        page = await store.get_saved_output("saved-page")
+        assert (page.thread_id, page.title, page.kind, page.revision, page.page_id) == (
+            "chat",
+            "report",
+            "page",
+            1,
+            "page-1",
+        )
+    finally:
+        await store.close()
+
+    assert _version(database) == SCHEMA_VERSION == 10
+    (backup,) = (tmp_path / BEFORE_UPGRADE_DIR / "v9").glob("dot-*.sqlite3.gz")
+    with sqlite3.connect(_unpacked(backup, tmp_path / "before.sqlite3")) as before:
+        assert before.execute("SELECT id FROM saved_outputs").fetchall() == [("saved-page",)]
+        assert "asset_ref" not in {row[1] for row in before.execute("PRAGMA table_info(saved_outputs)")}
+        assert (
+            "WHERE"
+            not in before.execute("SELECT sql FROM sqlite_master WHERE name = 'saved_outputs_title'").fetchone()[0]
+        )
+
+    with sqlite3.connect(database) as migrated:
+        assert migrated.execute("SELECT asset_ref FROM saved_outputs").fetchone() == (None,)
+        migrated.execute("INSERT INTO saved_outputs VALUES ('file-1', 'chat', 'report', 'file', NULL, 1, 2, 1, '{}')")
+        migrated.execute("INSERT INTO saved_outputs VALUES ('file-2', 'chat', 'report', 'file', NULL, 1, 2, 1, '{}')")
+        with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
+            migrated.execute(
+                "INSERT INTO saved_outputs VALUES ('page-2', 'chat', 'report', 'page', NULL, 1, 2, 1, NULL)"
+            )
+
+    after_upgrade: str = _tables_digest(database)
+    reopened: Store = await Store.open(database, tmp_path / "images")
+    await reopened.close()
+    assert _tables_digest(database) == after_upgrade
+    assert list((tmp_path / BEFORE_UPGRADE_DIR / "v9").glob("dot-*.sqlite3.gz")) == [backup]
 
 
 async def test_a_database_from_before_versions_is_copied_then_brought_to_the_version_and_keeps_its_rows(

@@ -796,7 +796,9 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                 {"approval_id": approval_id},
             )
         if not (request.approve and request.remember):
-            return await ctx.manager.decide(approval_id, request.approve, request.by, request.note, request.proof)
+            return await ctx.manager.decide(
+                approval_id, request.approve, request.by, request.note, request.proof, request.allow_payment
+            )
         record: ApprovalRecord = await store.get_approval(approval_id)
         found: tuple[str, str] | None = await _rememberable(record)
         if found is None:

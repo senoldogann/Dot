@@ -1,5 +1,6 @@
 // One tool call of a run: a collapsed row that shows what ran and how it went, and opens to the arguments and output.
 
+import { bubbleSave } from "./gallery.js";
 import { experimentalBadge, isExperimentalTool } from "./experimental.js";
 import { api, imageUrl } from "./api.js";
 import { codeBlock } from "./codeblock.js";
@@ -273,7 +274,7 @@ export function pictureCard(name) {
       holder.disabled = true;
     },
   );
-  return el("figure", { class: "shown-picture" }, holder);
+  return el("figure", { class: "shown-picture" }, holder, bubbleSave("path", name));
 }
 
 /** @typedef {{ run_id: string, ts: number, kind: string, data: Record<string, unknown> }} PictureEvent */
@@ -306,7 +307,7 @@ export function madePictures(runId, events) {
  * @param {string[]} names
  */
 function pictureStrip(names) {
-  return el("div", { class: "answer-pictures", role: "list", "aria-label": t("tools.picturesMade") }, ...names.map((name) => el("div", { role: "listitem" }, thumbnail(name, t("tools.pictureMade"), t("tools.pictureFull")))));
+  return el("div", { class: "answer-pictures", role: "list", "aria-label": t("tools.picturesMade") }, ...names.map((name) => el("div", { role: "listitem" }, thumbnail(name, t("tools.pictureMade"), t("tools.pictureFull")), bubbleSave("path", name))));
 }
 
 /** Put the strip of `names` under the answer `answer` (an `answerMessage`), over its foot,
