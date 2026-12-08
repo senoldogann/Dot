@@ -246,6 +246,24 @@ def client_metadata(redirect_uri: str) -> OAuthClientMetadata:
     )
 
 
+def canonical_root_issuer(url: str) -> str:
+    """Normalize a root authorization-server URL by stripping a trailing slash (``https://host/`` -> ``https://host``)
+    while leaving non-root paths untouched (item 2929). Matches :func:`mcp.client.auth.utils.issuers_match` so RFC 9728
+    servers whose ``authorization_servers`` entry carries a root trailing slash align with RFC 8414 ``issuer``
+    strings."""
+    parsed = urlparse(url)
+    if parsed.path == "/" and not parsed.query and not parsed.fragment and parsed.scheme and parsed.netloc:
+        return f"{parsed.scheme}://{parsed.netloc}"
+    return url
+
+
+class DotOAuthClientProvider(OAuthClientProvider):
+    """MCP ``OAuthClientProvider`` with root trailing-slash issuer normalization on PRM discovery (item 2929)."""
+
+    def _select_authorization_server(self, advertised: list[str]) -> str:
+        return canonical_root_issuer(super()._select_authorization_server(advertised))
+
+
 def _provider(
     config: McpServerConfig,
     storage: FileTokenStorage,
@@ -257,12 +275,13 @@ def _provider(
 ) -> OAuthClientProvider:
     if config.url is None:
         raise McpError("only an MCP server at a URL signs in", {"server": config.name})
-    provider: OAuthClientProvider = OAuthClientProvider(
+    provider: OAuthClientProvider = DotOAuthClientProvider(
         server_url=config.url,
         client_metadata=client_metadata(redirect_uri),
         storage=storage,
         redirect_handler=redirect,
         callback_handler=callback,
+        client_metadata_url=config.client_metadata_url,
     )
     # The library reads the tokens back from the file but not when they run out, which it learns only from a token it
     # receives itself; told it here, it renews a token that ran out while the daemon was stopped instead of using it.

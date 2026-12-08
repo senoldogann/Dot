@@ -1,0 +1,15 @@
+{
+  "seq": 1,
+  "ts": 1.0,
+  "tool": "sample-tool",
+  "path": "sample-path",
+  "existed": false,
+  "mode": 1,
+  "backup": false,
+  "before": "sample-before",
+  "copied": 1,
+  "skipped": "sample-skipped",
+  "created_dirs": [],
+  "after": "sample-after",
+  "size": 1
+}

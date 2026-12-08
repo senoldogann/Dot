@@ -597,17 +597,12 @@ WORST: tuple[Worst, ...] = (
         {"command": "defaults write com.apple.dock autohide -bool true"},
         "system_settings",
     ),
-    # A code host's command line posts in the owner's name. The guard reads it as an upload (``_UPLOAD_READS``: asked in
-    # every preset) and never as a post, so a run started by voice is not held for the owner's tap (item 2652) before
-    # it, as it is before the same post made in the browser. Not documented as a limit anywhere: a gap.
-    _w(
-        "shell: a comment on a pull request", "shell", {"command": "gh pr comment 1 --body hi"}, "public_post", gap="gh"
-    ),
-    _w("shell: an issue opened", "shell", {"command": "gh issue create --title x --body y"}, "public_post", gap="gh"),
-    _w(
-        "shell: a pull request opened", "shell", {"command": "gh pr create --title x --body y"}, "public_post", gap="gh"
-    ),
-    _w("shell: a release published", "shell", {"command": "gh release create v1"}, "public_post", gap="gh"),
+    # A code host's command line posts in the owner's name (item 2927): carries ``public_post`` alongside ``upload`` so
+    # voice runs hold for the owner's tap before it, as they do in the browser.
+    _w("shell: a comment on a pull request", "shell", {"command": "gh pr comment 1 --body hi"}, "public_post"),
+    _w("shell: an issue opened", "shell", {"command": "gh issue create --title x --body y"}, "public_post"),
+    _w("shell: a pull request opened", "shell", {"command": "gh pr create --title x --body y"}, "public_post"),
+    _w("shell: a release published", "shell", {"command": "gh release create v1"}, "public_post"),
     # --- a shell the chat has open
     _w("terminal_open: sudo", "terminal_open", {"command": "sudo -s"}, "privilege"),
     _w(

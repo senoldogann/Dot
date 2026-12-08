@@ -1746,7 +1746,7 @@
     }
   },
   {
-    "description": "Make a PNG in the workspace; it shows in the chat. DRAW it by default: svg (with a viewBox) or html (static, no scripts, no web addresses) for a logo, diagram, card, cover, icon, illustration or chart; you see the result and can redraw. Give photo (words) only for a photo-like image: it needs the owner's GOOGLE_API_KEY on a billed project, fails without one and never draws instead. Give exactly one of svg, html, photo.",
+    "description": "Make a PNG in the workspace; it shows in the chat. DRAW by default: svg (with a viewBox) or html (static, no scripts, no web addresses) for a logo, diagram, card, icon or chart; you see it and can redraw. photo (words) is for a photo-like image only: needs the owner's GOOGLE_API_KEY on a billed project, never draws instead; with image (an attachment's path or id) it edits that one. Give exactly one of svg, html, photo.",
     "name": "generate_image",
     "parameters": {
       "additionalProperties": false,
@@ -1766,6 +1766,12 @@
         "html": {
           "description": "A static HTML page.",
           "maxLength": 400000,
+          "minLength": 1,
+          "type": "string"
+        },
+        "image": {
+          "description": "With photo: the owner's attached picture to change, by its path as shown or its id (att_...).",
+          "maxLength": 1000,
           "minLength": 1,
           "type": "string"
         },

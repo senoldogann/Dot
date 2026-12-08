@@ -363,10 +363,11 @@ answer keeps its words, Ollama's too.
   written again; a compaction that folded it away has it handed again. The rules are never kept: a change of them (a
   new version of Dot, another mode or approval, your free mode), a history written anew (a compaction, a rewind to a
   version before), kept instructions that hold a value saved as a secret since they were written (item 2376: the
-  parts are masked as they are written) or differences past 6,000 characters write the instructions again as they
+  parts are masked as they are written), a line deleted from what Dot knows of you (`memory`, item 2927: so deleted
+  profile lines are neither kept in the pinned prompt nor repeated under *No longer*) or differences past 6,000 characters write the instructions again as they
   stand, and a note of the
   old ones still in the chat is said to hold no more. Each run records which it was (`prompt_pin`: `reason` `first`,
-  `kept`, `rules`, `secret`, `history` or `size`, the parts that differ and whether a note told them). Before item 2268 the system prompt differed
+  `kept`, `rules`, `secret`, `memory`, `history` or `size`, the parts that differ and whether a note told them). Before item 2268 the system prompt differed
   from the run before it in 21 of 59 follow-ups of 2026-11-29 and 11-30, which read 0 to 1 % of their first step from
   the cache where the others read 92 %. A run on your Claude plan and a part handed to a plain helper, whose chat no second run follows, get the
   instructions of the moment and keep nothing; such a run says once that a note of kept instructions still standing

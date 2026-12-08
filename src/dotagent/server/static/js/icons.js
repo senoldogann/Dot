@@ -520,6 +520,7 @@ const FRAMES = {
   arrowUp: [2.92, 2.92, 18.16],
   arrowUpDown: [0.99, 0.99, 22.02],
   badgeCheck: [-0.97, -0.97, 25.95],
+  bookmark: [1.7, 1.7, 20.59],
   brain: [-0.97, -0.97, 25.95],
   calendarClock: [-0.14, -0.64, 25.29],
   check: [3.27, 2.77, 17.45],
