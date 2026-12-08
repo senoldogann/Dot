@@ -18,7 +18,7 @@ const WINK_MS = 1600;
 // Dot before the owner chooses: the round face in the amber of its old badge.
 const DOT_LOOK = { shape: "circle", expression: "neutral", colour: "amber" };
 // How a face's state shows: the animation posed and, at rest, the expression that replaces the look's own.
-export const FACE_OF_STATE = {
+const FACE_OF_STATE = {
   idle: { animation: "idle", expression: null },
   working: { animation: "idle", expression: "attentive" },
   waiting: { animation: "notify", expression: null },

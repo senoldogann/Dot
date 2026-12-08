@@ -1420,10 +1420,9 @@ plan's step at work, and the light over the words of a thought being written (a 
 rise and fade, item 643). Dot's mark is a ball of black with the character's eyes in white and a faint white hairline
 round it (item 1081: flat, as the phone's icon, the owner's ask that the new mark be everywhere; item 642's ball of
 obsidian with eyes of gold before it), the o of the wordmark "dot" between a d and a t drawn in one line
-(`static/index.html`); the favicon and the menu bar's icons are drawn from it (`desktop/icons/render.py`), and the
-wordmark heads the sign-in card. The icons of an app are flat (item 1069, the owner's choice of three drawn for them):
-the two eyes in white on a tile of black, no ball, light or gold, the web app's icons, the home screen's, the iPhone
-app's and, on the macOS tile, the desktop app's alike (item 1081). A window
+(`static/index.html`); the menu bar's icons are drawn from it (`desktop/icons/render.py`), and the
+wordmark heads the sign-in card. The icons of an app are the app icon of item 2970 (below), the web app's, the home
+screen's, the iPhone app's and, on the macOS tile, the desktop app's alike. A window
 that opens the UI plays the opening once: the d and the t hop up, the dot drops in with its eyes shut, bounces twice,
 opens its eyes and blinks, and the page shows through, 1.3 s in all; a click or a key cuts it short, it takes no
 pointer, and it plays neither on a reload nor under reduced motion. The look, the scheme and the density you chose are
@@ -1443,9 +1442,9 @@ in a row (item 458, once); and when Dot has something to tell you on its own: th
 570) and what a watcher tells (item 571; see [Dot comes to you](proactive.md)). It says nothing while you are looking at
 that run: its page open, the tab visible and the window active. On another page, in a background tab or in an inactive
 window you are told; "Tell me even when I am looking" under the same setting turns the rule off. Clicking a notification
-opens what it tells of. The tab's icon is the same face in the state of the whole of Dot (amber ring while something
-waits for you, working while a run is active, still otherwise), and a notification carries the face in the state it
-tells of.
+opens what it tells of. The tab's icon is the app icon chosen in Settings › Appearance (item 2970) with a spot for the
+state of the whole of Dot in its corner (blue while something waits for you, amber while a run is active, none
+otherwise), and a notification carries the same app icon.
 
 Ctrl-C stops the daemon: the runs that are going on are cancelled, and the browser and the other services are closed.
 
@@ -2076,10 +2075,17 @@ of Dot.app, which `desktop/fetch-tools.sh` puts in `desktop/src-tauri/resources/
 and shows what it always showed. The app other Macs install, signed with a Developer ID, notarized and
 updating itself, with those tools in its Resources, signed too, is a release's, which `desktop/release.sh` builds (see
 [Releasing](operations.md#releasing)). The
-icons come from Dot's mark: `uv run python desktop/icons/render.py` draws the favicon, the app icon (the white eyes on
-the macOS tile of black, item 1081), the three menu bar icons (their hairline wider, so the ball holds on a dark bar),
-the web app's icons and its maskable one (the eyes inside the circle a phone may cut it to), and `npm run icons` makes the bundle's
-set from the app icon. The manifest names only PNGs, the 180 px touch icon among them (item 661): iOS 26 opens what is
+app icon (item 2970) is a picture, a cream hexagon face on graphite, whose 1024 px master is the iPhone app's
+(`ios/Next/Resources/Assets.xcassets/AppIcon.appiconset`), beside a second one, the plush face on brown
+(`AppIcon-Plush.appiconset`): `uv run python desktop/icons/render.py` scales them with `sips` to the tab's icon, the web
+app's icons and its maskable one (the same 512 px picture: the face reaches 0.76 of the half width from the middle,
+inside the 0.8 circle a phone may cut it to), the home screen's touch icons (the
+second's under `static/icons/plush`) and the desktop app's icon (the default on the macOS tile), cuts each to a palette
+so it stays small, and draws the three menu bar icons, which keep Dot's character (their hairline wider, so the ball
+holds on a dark bar); `npm run icons` makes the bundle's set from the app icon. Settings › Appearance › App icon
+chooses the icon of a browser (kept in it, as the other looks are): the tab wears it, with an amber spot in its corner
+while Dot works and a blue one while something waits for you, and so do the page's notifications, the service worker's
+pushes (the page names the choice in the worker's address) and the home screen's icon of a phone that adds Dot next. The manifest names only PNGs, the 180 px touch icon among them (item 661): iOS 26 opens what is
 added to the Home Screen as a web app and takes its icon from the manifest, where an SVG of any size outranked every
 picture and was not drawn, so an iPhone added Dot with the letter D. A phone that had Dot on its Home Screen keeps the
 icon it took then: remove Dot from the Home Screen and add it again for the new one. The app's own icon changes with the next build of Dot.app.

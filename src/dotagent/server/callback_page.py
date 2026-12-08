@@ -30,7 +30,10 @@ type Tone = Literal["ok", "bad", "neutral"]
 _STATIC: Path = Path(__file__).resolve().parent / "static"
 # The sheets of the interface, in the order its pages link them.
 _SHEETS: tuple[str, ...] = ("css/app.css", "css/themes.css")
-_FAVICON: str = "favicon.svg"
+# The tab's icon: the app icon (item 2970), a PNG.
+_FAVICON: str = "icons/favicon-64.png"
+_SVG: str = "image/svg+xml"
+_PNG: str = "image/png"
 _MARKS: str = "icons/plugins"
 # The marks of the providers, files of ``static/icons/plugins`` (the Accounts card's, accounts.js).
 PROVIDER_MARKS: dict[ProviderId, str] = {"google": "google-icon.svg", "microsoft": "microsoft-icon.svg"}
@@ -85,10 +88,11 @@ def page_style() -> PageStyle:
 
 
 @cache
-def _picture(relative: str) -> str:
-    """An SVG file of ``static`` as a ``data:`` address, which the page shows without asking the server for it."""
+def _picture(relative: str, media: str) -> str:
+    """A picture of ``static`` (of the media type ``media``) as a ``data:`` address, which the page shows without
+    asking the server for it."""
     body: bytes = (_STATIC / relative).read_bytes()
-    return f"data:image/svg+xml;base64,{base64.b64encode(body).decode('ascii')}"
+    return f"data:{media};base64,{base64.b64encode(body).decode('ascii')}"
 
 
 class Subject(FrozenModel):
@@ -201,7 +205,7 @@ def _mark_of(subject: Subject) -> str:
     inside: str = (
         _escaped(subject.name[:1])
         if subject.mark is None
-        else f'<img src="{_picture(f"{_MARKS}/{subject.mark}")}" alt="" width="24" height="24">'
+        else f'<img src="{_picture(f"{_MARKS}/{subject.mark}", _SVG)}" alt="" width="24" height="24">'
     )
     return f'<span class="callback-mark" aria-hidden="true">{inside}</span>'
 
@@ -231,7 +235,7 @@ def render(callback: Callback) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '<meta name="color-scheme" content="light dark">\n<meta name="referrer" content="no-referrer">\n'
         f"{themes}\n<title>{title} - Dot</title>\n"
-        f'<link rel="icon" href="{_picture(_FAVICON)}" type="image/svg+xml">\n'
+        f'<link rel="icon" href="{_picture(_FAVICON, _PNG)}" type="image/png">\n'
         f"<style>{page_style().text}</style>\n"
         '</head>\n<body>\n<main class="signin"><div class="card"><div class="stack">\n'
         f'<div class="signin-mark">{WORDMARK}</div>\n'

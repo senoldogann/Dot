@@ -187,6 +187,10 @@ export const TR_VIEWS = {
   "views.agents.allAgents": "Tüm botlar",
   // views/appearance.js
   "views.appearance.colourScheme": "Renk düzeni",
+  "views.appearance.appIcon": "Uygulama simgesi",
+  "views.appearance.appIconMinimal": "Sade",
+  "views.appearance.appIconPlush": "Pelüş",
+  "views.appearance.appIconHint": "Dot'un bu tarayıcıdaki simgesi: sekme, bildirimler ve Dot'u ana ekrana bir dahaki eklediğinizde ana ekran.",
   "views.appearance.useLabelForScheme": "{scheme} için {label} kullan",
   "views.appearance.useForSchemeOnly": "Yalnızca {scheme} için kullan",
   "views.appearance.lightAndDark": "açık ve koyu",

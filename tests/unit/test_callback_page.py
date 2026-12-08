@@ -50,8 +50,8 @@ def _body(page: str) -> str:
     return re.sub(r"<style>.*?</style>", "", page, flags=re.DOTALL)
 
 
-def _data_address(relative: str) -> str:
-    return f"data:image/svg+xml;base64,{base64.b64encode((_STATIC / relative).read_bytes()).decode('ascii')}"
+def _data_address(relative: str, media: str) -> str:
+    return f"data:{media};base64,{base64.b64encode((_STATIC / relative).read_bytes()).decode('ascii')}"
 
 
 @pytest.mark.parametrize("callback", _OUTCOMES, ids=lambda one: f"{one.outcome}-{one.reason is not None}")
@@ -62,7 +62,7 @@ def test_every_outcome_is_a_titled_page_in_dots_own_look_that_asks_the_server_fo
     assert re.findall(r"<h1[^>]*>(.*?)</h1>", page) == [title]
     sheets: str = "\n".join((_STATIC / "css" / name).read_text(encoding="utf-8") for name in ("app.css", "themes.css"))
     assert re.findall(r"<style>(.*?)</style>", page, re.DOTALL) == [sheets]
-    assert f'<link rel="icon" href="{_data_address("favicon.svg")}" type="image/svg+xml">' in page
+    assert f'<link rel="icon" href="{_data_address("icons/favicon-64.png", "image/png")}" type="image/png">' in page
     assert '<meta name="color-scheme" content="light dark">' in page
     assert WORDMARK in page
     # Nothing it shows is fetched (Dot's own Chrome refuses every file of the interface), and nothing leads into the
@@ -100,7 +100,10 @@ def test_the_status_of_a_page_says_whether_the_sign_in_went_on() -> None:
 def test_a_page_names_the_account_with_its_address_and_the_service_with_its_host() -> None:
     signed_in: str = _body(render(_OUTCOMES[0]))
     assert '<h1 class="page-title">Signed in to Google</h1>' in signed_in
-    assert f'src="{_data_address("icons/plugins/google-icon.svg")}"' in signed_in and "ada@example.com" in signed_in
+    assert (
+        f'src="{_data_address("icons/plugins/google-icon.svg", "image/svg+xml")}"' in signed_in
+        and "ada@example.com" in signed_in
+    )
     assert "Dot on this Mac already shows it" in signed_in
     # A provider with no mark of its own shows its initial.
     declined: str = _body(render(_OUTCOMES[2]))
