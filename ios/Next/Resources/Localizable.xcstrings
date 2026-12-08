@@ -22540,6 +22540,28 @@
         }
       }
     },
+    "Try": {
+      "comment": "Skills: puts the skill's example in the new chat's box as a draft, to read, change and send",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dene"
+          }
+        }
+      }
+    },
+    "Try %@": {
+      "comment": "VoiceOver: Try on a skill; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ becerisini dene"
+          }
+        }
+      }
+    },
     "Try a search": {
       "comment": "Web search: one search with this engine",
       "localizations": {
