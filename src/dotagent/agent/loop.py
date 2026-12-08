@@ -4,7 +4,7 @@ import asyncio
 import json
 import re
 import time
-from collections.abc import Awaitable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
@@ -3464,6 +3464,75 @@ async def _pinned_prompt(
     return pinned
 
 
+async def _notes_after_compaction(
+    history: Sequence[Message],
+    goal: Message,
+    started: str,
+    listed_since: str,
+    recalled_now: Callable[[str], Awaitable[str]],
+) -> str:
+    """What a run is handed again once a compaction folded messages away (:func:`notes_again`), read over the
+    ``history`` it left: the notes recalled for the user messages still there (``recalled_now``), and this run's own
+    messages, looked for from its ``goal`` on, since an earlier run's note may have the same words."""
+    said: list[str] = [message.content for message in history if message.role == "user"]
+    recalled_text: str = await recalled_now("\n".join(said))
+    this_run: str = "\n".join(message.content for message in _since_goal(history, goal) if message.role == "user")
+    return notes_again(started, this_run, listed_since, said, recalled_text)
+
+
+def _left_after_route_failure(
+    error: ProviderError | MissingSecretError, left: frozenset[str], routed: _Candidate
+) -> frozenset[str]:
+    """The models the run has worked on (``left``) once the step routed to ``routed`` failed with ``error``: a model
+    whose filter stopped the step joins them, since its filter stops the same conversation again: no later step is
+    routed to it, and the run does not move to it as a standby model either."""
+    return left | {routed.ref.label} if isinstance(error, ProviderFilterError) else left
+
+
+async def _step_route(
+    agent: AgentRun,
+    candidates: tuple[_Candidate, ...],
+    history: Sequence[Message],
+    skip: bool,
+    step: int,
+    failures: int,
+    failures_in_a_row: int,
+    retrying: bool,
+    retried: _Candidate | None,
+) -> _Candidate | None:
+    """The candidate that takes ``step`` (:func:`_route_step`), read over the history as the step sends it, without the
+    screenshots it drops; ``None`` when the step is not routed (``skip``) or there is no candidate. A step asked again
+    after its context was cut (``retrying``) keeps the candidate it had, ``retried``."""
+    if retrying:
+        return retried
+    if skip or not candidates:
+        return None
+    sent: list[Message] = drop_old_images(history, agent.runtime.config.agent.keep_recent_screenshots)
+    return await _route_step(agent, candidates, sent, step, failures, failures_in_a_row)
+
+
+async def _shrunk_for_overflow(
+    error: DotError,
+    retried: bool,
+    window: int,
+    estimated: int,
+    offered: tuple[ToolSpec, ...],
+    fit: Callable[[int, tuple[ToolSpec, ...]], Awaitable[int]],
+) -> int | None:
+    """The prompt's new estimate when the provider rejected the step's input as too long (:func:`_context_overflow`)
+    and ``fit`` cut the history to half the estimate (``estimated``) or the step's ``window``, whichever is smaller:
+    the exact window may be unknown and the estimate wrong, so the same model and step are asked again with
+    substantially more room. ``None`` for any other error, and when nothing more could be cut: the provider's own
+    rejection is then the answer, handled as any other. A step already asked again so (``retried``) is not again."""
+    if retried or not _context_overflow(error):
+        return None
+    try:
+        reduced: int = await fit(min(window, max(1, estimated // 2)), offered)
+    except ContextTooSmallError:
+        return None
+    return reduced if reduced < estimated else None
+
+
 async def run_agent(agent: AgentRun) -> RunOutcome:
     started: float = time.monotonic()
     runtime: Runtime = agent.runtime
@@ -3811,19 +3880,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
         # message's own or an earlier one's: those the context no longer carries are handed again after the summary
         # (item 404), as they stand now, stored, so that the next message's prefix holds them too.
         if ledger.compactions > compactions_before:
-            present: str = "\n".join(message.content for message in history if message.role == "user")
-            recalled_text: str = await recalled_now(present)
-            # This run's own note, looked for from its goal on: an earlier run's note may have the same words.
-            this_run: str = "\n".join(
-                message.content for message in _since_goal(history, goal) if message.role == "user"
-            )
-            again: str = notes_again(
-                started_text,
-                this_run,
-                listed_since,
-                [message.content for message in history if message.role == "user"],
-                recalled_text,
-            )
+            again: str = await _notes_after_compaction(history, goal, started_text, listed_since, recalled_now)
             if again != "":
                 history.append(await _stored_note(agent, again))
                 estimated = round(estimate_tokens([system, *history], offered) * ratio)
@@ -3954,13 +4011,17 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
             history.append(await _stored_note(agent, PLAN_CLOSED_NOTE))
             plan_told = None
         already_retried: bool = retry_after_compaction
-        if already_retried:
-            routed: _Candidate | None = retry_routed
-        elif route_skip or not candidates:
-            routed = None
-        else:
-            route_history: list[Message] = drop_old_images(history, config.keep_recent_screenshots)
-            routed = await _route_step(agent, candidates, route_history, steps + 1, failures, failures_in_a_row)
+        routed: _Candidate | None = await _step_route(
+            agent,
+            candidates,
+            history,
+            route_skip,
+            steps + 1,
+            failures,
+            failures_in_a_row,
+            already_retried,
+            retry_routed,
+        )
         route_skip = False
         retry_after_compaction = False
         step_ref: ModelRef = ref if routed is None else routed.ref
@@ -4056,28 +4117,23 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                     RESULT_EMPTY_REPLIES, {"model": step_ref.label, "step": steps, "nudges": nudges}
                 )
         except (ProviderError, MissingSecretError) as error:
-            if not already_retried and _context_overflow(error):
-                # The exact window may be unknown and the estimate may be wrong. Leave substantially more room,
-                # but keep the same model and step, and do not resend when history could not be shortened.
-                try:
-                    reduced: int = await fit_step_context(min(step_window, max(1, estimated // 2)), offered)
-                except ContextTooSmallError:
-                    # Nothing more can be cut: the provider's own rejection is the answer, handled as any other.
-                    reduced = estimated
-                if reduced < estimated:
-                    log.info(
-                        "step_context_retry",
-                        run_id=run.id,
-                        step=steps,
-                        model=step_ref.label,
-                        before=estimated,
-                        after=reduced,
-                    )
-                    await sink(_RESET)
-                    retry_after_compaction = True
-                    retry_routed = routed
-                    steps -= 1
-                    continue
+            reduced: int | None = await _shrunk_for_overflow(
+                error, already_retried, step_window, estimated, offered, fit_step_context
+            )
+            if reduced is not None:
+                log.info(
+                    "step_context_retry",
+                    run_id=run.id,
+                    step=steps,
+                    model=step_ref.label,
+                    before=estimated,
+                    after=reduced,
+                )
+                await sink(_RESET)
+                retry_after_compaction = True
+                retry_routed = routed
+                steps -= 1
+                continue
             if routed is not None:
                 # The routed model could not answer: the step is asked again on the run's own model.
                 log.warning("step_route_failed", run_id=run.id, step=steps, model=routed.ref.label, error=str(error))
@@ -4088,17 +4144,13 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                     True,
                 )
                 route_skip = True
-                if isinstance(error, ProviderFilterError):
-                    # Its filter stops the same conversation again: no later step is routed to it, and the run does
-                    # not move to it as a standby model either.
-                    left = left | {routed.ref.label}
-                    candidates = still_routable(candidates, left)
+                left = _left_after_route_failure(error, left, routed)
+                candidates = still_routable(candidates, left)
                 await sink(_RESET)
                 steps -= 1
                 continue
             standby: _Standby | None = await _to_standby(agent, ref, error, left, specs, steps)
-            if isinstance(error, ProviderRefusalError):
-                refusal_moved = True
+            refusal_moved = refusal_moved or isinstance(error, ProviderRefusalError)
             if standby is None and isinstance(error, ProviderRefusalError):
                 # No model of another family could take the run over: the step is asked again on its own model, whose
                 # refusal is then read as before (the grounds, then the parts it will do).
