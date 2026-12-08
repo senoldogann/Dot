@@ -229,6 +229,15 @@ async def _scroll_list_to_end(page: Page) -> int:
     return at
 
 
+async def _select_from_menu(page: Page, row: Locator) -> None:
+    """Start choosing chats from a row's menu (item 2885): the row is ticked and every other row shows its box."""
+    await _list_rested(page)
+    title: str = (await row.locator(".side-run-goal").text_content() or "").strip()
+    await row.get_by_role("button", name=f"More for {title}").click()
+    await _rested(page.get_by_role("menu", name=title))
+    await page.get_by_role("menu", name=title).get_by_role("menuitem", name="Select", exact=True).click()
+
+
 async def test_the_side_menu_stays_where_it_was_scrolled_through_a_delete_a_pin_and_a_run_wide_and_on_a_phone(
     runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path
 ) -> None:
@@ -270,15 +279,15 @@ async def test_the_side_menu_stays_where_it_was_scrolled_through_a_delete_a_pin_
                 await expect(side.get_by_text("Pinned", exact=True)).to_be_visible()
                 assert await _list_scroll(page) > before - _ROW_SLACK_PX
                 # So does Escape under Select: the chat whose box had the focus keeps it, far down the list.
-                await side.get_by_role("button", name="Select", exact=True).click()
                 before = await _scroll_list_to_end(page)
-                await side.locator("input.side-check").last.check()
+                await _select_from_menu(page, chats.last)
+                await expect(side.locator("input.side-check").last).to_be_checked()
                 await page.keyboard.press("Escape")
                 await expect(side.locator("input.side-check")).to_have_count(0)
                 assert await _list_scroll(page) > before - _ROW_SLACK_PX
                 # And a delete under Select, from the bar at the head of the list, leaves the list where the bar was.
-                await side.get_by_role("button", name="Select", exact=True).click()
                 await _scroll_list_to_end(page)
+                await _select_from_menu(page, chats.last)
                 picks: Locator = side.locator("label.side-pick")
                 doomed: str = (await picks.last.locator(".side-run-goal").text_content() or "").strip()
                 await picks.last.locator("input.side-check").check()

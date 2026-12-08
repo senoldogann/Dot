@@ -882,46 +882,7 @@ a.stage-name-link {
   position: relative;
 }
 
-.side-list-head {
-  position: relative;
-  z-index: 1;
-  height: 0;
-}
-
-.side-list-head[data-bare] {
-  height: calc(var(--space-3) + var(--leading-xs) + var(--space-1));
-}
-
-.side-list-head > button {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-2);
-}
-
-/* Select is a word of the label's line, not a button: small, muted, on no ground. */
-.side-list-head .btn {
-  padding: 0 var(--space-1);
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-  font-weight: var(--weight-label);
-}
-
-@media (pointer: fine) {
-  .side-list-head .btn {
-    min-height: 0;
-  }
-}
-
-@media (hover: hover) {
-  .side-list-head .btn:hover {
-    background: color-mix(in srgb, var(--text) 6%, transparent);
-    color: var(--text);
-  }
-}
-
-/* While chats are being chosen, this bar stands in for the head: the count, select all and delete. */
+/* While chats are being chosen, this bar stands at the head of the list: the count, select all and delete. */
 .side-select-bar {
   display: flex;
   flex-direction: column;
