@@ -72,8 +72,6 @@ const CORE = {
   "intent.sendToTask": "Göreve gönder",
   "intent.held": "Görev beklemede: devam etmesi için yazın",
   "intent.heldShort": "Devam etmesi için yazın",
-  "intent.steerPlaceholder": "Çalışan göreve yaz",
-  "intent.steerPlaceholderShort": "Çalışan göreve yaz",
   "intent.queuePlaceholder": "Mesajı sıraya al",
   "intent.queuePlaceholderShort": "Mesajı sıraya al",
   "composer.messageDot": "{name} adlı asistana yaz",

@@ -110,9 +110,11 @@ async def test_a_phones_dock_is_one_capsule_of_segments_over_the_composer_and_ea
                 # The segments the run has something to say of, named for a screen reader whatever the room.
                 await expect(_segment(page, "status")).to_contain_text(re.compile(r"\d"))
                 await expect(_segment(page, "status")).to_have_attribute("aria-label", "Waiting for 2 helpers")
-                # No Stop of the capsule's own (item 2105): the composer's send, its box empty, is the one Stop.
+                # No Stop of the capsule's own (item 2105): the Stop on the live status line is the one Stop (item
+                # 2950), and the composer's send stays Send.
                 await expect(_segment(page, "stop")).to_have_count(0)
-                await expect(page.locator(".dock .btn.send")).to_have_attribute("aria-label", "Stop")
+                await expect(page.locator(".dock .btn.send")).to_have_attribute("aria-label", "Send")
+                await expect(page.locator(".work-stop")).to_be_visible()
                 await expect(_segment(page, "helpers")).to_have_attribute(
                     "aria-label", "2 helpers. Waiting for 2 helpers"
                 )
@@ -460,9 +462,11 @@ async def test_a_chat_at_rest_has_no_capsule_and_a_daemon_outage_is_said_once(lo
             await expect(_segment(page, "status")).not_to_contain_text("Chat updates interrupted")
             # No note under the top bar on any width (item 2104).
             await expect(page.locator(".connection-slot")).to_have_count(0)
-            # The capsule has no Stop of its own (item 2105): through the outage the composer's send stays the Stop.
+            # The capsule has no Stop of its own (item 2105): through the outage the Stop on the live status line stays
+            # the one Stop (item 2950), and the composer's send stays Send.
             await expect(_segment(page, "stop")).to_have_count(0)
-            await expect(page.locator(".dock .btn.send")).to_have_attribute("aria-label", "Stop")
+            await expect(page.locator(".dock .btn.send")).to_have_attribute("aria-label", "Send")
+            await expect(page.locator(".work-stop")).to_be_visible()
         finally:
             await browser.close()
 

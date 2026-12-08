@@ -229,9 +229,9 @@ async def test_a_stopped_run_stops_the_runs_it_delegated_and_their_rows_end(
             rows: Locator = page.locator(".timeline details.child")
             await expect(rows).to_have_count(len(_SHELVES))
             await expect(rows.locator(".child-row .status-ring.s-running")).to_have_count(len(_SHELVES))
-            # The page's own Stop, as the owner stops a run.
-            stop: Locator = page.locator(".dock .btn.send")
-            await expect(stop).to_have_attribute("aria-label", "Stop")
+            # The page's own Stop, on the run's status line (item 2950), as the owner stops a run.
+            stop: Locator = page.locator(".work-stop")
+            await expect(stop).to_be_visible()
             await stop.click()
             async with asyncio.timeout(_RUN_WAIT_S):
                 assert (await manager.wait(run.id)).status == "cancelled"
