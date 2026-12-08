@@ -73,6 +73,8 @@ class FakeChannel:
         self.explodes: set[str] = set()
         self.order: list[tuple[str, str]] = []
         self.is_paired: bool = True
+        # The texts whose send takes this many seconds, as a slow channel's would (item 2964).
+        self.slow: dict[str, float] = {}
 
     def paired(self) -> bool:
         return self.is_paired
@@ -81,6 +83,7 @@ class FakeChannel:
         raise AssertionError("the router reads no channel: the tests post for it")
 
     async def send(self, text: str) -> None:
+        await asyncio.sleep(self.slow.get(text, 0.0))
         self.sent.append(text)
         self.order.append(("text", text))
 
@@ -417,6 +420,26 @@ async def test_stop_stops_the_run_at_work_in_the_chat_and_says_when_none_is(
     # The stop is on record as one of the channel's (item 2619), so it can be told from one of the pages.
     told = await runtime.store.events_of_kind_after((await wired.runs())[-1].id, STOPPED_FROM_EVENT, 0)
     assert [event.data for event in told] == [{"channel": "imessage"}]
+
+
+async def test_a_stop_says_stopping_before_the_end_of_the_run_however_slow_the_channel_is(
+    wired: Wired, replies: Replies, manager: RunManager
+) -> None:
+    # The run's end comes as the stop ends it, while "Stopping the run." is still on its way (item 2964): on a slow
+    # channel the end was told first, and the owner read "stopped", then "stopping".
+    wired.channel.slow["Stopping the run."] = 0.5
+    replies.push(finish("never said"))
+    replies.gate = asyncio.Event()
+    before: int = len(wired.channel.sent)
+    try:
+        await wired.router.inbound("imessage", "a run to stop")
+        await _until(lambda: bool(manager.active_run_ids()), "the run is at work")
+        await wired.router.inbound("imessage", "/stop")
+    finally:
+        replies.gate.set()
+        replies.gate = None
+    await _until(lambda: len(wired.channel.sent) == before + 2, "the stop and the end were told")
+    assert wired.channel.sent[before:] == ["Stopping the run.", "The run was stopped."]
 
 
 async def test_stop_stops_a_task_at_work_in_a_lane_of_the_chat_too(
