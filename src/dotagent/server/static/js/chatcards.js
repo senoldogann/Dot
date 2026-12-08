@@ -1,4 +1,5 @@
 // Versioned data from show_cards. All labels and post text go into text nodes.
+import { actionCard } from "./actioncard.js";
 import { imageUrl } from "./api.js";
 import { el } from "./dom.js";
 import { cardChart } from "./chatcardchart.js";
@@ -16,7 +17,8 @@ import { toast } from "./ui.js";
 /** @typedef {{kind: "choice", prompt: string, options: string[]}} Choice */
 /** @typedef {import("./chatcardchart.js").Chart} Chart */
 /** @typedef {import("./products.js").Products} Products */
-/** @typedef {Post | PostDraft | Gallery | Table | Choice | Chart | Products} Card */
+/** @typedef {import("./actioncard.js").Action} Action */
+/** @typedef {Post | PostDraft | Gallery | Table | Choice | Chart | Products | Action} Card */
 /** @typedef {{id: number, run_id: string, data: {version: number, cards: Card[]}}} CardsEvent */
 
 /** @param {string} label @param {() => void} action */
@@ -85,6 +87,8 @@ function block(card, holding) {
       return el("section", { class: "chat-card" }, el("h3", null, card.title), mediaRow(card.images));
     case "products":
       return productsCard(card);
+    case "action":
+      return actionCard(card);
   }
 }
 
