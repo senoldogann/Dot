@@ -402,10 +402,12 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    item 2440: Google Calendar's `respond_to_event`, `create_event` with attendees and `update_event` adding some,
    Drive's `request_access`, a tool named `invite_…`, `share_…`, `add_permission` or `request_reviewers`) and a post
    in your name (`public_post`, including code-host posts such as `gh pr comment`, `gh pr create`, `gh issue create`,
-   `gh release create` and `gh gist create`, item 2927, and the edits and writes that publish text: `gh pr edit`,
+   `gh release create` and `gh gist create`, item 2927, the edits and writes that publish text: `gh pr edit`,
    `gh issue edit`, `gh release edit`, `gh repo create`, `gh discussion create`, `comment` and `edit`, and a `gh api`
    line that writes with POST, PUT or PATCH, or with fields, which make it a POST, on any path (a star or a workflow's
-   dispatch asks too), item 2943; `gh pr merge` and its
+   dispatch asks too), item 2943, as well as `glab mr create`/`new`/`note`/`comment`, `glab issue create`/`new`/`note`,
+   `tea pulls create`/`c`, `tea issues create` and `tea i create`, `gh gist edit`, `gh issue close`/`gh pr close` with `--comment`/`-c` and `gh repo edit` with
+   `--description`/`-d`, item 2961; `gh pr merge` and its
    `gh api` PUT, a `gh api` DELETE, a GraphQL query that is no mutation and a `gh api` read are no post) wait for a yes in every mode that asks, whatever your rules say: yours in `supervised`
    and `ask`, the main model's in `auto`, where it answers the policy's questions; only a rule that hands the step to
    you is stricter. A rule that allows it does not answer for you. A login

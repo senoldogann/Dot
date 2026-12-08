@@ -42,14 +42,16 @@ _FILLER: frozenset[str] = frozenset(
 # ``casefold`` turns a capital ``I`` into a dotted ``i``, so ``HAZIRIM`` folds to ``hazirim``: a filler spelled so, or
 # typed without Turkish letters, is a filler too.
 # A word of any script, with an apostrophe inside it ("i'm"), or a number: text in Cyrillic, Chinese or Arabic, or
-# "404", has words that are no filler, so it is content (item 2951).
+# "404", has words that are no filler, so it is content (item 2951). Typographic single quotes phones type are folded
+# to ASCII before matching so "I’m ready" matches "i'm".
+_APOSTROPHES: dict[int, int] = str.maketrans("\u2018\u2019\u02bc", "'''")
 _WORD: re.Pattern[str] = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*|\d+")
 
 
 def is_chatter(text: str) -> bool:
     """Whether ``text`` says nothing: no word in it but an acknowledgement, a readiness or thanks ("ok, ready", "got it,
     thanks", "standing by"). Pure."""
-    words: list[str] = _WORD.findall(unicodedata.normalize("NFC", text.casefold()))
+    words: list[str] = _WORD.findall(unicodedata.normalize("NFC", text.casefold()).translate(_APOSTROPHES))
     return all(word in _FILLER for word in words)
 
 

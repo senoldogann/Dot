@@ -541,8 +541,9 @@ _CODE_HOSTS: frozenset[str] = frozenset({"gh", "glab", "hub", "tea"})
 _CODE_HOST_READS: frozenset[str] = frozenset(
     {"view", "list", "ls", "status", "diff", "checks", "search", "browse", "clone", "download", "checkout", "watch"}
 )
-# Code-host subcommands that post publicly in the owner's name (items 2927 and 2943): carry ``public_post`` alongside
-# ``upload`` so voice runs and ask/auto modes guard them as public posts. ``pr merge`` is no post and is not here.
+# Code-host subcommands that post publicly in the owner's name (items 2927, 2943 and 2961): carry ``public_post``
+# alongside ``upload`` so voice runs and ask/auto modes guard them as public posts. ``pr merge`` is no post and is not
+# here.
 _CODE_HOST_POSTS: frozenset[tuple[str, str]] = frozenset(
     {
         ("pr", "comment"),
@@ -552,15 +553,31 @@ _CODE_HOST_POSTS: frozenset[tuple[str, str]] = frozenset(
         ("issue", "comment"),
         ("issue", "create"),
         ("issue", "edit"),
+        ("issue", "note"),
+        ("mr", "create"),
+        ("mr", "note"),
+        ("pulls", "create"),
+        ("issues", "create"),
         ("release", "create"),
         ("release", "edit"),
         ("gist", "create"),
+        ("gist", "edit"),
         ("repo", "create"),
         ("discussion", "create"),
         ("discussion", "comment"),
         ("discussion", "edit"),
     }
 )
+_GLAB_POST_ALIASES: frozenset[tuple[str, str]] = frozenset({("mr", "new"), ("mr", "comment"), ("issue", "new")})
+_TEA_COMMANDS: dict[str, str] = {"i": "issues", "issue": "issues", "pr": "pulls", "pull": "pulls"}
+_TEA_VALUE_OPTIONS: frozenset[str] = frozenset({"-r", "--repo", "-l", "--login", "-R", "--remote", "-o", "--output"})
+# Code-host subcommands that publish text only when given a text-bearing option (``gh issue close --comment``,
+# ``gh pr close -c``, ``gh repo edit --description``): without that option they stay ``upload`` alone.
+_CODE_HOST_POST_OPTIONS: dict[tuple[str, str], tuple[str, str]] = {
+    ("issue", "close"): ("-c", "--comment"),
+    ("pr", "close"): ("-c", "--comment"),
+    ("repo", "edit"): ("-d", "--description"),
+}
 # The HTTP methods with which ``gh api`` publishes text (DELETE removes text and publishes none); fields and ``--input``
 # make ``gh api`` use POST unless a method is given.
 _CODE_HOST_POST_METHODS: frozenset[str] = frozenset({"POST", "PUT", "PATCH"})
@@ -3232,13 +3249,44 @@ def _without_repo_option(args: list[str]) -> list[str]:
     return kept
 
 
+def _code_host_posts(command: str, words: list[str], kept: list[str]) -> bool:
+    """Whether a code host's subcommand publishes text: an always-posting pair (``_CODE_HOST_POSTS``), or one that
+    publishes when given a text option (``--comment``/``-c`` on ``close``, ``--description``/``-d`` on
+    ``repo edit``)."""
+    if len(words) < 2:
+        return False
+    pair: tuple[str, str] = (words[0], words[1])
+    if pair in _CODE_HOST_POSTS or (command == "glab" and pair in _GLAB_POST_ALIASES):
+        return True
+    option: tuple[str, str] | None = _CODE_HOST_POST_OPTIONS.get(pair)
+    if option is None:
+        return False
+    flags: list[str] = kept[: kept.index("--")] if "--" in kept else kept
+    short, long = option
+    # Only PR close has a leading boolean -d; issue close's -r takes a value.
+    short_prefixes: tuple[str, ...] = (short, "-dc") if pair == ("pr", "close") else (short,)
+    return any(flag == long or flag.startswith((*short_prefixes, f"{long}=")) for flag in flags)
+
+
+def _tea_words(args: list[str]) -> list[str]:
+    """Read tea's command and subcommand, with their aliases and leading options."""
+    _, command = _options(args, _TEA_VALUE_OPTIONS)
+    if not command:
+        return []
+    group: str = _TEA_COMMANDS.get(command[0], command[0])
+    _, tail = _options(command[1:], _TEA_VALUE_OPTIONS)
+    if group in ("issues", "pulls") and tail[:1] == ["c"]:
+        return [group, "create", *tail[1:]]
+    return [group, *tail]
+
+
 def _assess_code_host(command: str, args: list[str]) -> Finding:
     """A code host's command line reads unless it creates, comments, edits, merges or deletes there (``gh api`` with
     fields or a method other than GET). What publishes text (a comment, a pull request, an issue, a release, a new
     repository, a write of ``gh api`` with POST, PUT or PATCH that is no merge and no GraphQL read) is also a
     ``public_post``."""
-    kept: list[str] = _without_repo_option(args)
-    words: list[str] = _positional(kept)
+    kept: list[str] = _without_repo_option(args) if command != "tea" else args
+    words: list[str] = _tea_words(kept) if command == "tea" else _positional(kept)
     if words[:1] == ["api"]:
         api: list[str] = kept[kept.index("api") :]
         sends: bool = _api_method(api) != "GET" or _api_gives_data(api)
@@ -3246,7 +3294,7 @@ def _assess_code_host(command: str, args: list[str]) -> Finding:
         what: str = f"{command} api"
     else:
         sends = bool(words) and not _CODE_HOST_READS.intersection(words[:2])
-        posts = len(words) >= 2 and (words[0], words[1]) in _CODE_HOST_POSTS
+        posts = _code_host_posts(command, words, kept)
         what = f"{command} {' '.join(words[:2])}"
     if sends and posts:
         return _fetching("high", ("upload", "public_post"), f"{what} posts on a code host")
