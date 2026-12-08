@@ -11313,7 +11313,7 @@ button.attach-chip {
 
 .hook-preview-summary {
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--weight-title);
 }
 
 .hook-preview-fields {
