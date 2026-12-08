@@ -33,13 +33,16 @@ before its press. A script runs with the page's whole power, so one that sets ou
 
 import json
 import re
+import secrets
 from typing import Final
 
 from dotagent.policy.elements import BOOKING_LABEL, FINANCIAL_ACTION, PRICED_ACTION
 from dotagent.policy.spend import CURRENCY_CODES, CURRENCY_SIGNS
 
 # What a page calls to tell Dot of a press it stopped.
-PAYMENT_GUARD_BINDING: Final[str] = "__dotPaymentStop"
+# Both names are new for each Dot process, so a site cannot tell Dot's browser by a fixed one.
+PAYMENT_GUARD_BINDING: Final[str] = f"__p{secrets.token_hex(6)}"
+_GUARD_MARKER: Final[str] = f"__g{secrets.token_hex(6)}"
 # How long after a trusted press on a paying control the page's own presses and submits pass: Chrome's transient
 # user activation lasts as long.
 ARMED_MS: Final[int] = 5000
@@ -84,11 +87,11 @@ def _amount_source() -> str:
 
 _GUARD_TEMPLATE: Final[str] = """
 (() => {
-  const ON = "__dotPaymentGuardOn";
-  // A document that has the guard keeps its revival here, a property nothing can replace: document.open() erases the
-  // window's listeners, and the next script's call puts them back.
-  if (Object.prototype.hasOwnProperty.call(window, ON)) { return window[ON](); }
   const SETTINGS = __SETTINGS__;
+  // A document that has the guard keeps its revival under this name, a property nothing can replace or list:
+  // document.open() erases the window's listeners, and the next script's call puts them back.
+  const ON = SETTINGS.marker;
+  if (Object.prototype.hasOwnProperty.call(window, ON)) { return window[ON](); }
   // What the guard reads with is taken now, before any script of the run: one that replaces a prototype's method
   // later changes nothing here.
   const apply = Reflect.apply;
@@ -183,8 +186,10 @@ _GUARD_TEMPLATE: Final[str] = """
     return apply(isPrototypeOf, htmlProto, [element]) && asksToPay(apply(innerText, element, []));
   };
   const SUBMIT_BUTTON = "button:not([type]), button[type=submit], input[type=submit], input[type=image]";
+  const submitEventProto = SubmitEvent.prototype;
+  // A script's own submit event may be a plain Event, which has no submitter: its form's button is the one judged.
   const submitButton = (event) => {
-    const named = apply(submitter, event, []);
+    const named = apply(isPrototypeOf, submitEventProto, [event]) ? apply(submitter, event, []) : null;
     if (named) { return named; }
     const form = apply(eventTarget, event, []);
     return apply(isPrototypeOf, formProto, [form]) ? apply(querySelector, form, [SUBMIT_BUTTON]) : null;
@@ -222,10 +227,20 @@ _GUARD_TEMPLATE: Final[str] = """
       }
       return;
     }
-    if (apply(now, clock, []) < armedUntil || !paysOnItsWay(event, type)) { return; }
+    if (apply(now, clock, []) < armedUntil) { return; }
+    let paying = true;
+    let failure = null;
+    try {
+      paying = paysOnItsWay(event, type);
+    } catch (error) {
+      // A press the guard could not judge is stopped, and the error still surfaces in the page's console.
+      failure = error;
+    }
+    if (!paying) { return; }
     apply(preventDefault, event, []);
     apply(stopImmediatePropagation, event, []);
     tell(type);
+    if (failure !== null) { throw failure; }
   };
   const dispatchEvent = EventTarget.prototype.dispatchEvent;
   const PlainEvent = Event;
@@ -274,6 +289,7 @@ PAYMENT_GUARD_SCRIPT: Final[str] = _GUARD_TEMPLATE.replace(
     json.dumps(
         {
             "binding": PAYMENT_GUARD_BINDING,
+            "marker": _GUARD_MARKER,
             "pays": [js_source(FINANCIAL_ACTION)],
             "offers": [js_source(PRICED_ACTION), js_source(BOOKING_LABEL)],
             "amount": _amount_source(),

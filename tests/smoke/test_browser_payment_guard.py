@@ -163,6 +163,7 @@ async def test_a_scripts_press_on_a_control_that_pays_is_stopped_however_it_is_m
           by("send").click();
           by("form").requestSubmit();
           by("form").requestSubmit(by("send"));
+          by("form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
           for (const type of ["pointerdown", "mousedown", "mouseup", "click"]) {
             by("pay").dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
           }
@@ -170,7 +171,7 @@ async def test_a_scripts_press_on_a_control_that_pays_is_stopped_however_it_is_m
         }"""
     )
     assert await _seen(page) == ["plain"]
-    assert len(told) == 11, told
+    assert len(told) == 12, told
     assert {json.loads(payload)["event"] for payload in told} == {
         "click",
         "submit",
@@ -187,12 +188,18 @@ async def test_a_trusted_press_passes_and_so_do_the_pages_own_presses_right_afte
     and the page's own press of a hidden paying button from the handler of the one shown passes."""
     page, told = guarded
     await _load(page, _PAGE)
-    await page.click("#proxy")
-    await page.click("#pay")
-    await page.click("#send")
+    # Enter first, on a page no real press has touched yet: Chrome's own click on the form's paying button, a trusted
+    # one, lets the submit through.
     await page.focus("#field")
     await page.keyboard.press("Enter")
-    assert await _seen(page) == ["hidden", "pay", "submit", "submit"]
+    assert await _seen(page) == ["submit"]
+    await _load(page, _PAGE)
+    await page.click("#send")
+    assert await _seen(page) == ["submit"]
+    await _load(page, _PAGE)
+    await page.click("#proxy")
+    await page.click("#pay")
+    assert await _seen(page) == ["hidden", "pay"]
     assert told == []
 
 
