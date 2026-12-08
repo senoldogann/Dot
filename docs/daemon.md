@@ -775,7 +775,12 @@ right after its note on that reply and nothing else did, and the run's end names
 its `run_finished` event). It goes when the answer is at least half its length, each of its lines has at least half of
 its words in the answer (a reworded line keeps its names and the words that carry it), and the answer holds each of its
 numbers and each word that turns its sense ("not", "değil"); a reply the run went on working after, one the answer only
-points at ("see above"), or one with a line, a number or a "not" the answer left out, stays. A copy out of the
+points at ("see above"), or one with a line, a number or a "not" the answer left out, stays. The last words a run
+said go the same way when its answer holds them whole, in the same words in a row whatever the spacing and marks
+(a text beside the finish, or a reply that ended a chat run and was sent back before the finish wrote it again), and the
+end names that step in `restated` too. The goal check's note under a result is no part of the answer in any of these
+comparisons, on the web and on the phone (the owner's chat of 2026-12-08: a cleanup's report stood as a step's text and
+again as the answer). A copy out of the
 conversation
 keeps its markdown (item 206): a selection that starts in a message or an answer goes on the clipboard as the markdown
 it was written in, a list as a list, a table as a table and code in its fence, with the formatted copy alongside for the
