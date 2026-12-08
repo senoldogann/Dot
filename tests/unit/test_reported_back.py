@@ -1,9 +1,12 @@
 """The fields a helper's late report carries on its ``steer`` event (item 2899): the report's own words and its author,
 so that no page reads the note's words to the model."""
 
+from pathlib import Path
+
 from dotagent.agent.attachments import UserInput, steer_event
-from dotagent.agent.helper_reports import DetachedHelper, late_report_note
+from dotagent.agent.helper_reports import DetachedHelper, in_group_chat, late_report_note
 from dotagent.agent.reported_back import NO_REPORT_WORDS, ReportedBack, report_words
+from dotagent.store.db import Store
 from dotagent.store.models import AgentRecord, RunRecord
 from dotagent.tools.context import DelegateOutcome
 
@@ -93,3 +96,29 @@ def test_the_report_is_the_helpers_result_trimmed_and_never_the_notes_words() ->
     # The note is for the model: it holds what the fields leave out.
     assert "[system note]" in note and "<agent_reply nonce=" in note and "run_radar" in note
     assert "[system note]" not in report_words(outcome.run.result)
+
+
+async def test_a_member_of_a_group_chat_is_told_by_its_chat_and_nowhere_else(tmp_path: Path) -> None:
+    """Item 2900: a late reply is a member's own message only in a group chat of a team the agent is in; in another
+    chat, in a chat with no team and for an agent that is not in the team, it stays a folded report."""
+    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
+    try:
+        radar = await store.create_agent("X Radar", "", "", None, None, (), None, None)
+        stranger = await store.create_agent("Stranger", "", "", None, None, (), None, None)
+        team = await store.create_team("X Growth Team", "", [radar.id], None)
+        group = await store.create_thread("X Growth Team", "ui", team.id)
+        plain = await store.create_thread("A chat", "ui")
+        assert await in_group_chat(store, group.id, radar.id)
+        assert not await in_group_chat(store, group.id, stranger.id)
+        assert not await in_group_chat(store, plain.id, radar.id)
+    finally:
+        await store.close()
+
+
+def test_the_group_mark_is_on_the_event_and_off_for_a_report_in_no_group() -> None:
+    inside = ReportedBack(report="Done.", agent_id="agt_radar", agent_name="X Radar", group=True)
+    assert steer_event(_note(inside), tainted=False)["group"] is True
+    assert (
+        steer_event(_note(ReportedBack(report="Done.", agent_id=None, agent_name=None)), tainted=False)["group"]
+        is False
+    )

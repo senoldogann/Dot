@@ -10,6 +10,8 @@ const HELPER_REPORT_SOURCE = "helper_report";
  * @property {string} report the helper's own words, never the note's words to the model around them
  * @property {string | null} agentId the bot's id when the report is a bot's reply to a message, else null
  * @property {string | null} agentName that bot's name, else null
+ * @property {boolean} group whether it is a member's reply in a group chat (item 2900): drawn as the member's own message
+ * there, as a folded line anywhere else; false for a report written before the field
  */
 
 /**
@@ -27,6 +29,7 @@ export function helperReportOf(data) {
     report,
     agentId: typeof agentId === "string" ? agentId : null,
     agentName: typeof agentName === "string" && agentName !== "" ? agentName : null,
+    group: data.group === true,
   };
 }
 
@@ -94,5 +97,5 @@ export function reportWords(note) {
  * @returns {HelperReport}
  */
 export function helperReportFrom(data, text) {
-  return helperReportOf(data) ?? { report: reportWords(text), agentId: null, agentName: null };
+  return helperReportOf(data) ?? { report: reportWords(text), agentId: null, agentName: null, group: false };
 }

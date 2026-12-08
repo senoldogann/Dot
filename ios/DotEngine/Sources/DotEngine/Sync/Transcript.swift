@@ -1236,19 +1236,29 @@ public struct HelperReport: Sendable, Equatable, Hashable {
     public let report: String
     public let agentId: String?
     public let agentName: String?
+    /// Whether it is a member's reply in a group chat (item 2900): the chat draws it as that member's own message, a
+    /// folded line anywhere else. `false` for a report written before the field.
+    public let group: Bool
 
-    public init(report: String, agentId: String?, agentName: String?) {
+    public init(report: String, agentId: String?, agentName: String?, group: Bool = false) {
         self.report = report
         self.agentId = agentId
         self.agentName = agentName
+        self.group = group
     }
+
+    /// Whether the chat draws the report as the member's own message: a group chat's reply, by a bot with a name and an
+    /// id for its face.
+    public var isMemberMessage: Bool { group && agentId != nil && agentName != nil }
 
     /// The report a `steer` event's data carries (`source` `helper_report`); `nil` for any other steer, and for a report
     /// written before the fields, which `init(note:)` reads from the note.
     public init?(steer data: [String: JSONValue]) {
         guard data["source"]?.string == "helper_report", let report = data["report"]?.string else { return nil }
         let name: String? = data["agent_name"]?.string
-        self.init(report: report, agentId: data["agent_id"]?.string, agentName: name?.isEmpty == false ? name : nil)
+        self.init(
+            report: report, agentId: data["agent_id"]?.string, agentName: name?.isEmpty == false ? name : nil,
+            group: data["group"]?.bool == true)
     }
 
     /// The report of a note written before the fields, or of the goal of a run a report started: its words with the

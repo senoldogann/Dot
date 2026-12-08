@@ -1630,7 +1630,10 @@ segment reads **N members at work** and stays after the lead's run ended, as lon
 a phone the Agents sheet of a group chat leads with "N members are working at the same time" while two or more work.
 A call of `message_agent` (item 2263) is released the same way, by your own message only (a note of Dot's from another run
 does not release it): the agent is not stopped, and its reply reaches the chat as a note that names the agent when it
-ends (item 2717). The lead of a group chat is released from its `message_agent` calls to the team's agents at once
+ends (item 2717). The web and Dot Next draw that reply by where it came: in a group chat it stands as the member's own message
+(item 2900: the member's face and name over its report, drawn as Markdown with the files it names as chips, its event
+says `group: true`); in any other chat it stays the one quiet folded line "Scout reported back", which opens to the
+report. The lead of a group chat is released from its `message_agent` calls to the team's agents at once
 (item 2893, as `delegate` with `wait` false is): each returns when the agent's run has started, so the agents work
 side by side whether the lead sends their parts in one step or in several, and the chat keeps at most eight of them
 going (a ninth is refused before it is launched). A part sent to an agent that still works on one of the chat is

@@ -614,7 +614,12 @@ struct ChatScreen: View {
         case .note(_, let text):
             DotNoteRow(text: text)
         case .helperReport(_, let report):
-            HelperReportRow(report: report, look: report.agentId.flatMap { lookOf($0, in: model.agents) })
+            // A member's reply in a group chat is the member's own message (item 2900); a helper's report a folded line.
+            if report.isMemberMessage {
+                MemberMessageRow(report: report, look: report.agentId.flatMap { lookOf($0, in: model.agents) })
+            } else {
+                HelperReportRow(report: report, look: report.agentId.flatMap { lookOf($0, in: model.agents) })
+            }
         case .workReport(_, let report):
             WorkReportRow(report: report, look: report.agentId.flatMap { lookOf($0, in: model.agents) })
         case .taskResult(_, let shown):

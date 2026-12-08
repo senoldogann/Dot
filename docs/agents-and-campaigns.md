@@ -308,7 +308,7 @@ it answers with what it has and what is still missing; the lead sends that bot a
 the reply that holds it arrives. No bot is sent a message that only asks it to stand by (item 2263: copy was written
 before the research it rested on, and bots were sent "be ready"). The lead's calls do not wait: each returns at once,
 the lead ends its turn when every part is sent, and each reply reaches the chat as a note that names the bot when it
-ends. Replies of bots that end within two seconds of each other are told to the lead in one run, and each note says
+ends. The chat's page shows each of those replies as the bot's own message, its face and name over its report (item 2900). Replies of bots that end within two seconds of each other are told to the lead in one run, and each note says
 which bots still work in the chat, so the lead says in one line who is back while some do and ends with one short
 message to you, what was decided, what comes next and what only you can decide, when none does. A bot that is still
 working on a part is not sent another: the call is refused until its reply has come. It does no bot's part itself.
