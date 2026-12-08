@@ -160,7 +160,7 @@ OUTSIDE: frozenset[str] = frozenset(
         "PermissionsView", "PointerCommand", "Probe", "ProofView",
         "ProtectedResourceMetadata", "RoutedMessage", "model", "_Answer", "_AnthropicMessage", "_CrateAnswer",
         "_DaemonNight", "_Health", "_Listing", "_ModelList", "_OllamaAnswer", "_PullRecord", "_PypiAnswer", "_Reply",
-        "_RevokeAnswer", "_SearxAnswer", "_Serve", "_Status",
+        "_NpmVersion", "_RevokeAnswer", "_SearxAnswer", "_Serve", "_Status",
     }
 )  # fmt: skip
 

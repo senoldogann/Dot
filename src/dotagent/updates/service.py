@@ -185,7 +185,15 @@ async def _check_npm_scripts(client: httpx.AsyncClient, program: Program, check:
     if unexpected:
         why: str = (
             f"{program.name} {check.newest} is held: {program.package} declares unapproved npm lifecycle "
-            f"scripts: {', '.join(unexpected)}. Review the package before updating."
+            f"scripts: {', '.join(unexpected)}. Review the package, then update it manually "
+            "or update the allowlist in dotagent.updates.plan."
+        )
+        log.warning(
+            "update_held_for_npm_scripts",
+            program=program.id,
+            package=program.package,
+            newest=check.newest,
+            scripts=unexpected,
         )
         return check.model_copy(update={"state": "held", "why": why})
     return check

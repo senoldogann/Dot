@@ -1829,7 +1829,7 @@ updater switched off in Dot's runs:
 | Firecrawl Local (`firecrawl-local`) | crates.io's newest stable version | `cargo install --locked --force --jobs 2` into the folder it was installed in |
 
 Each runs as you, never with sudo. Every npm install and rollback uses `--ignore-scripts`. Dot checks the new
-release's registry entry and holds it if it declares an unrecognised install lifecycle script. After installation,
+release's registry manifest as an advisory check and holds the update if it declares an unrecognised install lifecycle script. After installation,
 Dot can run only the package's explicitly allowed postinstall. Claude Code and OpenCode both use it to put the
 native program in place. Claude Code also declares a known release guard, `prepare`, which Dot skips (item 2954).
 A program installed another way (Homebrew's formula or cask, a copy by hand) is
