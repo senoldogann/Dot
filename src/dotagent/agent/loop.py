@@ -1036,6 +1036,14 @@ def _context_tokens(config: AppConfig, ref: ModelRef) -> int:
     return CONTEXT_TOKENS
 
 
+def _effective_context_tokens(config: AppConfig, ref: ModelRef, learned: Mapping[str, int]) -> int:
+    """The step's context window: :func:`_context_tokens`, narrowed to a smaller ceiling learned after an earlier
+    provider context-length rejection of ``ref`` in this run (item 2925)."""
+    base: int = _context_tokens(config, ref)
+    seen: int | None = learned.get(ref.label)
+    return base if seen is None else min(base, seen)
+
+
 class ContextTooSmallError(ConfigError):
     """The newest messages alone do not fit the window of the step, even after a summary and with the largest tool
     results shortened: another summary would not make the prompt smaller, so the run stops instead."""
@@ -1077,20 +1085,43 @@ def _shrink_tail(tail: Sequence[Message], max_tokens: int) -> list[Message] | No
     return current
 
 
-_CONTEXT_CODES: frozenset[str] = frozenset({"context_length_exceeded", "model_context_window_exceeded"})
-_CONTEXT_WORDS: re.Pattern[str] = re.compile(
-    r"^(?:context (?:length|window) exceeded\b|prompt is too long\b|"
-    r"(?:this (?:model|endpoint)'s )?maximum context length is \d|"
-    r"(?:the )?input length exceeds the context length\b|"
-    r"(?:the )?input token count \(\d+\) exceeds the maximum number of tokens allowed\b)",
+_QUOTA_OR_RATE_WORDS: re.Pattern[str] = re.compile(
+    r"\b(?:tokens? per minute|requests? per minute|per (?:minute|second|hour|day)|tpm|rpm|rate[- ]?limit|quota)\b",
     re.IGNORECASE,
 )
+_CONTEXT_CODES: frozenset[str] = frozenset(
+    {
+        "context_length_exceeded",
+        "model_context_window_exceeded",
+        "prompt_too_long",
+        "input_too_long",
+        "request_too_large",
+        "too_many_tokens",
+    }
+)
+_CONTEXT_WORDS: re.Pattern[str] = re.compile(
+    r"(?:context (?:length|window) exceeded\b|prompt is too long\b|"
+    r"(?:this (?:model|endpoint)'s )?maximum context length is \d|"
+    r"(?:the )?input (?:is too long\b|length exceeds the context length\b|"
+    r"token count \(\d+\) exceeds the maximum number of tokens allowed\b)|"
+    r"exceeds (?:the )?(?:model(?:'s)? )?(?:maximum )?context (?:length|window|limit)\b|"
+    r"request (?:is )?too large\b.*\btokens?\b)",
+    re.IGNORECASE,
+)
+_CONTEXT_LIMIT_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"maximum context length is (\d[\d,]*)", re.IGNORECASE),
+    re.compile(r">\s*(\d[\d,]*)\s+maximum\b", re.IGNORECASE),
+    re.compile(r"maximum number of tokens allowed\s*(?:\(|:\s*|\s+is\s+)(\d[\d,]*)", re.IGNORECASE),
+    re.compile(
+        r"exceeds (?:the )?(?:model(?:'s)? )?(?:maximum )?context (?:length|window|limit) (?:of )?(\d[\d,]*)",
+        re.IGNORECASE,
+    ),
+)
+# Plausible provider context window bounds when parsing a numeric ceiling from an error message.
+_MIN_REPORTED_CONTEXT: int = 4_096
 
 
-def _context_overflow(error: DotError) -> bool:
-    """A provider rejected the input length, rather than a rate limit, output cap or unrelated bad request."""
-    if not isinstance(error, ProviderHttpError) or error.status not in (400, 413, 422):
-        return False
+def _wire_and_message(error: ProviderHttpError) -> tuple[WireError | None, str]:
     body: JsonValue = error.context.get("response_body")
     stream: JsonValue = error.context.get("stream_error")
     wire: WireError | None = (
@@ -1100,12 +1131,53 @@ def _context_overflow(error: DotError) -> bool:
         if isinstance(body, str)
         else None
     )
-    if wire is not None and (wire.code in _CONTEXT_CODES or wire.kind in _CONTEXT_CODES):
-        return True
     message: str = wire.message if wire is not None and wire.message else error.message
     if message.startswith("provider answered HTTP "):
         message = message.partition(": ")[2]
-    return _CONTEXT_WORDS.match(message.strip()) is not None
+    return wire, message.strip()
+
+
+def _context_overflow(error: DotError) -> bool:
+    """A provider rejected the input length, rather than a rate limit, output cap or unrelated bad request."""
+    if not isinstance(error, ProviderHttpError) or error.status not in (400, 413, 422):
+        return False
+    wire, message = _wire_and_message(error)
+    if _QUOTA_OR_RATE_WORDS.search(message) is not None:
+        return False
+    if wire is not None and (wire.code in _CONTEXT_CODES or wire.kind in _CONTEXT_CODES):
+        return True
+    return _CONTEXT_WORDS.search(message) is not None
+
+
+def _reported_context_limit(error: DotError) -> int | None:
+    """The provider's stated context window in tokens when a context-overflow error names one, else ``None``."""
+    if not isinstance(error, ProviderHttpError):
+        return None
+    _, message = _wire_and_message(error)
+    for pattern in _CONTEXT_LIMIT_PATTERNS:
+        match: re.Match[str] | None = pattern.search(message)
+        if match is None:
+            continue
+        limit: int = int(match.group(1).replace(",", ""))
+        if _MIN_REPORTED_CONTEXT <= limit < CONTEXT_TOKENS:
+            return limit
+    return None
+
+
+def _overflow_targets(window: int, estimated: int, reported: int | None) -> tuple[int, ...]:
+    """Candidate budgets for :func:`_shrunk_for_overflow`: half the estimate first, then gentler cuts if half squeezes
+    below the fixed prompt floor (item 2925). A stated provider ceiling smaller than the estimate is tried first."""
+    raw: list[int] = []
+    if reported is not None and reported < estimated:
+        raw.append(min(window, reported))
+    raw.append(min(window, max(1, estimated // 2)))
+    raw.append(min(window, max(1, round(estimated * 0.75))))
+    raw.append(min(window, max(1, round(estimated * 0.88))))
+    unique: list[int] = []
+    for target in raw:
+        if target < estimated and target not in unique:
+            unique.append(target)
+    return tuple(unique)
 
 
 def kept_tail_tokens(summarise_at: float, ratio: float, fixed: int, context_tokens: int = CONTEXT_TOKENS) -> int:
@@ -3531,19 +3603,28 @@ async def _shrunk_for_overflow(
     estimated: int,
     offered: tuple[ToolSpec, ...],
     fit: Callable[[int, tuple[ToolSpec, ...]], Awaitable[int]],
+    learned: dict[str, int] | None = None,
+    model_label: str = "",
 ) -> int | None:
     """The prompt's new estimate when the provider rejected the step's input as too long (:func:`_context_overflow`)
-    and ``fit`` cut the history to half the estimate (``estimated``) or the step's ``window``, whichever is smaller:
-    the exact window may be unknown and the estimate wrong, so the same model and step are asked again with
-    substantially more room. ``None`` for any other error, and when nothing more could be cut: the provider's own
-    rejection is then the answer, handled as any other. A step already asked again so (``retried``) is not again."""
+    and ``fit`` cut the history to a smaller budget: the stated provider ceiling when smaller than ``estimated``, half
+    the estimate, or gentler cuts when half squeezes below the fixed prompt floor (item 2925). Records the learned
+    ceiling in ``learned`` for ``model_label`` so later steps of the run compact proactively instead of overflowing
+    again. ``None`` for any other error, and when nothing more could be cut: the provider's own rejection is then the
+    answer, handled as any other. A step already asked again so (``retried``) is not again."""
     if retried or not _context_overflow(error):
         return None
-    try:
-        reduced: int = await fit(min(window, max(1, estimated // 2)), offered)
-    except ContextTooSmallError:
-        return None
-    return reduced if reduced < estimated else None
+    reported: int | None = _reported_context_limit(error)
+    if learned is not None and model_label and reported is not None:
+        learned[model_label] = min(learned.get(model_label, window), reported)
+    for target in _overflow_targets(window, estimated, reported):
+        try:
+            reduced: int = await fit(target, offered)
+        except ContextTooSmallError:
+            continue
+        if reduced < estimated:
+            return reduced
+    return None
 
 
 @dataclass(frozen=True)
@@ -4114,6 +4195,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
     route_skip: bool = False
     retry_after_compaction: bool = False
     retry_routed: _Candidate | None = None
+    learned_windows: dict[str, int] = {}
     # Since when (monotonic seconds) the run's model could not be reached, and how often the step was asked again since.
     unreachable_since: float | None = None
     # When the run began to wait for a spent quota (item 713): a connection that breaks while it waits counts towards
@@ -4231,7 +4313,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
         route_skip = False
         retry_after_compaction = False
         step_ref: ModelRef = ref if routed is None else routed.ref
-        step_window: int = _context_tokens(runtime.config, step_ref)
+        step_window: int = _effective_context_tokens(runtime.config, step_ref, learned_windows)
         estimated: int = await fit_step_context(step_window, offered)
         effort: Effort = run.effort if run.effort is not None else runtime.config.models.effort
         # The routed model's level nearest to the run's; the run's own where the model offers no choice.
@@ -4324,7 +4406,14 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 )
         except (ProviderError, MissingSecretError) as error:
             reduced: int | None = await _shrunk_for_overflow(
-                error, already_retried, step_window, estimated, offered, fit_step_context
+                error,
+                already_retried,
+                step_window,
+                estimated,
+                offered,
+                fit_step_context,
+                learned_windows,
+                step_ref.label,
             )
             if reduced is not None:
                 log.info(
