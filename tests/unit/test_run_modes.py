@@ -317,7 +317,7 @@ def test_every_run_is_told_there_is_always_a_way() -> None:
     for mode in modes:
         assert rule in _prompt(mode, False), mode
     # A chat's reply ends its turn: it takes a next step it can take now instead of announcing it.
-    assert "Never end your turn announcing a next step of the work that you can take now" in _in_mode("chat")
+    assert "Take any next step you can complete now before replying." in _in_mode("chat")
 
 
 def test_the_prompt_names_the_day_and_a_note_after_the_goal_the_time_so_the_prompt_stays_the_same_all_day() -> None:
@@ -464,8 +464,8 @@ def test_the_prompt_says_that_questions_are_left_only_in_a_run_that_leaves_them(
 
 
 def test_the_prompt_mentions_goal_mode_only_when_it_is_on() -> None:
-    assert "Goal mode is on" in _prompt("ask", True)
-    assert "Goal mode is on" not in _prompt("ask", False)
+    assert "the checker reads the run's steps" in _prompt("ask", True)
+    assert "the checker reads the run's steps" not in _prompt("ask", False)
 
 
 def _in_mode(mode: RunMode) -> str:

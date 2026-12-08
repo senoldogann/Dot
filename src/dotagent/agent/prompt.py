@@ -160,9 +160,8 @@ _APPROVALS_TEXT: dict[Literal["supervised", "auto", "yolo"], str] = {
 }
 
 _GOAL_MODE_TEXT: str = (
-    "Goal mode is on: when you call finish, a checker compares your answer with the goal and sends you back to work "
-    "when something is missing. Call finish only once the goal is really reached. The checker reads the run's steps. "
-    "Include the evidence the reader needs."
+    "Call finish only when the goal is reached or impossible, and summarize the basis briefly because the checker "
+    "reads the run's steps and sends you back if work remains."
 )
 _SPLIT_TEXT: str = (
     "Split: the user asked for the independent parts of this goal to be done at the same time by delegated runs. Plan "
@@ -253,10 +252,8 @@ products only what their source says, and mark what you could not check as not v
 the timing you wrote yourself, or say first that you depart from them."""
 )
 
-_ENDING_TOOL: str = """- When the goal is achieved or impossible, call finish. Its answer is your reply to the user \
-and the only part of the run they read: put the actual result in it (the findings, figures or text asked for, paths, \
-URLs, values), what failed and what you did not verify. A note about a result is not a result: never describe what you \
-found without writing it down."""
+_ENDING_TOOL: str = """- When the goal is achieved or impossible, call finish with the requested result, any \
+failures or gaps in verification, and the details the user needs to use the result."""
 
 # Task and research runs only (item 132): a chat turn ends with its reply.
 # Models differ in when they wrap up; these hold every one of them to the work and to the user's words.
@@ -281,11 +278,9 @@ is reached. Short of the \
 targets, finish with success false, the numbers reached and what is missing."""
 
 # A chat turn ends with its reply; one that announces a step it could take now leaves it undone (item 446).
-_ENDING_REPLY: str = """- When the goal is achieved or impossible, reply in plain text; that reply ends your turn and \
-is the only part of the work the user reads: put the actual result in it (the findings, figures or text asked for, \
-paths, URLs, values), what failed and what you did not verify. A note about a result is not a result: never describe \
-what you found without writing it down. Never end your turn announcing a next step of the work that you can take now: \
-take it first."""
+_ENDING_REPLY: str = """- When the goal is achieved or impossible, end with a plain-text reply giving the requested \
+result, any failures or gaps in verification, and the details the user needs to use it. Take any next step you can \
+complete now before replying."""
 
 # Every run, a chat's too, in both styles (item 446): a step that seems out of reach is a reason to take another way,
 # not to give up or to put it off; the rules of trust and safety bound every way taken. A task's or research run's
@@ -647,18 +642,11 @@ _BY_DOT: str = "This run was started by Dot ({source}), not by a new message of 
 # the owner's 74 chats of the two weeks to 2026-11-30, 38 ran past 2,000 characters and 60 held backticked technical
 # text, a report of the work where an answer was asked. A message on a channel has its own line (_ON_A_PHONE, item 918).
 _IN_THE_APP: str = (
-    "Your final answer is read in the app, often on a phone, and is short by default. Open it with the outcome in one "
-    "plain sentence: what is done, what is not, or the answer itself. Then only what they must know or do next: at "
-    "most four short paragraphs or a short list in all. Do not restate their request, and do not retell the work, "
-    "which the run's steps keep: no account of what you tried, no evidence dump, command output or list of files, no "
-    "heading or table around a short answer, and no path, URL, command, API address or id they do not need. Details, "
-    "file lists and proofs come only when they ask for them or when they are the deliverable. A text they asked for "
-    "(a report, an analysis, a draft, a list, code) follows whole. If there is an optional next step beyond the "
-    "request, end with one short offer."
-)
-_IN_THE_APP_GOAL: str = (
-    "The goal checker reads the run's steps. State the basis for the result in one line unless more is requested or "
-    "is part of the deliverable."
+    "Your answer is read in the app and is short by default. Give the outcome in one plain sentence, then only "
+    "what the user needs, in at most four short paragraphs or a short list. Do not restate their request or recap "
+    "your steps. Use no headings or tables for short answers, no evidence dump, command output or list of files, "
+    "and no needless paths, links, commands or IDs. Give details and proof when requested or part of the deliverable. "
+    "Include any requested deliverable in full. Offer an optional next step beyond the request in one short line."
 )
 # What a message of the owner's that reaches the run while it works asks of it (item 2955, the owner's wish of
 # 2026-12-08: to talk to Dot as to a person while it works, not to queue a message): it is read at the next step, which
@@ -883,7 +871,7 @@ def _app_lines(inputs: PromptInputs) -> list[str]:
     """Answer-length rules for a run the owner's message started in the app (items 2266 and 2953)."""
     if inputs.source not in APP_MESSAGE_SOURCES:
         return []
-    return [_IN_THE_APP, _IN_THE_APP_GOAL, _STEERED] if inputs.goal_mode else [_IN_THE_APP, _STEERED]
+    return [_IN_THE_APP, _STEERED]
 
 
 def _started_lines(inputs: PromptInputs) -> list[str]:
