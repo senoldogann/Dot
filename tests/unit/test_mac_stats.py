@@ -79,7 +79,9 @@ async def test_sampler_deltas_cpu_caches_static_values_and_propagates_errors(tmp
             (100, 50, 850, 0),
             (384, 186, 1430, 0),  # first call delta: 42.0%
             (484, 286, 2230, 0),  # second call delta: 200 / 1000 = 20.0%
-            (484, 286, 2230, 0),  # third call unchanged (coalesced): keeps 20.0%
+            (500, 300, 2400, 0),  # an hour later: a fresh window starts here
+            (530, 320, 2450, 0),  # fresh window delta: 50 / 100 = 50.0%, not the hour's average
+            (530, 320, 2450, 0),  # no CPU time passed: an error, not a made-up reading
         ]
     )
     slept: list[float] = []
@@ -94,10 +96,12 @@ async def test_sampler_deltas_cpu_caches_static_values_and_propagates_errors(tmp
         volume_calls += 1
         return "Macintosh HD"
 
+    now: list[float] = [1000.0]
     sampler = MacStatsSampler(
         host=host,
         first_sample_s=0.05,
         sleep=fake_sleep,
+        clock=lambda: now[0],
         home_fn=lambda: tmp_path,
         volume_fn=fake_volume,
     )
@@ -116,8 +120,13 @@ async def test_sampler_deltas_cpu_caches_static_values_and_propagates_errors(tmp
     assert host.page_size_calls == 1
     assert volume_calls == 1
 
+    now[0] += 3600.0
     third = await sampler.read()
-    assert third.cpu_percent == 20.0  # coalesced kernel snapshot preserves last reading
+    assert third.cpu_percent == 50.0
+    assert slept == [0.05, 0.05]
+
+    with pytest.raises(MachStatsError):
+        await sampler.read()
 
     host.fail_cpu = True
     with pytest.raises(MachStatsError):

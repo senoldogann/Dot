@@ -21,10 +21,12 @@ from dotagent.core.errors import ServiceError
 from dotagent.core.paths import dot_home
 from dotagent.core.types import FrozenModel
 
-# How long an answer is kept, and the short initial sample window used on the very first CPU reading before a prior
-# tick snapshot exists.
+# How long an answer is kept; the short sample window used when no recent tick snapshot exists; and how old a snapshot
+# may be before a reading takes a fresh window instead (the panels ask every 5 s, so an older snapshot means nobody was
+# watching, and its delta would be the average load since then, not the load now).
 KEEP_S: float = 2.0
 _FIRST_SAMPLE_S: float = 0.1
+_FRESH_S: float = 10.0
 _PERCENT_MAX: float = 100.0
 _UINT32_MASK: int = 0xFFFFFFFF
 
@@ -259,16 +261,18 @@ class MacStatsSampler:
         *,
         first_sample_s: float = _FIRST_SAMPLE_S,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
+        clock: Callable[[], float] = time.monotonic,
         home_fn: Callable[[], Path] = dot_home,
         volume_fn: Callable[[Path], str] = volume_name,
     ) -> None:
         self._host: _MachHost | None = host
         self._first_sample_s: float = first_sample_s
         self._sleep: Callable[[float], Awaitable[None]] = sleep
+        self._clock: Callable[[], float] = clock
         self._home_fn: Callable[[], Path] = home_fn
         self._volume_fn: Callable[[Path], str] = volume_fn
         self._prev_cpu: CpuTicks | None = None
-        self._last_cpu_percent: float | None = None
+        self._prev_cpu_at: float = 0.0
         self._memory_total: int | None = None
         self._page_size: int | None = None
         self._volume_dev: int | None = None
@@ -281,19 +285,18 @@ class MacStatsSampler:
 
     async def _cpu_percent(self, host: _MachHost) -> float:
         previous: CpuTicks | None = self._prev_cpu
-        if previous is None:
+        if previous is None or self._clock() - self._prev_cpu_at > _FRESH_S:
             previous = host.cpu_ticks()
             await self._sleep(self._first_sample_s)
         current: CpuTicks = host.cpu_ticks()
         self._prev_cpu = current
+        self._prev_cpu_at = self._clock()
         if current == previous:
-            if self._last_cpu_percent is not None:
-                return self._last_cpu_percent
-            percent: float = cpu_percent_from_ticks((0, 0, 0, 0), current)
-        else:
-            percent = cpu_percent_from_ticks(previous, current)
-        self._last_cpu_percent = percent
-        return percent
+            raise MachStatsError(
+                "the CPU load could not be read: no CPU time passed between two readings",
+                {"call": "host_statistics", "flavor": "HOST_CPU_LOAD_INFO", "ticks": list(current)},
+            )
+        return cpu_percent_from_ticks(previous, current)
 
     def _memory(self, host: _MachHost) -> tuple[int, int]:
         if self._memory_total is None:
