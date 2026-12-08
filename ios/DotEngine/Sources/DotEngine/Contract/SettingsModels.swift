@@ -324,6 +324,79 @@ public struct StandingOrder: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
+/// A run to come in the routine agenda (items 2859 and 2860): a schedule's firing time, with its bot (`nil` is Dot) and clock time
+/// in the agenda's zone. `state` is the daemon's word (`scheduled`), `cautions` what may stop it starting (`watch`,
+/// `check`, `asleep`) and `overlaps` the names of the other schedules with a run within `overlapS` seconds of it.
+public struct AgendaRun: Codable, Sendable, Hashable, Identifiable {
+    public let scheduleId: String
+    public let name: String
+    public let bot: String?
+    public let at: Double
+    public let time: String
+    public let state: String
+    public let cautions: [String]
+    public let overlaps: [String]
+
+    public var id: String { "\(scheduleId)@\(at)" }
+
+    public init(scheduleId: String, name: String, bot: String?, at: Double, time: String, state: String, cautions: [String], overlaps: [String]) {
+        self.scheduleId = scheduleId
+        self.name = name
+        self.bot = bot
+        self.at = at
+        self.time = time
+        self.state = state
+        self.cautions = cautions
+        self.overlaps = overlaps
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case name, bot, at, time, state, cautions, overlaps
+        case scheduleId = "schedule_id"
+    }
+}
+
+/// The runs of one day of the routine agenda: `date` is `YYYY-MM-DD` in the agenda's zone.
+public struct AgendaDay: Codable, Sendable, Hashable, Identifiable {
+    public let date: String
+    public let runs: [AgendaRun]
+
+    public var id: String { date }
+
+    public init(date: String, runs: [AgendaRun]) {
+        self.date = date
+        self.runs = runs
+    }
+}
+
+/// `GET /api/standing-orders/agenda` (items 2859 and 2860): the coming week's runs of every enabled schedule, grouped by day,
+/// read-only. `more` names the schedules with more runs than the daemon lists, `heldAwake` says whether Dot keeps the Mac
+/// awake around its work and `catchUpS` how late a firing missed while it slept may still start.
+public struct RoutineAgenda: Codable, Sendable, Hashable {
+    public let zone: String
+    public let days: [AgendaDay]
+    public let more: [String]
+    public let heldAwake: Bool
+    public let catchUpS: Int
+    public let overlapS: Int
+
+    public init(zone: String, days: [AgendaDay], more: [String], heldAwake: Bool, catchUpS: Int, overlapS: Int) {
+        self.zone = zone
+        self.days = days
+        self.more = more
+        self.heldAwake = heldAwake
+        self.catchUpS = catchUpS
+        self.overlapS = overlapS
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case zone, days, more
+        case heldAwake = "held_awake"
+        case catchUpS = "catch_up_s"
+        case overlapS = "overlap_s"
+    }
+}
+
 /// `GET /api/schedules`: a schedule and its times in the Mac's zone.
 public struct ScheduleView: Codable, Sendable, Hashable, Identifiable {
     public let record: ScheduleRecord

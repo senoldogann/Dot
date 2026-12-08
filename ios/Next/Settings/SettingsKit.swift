@@ -16,6 +16,8 @@ enum SettingsPage: Hashable, Sendable {
     case schedules
     /// Everything Dot does later or when something happens, read-only (item 2848).
     case standingOrders
+    /// The coming week's runs of every enabled schedule, by day, read-only (items 2859 and 2860).
+    case routineAgenda
     case rules
     case memory
     case memoryTrash

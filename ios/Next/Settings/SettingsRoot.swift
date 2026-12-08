@@ -100,6 +100,7 @@ struct SettingsSheet: View {
             }
             GroupedSection(header: String(localized: "Bot", comment: "Settings section: how Dot and the bots work"), footer: nil) {
                 PageRow(page: .standingOrders, systemImage: "list.bullet.clipboard", title: String(localized: "Standing orders", comment: "Settings row and page: everything Dot does later or when something happens"), description: nil, detail: nil)
+                PageRow(page: .routineAgenda, systemImage: "calendar", title: String(localized: "Next 7 days", comment: "Settings row and page: the coming week's runs of the schedules"), description: nil, detail: nil)
                 PageRow(page: .schedules, systemImage: "clock", title: String(localized: "Scheduled tasks", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .skills, systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"), description: nil, detail: nil)
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
@@ -209,6 +210,7 @@ struct SettingsDestination: View {
         case .voice: VoicePage()
         case .schedules: SchedulesPage(editsFirst: start.editsFirstSchedule, scope: .all)
         case .standingOrders: StandingOrdersPage()
+        case .routineAgenda: RoutineAgendaPage()
         case .rules: RulesPage()
         case .memory: MemoryPage()
         case .memoryTrash: MemoryTrashPage()
