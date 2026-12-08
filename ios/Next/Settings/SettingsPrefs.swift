@@ -8,7 +8,6 @@ enum PrefKey {
     static let textSize: String = "textSize"
     static let toolCallMode: String = "toolCallMode"
     static let responseStreaming: String = "responseStreaming"
-    static let followUp: String = "followUp"
     static let readingWidth: String = "readingWidth"
     static let timestampFormat: String = "timestampFormat"
     static let confirmDelete: String = "confirmDelete"

@@ -214,10 +214,8 @@ async def test_a_chats_tasks_show_on_a_computer_and_a_phone_and_stop_one_or_all(
             assert (await runtime.store.get_run(chat.id)).status == "running"
             assert (await runtime.store.get_run(x_run.id)).status == "running"
             await expect(rows.nth(1)).to_contain_text("Stopped")
-            # The composer's Stop, on the task's own page, stops every task of the chat.
-            send = lane.locator(".dock .btn.send")
-            await expect(send).to_have_attribute("aria-label", "Stop")
-            await send.click()
+            # The Stop on the status line, on the task's own page (item 2950), stops every task of the chat.
+            await lane.locator(".work-stop").click()
             await _ended(runtime, chat.id)
             await _ended(runtime, x_run.id)
         finally:
@@ -323,7 +321,8 @@ async def test_with_steer_an_unrelated_message_starts_a_task_and_a_related_one_g
             for width, words in ((1440, "Find a dentist open on Saturday."), (390, "Plan the trip to Oulu.")):
                 page: Page = await _page(browser, port, chat.id, width, "light")
                 box = page.locator(".dock .composer textarea").last
-                await expect(page.locator(".dock .btn.send").last).to_have_attribute("aria-label", "Stop")
+                await expect(page.locator(".dock .btn.send").last).to_have_attribute("aria-label", "Send")
+                await expect(page.locator(".work-stop").last).to_be_visible()
                 model.route = 0
                 await box.fill(words)
                 # The send button, as a phone has no Enter that sends.

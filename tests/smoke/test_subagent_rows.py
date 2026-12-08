@@ -235,7 +235,7 @@ async def test_the_subagents_are_no_rows_of_the_conversation_and_the_task_says_i
             browser = await playwright.chromium.launch(headless=True)
             try:
                 page = await _open(browser, address, parent.id, 1280, "light", False)
-                await page.locator(".dock .btn.send").click()
+                await page.locator(".work-stop").click()
                 async with asyncio.timeout(WAIT_S):
                     await manager.wait(parent.id)
                     for helper in helpers:
