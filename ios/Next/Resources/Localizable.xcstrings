@@ -10106,17 +10106,6 @@
         }
       }
     },
-    "Interrupt what the agent is doing": {
-      "comment": "Composer long-press menu: what Steer now does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajanın yaptığı işin arasına gir"
-          }
-        }
-      }
-    },
     "Invoices and the books": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -16285,17 +16274,6 @@
         }
       }
     },
-    "Queue": {
-      "comment": "Follow-up setting: queued after the run",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sıraya al"
-          }
-        }
-      }
-    },
     "Queue: starts after this task": {
       "comment": "Composer: queues the message after the run at work",
       "localizations": {
@@ -19705,17 +19683,6 @@
         }
       }
     },
-    "Start after the current turn": {
-      "comment": "Composer long-press menu: what Queue does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu tur bitince başlar"
-          }
-        }
-      }
-    },
     "Start again on the Mac": {
       "comment": "Connect apps detail: takes the Mac's step once more",
       "localizations": {
@@ -19911,17 +19878,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durum · yarı kalın"
-          }
-        }
-      }
-    },
-    "Steer now": {
-      "comment": "Composer long-press menu: sends the draft into the run at work",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şimdi yönlendir"
           }
         }
       }
