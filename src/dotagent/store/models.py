@@ -164,7 +164,7 @@ class ChatChoices(FrozenModel):
     mode: ChatMode
     model: str | None
     effort: Effort | None
-    speed: Speed
+    speed: Speed = "standard"
     approvals: ApprovalMode | None
     goal_mode: bool | None
 
@@ -955,12 +955,12 @@ class MemoryRecord(FrozenModel):
     created_at: float
     updated_at: float
     source_run: str | None
-    agent_id: str | None
+    agent_id: str | None = None
     used_count: int
     last_used_at: float | None
-    expires_at: float | None
-    replaced_by: str | None
-    tainted: bool
+    expires_at: float | None = None
+    replaced_by: str | None = None
+    tainted: bool = False
     merged_into: str | None = None
     merged_from: tuple[MergedSource, ...] = ()
     pinned_at: float | None = None

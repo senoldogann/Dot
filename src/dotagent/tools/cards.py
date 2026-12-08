@@ -460,20 +460,13 @@ def build_cards_tool() -> RegisteredTool:
     return make_tool(
         name=SHOW_CARDS_TOOL,
         description=(
-            "Draw a chart, table, choice or image gallery, or show social posts in the conversation. "
-            "Show social posts, drafts and replies (x, linkedin, facebook, threads, bluesky, mastodon with a "
-            "user@instance handle, instagram) as post cards, never a page: the owner's own post, posted "
-            "(its url) or a draft, as the platform shows it; a reply carries the post it answers in in_reply_to. Post "
-            "cards next to each other form one row to swipe: one call per row (the posts, then the replies), each "
-            "after a short line that names what follows, accounts as links to their pages (https://x.com/handle). "
-            "A card shows and posts nothing: posting goes through the posting tools; mark a post posted only when "
-            "it is, with its url. "
-            "Use draft_message for sendable email and iMessage drafts. "
-            "Compare products to buy in one products card (https links, a downloaded photo each). "
-            "Images and avatars must be raster files in the workspace. "
-            "Titles and labels take up to 120 characters, a post 5,000, a note 80, a table cell 240. "
-            "The web UI draws every card, the phone's app charts, posts and products, the channels none: say what "
-            "matters in your answer."
+            "Show charts, tables, choices, galleries, products, or social post cards (x, linkedin, facebook, threads, "
+            "bluesky, mastodon user@instance, instagram) inline — never use show_page for social posts. Batch post "
+            "cards one call per swipeable row (replies set in_reply_to; mark posted with url only once published; "
+            "cards never publish). Use draft_message for email/iMessage drafts. Products cards compare items with "
+            "https links and downloaded workspace raster images. Limits: titles/labels 120 chars, post 5,000, note "
+            "80, table cell 240. Web renders all cards, phone renders charts/posts/products, channels none — include "
+            "key facts in your text."
         ),
         args_model=ShowCardsArgs,
         modes=ALL_MODES,

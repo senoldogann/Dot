@@ -1120,12 +1120,26 @@ class McpServerConfig(FrozenModel):
     cwd: str | None = Field(default=None, min_length=1)
     description: Annotated[str, AfterValidator(_a_line_of_words)] = ""
     owner_client: McpOwnerClient | None = None
+    # HTTPS URL of a Client ID Metadata Document (CIMD, item 2929) for OAuth servers that advertise
+    # ``client_id_metadata_document_supported`` instead of dynamic client registration.
+    client_metadata_url: str | None = None
 
     def transport_kind(self) -> McpTransport:
         """The transport in use: the one written down, else stdio for a command and streamable HTTP for a URL."""
         if self.transport is not None:
             return self.transport
         return "stdio" if self.command is not None else "http"
+
+    def _check_client_metadata_url(self) -> None:
+        if self.client_metadata_url is None:
+            return
+        if not self.oauth:
+            raise ValueError("client_metadata_url is for a server that signs in: set oauth = true with it")
+        if self.owner_client is not None:
+            raise ValueError("choose either owner_client or client_metadata_url, not both")
+        parsed = urlsplit(self.client_metadata_url)
+        if parsed.scheme != "https" or not parsed.netloc or parsed.path in ("", "/"):
+            raise ValueError("client_metadata_url must be an https address with a non-root path")
 
     @model_validator(mode="after")
     def _one_way_to_reach_it(self) -> Self:
@@ -1144,6 +1158,7 @@ class McpServerConfig(FrozenModel):
             raise ValueError("oauth belongs to a url; a command signs in by its own environment")
         if self.owner_client is not None and not self.oauth:
             raise ValueError("owner_client is the client a server that signs in takes: set oauth = true with it")
+        self._check_client_metadata_url()
         if self.cwd is not None and self.command is None:
             raise ValueError("cwd belongs to a command; a server at a url has no folder of Dot's")
         if self.cwd is not None and not Path(self.cwd).is_absolute():

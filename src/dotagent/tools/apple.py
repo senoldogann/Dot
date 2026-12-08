@@ -253,22 +253,12 @@ def build_apple_tool() -> RegisteredTool:
     return make_live_tool(
         name=APPLE_SCRIPT_TOOL,
         description=(
-            "Run an AppleScript (or JavaScript for Automation) with osascript and return its result as text. For "
-            "applications with a scripting dictionary (Finder, Mail, Calendar, Reminders, Notes, Music, Safari, "
-            "Messages, System Events, and Microsoft Excel, Word and PowerPoint where they are installed) this is much "
-            "faster and more reliable than operating their windows: read and change their data directly, for example "
-            '`tell application "Notes" to get name of every note` or `tell application "Microsoft Excel" to get '
-            'value of range "A1:C3" of active sheet`. '
-            "find_help says which applications of this Mac can do a task, from their dictionaries, and `sdef` with "
-            "an application's path prints its whole dictionary. The first use of an application can make macOS ask "
-            "the user for Automation permission; a call that times out may be waiting for that answer. A script that "
-            f"starts an application or works on a large document may need more than the default: give it timeout_s "
-            f"(at most {MAX_SCRIPT_TIMEOUT_S}). An application may go on with what a killed script asked of it, so a "
-            "script sent again at once waits behind that. Outside "
-            "yolo, while the sandbox is on, the script's own files are sealed as a command's are, but macOS does not "
-            "hold it back from the application it names: that application acts with its own powers. Prefer "
-            "desktop_act for anything that needs the interface itself, and browser_eval for a web page: a script "
-            "sent to Chrome reaches whichever Chrome window macOS picks."
+            "Run AppleScript or JXA via osascript and return text output. Faster and more reliable than UI automation "
+            "for scriptable apps (Finder, Mail, Calendar, Reminders, Notes, Music, Safari, Messages, System Events, "
+            "Office); use find_help or `sdef <app>` to inspect dictionaries. First use may trigger a macOS Automation "
+            f"permission prompt; pass timeout_s (max {MAX_SCRIPT_TIMEOUT_S}) for slow scripts. Outside yolo the "
+            "sandbox seals the script's files, not the target app's own permissions. Prefer desktop_act for UI "
+            "controls and browser_eval for web pages."
         ),
         args_model=AppleScriptArgs,
         modes=ACTING_MODES,

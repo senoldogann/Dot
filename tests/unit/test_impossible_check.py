@@ -110,8 +110,9 @@ async def test_a_server_that_takes_client_id_metadata_documents_alone_says_so() 
     _wrote_nothing(stand_in)
 
 
-async def test_an_issuer_that_differs_by_its_slash_stops_the_sign_in_as_the_mcp_library_does() -> None:
-    # As Semgrep's answer: the resource names https://auth.example.com/, the server calls itself without the slash.
+async def test_a_root_issuer_that_differs_only_by_trailing_slash_reaches_registration() -> None:
+    # Item 2929: DotOAuthClientProvider normalizes a root trailing slash on PRM discovery, while a real issuer mismatch
+    # still stops the sign-in.
     stand_in = _StandIn(
         _signs_in(
             ["https://auth.example.com/"],
@@ -119,9 +120,20 @@ async def test_an_issuer_that_differs_by_its_slash_stops_the_sign_in_as_the_mcp_
         )
     )
     result: CheckResult = await check_entry(_entry(_SIGN_IN), stand_in.send)
-    assert result.verdict == "still impossible"
-    assert "issuer mismatch" in result.detail
+    assert result.verdict == "may be possible now"
+    assert _REGISTER in result.detail
     _wrote_nothing(stand_in)
+
+    mismatch = _StandIn(
+        _signs_in(
+            ["https://auth.example.com/"],
+            _authorization_server("https://other.example.com", {"registration_endpoint": _REGISTER}),
+        )
+    )
+    bad: CheckResult = await check_entry(_entry(_SIGN_IN), mismatch.send)
+    assert bad.verdict == "still impossible"
+    assert "issuer mismatch" in bad.detail
+    _wrote_nothing(mismatch)
 
 
 async def test_a_server_that_offers_registration_now_may_be_possible_and_is_not_registered_with() -> None:
