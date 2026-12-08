@@ -2839,5 +2839,10 @@ TR.update(
         "Sending the photo to your Mac…": "Fotoğraf Mac’ine gönderiliyor…",
         "Show Dot": "Dot’a Göster",
         "Show Dot a photo with the camera": "Dot’a kamerayla bir fotoğraf göster",
+        "New chat from here": "Buradan yeni sohbet",
+        "New chat from here did not work": "Buradan yeni sohbet olmadı",
+        "New chat made. It is among the bot's chats.": "Yeni sohbet açıldı. Botun sohbetlerinin arasında.",
+        "From %@": "%@ sohbetinden",
+        "Opens the chat this one was started from": "Bu sohbetin başlatıldığı sohbeti açar",
     }
 )

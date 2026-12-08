@@ -69,6 +69,7 @@ from dotagent.server.phones import PairedPhones
 from dotagent.server.routes_about import about_router
 from dotagent.server.routes_access import access_router
 from dotagent.server.routes_accounts import accounts_router
+from dotagent.server.routes_agenda import agenda_router
 from dotagent.server.routes_agents import agents_router
 from dotagent.server.routes_assistant import assistant_router
 from dotagent.server.routes_branch import branch_router
@@ -269,6 +270,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(tells_router(ctx))
     app.include_router(unscheduled_router(ctx))
     app.include_router(branch_router(ctx))
+    app.include_router(agenda_router(ctx))
     app.include_router(iphone_router(ctx))
     app.include_router(phone_asks_router(ctx))
     app.include_router(access_router(ctx, phones, AccessReports.load(phone_access_path())))
