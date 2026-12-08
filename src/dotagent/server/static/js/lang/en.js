@@ -849,6 +849,8 @@ const CORE = {
   "messages.scopeAlreadyRemoved": "Already removed",
   "messages.scopeRemoveFailed": "Not removed: {why}",
   "messages.editFromHere": "Edit from here",
+  "messages.newChatFromHere": "New chat from here",
+  "messages.fromChat": "From {title}",
   "messages.copyMessage": "Copy the text",
   "messages.quote": "Quote",
   "messages.removeQuote": "Remove the quote",

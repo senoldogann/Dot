@@ -7,6 +7,15 @@ import Foundation
 private struct RewindBody: Encodable { let files: RewindFiles }
 private struct RecapBody: Encodable { let force: Bool }
 private struct UndoBody: Encodable { let path: String }
+private struct BranchBody: Encodable {
+    let runId: String
+    let key: String
+
+    enum CodingKeys: String, CodingKey {
+        case key
+        case runId = "run_id"
+    }
+}
 
 extension DaemonAPI {
     /// Edit from here (item 282): the chat goes back to before the run's message; `revert` takes back the files the
@@ -41,6 +50,13 @@ extension DaemonAPI {
     /// Takes back the runs' change to one file that is as they left it; the inspector's view afresh.
     public func undo(run: String, path: String) async throws(DaemonRequestError) -> RunActions {
         try await send("POST", "/api/runs/\(run)/undo", body: Self.json(UndoBody(path: path)))
+    }
+
+    /// New chat from here (item 2864): a chat of its own, with the same bot, that holds this chat up to and including the
+    /// answer of `run`. `key` makes the call safe to repeat: the same key for the same answer is the one chat. 404 for no
+    /// such chat or answer, 409 for an answer still being written, 422 for a task of a chat or an answer that did not finish.
+    public func branch(thread: String, run: String, key: String) async throws(DaemonRequestError) -> BranchedChat {
+        try await send("POST", "/api/threads/\(thread)/branch", body: Self.json(BranchBody(runId: run, key: key)))
     }
 
     /// The chat's terminal sessions (item 229).

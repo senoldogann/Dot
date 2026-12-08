@@ -1,13 +1,14 @@
 """A chat's row says what it waits on that is not the owner (item 2010, as DotNext's rows say it, item 1920), on a
 daemon in Chrome, wide and at a phone's width, in English and Turkish. A run hands two jobs to two helpers that each
 wait in a shell command, and waits on them: its row in the sidebar says "Waiting for 2 helpers…" ("2 yardımcı
-bekliyor…") in its last line, where its last words stood, shimmering as the work does, while its right still says
-Working and for how long, and no count of the helpers stands beside the words that say it. Once one helper is stopped,
-the open page's row says "Waiting for 1 helper…" without a reload.
+bekliyor…") in its name for a screen reader, no longer in a last line (item 2872: a row shows its face and its names),
+and no count of the helpers stands on the row. Once one helper is stopped, the open page's row says "Waiting for 1
+helper…" without a reload.
 
 No network and no model service is used: the scripted model plays the run and its helpers.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -63,17 +64,16 @@ async def test_a_row_says_its_run_waits_on_its_helpers(login_env: dict[str, str]
                         # On a phone the sidebar is a drawer, opened by the button at the top left.
                         await page.locator(".stagebar-left button").first.click()
                     row: Locator = page.locator(f'.side-run[href="#/runs/{parent.id}"]').first
-                    await expect(row.locator(".side-chat-live")).to_have_text(words, timeout=15_000)
-                    await expect(row.locator(".side-live")).to_be_visible()
-                    # The words say how many: no count of the helpers beside them.
-                    await expect(row.locator(".side-helpers")).to_have_count(0)
+                    await expect(row).to_have_attribute("aria-label", re.compile(re.escape(words)), timeout=15_000)
+                    # The words say how many: no count of the helpers, and no last line, on the row.
+                    await expect(row.locator(".side-helpers, .side-chat-last")).to_have_count(0)
                     await page.screenshot(path=str(tmp_path / f"row-waits-{width}.png"))
                     if width > 860:
                         # One helper stopped: the open page's row says so without a reload, the run still waiting on
                         # the other.
                         manager.cancel(helpers[0].id)
-                        await expect(row.locator(".side-chat-live")).to_have_text(
-                            "Waiting for 1 helper…", timeout=15_000
+                        await expect(row).to_have_attribute(
+                            "aria-label", re.compile("Waiting for 1 helper…"), timeout=15_000
                         )
                     await page.close()
             finally:

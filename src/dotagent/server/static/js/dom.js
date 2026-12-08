@@ -1,5 +1,6 @@
 // DOM helpers and formatters. Text always goes in as text nodes; nothing here ever builds markup from a string.
 
+import { answerWords } from "./answerwords.js";
 import { t, uiLocale } from "./i18n.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -260,10 +261,13 @@ function heldIn(line, other) {
  * order (its first line may be the answer's first reworded, and the answer may add a few lines around them), the
  * reply twenty words and more after its first line and most of the answer. A model told to finish after a plain reply
  * finishes with that reply again, and may reword its first line, write a path out whole or add a closing line on the
- * way. A reply with a line the answer lacks, a word changed or moved on one of its lines, a number or a "not" the
+ * way. `result` is the run's result, the goal check's note under its answer left out. A reply with a line the answer lacks, a word changed or moved on one of its lines, a number or a "not" the
  * answer's line lost, is shown: what it adds would be lost.
  */
-export function repeatsAnswer(reply, answer) {
+export function repeatsAnswer(reply, result) {
+  // A run's result carries the goal check's note under its answer: the reply is compared with the answer alone (the
+  // owner's chat of 2026-12-08: a report said as a step and again as the answer stood twice under the note).
+  const answer = answerWords(result);
   if (wordsOf(reply).join(" ") === wordsOf(answer).join(" ")) {
     return true;
   }

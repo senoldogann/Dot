@@ -5,6 +5,7 @@ age, and once the runs end every row shows its age again. Scripted runs wait in 
 by a real server, wide and on a phone, light and dark."""
 
 import asyncio
+import re
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
@@ -177,25 +178,20 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
             for width, scheme in _SHOTS:
                 page: Page = await _open_sidebar(browser, address, width, scheme)
                 sidebar: Locator = page.locator("#sidebar")
-                # The Working section: the chat at work (item 202), with the live mark where its time stands,
-                # saying it waits on the run it delegated (item 2010) rather than giving it a row of its own.
+                # The Working section: the chat at work (item 202), its agent's face living, its name for a screen
+                # reader saying it waits on the run it delegated (item 2010) rather than giving it a row of its own.
                 section: Locator = sidebar.locator("[data-section=working]")
-                await expect(section.locator("a.side-run .side-live")).to_have_count(1)
-                await expect(section.locator("a.side-run .side-live > span")).to_have_count(3)
-                await expect(section.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
+                await expect(section.locator("a.side-run .avatar[data-living]")).to_have_count(1)
+                await expect(section.locator(".side-live, .side-chat-live")).to_have_count(0)
                 await expect(section.locator(".side-children")).to_have_count(0)
-                # The chat at work wears the mark in its age's place; the one that waits stands first, out of its
-                # day, under Needs you, saying so, its age at its right (item 836).
+                # The one that waits stands first, out of its day, under Needs you (item 836).
                 busy: Locator = section.locator(f".side-chat a.side-run[href='#/runs/{working.id}']")
-                # Its line says what it waits for (item 2010); "Working…" is the line of a chat with no helper to
-                # wait on, and the two never stand in one row.
-                await expect(busy.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
-                await expect(busy.locator(".side-chat-working")).to_have_count(0)
-                await expect(busy.locator(".side-age")).to_have_count(0)
+                # Its name says what it waits for (item 2010); the row has no line of words and no age.
+                await expect(busy).to_have_attribute("aria-label", re.compile("Waiting for 1 helper…"))
+                await expect(busy.locator(".side-chat-working, .side-age")).to_have_count(0)
                 waiting: Locator = sidebar.locator(f"[data-section=waiting] a.side-run[href='#/runs/{asking.id}']")
-                await expect(waiting.locator(".side-chat-waits")).to_have_text("Needs you")
-                await expect(waiting.locator(".side-age")).to_have_count(1)
-                await expect(waiting.locator(".side-live")).to_have_count(0)
+                await expect(waiting).to_have_attribute("aria-label", re.compile("needs you"))
+                await expect(waiting.locator(".side-chat-waits, .side-age, .side-live")).to_have_count(0)
                 await expect(
                     sidebar.locator(f".side-runs > .side-group a.side-run[href='#/runs/{asking.id}']")
                 ).to_have_count(0)
@@ -235,9 +231,9 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
             rows: Locator = sidebar.locator(f"a.side-run[href='#/runs/{working.id}']")
             await expect(rows).to_have_count(1)
             held: Locator = sidebar.locator(f"[data-section=waiting] a.side-run[href='#/runs/{working.id}']")
-            await expect(held.locator(".side-chat-waits")).to_have_text("Needs you")
-            # It wears no live mark, though its run goes on: what waits for the owner comes first.
-            await expect(held.locator(".side-live")).to_have_count(0)
+            await expect(held).to_have_attribute("aria-label", re.compile("needs you"))
+            # It wears no living face, though its run goes on: what waits for the owner comes first.
+            await expect(held.locator(".avatar[data-living]")).to_have_count(0)
             await expect(
                 sidebar.locator(f"[data-section=working] a.side-run[href='#/runs/{working.id}']")
             ).to_have_count(0)
@@ -246,17 +242,17 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
             pinned: Locator = sidebar.locator(".side-runs > .side-group").first.locator(
                 f"a.side-run[href='#/runs/{working.id}']"
             )
-            await expect(pinned.locator(".side-chat-waits")).to_have_text("Needs you")
+            await expect(pinned).to_have_attribute("aria-label", re.compile("needs you"))
             await expect(rows).to_have_count(1)
             await page.evaluate(
                 "async (id) => { const { api } = await import('/js/api.js');"
                 " await api.post(`/approvals/${id}/decision`, { approve: false }); }",
                 kept.id,
             )
-            await expect(pinned.locator(".side-chat-waits")).to_have_count(0)
-            await expect(pinned.locator(".side-live")).to_have_count(1)
-            # It works again, and its helper still does: the line is the one of a chat that waits on a helper.
-            await expect(pinned.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
+            await expect(pinned).not_to_have_attribute("aria-label", re.compile("needs you"))
+            await expect(pinned.locator(".avatar[data-living]")).to_have_count(1)
+            # It works again, and its helper still does: its name says it waits on a helper.
+            await expect(pinned).to_have_attribute("aria-label", re.compile("Waiting for 1 helper…"))
             await expect(rows).to_have_count(1)
             await page.close()
             for run in (delegated, working, asking):
@@ -266,10 +262,10 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
                     ended: RunRecord = await manager.wait(run.id)
                     assert ended.status == "cancelled", ended
                 assert (await delegation).run.status == "cancelled"
-            # Once nothing works, every chat shows its age again and the Working section is gone.
+            # Once nothing works, no face lives and the Working section is gone.
             page = await _open_sidebar(browser, address, 1280, "light")
-            await expect(page.locator("#sidebar .side-runs a.side-run .side-age")).to_have_count(2)
-            await expect(page.locator("#sidebar .side-live")).to_have_count(0)
+            await expect(page.locator("#sidebar .side-runs a.side-run")).to_have_count(2)
+            await expect(page.locator("#sidebar .avatar[data-living]")).to_have_count(0)
             await expect(page.locator("#sidebar [data-section=working]")).to_have_count(0)
             await page.close()
         finally:

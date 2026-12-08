@@ -69,6 +69,15 @@ test("repeatsAnswer keeps a short line, a note much shorter than the answer and 
   assert.equal(repeatsAnswer(BODY, BODY.replace(/the agent must fix in the module/g, "nobody reads, about the weather")), false);
 });
 
+test("repeatsAnswer compares a reply with the answer without the goal check's note under it", () => {
+  const report = "Yaklaşık 14,6 GB daha Çöp'e taşıdım: tarayıcı önbellekleri ve eski yükleyiciler.";
+  const note = "\n\n---\nGoal check: achieved. The run asked the owner about the rest, which is reasonable, and finished.";
+  assert.equal(repeatsAnswer(report, `${report}${note}`), true);
+  assert.equal(repeatsAnswer(`${report} Ama Çöp boşaltılamadı.`, `${report}${note}`), false);
+  // Words that stand only in the note are not the answer's.
+  assert.equal(repeatsAnswer("achieved. The run asked the owner about the rest, which is reasonable, and finished.", `${report}${note}`), false);
+});
+
 // A reply that says more than the answer is shown, whatever share of it the answer holds: what it adds would be lost.
 const REPORT = Array.from({ length: 8 }, (_, at) => `Step ${at} copied the files of the project to the backup disk.`).join("\n");
 

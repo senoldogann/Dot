@@ -835,6 +835,8 @@ const CORE = {
   "messages.scopeAlreadyRemoved": "Zaten kaldırılmış",
   "messages.scopeRemoveFailed": "Kaldırılamadı: {why}",
   "messages.editFromHere": "Buradan düzenle",
+  "messages.newChatFromHere": "Buradan yeni sohbet",
+  "messages.fromChat": "Şuradan: {title}",
   "messages.copyMessage": "Metni kopyala",
   "messages.quote": "Alıntıla",
   "messages.removeQuote": "Alıntıyı kaldır",

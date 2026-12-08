@@ -17,9 +17,8 @@
 // chats it has, to its conversation (item 1233), else its page; under them All agents and a new agent.
 
 import { AGENTS_CHANGED_EVENT, ApiError, api, request, SCHEDULES_CHANGED_EVENT, sharedGet, TEAMS_CHANGED_EVENT } from "./api.js";
-import { age, clip, copyText, dateTime, debounce, el, foldSearch, keepChildren, setText } from "./dom.js";
+import { clip, copyText, debounce, el, foldSearch, keepChildren, setText } from "./dom.js";
 import { withoutPolicyReason } from "./approvalwords.js";
-import { isStoppedResult, runFailure, serviceWords } from "./errors.js";
 import { t, tCount } from "./i18n.js";
 import { goTo } from "./hop.js";
 import { icon } from "./icons.js";
@@ -107,8 +106,6 @@ const STATUS_WORD = {
 // The states of a run that is over: only such a chat can be marked unread (item 131).
 const ENDED = new Set(["done", "failed", "cancelled"]);
 const BUSY_MESSAGE = t("side.busy");
-// How often the ages at the right of the chats are read again, so a "5m" does not stay while the page rests.
-const AGE_REFRESH_MS = 60_000;
 // The states of a run that works; one that waits for you is "blocked" and keeps its dot and its age.
 const WORKING = new Set(["queued", "running", "ending"]);
 
@@ -152,42 +149,9 @@ function agentLabel(name, id) {
   return { name, id, code: badgeCode(name) };
 }
 
-/** What a row whose run works shows at its right, where its age sits at rest (item 122), as DotNext's rows do (item
- * 1920, `LiveMark`): three small dots that brighten in turn, still under reduced motion; its last line says Working. When
- * the run was asked for (`since`, seconds) is in its title. */
-function liveMark(since) {
-  return el(
-    "span",
-    { class: "side-live", title: t("side.workingSince", { when: dateTime(since) }), "aria-hidden": "true" },
-    el("span"),
-    el("span"),
-    el("span"),
-  );
-}
-
-/** The age at a row's right (item 121), at `ts` (seconds): what a row at rest shows, and one that waits for the owner,
- * as DotNext's rows do (item 1920). */
-function ageSlot(ts) {
-  return el("span", { class: "side-age", "data-ts": String(ts), title: dateTime(ts) }, age(ts));
-}
-
 /** What a row delegated, in words: "1 helper", "4 helpers", nothing for a row that delegated none (item 507). */
 function helperWords(children) {
   return children.length === 1 ? t("side.helper") : children.length > 1 ? t("side.helpers", { count: children.length }) : "";
-}
-
-/** The runs a row delegated, as one quiet count in the row's last line (item 507): the users mark and how many, the row that wears it opens the chat they work in. */
-function helperChip(children) {
-  if (children.length === 0) {
-    return null;
-  }
-  const working = children.filter((kid) => WORKING.has(kid.status)).length;
-  return el(
-    "span",
-    { class: "side-helpers", "aria-hidden": "true", title: helperWords(children), dataset: { working: String(working) } },
-    icon("users"),
-    el("span", null, String(children.length)),
-  );
 }
 
 // The living faces of the rows by the row they stand for (a chat's id, a run's address): the list paints its rows again as
@@ -253,89 +217,21 @@ function rowTop(agent, right, liveKey) {
   );
 }
 
-/** A row's text, three quiet lines (the rows of the reference app's sidebar): the agent's badge and name with the run's age or state
- * at the right; the chat's title, in the heavier weight, one line; and its last line, which holds the mark of its loop,
- * the team it is with, what it delegated (item 507) or its last words — "You:" before the owner's own
- * (item 277) — and the dot of an unread chat. While something of it waits for the owner (`waits`, its rows of `GET
- * /activity`, oldest first) the last line says "Needs you", in the text's ink (items 836 and 2102). */
-function chatText(chat, agent, children, waits = null, right = null, unread = false) {
-  const title = el("span", { class: "side-run-goal" }, clip(chat.title, 120));
-  const top = rowTop(agent, right, WORKING.has(chat.latest_status) && waits === null ? chat.id : null);
-  const loop = loopWords(chat);
-  // A chat whose latest run ended not verified (item 2096) keeps its last words, as the phone's row does (item 2264): the
-  // word in their place stood on one chat in four for good, done work among them, and hid what each was about. While
-  // the chat is unread a small question mark says it before them; the row's name says it in words.
-  const unverified = isUnverified(chat.latest_status, chat.latest_end_reason);
-  // A chat whose latest run ended partly done (item 2581) keeps its last words too, with the same amber mark.
-  const partial = isPartial(chat.latest_status, chat.latest_end_reason);
-  const marks = [
-    (unverified || partial) && unread
-      ? el(
-          "span",
-          { class: "side-unverified", title: t(partial ? "outcome.partial" : "outcome.unverified"), "aria-hidden": "true" },
-          icon("help"),
-        )
-      : null,
-    loop === null ? null : el("span", { class: "side-loop", title: loop, "aria-hidden": "true" }, icon("refresh")),
-  ];
-  const dot = unread ? el("span", { class: "side-unread" }) : null;
-  // An unread chat whose work ended says Done in words, before its last words (item 2731): the dot alone was missed.
-  const doneWord = unread && chat.latest_status === "done" && !unverified && !partial ? el("span", { class: "side-done", "aria-hidden": "true" }, t("side.done")) : null;
-  if (waits !== null) {
-    return el("span", { class: "side-chat-text" }, top, title, waitsLine(WAITS_WORDS, ...marks));
-  }
-  // A chat its model service stopped says so in a few words of what stopped it (the service's sentence, a billing link
-  // and all, stood here after item 1136); its own line stands in the chat. Any other chat ends on its last words.
-  // A chat whose latest run ended not verified (item 2096) does not say it failed.
-  const stopped = chat.latest_status === "failed" && !unverified && !partial ? runFailure(chat.last_message ?? "", null) : null;
-  // A chat the owner stopped says so in the owner's language, not in the daemon's sentence for it.
-  const stoppedByYou = chat.latest_status === "cancelled" && isStoppedResult(chat.last_message ?? "");
-  const words = stoppedByYou
-    ? t("outcome.stoppedNote")
-    : stopped === null
-      ? serviceWords(chat.last_message ?? "").text
-      : stopped.short;
-  // A chat whose run works says so in its last line (DotNext's rows, item 1920), still: the live mark at its right is
-  // what moves, and a shimmer on every row at work redrew the list each frame. A run that waits on its helpers says so,
-  // shimmering (item 2010); a chat at rest that something works for says what, quietly.
-  const working = WORKING.has(chat.latest_status);
-  const waited = waitsOn(chat);
-  const plainWork = working && waited?.live !== true;
-  const state = plainWork ? { words: t("side.workingNow"), live: true } : waited;
-  const said = words === "" || chat.last_role !== "user" || stopped !== null ? words : t("side.you", { words });
-  const last = state === null ? said : state.words;
-  // A row that says it works says nothing of its helpers, as DotNext's: the count beside it would say it twice.
-  const helpers = state?.live === true ? null : helperChip(children);
-  // A chat with a team (item 610) says which, ahead of its last words.
-  const team = chat.team === null || chat.team === undefined ? null : el("span", { class: "side-chat-team", title: chat.team.name }, chat.team.name);
-  const empty = last === "" && team === null && helpers === null && doneWord === null && marks.every((chatMark) => chatMark === null) && dot === null;
-  const under = empty
-    ? null
-    : el(
-        "span",
-        { class: helpers === null ? "side-chat-last" : "side-chat-last side-chat-helpers" },
-        doneWord,
-        ...marks,
-        team,
-        helpers,
-        last === "" || (helpers !== null && state === null)
-          ? null
-          : el(
-              "span",
-              {
-                class: plainWork ? "side-chat-words side-chat-working" : state?.live === true ? "side-chat-words side-chat-live" : "side-chat-words",
-                dataset: stopped === null || state !== null ? {} : { stopped: "" },
-              },
-              last,
-            ),
-        dot,
-      );
-  return el("span", { class: "side-chat-text" }, top, title, under);
-}
-
-/** The last line of a row that waits for the owner (item 836), in the warning's ink, after the marks `marks` it wears. */
-function waitsLine(words, ...marks) {
-  return el("span", { class: "side-chat-last side-chat-waits" }, ...marks, el("span", { class: "side-chat-words" }, words));
+/** A row's text, two lines (the owner's ask of 2026-12-08: a row shows only the agent's icon, the agent's name and the
+ * chat's name): the agent's face and name, and `title` under them, in the heavier weight, on one line. A chat whose
+ * title is its agent's name, or has none, shows the name once. At the right of the first line stands the dot of an unread
+ * chat (`unread`, item 131) and nothing else: no age, no last words, no state, no mark of a loop, a team or the helpers.
+ * The face lives while the run of the row works (`liveKey` is then the row's key, else null). What the row is and does is
+ * its name for a screen reader (`chatLink`). */
+function chatText(title, agent, unread = false, liveKey = null) {
+  const shown = clip(title, 120);
+  const named = shown.trim() !== "" && foldSearch(shown.trim()) !== foldSearch(agent.name.trim());
+  return el(
+    "span",
+    { class: "side-chat-text" },
+    rowTop(agent, unread ? el("span", { class: "side-unread" }) : null, liveKey),
+    named ? el("span", { class: "side-run-goal" }, shown) : null,
+  );
 }
 
 /** What a chat's loop says of itself (item 580): how often it asks again and when next ("Loops every 30 minutes, next
@@ -351,11 +247,10 @@ function loopWords(chat) {
   return next === null ? rhythm : t("side.loopsNext", { rhythm, when: nextFiring(next, Date.now() / 1000) });
 }
 
-/** A chat as a link: it opens on the latest run a person started on it. Three lines (`chatText`): its agent's badge and
- * name with, at the right, its last activity in the fewest characters (item 121), or, while its latest run works,
- * Working and for how long (item 122), or, while it waits, Waiting and for how long (item 836); its title; and its last
- * line, with the dot of a chat that is unread (item 131). A daemon from before item 131 sends no `unread`, and its chats
- * are read. */
+/** A chat as a link: it opens on the latest run a person started on it. Its agent's face and name, its title and, at the
+ * right, the dot of a chat that is unread (item 131; `chatText`); its name for a screen reader holds the rest, what the
+ * row no longer shows (its state, what it waits on, its loop, its helpers). A daemon from before item 131 sends no
+ * `unread`, and its chats are read. */
 function chatLink(chat, onNavigate, agent, children, waits = null) {
   const loop = loopWords(chat);
   const word = [
@@ -377,7 +272,6 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
     .filter((part) => part !== undefined && part !== "")
     .join(", ");
   const title = clip(chat.title, 120);
-  const right = waits === null && WORKING.has(chat.latest_status) ? liveMark(chat.latest_created_at) : ageSlot(chat.updated_at);
   return el(
     "a",
     {
@@ -387,12 +281,12 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
       "aria-label": word === "" ? null : `${title} (${word})`,
       onclick: onNavigate,
     },
-    chatText(chat, agent, children, waits, right, hasUnread(chat) && waits === null),
+    chatText(chat.title, agent, hasUnread(chat) && waits === null, waits === null && WORKING.has(chat.latest_status) ? chat.id : null),
   );
 }
 
 /** A run at work that is no listed chat's (a run whose chat is not listed), drawn as a chat's row is (item 705): its
- * agent's badge and name, what it does, and at its right Working and for how long. */
+ * agent's face and name, and what it does; its face lives, and its name for a screen reader says it works. */
 function workRow(row, onNavigate, children, agent) {
   const detail = [row.channel, row.detail].filter((part) => part !== "");
   const words = [...detail, helperWords(children)].filter((part) => part !== "").join(", ");
@@ -408,30 +302,12 @@ function workRow(row, onNavigate, children, agent) {
         "aria-label": `${clip(row.title, 120)} (${["working", words].filter(Boolean).join(", ")})`,
         onclick: onNavigate,
       },
-      el(
-        "span",
-        { class: "side-chat-text" },
-        rowTop(agent, WORKING.has(row.status) ? liveMark(row.since) : null, WORKING.has(row.status) ? row.href : null),
-        el("span", { class: "side-run-goal" }, clip(row.title, 120)),
-        // Its last line, only when it has something to say: Working…, or what it does.
-        !WORKING.has(row.status) && detail.length === 0
-          ? null
-          : el(
-              "span",
-              { class: "side-chat-last" },
-              WORKING.has(row.status)
-                ? el("span", { class: "side-chat-words side-chat-working" }, t("side.workingNow"))
-                : detail.length === 0
-                  ? null
-                  : el("span", { class: "side-chat-words" }, detail.join(" · ")),
-            ),
-      ),
+      chatText(row.title, agent, false, WORKING.has(row.status) ? row.href : null),
     ),
   );
 }
 
-/** What waits for the owner that is no listed chat's (a run whose chat is not listed, a delegated run), drawn as a chat's row is (item 836): its agent's badge and name with Waiting and how long at the right,
- * what waits over where it stands, in the warning's ink. */
+/** What waits for the owner that is no listed chat's (a run whose chat is not listed, a delegated run), drawn as a chat's row is (item 836): its agent's face and name, and what waits; its name for a screen reader says that it waits. */
 function waitingRow(row, onNavigate, agent) {
   const ended = ENDED.has(row.status);
   const facts = [ended ? row.status : "", row.detail].filter((part) => part !== "");
@@ -447,13 +323,7 @@ function waitingRow(row, onNavigate, agent) {
         "aria-label": `${clip(withoutPolicyReason(row.title), 120)} (${[WAITS_WORDS.toLowerCase(), ...facts].join(", ")})`,
         onclick: onNavigate,
       },
-      el(
-        "span",
-        { class: "side-chat-text" },
-        rowTop(agent, ageSlot(row.since), null),
-        el("span", { class: "side-run-goal" }, clip(row.title, 120)),
-        waitsLine(WAITS_WORDS),
-      ),
+      chatText(row.title, agent),
     ),
   );
 }
@@ -490,8 +360,8 @@ function placeWaiting(rows, chats) {
 }
 
 
-/** A chat as a row to tick while chats are being chosen for deletion, with its agent's badge and name, its title and its
- * last line: as tall as its row at rest, so the list keeps its place when the choosing ends. */
+/** A chat as a row to tick while chats are being chosen for deletion, with its agent's face and name and its title: as
+ * tall as its row at rest, so the list keeps its place when the choosing ends. */
 function chatPick(chat, checked, onToggle, agent) {
   const box = el("input", {
     class: "side-check",
@@ -500,7 +370,7 @@ function chatPick(chat, checked, onToggle, agent) {
     "aria-label": clip(chat.title, 120),
     onchange: () => onToggle(chat.id, box.checked),
   });
-  return el("label", { class: "side-run side-pick", title: clip(chat.title, 240) }, box, chatText(chat, agent, []));
+  return el("label", { class: "side-run side-pick", title: clip(chat.title, 240) }, box, chatText(chat.title, agent));
 }
 
 /**
@@ -581,11 +451,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const channelsNav = el("div", { class: "side-channels" });
   const keptSections = new Map();
   const keptLabels = new Map();
-  const ageTicker = setInterval(() => {
-    for (const node of element.querySelectorAll(".side-age")) {
-      setText(node, age(Number(node.dataset.ts)));
-    }
-  }, AGE_REFRESH_MS);
   const search = el("input", {
     class: "side-search-input",
     type: "search",
@@ -1031,9 +896,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const keptOwners = new Map();
   function ownerRow(item) {
     const { kind, row: entry } = item;
-    const pinned = chatPins().includes(entry.id);
     const { home, ...summary } = entry;
-    const key = JSON.stringify([kind, { ...summary, home: home?.latest_run_id ?? null }, pinned]);
+    const key = JSON.stringify([kind, { ...summary, home: home?.latest_run_id ?? null }]);
     const kept = keptOwners.get(`${kind}:${entry.id}`);
     if (kept !== undefined && kept.key === key) {
       return kept.node;
@@ -1041,13 +905,24 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     let node;
     if (kind === "bot") {
       const record = agentList.find(({ record: each }) => each.id === entry.id);
-      const row = botRow(entry, ageSlot, false, () => (record === undefined ? undefined : goToAgent(record.record, record.home ?? null)), pinned);
+      const row = botRow(entry, false, () => (record === undefined ? undefined : goToAgent(record.record, record.home ?? null)));
       node = withMenu(row, entry.name, () => botActions(entry));
       if (entry.id !== DOT_ID) {
         swipeToAct(node, entry.hidden ? t("sidebar.unhideRow") : t("sidebar.hideRow"), () => attempt(() => hideBot(entry, !entry.hidden)));
       }
     } else {
-      node = withMenu(teamRow(entry, ageSlot, false, onNavigate, pinned), entry.name, () => teamActions(entry));
+      node = withMenu(
+        teamRow(entry, false, onNavigate),
+        entry.name,
+        () => teamActions(entry),
+        // Its Start fresh stands on the group's main chat, which the teams as last read may not have (item 2650), and its
+        // Mark read on the chats: both are read as the menu opens, so that a paint after it does not draw the row anew
+        // and take the menu with it, and the menu is that of the row standing then.
+        async () => {
+          await Promise.all([load(), loadFaces()]);
+          return document.querySelector(`.side-team[data-team="${entry.id}"]`);
+        },
+      );
     }
     keptOwners.set(`${kind}:${entry.id}`, { key, node });
     return node;
@@ -1752,7 +1627,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
 
   async function startFreshTeam(entry) {
     await startFreshWithTeam(entry.id);
-    await load();
+    await Promise.all([load(), loadFaces()]);
     toast("ok", t("fresh.yourNextMessageStartsA", { name: entry.name }));
   }
 
@@ -2309,7 +2184,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       disposed = true;
       settingsNav.dispose();
       closeMenu();
-      clearInterval(ageTicker);
       stopLifecycle();
       stopLive();
       window.removeEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
