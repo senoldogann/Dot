@@ -1719,7 +1719,7 @@ async def _owner_blocked_end(
     return await _wait_end(agent, ended, shorten_reason(verdict.reason), questions, approvals, noted, hold)
 
 
-async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
+async def asked_owner_end(agent: AgentRun, ended: RunOutcome, hold: bool) -> RunOutcome:
     """``ended``, or the end of a run with no goal check (goal mode off) that stopped on the owner (item 2130): a run at
     the top of a chat that left them a card still open (a question it asked with or without waiting, the questions of
     its finish, a step it left) waits on them, as a goal check's blocked verdict makes it (item 2070,
@@ -1727,13 +1727,16 @@ async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
     claimed success ends so only for the questions of its task that nobody answered (item 2720), not for the other
     cards it left, and must not read as settled while one is open; one that did not reach its goal waits on any card it
     left. A helper and a run nobody watches (a schedule's firing, a watcher's, Dot's own initiative, a reply; resumed
-    ones too), whose own follow-ups read a failed end, keep their end."""
+    ones too), whose own follow-ups read a failed end, keep their end. ``hold`` says whether the run may hold for the
+    answers first (:func:`_hold_for_answers`): only a loop that reads its inbox again after the end can go on with
+    one, which Dot's own loop does and the Claude Code and opencode runtimes, whose inbox is drained as it arrives,
+    do not."""
     questions, approvals = await _pending_counts(agent.runtime, agent.run)
     # A finish that claimed success waits on a question of its task; one without success on any card it left.
     waits: bool = questions > 0 if ended.status != "failed" else questions + approvals > 0
     if not waits or not await _watched_top(agent):
         return ended
-    return await _wait_end(agent, ended, "its questions wait on the chat.", questions, approvals, False, True)
+    return await _wait_end(agent, ended, "its questions wait on the chat.", questions, approvals, False, hold)
 
 
 async def _watched_top(agent: AgentRun) -> bool:
@@ -2375,15 +2378,17 @@ async def check_goal(
     ended: RunOutcome,
     sent_back: int,
     facts: RunFacts,
+    hold: bool,
 ) -> RunOutcome | SendBack:
-    """What the checker makes of the end a run reached: it stands, or the run is sent back to work."""
+    """What the checker makes of the end a run reached: it stands, or the run is sent back to work. ``hold`` says
+    whether an end that waits on the owner may hold for their answers first (:func:`asked_owner_end`)."""
     asked: GoalVerdict | RunOutcome = await _ask_checker(agent, checker, history, goal, ended, sent_back, facts)
     if isinstance(asked, RunOutcome):
         return asked
     patience: int = agent.runtime.config.agent.goal_patience
     plain: RunOutcome | SendBack = _after_verdict(asked, ended, sent_back, patience)
     settled: RunOutcome | SendBack = (
-        await _owner_blocked_end(agent, asked, goal, plain, ended) if isinstance(plain, RunOutcome) else plain
+        await _owner_blocked_end(agent, asked, goal, plain, ended, hold) if isinstance(plain, RunOutcome) else plain
     )
     # An end that waits on the owner stands; any other is held to the owner's condition (item 2200).
     if settled is plain and held_goal(agent.run.goal, limits_of(agent.runtime.config.agent, agent.run.mode)):
@@ -2391,7 +2396,7 @@ async def check_goal(
         decisions: list[str] = [str(event.data.get("decision")) for event in before]
         settled = held_verdict(asked, plain, blocked_in_a_row(decisions), patience)
     if isinstance(settled, RunOutcome):
-        settled = await _agree_owner_wait(agent, settled)
+        settled = await _agree_owner_wait(agent, settled, hold)
     await agent.runtime.bus.emit(
         agent.run.id,
         "goal_check",
@@ -4407,7 +4412,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 # finish the checker does not accept, and one more finish with steps open reaches the progress stop.
                 plan_handed = True
                 plan_verdict: RunOutcome | SendBack = await check_goal(
-                    agent, checker, history, goal, ended, sent_back, facts
+                    agent, checker, history, goal, ended, sent_back, facts, True
                 )
                 if isinstance(plan_verdict, RunOutcome):
                     if not agent.inbox.asks():
@@ -4439,9 +4444,9 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 await runtime.bus.emit(run.id, "answer_paths", {"missing": list(missing)}, True)
                 continue
         settled: RunOutcome | SendBack = (
-            await asked_owner_end(agent, ended)
+            await asked_owner_end(agent, ended, True)
             if checker is None
-            else await check_goal(agent, checker, history, goal, ended, sent_back, facts)
+            else await check_goal(agent, checker, history, goal, ended, sent_back, facts, True)
         )
         if isinstance(settled, RunOutcome):
             if not agent.inbox.asks():
