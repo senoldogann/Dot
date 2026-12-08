@@ -35,7 +35,9 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
   to the left, `rowswipe.js`: a hidden bot stands under Hidden, at the very foot of the sidebar, with the chats the owner hid) and Delete… (Dot is never hidden
   or deleted, and with nothing unread has no menu), a group chat's Mark read, Pin or Unpin, Group settings (its page) and Remove…, each asking as the page of the bot or
   the team does (`botremoval.js`); the list is drawn once the bots are read, so
-  it does not jump under the pointer. Then the chats as rows of three lines (the bot's face, still, and name with
+  it does not jump under the pointer. A bot's own main chat, its conversation with you, when it has no title of its own or
+  the bot's name for one, has no row beside the bot's: the bot's row stands for it and is marked while that chat is open
+  (item 2921, one row per chat; any other chat of the bot, and one with a title of its own, keeps its row). Then the chats as rows of three lines (the bot's face, still, and name with
   the age, or the live mark of a chat at work, at the right; the title; a last line of the loop mark, the team, what
   it delegated, its last words and the dot of an unread chat); the pinned chats first and then the others as one list, the latest
   activity first, under no heading (item 2763); **Needs you** (what waits for the owner) and **Working N** (what works) as sections at the top of the list,
