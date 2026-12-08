@@ -1,0 +1,494 @@
+"""Each daemon route's policy for a paired phone, by method and exact route template.
+
+No prefix or method wildcard grants access. For the few conditions that depend on the validated request or
+stored data, the handler keeps the existing decision and response.
+"""
+
+from collections.abc import Iterator, Sequence
+from enum import Enum
+
+from fastapi.routing import RouteContext, iter_route_contexts
+from starlette.routing import BaseRoute, Match, Mount, WebSocketRoute
+from starlette.types import Scope
+
+
+class PhoneAccess(Enum):
+    PUBLIC = "public"  # Does not use the phone credential.
+    PAIRED = "paired"
+    SIGNED_HOOK = "signed_hook"  # The hook signature, not a phone key, authenticates the call.
+    MAC_AT_GUARD = "mac_at_guard"
+    MAC_IN_HANDLER = "mac_in_handler"  # Keep the existing status and words after request validation.
+    CONDITIONAL = "conditional"  # Keep the existing request- or state-specific checks.
+
+
+_DECLARATIONS: dict[PhoneAccess, str] = {
+    PhoneAccess.PUBLIC: """
+GET /api/health
+GET /api/proof
+GET /looks/{drawing}/{name}
+GET /oauth/callback
+GET /pages/{page_id}
+MOUNT / ui
+MOUNT /voice/static voice
+POST /api/phone/pair
+""",
+    PhoneAccess.SIGNED_HOOK: """
+POST /api/hooks/{hook_id}
+""",
+    PhoneAccess.MAC_AT_GUARD: """
+DELETE /api/phone/phones/{phone_id}
+GET /api/hooks
+GET /api/phone/phones
+POST /api/channels/imessage/code
+POST /api/channels/imessage/confirm
+POST /api/channels/imessage/remove
+POST /api/channels/imessage/switch
+POST /api/hooks
+POST /api/hooks/preview
+POST /api/hooks/{hook_id}/delete
+POST /api/hooks/{hook_id}/rotate
+POST /api/hooks/{hook_id}/switch
+POST /api/phone/pairing
+""",
+    PhoneAccess.MAC_IN_HANDLER: """
+DELETE /api/providers/custom/{name}
+GET /api/phone/pair-qr
+POST /api/accounts/{provider}/start
+POST /api/accounts/{provider}/{address}/drafts
+POST /api/providers/custom/docs
+POST /api/providers/custom/test
+POST /api/rules/{rule_id}/move
+POST /api/vault/connect
+POST /api/vault/items/{item_id}/reveal
+POST /api/vault/token
+POST /api/voice/allow
+PUT /api/providers/custom/{name}
+PUT /api/voice/talk
+""",
+    PhoneAccess.CONDITIONAL: """
+DELETE /api/rules/{rule_id}
+PATCH /api/rules/{rule_id}
+POST /api/mcp/servers
+POST /api/rules
+POST /api/skills/elsewhere/import
+PUT /api/judge
+PUT /api/mcp/servers/{name}/read-only
+PUT /api/policy/free
+PUT /api/shell/sandbox
+PUT /api/skills/elsewhere
+""",
+    PhoneAccess.PAIRED: """
+DELETE /api/accounts/{provider}/{address}
+DELETE /api/agents/{agent_id}
+DELETE /api/browser/profiles/{name}
+DELETE /api/failsafe
+DELETE /api/installed-plugins/{name}
+DELETE /api/keys/{name}
+DELETE /api/mcp/servers/{name}
+DELETE /api/memories/trash/{memory_id}
+DELETE /api/memories/{memory_id}
+DELETE /api/payments/passkeys/{passkey_id}
+DELETE /api/phone/apns/activity
+DELETE /api/phone/lease
+DELETE /api/phone/live-start-token
+DELETE /api/push/subscriptions
+DELETE /api/queue/{message_id}
+DELETE /api/runs/{run_id}/messages/{message}/reactions/{reaction}
+DELETE /api/saved/{output_id}
+DELETE /api/schedules/{schedule_id}
+DELETE /api/skills/learned/{name}
+DELETE /api/teach/{thread_id}
+DELETE /api/teams/{team_id}
+DELETE /api/themes/{theme_id}
+DELETE /api/threads
+DELETE /api/threads/{thread_id}/terminals/{session_id}
+DELETE /api/vault
+DELETE /api/vault/items/{item_id}
+DELETE /api/voice/streams/{stream_id}
+DELETE /api/watchers/{watcher_id}
+DELETE /api/web/search/keys/{engine}
+GET /api/access
+GET /api/accounts
+GET /api/activity
+GET /api/activity/count
+GET /api/agent-teams
+GET /api/agent-templates
+GET /api/agent-templates/catalogue
+GET /api/agents
+GET /api/agents/{agent_id}
+GET /api/agents/{agent_id}/export
+GET /api/approvals
+GET /api/approvals/{approval_id}
+GET /api/assistant
+GET /api/assistant/first-steps
+GET /api/attachments/{attachment_id}/image
+GET /api/attachments/{attachment_id}/look
+GET /api/attachments/{attachment_id}/media
+GET /api/attachments/{attachment_id}/preview
+GET /api/away
+GET /api/away/read
+GET /api/brief
+GET /api/browser
+GET /api/browser/chrome-import
+GET /api/capabilities
+GET /api/channels
+GET /api/checkin
+GET /api/connections
+GET /api/desktop-app
+GET /api/desktop/permissions
+GET /api/diagnostics/daily
+GET /api/diagnostics/disk
+GET /api/diagnostics/logs
+GET /api/diagnostics/logs/{name}
+GET /api/diagnostics/processes
+GET /api/diagnostics/programs
+GET /api/diagnostics/speed
+GET /api/diagnostics/stalls
+GET /api/doctor
+GET /api/drafts
+GET /api/drafts/{draft_id}
+GET /api/failsafe
+GET /api/files/image
+GET /api/files/look
+GET /api/files/media
+GET /api/files/page
+GET /api/files/preview
+GET /api/files/web-page
+GET /api/images/{name}
+GET /api/initiative
+GET /api/iphone
+GET /api/judge
+GET /api/keys
+GET /api/licences
+GET /api/mcp/left-out
+GET /api/mcp/servers
+GET /api/mcp/servers/{name}/offered
+GET /api/memories
+GET /api/memories/about-you
+GET /api/memories/owner
+GET /api/memories/proposals
+GET /api/memories/proposed
+GET /api/memories/search
+GET /api/memories/trash
+GET /api/memories/waiting
+GET /api/memories/{memory_id}
+GET /api/models
+GET /api/models/ollama/pulls
+GET /api/objectives
+GET /api/outbox/receipt
+GET /api/palette
+GET /api/payments/keys
+GET /api/phone
+GET /api/phone/asks/next
+GET /api/phone/lease
+GET /api/phone/metrics
+GET /api/phone/push-settings
+GET /api/phone/qr/{code}
+GET /api/plugin-gallery
+GET /api/plugin-scout
+GET /api/plugins
+GET /api/policy/free
+GET /api/providers/custom
+GET /api/push/key
+GET /api/reactions/settings
+GET /api/recon/runs-add-scopes
+GET /api/repair
+GET /api/rules
+GET /api/rules/usage
+GET /api/runs
+GET /api/runs/{run_id}
+GET /api/runs/{run_id}/actions
+GET /api/runs/{run_id}/changes
+GET /api/runs/{run_id}/chat-context
+GET /api/runs/{run_id}/coding-work
+GET /api/runs/{run_id}/events
+GET /api/runs/{run_id}/messages/{message}/reactions
+GET /api/runs/{run_id}/recap
+GET /api/runs/{run_id}/screencast
+GET /api/runs/{run_id}/stats
+GET /api/runs/{run_id}/stream
+GET /api/saved
+GET /api/saved/{output_id}
+GET /api/schedule-offers
+GET /api/schedules
+GET /api/schedules/results
+GET /api/schedules/{schedule_id}
+GET /api/schedules/{schedule_id}/firings
+GET /api/screen/live
+GET /api/shell/sandbox
+GET /api/skills/elsewhere
+GET /api/skills/learned
+GET /api/skills/learned/{name}/versions
+GET /api/skills/left-out
+GET /api/snapshots
+GET /api/standing-orders
+GET /api/standing-orders/agenda
+GET /api/standing-orders/unscheduled
+GET /api/status
+GET /api/stream
+GET /api/system/stats
+GET /api/teach/{thread_id}
+GET /api/teach/{thread_id}/screencast
+GET /api/team
+GET /api/team-review
+GET /api/teams
+GET /api/teams/{team_id}
+GET /api/tells
+GET /api/themes
+GET /api/threads
+GET /api/threads/mentions
+GET /api/threads/search
+GET /api/threads/search/files
+GET /api/threads/stream
+GET /api/threads/view
+GET /api/threads/{thread_id}/automations
+GET /api/threads/{thread_id}/branched-from
+GET /api/threads/{thread_id}/helpers
+GET /api/threads/{thread_id}/queue
+GET /api/threads/{thread_id}/reactions
+GET /api/threads/{thread_id}/stream
+GET /api/threads/{thread_id}/tasks
+GET /api/threads/{thread_id}/terminals
+GET /api/threads/{thread_id}/view
+GET /api/tools
+GET /api/usage
+GET /api/vault
+GET /api/vault/items
+GET /api/vault/items/{item_id}
+GET /api/voice
+GET /api/voice/talk
+GET /api/watchers
+GET /api/watchers/options
+GET /api/web/search
+GET /api/work-orders
+PATCH /api/memories/{memory_id}
+PATCH /api/queue/{message_id}
+PATCH /api/saved/{output_id}
+PATCH /api/schedules/{schedule_id}
+PATCH /api/threads/{thread_id}
+PATCH /api/watchers/{watcher_id}
+POST /api/agent-teams/{team_id}/use
+POST /api/agent-templates/import
+POST /api/agent-templates/match
+POST /api/agent-templates/{template_id}/use
+POST /api/agents
+POST /api/agents/import
+POST /api/agents/instructions
+POST /api/agents/{agent_id}/fresh
+POST /api/agents/{agent_id}/hide
+POST /api/agents/{agent_id}/pause
+POST /api/agents/{agent_id}/resume
+POST /api/agents/{agent_id}/unhide
+POST /api/agents/{agent_id}/welcome
+POST /api/approvals/{approval_id}/decision
+POST /api/approvals/{approval_id}/secret
+POST /api/attachments
+POST /api/away/read
+POST /api/browser/chrome-import
+POST /api/browser/debug-port
+POST /api/browser/enabled
+POST /api/browser/look
+POST /api/browser/mode
+POST /api/browser/profile
+POST /api/browser/profiles
+POST /api/browser/profiles/{name}/check
+POST /api/browser/profiles/{name}/clear
+POST /api/browser/raise
+POST /api/browser/remote-input
+POST /api/browser/sign-in
+POST /api/channels/imessage/check
+POST /api/channels/imessage/poll
+POST /api/channels/progress
+POST /api/connections/{app_id}
+POST /api/desktop/permissions
+POST /api/desktop/permissions/open
+POST /api/drafts/{draft_id}/discard
+POST /api/drafts/{draft_id}/send
+POST /api/failsafe
+POST /api/files/open
+POST /api/files/reveal
+POST /api/initiative/todos
+POST /api/initiative/todos/{todo_id}/again
+POST /api/initiative/todos/{todo_id}/drop
+POST /api/keys/{name}
+POST /api/keys/{name}/check
+POST /api/mcp/prompts/expand
+POST /api/mcp/servers/{name}/connect
+POST /api/memories
+POST /api/memories/proposals/forget
+POST /api/memories/proposals/keep
+POST /api/memories/trash/{memory_id}/restore
+POST /api/memories/waiting/{run_id}/{index}/dismiss
+POST /api/memories/waiting/{run_id}/{index}/save
+POST /api/memories/{memory_id}/proposal/drop
+POST /api/memories/{memory_id}/proposal/take
+POST /api/memories/{memory_id}/unmerge
+POST /api/memories/{memory_id}/vouch
+POST /api/models/main
+POST /api/models/ollama/pull
+POST /api/payments/passkeys
+POST /api/payments/passkeys/{passkey_id}/confirm
+POST /api/payments/phone-keys/{phone_id}/approve
+POST /api/phone/apns
+POST /api/phone/apns/activity
+POST /api/phone/asks/{ask_id}
+POST /api/phone/awake
+POST /api/phone/lease/{ask_id}
+POST /api/phone/live-start-token
+POST /api/phone/metrics
+POST /api/phone/payment-key
+POST /api/phone/tailnet
+POST /api/phone/tailscale
+POST /api/plugin-gallery/{plugin_id}
+POST /api/plugin-gallery/{plugin_id}/revert
+POST /api/plugin-scout/look
+POST /api/plugin-scout/{plugin_id}/install
+POST /api/plugin-scout/{plugin_id}/skip
+POST /api/push/subscriptions
+POST /api/queue/{message_id}/move
+POST /api/queue/{message_id}/now
+POST /api/queue/{message_id}/steer
+POST /api/reactions/settings
+POST /api/recon/scopes/remove-hosts
+POST /api/repair/look
+POST /api/rules/draft
+POST /api/rules/preview
+POST /api/runs
+POST /api/runs/{run_id}/btw
+POST /api/runs/{run_id}/cancel
+POST /api/runs/{run_id}/handback
+POST /api/runs/{run_id}/input
+POST /api/runs/{run_id}/loop
+POST /api/runs/{run_id}/messages/{message}/reactions
+POST /api/runs/{run_id}/move
+POST /api/runs/{run_id}/recap
+POST /api/runs/{run_id}/restart
+POST /api/runs/{run_id}/resume
+POST /api/runs/{run_id}/rewind
+POST /api/runs/{run_id}/skill
+POST /api/runs/{run_id}/steer
+POST /api/runs/{run_id}/stuck
+POST /api/runs/{run_id}/takeover
+POST /api/runs/{run_id}/takeover/screen
+POST /api/runs/{run_id}/undo
+POST /api/runs/{run_id}/wait/end
+POST /api/saved
+POST /api/saved/{output_id}/restore
+POST /api/schedule-offers/{schedule_id}/dismiss
+POST /api/schedule-offers/{schedule_id}/watch
+POST /api/schedules
+POST /api/schedules/{schedule_id}/disable
+POST /api/schedules/{schedule_id}/enable
+POST /api/schedules/{schedule_id}/run
+POST /api/skills/learned/{name}/rest
+POST /api/skills/learned/{name}/restore
+POST /api/skills/learned/{name}/wake
+POST /api/snapshots/claim
+POST /api/snapshots/settings
+POST /api/system/restart
+POST /api/teach
+POST /api/teach/{thread_id}/draft
+POST /api/teach/{thread_id}/repeat
+POST /api/teach/{thread_id}/save
+POST /api/teach/{thread_id}/stop
+POST /api/team-review/proposals/{proposal_id}/accept
+POST /api/team-review/proposals/{proposal_id}/skip
+POST /api/team-review/run
+POST /api/teams
+POST /api/teams/{team_id}/fresh
+POST /api/teams/{team_id}/hide
+POST /api/teams/{team_id}/unhide
+POST /api/tells/dismissed
+POST /api/threads/{thread_id}/branch
+POST /api/threads/{thread_id}/queue
+POST /api/threads/{thread_id}/queue/resume
+POST /api/threads/{thread_id}/send-result
+POST /api/threads/{thread_id}/stop
+POST /api/vault/card-photo
+POST /api/vault/items
+POST /api/vault/items/import
+POST /api/vault/items/remove
+POST /api/voice/report
+POST /api/voice/sessions
+POST /api/voice/streams
+POST /api/voice/streams/{stream_id}/audio
+POST /api/voice/streams/{stream_id}/end
+POST /api/watchers
+POST /api/watchers/{watcher_id}/try
+POST /api/web/search/keys/{engine}
+POST /api/web/search/try/{engine}
+PUT /api/agent/resume
+PUT /api/agents/{agent_id}
+PUT /api/agents/{agent_id}/look
+PUT /api/assistant
+PUT /api/attachments/stream
+PUT /api/brief
+PUT /api/checkin
+PUT /api/desktop-app
+PUT /api/initiative
+PUT /api/mcp/servers/{name}/allow
+PUT /api/mcp/servers/{name}/switch
+PUT /api/memories/owner
+PUT /api/memories/{memory_id}/pin
+PUT /api/phone/access
+PUT /api/phone/push-settings
+PUT /api/phone/take
+PUT /api/recon/runs-add-scopes
+PUT /api/skills/learned/{name}
+PUT /api/skills/learned/{name}/pin
+PUT /api/team-review
+PUT /api/teams/{team_id}
+PUT /api/themes/{theme_id}
+PUT /api/threads/{thread_id}/queue
+PUT /api/vault/items/{item_id}
+PUT /api/web/search/order
+WS /api/voice/live
+""",
+}
+
+
+def _phone_routes() -> dict[str, PhoneAccess]:
+    routes: dict[str, PhoneAccess] = {}
+    for access, declarations in _DECLARATIONS.items():
+        for key in declarations.strip().splitlines():
+            if key in routes:
+                raise RuntimeError(f"duplicate phone access declaration: {key}")
+            routes[key] = access
+    return routes
+
+
+PHONE_ROUTES: dict[str, PhoneAccess] = _phone_routes()
+
+# These two old ingress families also refused unsupported methods and unregistered paths under them. Preserve
+# those responses without giving that path-only rule any power to allow a newly registered route.
+_MAIN_PREFIXES: tuple[str, ...] = ("/api/phone/phones/", "/api/hooks/")
+_MAIN_PATHS: frozenset[str] = frozenset(
+    key.partition(" ")[2]
+    for key, access in PHONE_ROUTES.items()
+    if access is PhoneAccess.MAC_AT_GUARD and "{" not in key
+)
+
+
+def main_token_path(path: str) -> bool:
+    return path in _MAIN_PATHS or path.startswith(_MAIN_PREFIXES)
+
+
+def route_keys(route: RouteContext) -> Iterator[str]:
+    path: str = route.path or "/"
+    if isinstance(route.original_route, Mount):
+        yield f"MOUNT {path} {route.name}"
+    elif isinstance(route.original_route, WebSocketRoute):
+        yield f"WS {path}"
+    else:
+        for method in sorted(route.methods or ("ROUTE",)):
+            yield f"{method} {path}"
+
+
+def matched_phone_access(routes: Sequence[BaseRoute], scope: Scope) -> PhoneAccess | None:
+    method: str = "WS" if scope["type"] == "websocket" else scope["method"]
+    for route in iter_route_contexts(routes):
+        match, _ = route.matches(scope)
+        if match is Match.FULL:
+            key: str = next(route_keys(route)) if isinstance(route.original_route, Mount) else f"{method} {route.path}"
+            return PHONE_ROUTES.get(key)
+    return None
