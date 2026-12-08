@@ -58,6 +58,9 @@ TR: dict[str, str] = {
     "More runs of %@ are not listed: it fires very often.": "%@ için daha fazla çalışma listelenmedi: çok sık çalışıyor.",
     "Dot keeps the Mac awake around its work, but a Mac that is already asleep, or has its lid closed, stays asleep: a run due then starts late when it wakes, within %@, or not at all.": "Dot, işi sırasında Mac'i uyanık tutar ama zaten uykudaki ya da kapağı kapalı bir Mac uykuda kalır: o sırada gelen çalışma Mac uyanınca %@ içinde geç başlar ya da hiç başlamaz.",
     "Dot is set not to keep the Mac awake. A run due while it sleeps starts late when it wakes, within %@, or not at all.": "Dot'un Mac'i uyanık tutmaması ayarlı. Mac uykudayken gelen çalışma, uyanınca %@ içinde geç başlar ya da hiç başlamaz.",
+    # Item 2865: Try on a skill in Connect apps' search, the example as a draft in the new chat.
+    "Try": "Dene",
+    "Try %@": "%@ becerisini dene",
     # Item 2854: the two strings the code used that the catalog lacked.
     "%lld open": "%lld açık",
     "A bot that is gone": "Silinmiş bir bot",
