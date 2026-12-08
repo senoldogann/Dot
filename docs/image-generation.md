@@ -66,10 +66,11 @@ edited picture comes back as a photo does: saved as a PNG at `path`, shown in th
 carried the original, and in the strip under the answer. The original is not touched.
 
 - **`image`** is the attachment's path as the run is shown it (`<workspace>/attachments/<id>/<name>`) or its id
-  (`att_…`). It names a picture **you attached to a message and nothing else**: the picture leaves the Mac for Google,
-  so a run cannot name a file of its own choosing, in the workspace or outside it. An attachment that is no picture, or
-  does not exist, is refused with nothing sent. The file is read from the attachment's own folder with no link
-  followed, as an upload is written.
+  (`att_…`). It names a picture **in the attachment store** (`<workspace>/attachments/<id>/`), never a file by any other
+  path. The store is inside the run's workspace and holds screen captures too, so a run that writes an attachment's
+  folder there itself could send that picture: the check is where the file is kept, not who attached it. An attachment
+  that is no picture, or does not exist, is refused with nothing sent. The file is read from the attachment's own
+  folder with no link followed, as an upload is written.
 - **Size.** An upload is limited as every attachment is (20 MB). A PNG, JPEG or WebP of at most 7 MB goes as it is; a
   GIF, or a larger picture, is redrawn as a JPEG of at most 2,048 pixels a side first, so that the request stays inside
   what Google takes. The edit's shape is the picture's own unless the run gives `aspect_ratio`.

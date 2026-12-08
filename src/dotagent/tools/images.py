@@ -10,8 +10,10 @@ Three ways, and no key of its own:
   the drawn way; it never draws instead by itself, and never asks for another key.
 - **Edit** (item 2911): the photo path with ``image``, a picture the owner attached to a message. The same Gemini model
   and key are sent that picture with the words of ``photo`` as the change asked of it, and the answer is saved and shown
-  like a photo. Only an attachment of the owner's can be sent, never another file of the Mac: the picture leaves the
-  Mac for Google, so a run cannot name a file of its own choosing.
+  like a photo. Only a picture stored in the attachment store (``<workspace>/attachments/<id>/``, its ``meta.json`` of
+  kind ``image``) can be sent, never a file named by any other path. That folder is inside the run's workspace, so a run
+  that writes an attachment's folder there itself can send that picture too: the check is where the file is kept, not
+  who attached it (the store holds no list of a chat's own attachments to check an id against).
 
 The page of a drawn picture is the run's own writing: its scripts are barred by a content security policy put first in
 the page, and the browser refuses every request it makes, so a page loads what it holds inline only (``data:``
