@@ -92,6 +92,19 @@ def teams_router(ctx: ServerContext) -> APIRouter:
         the pages show them). Its chats stay with it; an agent it no longer names stays the owner's."""
         return await store.update_team(team_id, request.name, request.purpose, request.agents)
 
+    @router.delete("/teams/{team_id}", status_code=204)
+    async def delete_team(team_id: str) -> None:
+        """Remove the team and nothing else: its agents stay the owner's, and its chats stay, as Dot's."""
+        await store.delete_team(team_id)
+
+    return router
+
+
+def team_hiding_router(ctx: ServerContext) -> APIRouter:
+    """Hiding a team from the lists and bringing it back (item 2880), as a bot is."""
+    router: APIRouter = APIRouter(prefix="/api")
+    store: Store = ctx.runtime.store
+
     @router.post("/teams/{team_id}/hide")
     async def hide_team(team_id: str) -> TeamRecord:
         """Hide the team from the lists (item 2880), as a bot is: its row moves under Hidden. Its chats and runs go on
@@ -102,10 +115,5 @@ def teams_router(ctx: ServerContext) -> APIRouter:
     async def unhide_team(team_id: str) -> TeamRecord:
         """Bring a hidden team back into the lists (item 2880)."""
         return await store.set_team_hidden(team_id, None)
-
-    @router.delete("/teams/{team_id}", status_code=204)
-    async def delete_team(team_id: str) -> None:
-        """Remove the team and nothing else: its agents stay the owner's, and its chats stay, as Dot's."""
-        await store.delete_team(team_id)
 
     return router

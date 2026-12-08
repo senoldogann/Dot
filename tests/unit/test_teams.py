@@ -16,7 +16,7 @@ from dotagent.agent.loop import team_brief
 from dotagent.agent.prompt import AgentBrief, TeamBrief, build_system_prompt, collect_prompt_inputs
 from dotagent.core.errors import InvalidValueError, NotFoundError
 from dotagent.server.context import ServerContext
-from dotagent.server.routes_teams import teams_router
+from dotagent.server.routes_teams import team_hiding_router
 from dotagent.store.db import Store
 from dotagent.store.models import AgentRecord, RunRecord, TeamRecord, ThreadRecord, ThreadSummary
 from dotagent.tools.team import MESSAGE_AGENT_TOOL
@@ -253,7 +253,8 @@ async def test_the_hide_and_unhide_routes_of_a_team_store_the_flag_the_list_of_t
         scout: AgentRecord = await _agent(store, "Scout")
         team: TeamRecord = await store.create_team("Desk", "Plans", [scout.id], None)
         app: FastAPI = FastAPI()
-        app.include_router(teams_router(cast(ServerContext, SimpleNamespace(runtime=SimpleNamespace(store=store)))))
+        ctx: ServerContext = cast(ServerContext, SimpleNamespace(runtime=SimpleNamespace(store=store)))
+        app.include_router(team_hiding_router(ctx))
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://dot") as http:
             hidden: httpx.Response = await http.post(f"/api/teams/{team.id}/hide")
             assert hidden.status_code == 200 and isinstance(hidden.json()["hidden_at"], float)
