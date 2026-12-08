@@ -301,8 +301,8 @@
      --answer-heading step. Weights: --weight-text for the words, --weight-label for a row's name or an attention's title,
      --weight-title for a heading alone. An icon in a line of words is --icon-meta (a chevron, a file's mark), the mark
      that leads a row --icon-row, and the face of Dot or of a bot in a row is --face-row, the same box as that mark; only
-     the face that starts an answer is larger (--face-answer, a lane of its own). All of them follow --type-scale, so that
-     Settings › Appearance moves them as one. */
+     the face that starts an answer is larger (--face-answer, a fixed 28 px lane of its own). All of them but that face
+     follow --type-scale, so that Settings › Appearance moves them as one. */
   --row-size: calc(13px * var(--type-scale));
   --row-leading: calc(18px * var(--type-scale));
   --meta-size: calc(12px * var(--type-scale));

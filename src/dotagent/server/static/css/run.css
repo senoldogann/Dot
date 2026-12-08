@@ -383,7 +383,7 @@
 
 .work-status > .turn-face {
   flex: none;
-  width: 28px;
+  width: var(--face-answer);
   padding-top: 0;
 }
 
