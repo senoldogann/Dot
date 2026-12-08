@@ -1050,7 +1050,18 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         swipeToAct(node, entry.hidden ? t("sidebar.unhideRow") : t("sidebar.hideRow"), () => attempt(() => hideBot(entry, !entry.hidden)));
       }
     } else {
-      node = withMenu(teamRow(entry, ageSlot, false, onNavigate, pinned), entry.name, () => teamActions(entry));
+      node = withMenu(
+        teamRow(entry, ageSlot, false, onNavigate, pinned),
+        entry.name,
+        () => teamActions(entry),
+        // Its Start fresh stands on the group's main chat, which the teams as last read may not have (item 2650), and its
+        // Mark read on the chats: both are read as the menu opens, so that a paint after it does not draw the row anew
+        // and take the menu with it, and the menu is that of the row standing then.
+        async () => {
+          await Promise.all([load(), loadFaces()]);
+          return document.querySelector(`.side-team[data-team="${entry.id}"]`);
+        },
+      );
     }
     keptOwners.set(`${kind}:${entry.id}`, { key, node });
     return node;
@@ -1762,7 +1773,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
 
   async function startFreshTeam(entry) {
     await startFreshWithTeam(entry.id);
-    await load();
+    await Promise.all([load(), loadFaces()]);
     toast("ok", t("fresh.yourNextMessageStartsA", { name: entry.name }));
   }
 
