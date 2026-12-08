@@ -80,6 +80,11 @@ async def test_the_same_role_is_the_same_size_in_the_chat_the_sidebar_and_the_de
             # The words of the chat: what is read and what is typed are one size (the phone's own 16).
             assert seen[".prose p"] == "16px", seen
             assert seen[".composer textarea"] == seen[".prose p"], seen
+            # ... on a line of 1.6 (item 2920).
+            leading: float = await page.evaluate(
+                "() => parseFloat(getComputedStyle(document.querySelector('.prose p')).lineHeight)"
+            )
+            assert leading == 25.6, leading
             # The first line of a row, in the sidebar and in the details panel: --text-sm.
             assert seen[".side-run-goal"] == "13px", seen
             assert seen[".inspector .lineage-title"] == seen[".side-run-goal"], seen
