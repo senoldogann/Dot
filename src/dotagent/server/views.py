@@ -1896,13 +1896,15 @@ class OllamaPullRequest(FrozenModel):
 class PaletteSkill(FrozenModel):
     """A skill of the palette: its name, what it is for, where it was found (``skills/catalog.py``), its own ``icon``
     (item 408), and whether it is ``imported``, Dot's copy of another agent's skill (item 165), which its Customize
-    card marks as such, and so does the composer's menu (item 477)."""
+    card marks as such, and so does the composer's menu (item 477). ``example`` is the skill's example prompt, when it
+    has one (item 2863): what Customize's Try puts in the message box."""
 
     name: str
     description: str
     source: str
     icon: str
     imported: bool
+    example: str | None = None
 
 
 class PaletteTool(FrozenModel):
