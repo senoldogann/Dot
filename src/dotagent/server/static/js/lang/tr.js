@@ -188,6 +188,8 @@ const CORE = {
   "fresh.yourNextMessageStartsA": "{name} adlı bota bir sonraki mesajınız yeni bir sohbet başlatır. Eskisi sohbetlerinizde kalır.",
   "sidebar.botHidden": "{name} gizlendi. Zamanlanmış işleri ve izleyicileri çalışmaya devam eder.",
   "sidebar.botShown": "{name} listeye geri döndü.",
+  "sidebar.teamHidden": "{name} gizlendi. Sohbetleri çalışmaya devam eder.",
+  "sidebar.teamShown": "{name} listeye geri döndü.",
   "sidebar.all": "Tümü",
   "sidebar.yourAgents": "Botlarınız",
   "sidebar.agentRows": "Botlar",

@@ -537,6 +537,9 @@ class TeamRecord(FrozenModel):
     agents: tuple[str, ...]
     created_at: float
     ready_team: str | None
+    # When the owner hid the team's row from the lists (item 2880); ``None`` while it is in sight. Its chats, asks and
+    # runs go on as any team's do: hiding only moves its row.
+    hidden_at: float | None = None
 
 
 def chat_team(team: TeamRecord | None) -> ChatTeam | None:

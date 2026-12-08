@@ -45,7 +45,7 @@ import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onLiveRead, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
-import { isHiddenBot, isHiddenChat } from "./hiding.js";
+import { isHiddenChat, isHiddenOwner } from "./hiding.js";
 import { swipeToAct } from "./rowswipe.js";
 import { startFreshWith, startFreshWithTeam } from "./fresh.js";
 
@@ -926,6 +926,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
           return document.querySelector(`.side-team[data-team="${entry.id}"]`);
         },
       );
+      swipeToAct(node, entry.hidden ? t("sidebar.unhideRow") : t("sidebar.hideRow"), () => attempt(() => hideTeam(entry, !entry.hidden)));
     }
     keptOwners.set(`${kind}:${entry.id}`, { key, node });
     return node;
@@ -946,6 +947,15 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       toast("ok", t("sidebar.botHidden", { name: entry.name }), { label: t("run.undo"), run: () => attempt(() => hideBot(entry, false)) });
     } else {
       toast("ok", t("sidebar.botShown", { name: entry.name }));
+    }
+  }
+  // Hide a group chat from the list, or bring it back (item 2880), as a bot's: its chats and runs go on.
+  async function hideTeam(entry, hidden) {
+    await api.post(`/teams/${entry.id}/${hidden ? "hide" : "unhide"}`, {});
+    if (hidden) {
+      toast("ok", t("sidebar.teamHidden", { name: entry.name }), { label: t("run.undo"), run: () => attempt(() => hideTeam(entry, false)) });
+    } else {
+      toast("ok", t("sidebar.teamShown", { name: entry.name }));
     }
   }
   // A bot's row's menu (item 2326), as the phone's home has it: Mark read while one of its chats is unread, Hide or
@@ -979,6 +989,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return [
       ...(entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(listedAndHome(teamChats(entry.id, chats ?? []), teamList.find(({ record }) => record.id === entry.id)?.home))) }] : []),
       pinAction(entry.id),
+      entry.hidden
+        ? { label: t("sidebar.unhideRow"), icon: "eye", run: () => attempt(() => hideTeam(entry, false)) }
+        : { label: t("sidebar.hideRow"), icon: "eyeOff", run: () => attempt(() => hideTeam(entry, true)) },
       { label: t("sidebar.groupSettings"), icon: "settings", run: () => openPage(`#/teams/${entry.id}/edit`) },
       // Start fresh (item 2650) was in the group's page bar until that bar went bare (the owner's ask for an empty chat's
       // screen); it stays here, while the group has a main chat to leave.
@@ -1068,10 +1081,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
 
   // What stands under Hidden, at the very foot of the sidebar (items 2465 and 2780): the chats the owner hid that wait for
-  // nothing of theirs and the bots they hid, newest first.
+  // nothing of theirs and the bots and group chats they hid, newest first.
   function hiddenItems(shelved) {
     const own = chats === null ? [] : chats.filter((chat) => !aboveTheList(chat) && hiddenHere(chat) && !leftOut(chat) && matches(chat));
-    return [...own.map(chatItem), ...ownerItems({ bots: shelved, groups: [] })].sort(byRecency);
+    return [...own.map(chatItem), ...ownerItems(shelved)].sort(byRecency);
   }
 
   // A chat the owner hid stands under Hidden unless something of it waits for them (`needsOwner`, item 2843): its newest
@@ -1307,11 +1320,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     // The projection is built once a paint, and the key is made from it (item 2842).
     const owners = ownerEntries();
     ownersShown = ownersKey(owners, pins);
-    const ownerRows = ownerItems({ bots: owners.bots.filter((bot) => !isHiddenBot(bot)), groups: owners.groups });
+    const ownerRows = ownerItems({ bots: owners.bots.filter((bot) => !isHiddenOwner(bot)), groups: owners.groups.filter((group) => !isHiddenOwner(group)) });
     const pinOrder = (item) => pins.indexOf(item.row.id);
     const pinned = [...ownerRows.filter((item) => pins.includes(item.row.id)).sort((a, b) => pinOrder(a) - pinOrder(b)), ...pinnedChats.map(chatItem)];
     const rest = [...ownerRows.filter((item) => !pins.includes(item.row.id)), ...restChats.map(chatItem)].sort(byRecency);
-    const hidden = hiddenItems(owners.bots.filter(isHiddenBot));
+    const hidden = hiddenItems({ bots: owners.bots.filter(isHiddenOwner), groups: owners.groups.filter(isHiddenOwner) });
     pruneSections(paintChannels(channelChats.map(chatItem), hidden));
     if (pinned.length === 0 && rest.length === 0) {
       keptGroups.clear();

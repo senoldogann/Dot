@@ -195,6 +195,8 @@ const CORE = {
   "fresh.yourNextMessageStartsA": "Your next message to {name} starts a fresh chat. The old one stays in your chats.",
   "sidebar.botHidden": "{name} is hidden. Its schedules and watchers keep running.",
   "sidebar.botShown": "{name} is back in the list.",
+  "sidebar.teamHidden": "{name} is hidden. Its chats keep running.",
+  "sidebar.teamShown": "{name} is back in the list.",
   "sidebar.all": "All",
   "sidebar.yourAgents": "Your bots",
   "sidebar.agentRows": "Bots",

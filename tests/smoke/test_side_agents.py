@@ -393,7 +393,7 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                     await row.click(button="right")
                     menu: Locator = page.get_by_role("menu", name="Desk")
                     await expect(menu.get_by_role("menuitem")).to_have_text(
-                        ["Mark read", "Pin", "Group settings", "Remove…"]
+                        ["Mark read", "Pin", "Hide", "Group settings", "Remove…"]
                     )
                     await page.screenshot(path=str(tmp_path / f"team-menu-{width}-{scheme}.png"))
                     await expect(menu.get_by_role("menuitem").first).to_be_focused()
@@ -410,7 +410,7 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                 # The context-menu key opens it from the focused row, with nothing unread now.
                 await row.focus()
                 await page.keyboard.press("ContextMenu")
-                await expect(menu.get_by_role("menuitem")).to_have_text(["Pin", "Group settings", "Remove…"])
+                await expect(menu.get_by_role("menuitem")).to_have_text(["Pin", "Hide", "Group settings", "Remove…"])
                 await menu.get_by_role("menuitem", name="Group settings").click()
                 await expect(page).to_have_url(f"{address}/#/teams/{team.id}")
                 # Dot with nothing unread has no menu.
