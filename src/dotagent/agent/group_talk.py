@@ -10,6 +10,7 @@ message that only says ok or ready is refused, and the lead alone ends with the 
 
 import re
 import secrets
+import unicodedata
 from collections import defaultdict
 
 from dotagent.core.text import truncate_tail, unclosing
@@ -35,14 +36,20 @@ _FILLER: frozenset[str] = frozenset(
         "np", "nice", "ok", "okay", "on", "perfect", "please", "problem", "ready", "right", "roger", "so", "sounds",
         "standing", "sure", "thank", "thanks", "that", "the", "then", "this", "thx", "ty", "understood", "waiting",
         "welcome", "will", "yeah", "yep", "yes", "you",
+        "hazırım", "hazirim", "tamam", "teşekkürler", "tesekkurler",
     }
 )  # fmt: skip
+# ``casefold`` turns a capital ``I`` into a dotted ``i``, so ``HAZIRIM`` folds to ``hazirim``: a filler spelled so, or
+# typed without Turkish letters, is a filler too.
+# A word of any script, with an apostrophe inside it ("i'm"), or a number: text in Cyrillic, Chinese or Arabic, or
+# "404", has words that are no filler, so it is content (item 2951).
+_WORD: re.Pattern[str] = re.compile(r"[^\W\d_]+(?:'[^\W\d_]+)*|\d+")
 
 
 def is_chatter(text: str) -> bool:
     """Whether ``text`` says nothing: no word in it but an acknowledgement, a readiness or thanks ("ok, ready", "got it,
     thanks", "standing by"). Pure."""
-    words: list[str] = re.findall(r"[a-z']+", text.casefold())
+    words: list[str] = _WORD.findall(unicodedata.normalize("NFC", text.casefold()))
     return all(word in _FILLER for word in words)
 
 

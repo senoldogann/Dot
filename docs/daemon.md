@@ -21,16 +21,18 @@ page of their own.
 
 The sidebar opens with your **Bots**, as the phone's home lists them (item 2256): one list for bots and group chats
 (item 2721), Dot first, then the pinned ones, then those that need you, work or have an unread chat, then the rest by
-latest activity. A group chat shows two of a team's bots' faces and its name, to its page; a bot has its face and its name, and the unread dot,
-to its conversation. A row shows nothing else (the owner's ask of 2026-12-08): where a bot or a group chat stands (Needs you
+latest activity. A group chat shows two of a team's bots' faces and its name, to its page; a bot has its face and its name, the time of
+its newest chat and the unread dot, to its conversation. A row shows nothing else (the owner's ask of 2026-12-08): where a bot or a group chat stands (Needs you
 or Working…, item 2277) is its face's, and its name for a screen reader says it, with the unread. The section folds. Under them it lists your chats (the conversation threads) as one list, newest activity first, the pinned ones
 above it, and a chat opens at its latest run, with its own row alone marked as the page's: its bot's or its group's row is
 not marked with it (item 2879), while a group chat's own page marks that group's row. Every row of the list, a chat's, a
-bot's and a group chat's, is at least as tall as a chat's two lines, its face and name centred in it (item 2878), so the
-cards look equal wide and at a phone's width. A chat is a row of two lines (items 1327 and 2872): its agent's **face** (item 2256, where two letters stood until then: 20 px,
-still, living while its run works; a group chat's two of its bots' faces) and name, with the dot of an unread chat at the right,
-and the chat's title under them, in the heavier weight, on one line cut by an ellipsis. A chat whose title is its agent's
-name, or that has none, shows the name once. That is all a row shows (the owner's ask of 2026-12-08): no age, no last words,
+bot's and a group chat's, is a settled card of one height (items 2878 and 2905): 12 px of room above and below its words
+and 14 px at the sides, a rounded corner, and the open row a soft fill of the look's own (`--surface-3`) with no border,
+so the cards look equal wide and at a phone's width. A chat is a row of two lines (items 1327, 2872 and 2905): its agent's **face** (item 2256, where two letters stood until then: 24 px in every row,
+`--side-icon`, still, living while its run works; a group chat's two of its bots' faces) and name in the small muted ink, with the time (item 121,
+"now", "5m", "2h", read again each minute) and the dot of an unread chat at the right, and the chat's title under them, 16 px
+(18 px on a touch phone, whose `--text-lg` is larger) in the regular weight, on one line cut by an ellipsis. A chat whose title is its agent's name, or that has none, shows the
+name once, on the title line, beside the same face. That is all a row shows (the owner's asks of 2026-12-08): no last words,
 no mark of a loop, a team or the helpers, and no word of where the run stands; the row's name for a screen reader still says
 them, how often a loop asks again and when next ("Loops every 30 minutes, next 15:30", item 580, 590 and 592), what it delegated
 (item 507), the state of the run and what waits. A chat is the team's when it leads it, else the agent's of its latest run, else Dot's.
@@ -1302,8 +1304,8 @@ light and white in dark, the lines a quarter as far; **Chat width**, how wide th
 share one width and stand exactly in the middle of the room, the same gap at the left and at the right: the space between
 the sidebar and the window's right edge, or what the panel leaves when it is open (item 2903, which took back the right
 offset of item 2860); a window narrower than the column gives it its full width. The Routine row and the new chat's box
-stand on the same column. **Dot's messages** (item 2283), In a bubble (the default) or
-Plain, on the chat's own ground (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
+stand on the same column. **Dot's messages** (items 2283 and 2918), Plain (the default), on the chat's own ground, or In a
+bubble (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
 (comfortable or compact); **Fold steps**, which starts groups collapsed by default; and the side panel, which follows
 the theme picked for light until you set it yourself. **Motion**: **Panel animation**, how long the sidebar and
 the side panel take to slide (0 to 400 ms, 200 by default; while the system reduces motion they never slide), and "Faces
@@ -1576,6 +1578,12 @@ dotx service uninstall   # stop the daemon and remove the job
   not while the emergency stop is engaged. When a required check fails, or the canary fails or cannot start, you are
   told at once, with what failed ("Güncellemeden sonra Dot'ta sorun var"). Nothing is rolled back. The code checked is
   kept in the store before the check starts, so a check that brings the daemon down is not run again at each start.
+  While the service stays running on the same commit, the same deploy-check task polls hourly and runs
+  `check_daily_canary` once every 24 hours (`health.canary_at`, item 2934), catching upstream provider or CLI
+  breakages early and notifying you under "Günlük kontrolde Dot'ta sorun var" if a required check or the canary fails.
+  A round that fails with a Dot error, a database error or an OS error (the store's key-value table, a full disk) is
+  logged (`daily_canary_round_failed`) and the next hourly round runs, so one error no longer ends the daily check until
+  the next restart (item 2944).
 - **A run restarts the daemon with `dotx service restart --when-idle`, never with a launchd job of its own** (item 441;
   the shell tool's description tells the model so). A run that merged a change of Dot's own code wants the daemon
   restarted once it has ended, and restarting at once would cut the run itself off. A run you started reaches

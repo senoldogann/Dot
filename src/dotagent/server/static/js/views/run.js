@@ -2416,6 +2416,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   paintWorking();
   drawnThread = thread;
   thread.toggleAttribute("data-task", isTask());
+  // A group chat wears a small face at the start of each speaker's words; a chat with one speaker none (app.css).
+  thread.toggleAttribute("data-team", team !== null);
   // A chat started from an answer says where it came from, a link at its top that opens the source (item 2862); a chat that
   // was not has no line. A read that fails is logged and leaves the line out (the page itself stands); leaving the page
   // cancels it.

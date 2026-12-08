@@ -541,20 +541,58 @@ _CODE_HOSTS: frozenset[str] = frozenset({"gh", "glab", "hub", "tea"})
 _CODE_HOST_READS: frozenset[str] = frozenset(
     {"view", "list", "ls", "status", "diff", "checks", "search", "browse", "clone", "download", "checkout", "watch"}
 )
-_CODE_HOST_SENDS: frozenset[str] = frozenset({"-f", "-F", "--field", "--raw-field", "--input"})
-# Code-host subcommands that post publicly in the owner's name (item 2927): carry ``public_post`` alongside ``upload``
-# so voice runs and ask/auto modes guard them as public posts.
+# Code-host subcommands that post publicly in the owner's name (items 2927 and 2943): carry ``public_post`` alongside
+# ``upload`` so voice runs and ask/auto modes guard them as public posts. ``pr merge`` is no post and is not here.
 _CODE_HOST_POSTS: frozenset[tuple[str, str]] = frozenset(
     {
         ("pr", "comment"),
         ("pr", "create"),
+        ("pr", "edit"),
         ("pr", "review"),
         ("issue", "comment"),
         ("issue", "create"),
+        ("issue", "edit"),
         ("release", "create"),
+        ("release", "edit"),
         ("gist", "create"),
+        ("repo", "create"),
+        ("discussion", "create"),
+        ("discussion", "comment"),
+        ("discussion", "edit"),
     }
 )
+# The HTTP methods with which ``gh api`` publishes text (DELETE removes text and publishes none); fields and ``--input``
+# make ``gh api`` use POST unless a method is given.
+_CODE_HOST_POST_METHODS: frozenset[str] = frozenset({"POST", "PUT", "PATCH"})
+# The options of ``gh api`` that take a value: its endpoint is the first word after ``api`` that is neither an
+# option nor one's value.
+_API_VALUE_OPTIONS: frozenset[str] = frozenset(
+    {
+        "-X",
+        "--method",
+        "-f",
+        "--raw-field",
+        "-F",
+        "--field",
+        "-H",
+        "--header",
+        "--input",
+        "-q",
+        "--jq",
+        "-t",
+        "--template",
+        "--cache",
+        "-p",
+        "--preview",
+        "--hostname",
+    }
+)
+# A pull request's merge through ``gh api``, which publishes no text, as ``gh pr merge`` does not.
+_API_MERGE: re.Pattern[str] = re.compile(r"^/?repos/[^/]+/[^/]+/pulls/\d+/merge/?$")
+# A GraphQL document that only reads: it starts as a query, a fragment or the query shorthand ``{`` and holds no
+# mutation (GraphQL has no other way to write).
+_GRAPHQL_READ_START: re.Pattern[str] = re.compile(r"\s*(?:query\b|fragment\b|\{)")
+_GRAPHQL_MUTATION: re.Pattern[str] = re.compile(r"\bmutation\b")
 _GIT_CLONE_VALUES: frozenset[str] = frozenset(
     {
         "-b",
@@ -3119,20 +3157,100 @@ def _remote_sends(command: str, args: list[str]) -> bool:
     return bool(operands) and _REMOTE_PATH.match(operands[-1]) is not None
 
 
+def _api_method(args: list[str]) -> str:
+    """The HTTP method of a ``gh api`` line: its last ``-X``/``--method``, else POST when it gives fields or ``--input``
+    (which make ``gh`` use POST), else GET."""
+    methods: list[str] = [value.upper() for value in _option_values(args, "-X", "--method")]
+    if methods:
+        return methods[-1]
+    return "POST" if _api_gives_data(args) else "GET"
+
+
+def _api_fields(args: list[str]) -> list[str]:
+    """The fields a ``gh api`` line gives (``-f key=value``, ``-F key=value``, ``--field=key=value``...), as written."""
+    return _option_values(args, "-f", "--raw-field") + _option_values(args, "-F", "--field")
+
+
+def _api_gives_data(args: list[str]) -> bool:
+    """Whether a ``gh api`` line sends data of its own: fields or a body from ``--input``."""
+    return bool(_api_fields(args) or _option_values(args, "", "--input"))
+
+
+def _api_endpoint(args: list[str]) -> str:
+    """The endpoint of a ``gh api`` line (``args`` start at ``api``): the first word after ``api`` that is neither an
+    option nor an option's value; "" when it names none."""
+    skip: bool = False
+    for arg in args[1:]:
+        if skip:
+            skip = False
+        elif arg in _API_VALUE_OPTIONS:
+            skip = True
+        elif not arg.startswith("-"):
+            return arg
+    return ""
+
+
+def _graphql_reads(query: str) -> bool:
+    """Whether a GraphQL document, as the line writes it, only reads: it starts as a query, a fragment or ``{``, holds
+    no mutation and no part only the running line knows. A query from a file (``@q.graphql``) or a variable (``$Q``)
+    does not start so, and counts as a write."""
+    known: bool = "${" not in query and _SUBSTITUTED not in query
+    return known and _GRAPHQL_READ_START.match(query) is not None and _GRAPHQL_MUTATION.search(query) is None
+
+
+def _graphql_mutates(args: list[str]) -> bool:
+    """Whether a ``gh api graphql`` line may change something: its query is not one that only reads, or it comes from
+    ``--input``."""
+    if _option_values(args, "", "--input"):
+        return True
+    queries: list[str] = [field.split("=", 1)[1] for field in _api_fields(args) if field.startswith("query=")]
+    return any(not _graphql_reads(query) for query in queries)
+
+
+def _api_posts(args: list[str]) -> bool:
+    """Whether a ``gh api`` line publishes text: it uses POST, PUT or PATCH, and is neither a pull request's merge nor a
+    GraphQL query that changes nothing."""
+    if _api_method(args) not in _CODE_HOST_POST_METHODS:
+        return False
+    endpoint: str = _api_endpoint(args)
+    if endpoint == "graphql":
+        return _graphql_mutates(args)
+    return _API_MERGE.search(endpoint) is None
+
+
+def _without_repo_option(args: list[str]) -> list[str]:
+    """``args`` without ``-R o/r`` (its value would stand where the subcommand does: ``gh pr -R o/r edit 1``)."""
+    kept: list[str] = []
+    skip: bool = False
+    for arg in args:
+        if skip:
+            skip = False
+        elif arg in ("-R", "--repo"):
+            skip = True
+        else:
+            kept.append(arg)
+    return kept
+
+
 def _assess_code_host(command: str, args: list[str]) -> Finding:
     """A code host's command line reads unless it creates, comments, edits, merges or deletes there (``gh api`` with
-    fields or a method other than GET)."""
-    words: list[str] = _positional(args)
+    fields or a method other than GET). What publishes text (a comment, a pull request, an issue, a release, a new
+    repository, a write of ``gh api`` with POST, PUT or PATCH that is no merge and no GraphQL read) is also a
+    ``public_post``."""
+    kept: list[str] = _without_repo_option(args)
+    words: list[str] = _positional(kept)
     if words[:1] == ["api"]:
-        methods: list[str] = [value.upper() for value in _option_values(args, "-X", "--method")]
-        sends: bool = any(arg in _CODE_HOST_SENDS or arg.startswith("--field=") for arg in args) or any(
-            method != "GET" for method in methods
-        )
+        api: list[str] = kept[kept.index("api") :]
+        sends: bool = _api_method(api) != "GET" or _api_gives_data(api)
+        posts: bool = _api_posts(api)
+        what: str = f"{command} api"
     else:
         sends = bool(words) and not _CODE_HOST_READS.intersection(words[:2])
+        posts = len(words) >= 2 and (words[0], words[1]) in _CODE_HOST_POSTS
+        what = f"{command} {' '.join(words[:2])}"
+    if sends and posts:
+        return _fetching("high", ("upload", "public_post"), f"{what} posts on a code host")
     if sends:
-        if len(words) >= 2 and (words[0], words[1]) in _CODE_HOST_POSTS:
-            return _fetching("high", ("upload", "public_post"), f"{command} {words[0]} {words[1]} posts on a code host")
         return _fetching("medium", ("upload",), f"{command} changes something on a code host")
     return _fetching("low", (), f"{command} reads from a code host")
 

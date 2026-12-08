@@ -126,6 +126,7 @@ from dotagent.llm.types import (
 from dotagent.notify.health import NotifyHealth
 from dotagent.notify.hosts import push_host_problem
 from dotagent.opencode.server import learns_from_data
+from dotagent.platform.capabilities import HostCapabilities, detect_capabilities
 from dotagent.restart_flag import RestartFlag
 from dotagent.restart_notice import pending_restart
 from dotagent.runtime import Runtime
@@ -287,6 +288,17 @@ def awake_state(config: AppConfig, awake: KeepAwake) -> AwakeState:
     if not config.daemon.keep_awake:
         return "off"
     return "holding" if awake.on else "idle"
+
+
+def capabilities_router() -> APIRouter:
+    """Host platform capabilities behind the daemon's token guard (item 2933)."""
+    router: APIRouter = APIRouter(prefix="/api")
+
+    @router.get("/capabilities")
+    async def capabilities() -> HostCapabilities:
+        return detect_capabilities()
+
+    return router
 
 
 def health_router(notifications: NotifyHealth | None, awake: Callable[[], AwakeState]) -> APIRouter:

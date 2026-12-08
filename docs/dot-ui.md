@@ -114,7 +114,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions and tools; under the list, the usage of the runs and their spend caps (`usagesection.js`). |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |
 | One team | `teams.js` | A team's bots, its name and purpose, and a box to message it; under it a bot's page's sections in a bot's page's order (item 2289, the one profile standard below): the schedules of its chats (by their `thread_id`) and its chats. |
-| Watch | `watch.js` | The Mac's screen, live, whether a task works or not. |
+| Watch | `watch.js` | The Mac's screen, live, whether a task works or not; a question or hand-off that waits on you shows a banner over it (`livebanner.js`, item 2936) that opens its card in a dialog, the view staying open behind it. |
 | Saved | `saved.js` | The pages saved from a chat (item 2867, `#/saved`, the bookmark at the sidebar's foot): the pinned ones first, then the latest; a search by title; each row says its revision, when it changed and its chat, and pins, removes or opens: opened, the output is the page full screen in the viewer of pages, the same sandboxed frame, with a picker of its revisions in the head (`savedviewer.js`) and Restore for an earlier one, which sends the revision the viewer saw as current (another change since restores nothing and says so). Save is the button over the corner of a shown page, by Full screen; once saved it leads here. See Saved outputs in [Runs](runs.md). |
 | Scheduled tasks | `schedules.js` | Settings › Scheduled tasks: goals once or on a cron schedule while the daemon runs, a list of rows and a page for the form. |
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
@@ -200,6 +200,20 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   system face at the outer text size (item 2838); the web's sidebar and details panel take a font and a size of 12 to 20 px (item 2778). On the web the
   message box, until it is given a size, is the answers' effective size (kept or following the interface's), and moving a size that
   others follow repaints every control that follows it at once (item 2836).
+- **The chat's rows** (item 2940, the owner's ask of 2026-12-08: a clear hierarchy in which everything at one level is
+  equal): the rows of the conversation (a command, a step group, a thought, a file's chip, a helper's report and row,
+  the line of the work, an attention block) draw from one small scale in `css/app.css`, and every size of it but the
+  answer's face follows Settings › Appearance's interface size (`--type-scale`). Icons: `--icon-row` 16 px is the mark that leads a row (the
+  tool's icon, the report's, the attention block's), `--icon-meta` 14 px the mark inside a line of words (the chevron at
+  a row's end, a file chip's mark), and the face of Dot or of a bot in a row is `--face-row`, the same box as the mark
+  beside it; only the face that starts a speaker's words in a group chat is larger (`--face-answer`, a fixed 28 px lane, which the interface size does not move). Words: a
+  row's words `--row-size` 13 px over `--row-leading` 18, its metadata (a time, a state, what a helper does now, an
+  attention block's title) `--meta-size` 12 over `--meta-leading` 16 (13 on a phone, which draws no text under 13 px),
+  a message's words `--message-size` and an answer's headings `--answer-heading`. Weights: `--weight-text` for words,
+  `--weight-label` for a row's name and an attention's title, `--weight-title` for a heading alone. One interface
+  family (`--font`) for every row and one monospace (`--mono`) for code and commands. A unit test
+  (`tests/unit/test_css_tokens.py`) keeps the rows on these tokens and `tests/smoke/test_chat_row_scale.py` measures
+  them in Chrome.
 - **Controls**: height `--control-h` 32 px (`--control-h-sm` 28, `--control-h-lg` 36) on a Mac; on a phone what is tapped
   takes `--touch-target` (36 px) and an icon button a ring that makes the 44 a finger hits. Buttons: `.btn` (a hairline
   on a tint of the ink), `.btn.primary` (the accent), `.btn.ghost` (no frame, no fill), `.btn.danger` (red outline,
@@ -238,8 +252,10 @@ take their own row in the bar. See [On a bad link: the web app](phone.md).
 
 The run page is drawn as a developer tool draws a thread, plain and professional, the same language on a Mac and on a
 phone: what you wrote is a raised, rounded box, and a routine's message (item 2021) a compact "Routine" row on that
-surface that unfolds its words; what Dot says stands in a quiet bubble of its own at the left (item 2122), or plain on the chat's ground when Settings ›
-Appearance › Dot's messages says Plain (item 2283, `data-dot-messages`); the steps of a turn are one
+surface that unfolds its words; what Dot says stands plain on the chat's ground across the column, with no card or border (items 2283 and 2918), or in a quiet
+bubble of its own (item 2122) when Settings › Appearance › Dot's messages says In a bubble (`data-dot-messages`). A chat with one
+speaker draws no face beside the words; a group chat (`data-team` on `.run-thread`) keeps a small face at the start of each
+speaker's words, where it says who speaks; the steps of a turn are one
 quiet line each. The modules of the conversation and the panel, and what each holds:
 
 | Module | What it draws |

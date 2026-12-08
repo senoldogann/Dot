@@ -384,8 +384,9 @@ async def test_a_step_kept_for_the_owner_shows_as_kept_and_i_did_it_carries_the_
                     waiting = page.locator("[data-section='waiting'] .side-chat > a.side-run")
                     await expect(waiting).to_have_count(1)
                     await expect(waiting).to_have_attribute("aria-label", re.compile("needs you"))
-                    # Its row has no last line, age or live mark (item 2872).
-                    await expect(waiting.locator(".side-chat-waits, .side-age, .side-live")).to_have_count(0)
+                    # Its row has no last line or live mark (item 2872), only its time at the right (item 2905).
+                    await expect(waiting.locator(".side-chat-waits, .side-live")).to_have_count(0)
+                    await expect(waiting.locator(".side-age")).to_have_count(1)
                     await expect(waiting).to_have_attribute("aria-label", re.compile(r"Write .*; Run: \./report\.sh"))
                 # The two asks page in one panel (item 2001): the next one is the question kept for the owner.
                 await page.get_by_role("region", name="Dot asked you").get_by_role("button", name="Next ask").click()

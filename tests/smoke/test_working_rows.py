@@ -196,12 +196,14 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
                 await expect(section.locator(".side-children")).to_have_count(0)
                 # The one that waits stands first, out of its day, under Needs you (item 836).
                 busy: Locator = section.locator(f".side-chat a.side-run[href='#/runs/{working.id}']")
-                # Its name says what it waits for (item 2010); the row has no line of words and no age.
+                # Its name says what it waits for (item 2010); the row has no line of words, only its time (item 2905).
                 await expect(busy).to_have_attribute("aria-label", re.compile("Waiting for 1 helper…"))
-                await expect(busy.locator(".side-chat-working, .side-age")).to_have_count(0)
+                await expect(busy.locator(".side-chat-working")).to_have_count(0)
+                await expect(busy.locator(".side-age")).to_have_count(1)
                 waiting: Locator = sidebar.locator(f"[data-section=waiting] a.side-run[href='#/runs/{asking.id}']")
                 await expect(waiting).to_have_attribute("aria-label", re.compile("needs you"))
-                await expect(waiting.locator(".side-chat-waits, .side-age, .side-live")).to_have_count(0)
+                await expect(waiting.locator(".side-chat-waits, .side-live")).to_have_count(0)
+                await expect(waiting.locator(".side-age")).to_have_count(1)
                 await expect(
                     sidebar.locator(f".side-runs > .side-group a.side-run[href='#/runs/{asking.id}']")
                 ).to_have_count(0)

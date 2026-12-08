@@ -7,6 +7,7 @@ import functools
 import os
 import signal
 import socket
+import sqlite3
 import stat
 import time
 from collections.abc import Awaitable, Callable, Iterator
@@ -25,7 +26,7 @@ from dotagent.agent.snapshots import stored_taker
 from dotagent.awake import keep_awake_while_working
 from dotagent.channels.service import Channels
 from dotagent.config import AppConfig
-from dotagent.core.errors import ConfigError, RunConflict
+from dotagent.core.errors import ConfigError, DotError, RunConflict
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import db_path, dot_home, phones_path, pid_path, running_mark_path, token_path
 from dotagent.desktop.flight import FlightOverlay
@@ -39,7 +40,7 @@ from dotagent.events import (
     EventBus,
     Subscription,
 )
-from dotagent.health.deploy import check_after_deploy, checkout_of_package, running_code
+from dotagent.health.deploy import check_after_deploy, check_daily_canary, checkout_of_package, running_code
 from dotagent.launchd import inspect_job, service_runs
 from dotagent.llm.price_list import keep_prices
 from dotagent.loop_watch import LoopWatch
@@ -266,14 +267,27 @@ def _log_warm_end(task: "asyncio.Task[None]") -> None:
         log.warning("help_vectors_warming_failed", error_type=type(error).__name__, error=str(error))
 
 
-async def _check_deploy(runtime: Runtime, manager: RunManager) -> None:
-    """Check the code this daemon runs once it is new (item 2487, :func:`check_after_deploy`), in the service's own
-    process only (launchd's job): a daemon started by hand or by a test is no deploy of the owner's Dot."""
+_DAILY_CANARY_POLL_S: float = 3600.0
+
+
+async def _check_deploy(runtime: Runtime, manager: RunManager, poll_s: float = _DAILY_CANARY_POLL_S) -> None:
+    """Check the code this daemon runs once it is new (item 2487, :func:`check_after_deploy`), and repeat the probe
+    daily while the service stays up on the same code (item 2934, :func:`check_daily_canary`), in the service's own
+    process only (launchd's job): a daemon started by hand or by a test is no deploy of the owner's Dot. A round of the
+    daily probe that fails with a Dot error, a database error or an OS error is logged and the next round runs."""
     if not service_runs(await inspect_job(os.getuid()), (os.getpid(), os.getppid())):
         log.info("deploy_check_skipped", why="this daemon is not the service's own process")
         return
     code: str = await running_code(checkout_of_package(), runtime.shell_env)
     await check_after_deploy(runtime, manager, run_quick_checks, code)
+    while True:
+        await asyncio.sleep(poll_s)
+        try:
+            await check_daily_canary(runtime, manager, run_quick_checks, code)
+        except (DotError, sqlite3.Error, OSError) as error:
+            # One failed round (the store's key-value table, a full disk, a Dot error) must not end the daily probe
+            # until the next restart (item 2944): the log keeps the trace and the next hour's round tries again.
+            log.exception("daily_canary_round_failed", error_type=type(error).__name__, error=str(error), code=code)
 
 
 def _log_deploy_check_end(task: asyncio.Task[None]) -> None:

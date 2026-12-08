@@ -17,7 +17,7 @@
 // chats it has, to its conversation (item 1233), else its page; under them All agents and a new agent.
 
 import { AGENTS_CHANGED_EVENT, ApiError, api, request, SCHEDULES_CHANGED_EVENT, sharedGet, TEAMS_CHANGED_EVENT } from "./api.js";
-import { clip, copyText, debounce, el, foldSearch, keepChildren, setText } from "./dom.js";
+import { age, clip, copyText, dateTime, debounce, el, foldSearch, keepChildren, setText } from "./dom.js";
 import { withoutPolicyReason } from "./approvalwords.js";
 import { t, tCount } from "./i18n.js";
 import { goTo } from "./hop.js";
@@ -106,6 +106,8 @@ const STATUS_WORD = {
 // The states of a run that is over: only such a chat can be marked unread (item 131).
 const ENDED = new Set(["done", "failed", "cancelled"]);
 const BUSY_MESSAGE = t("side.busy");
+// How often the times at the right of the rows are read again, so a "5m" does not stay while the page rests.
+const AGE_REFRESH_MS = 60_000;
 // The states of a run that works; one that waits for you is "blocked" and keeps its dot and its age.
 const WORKING = new Set(["queued", "running", "ending"]);
 
@@ -147,6 +149,12 @@ function mark(node, current) {
 /** Whose chat a row is, for the row's first line: the agent's name and its two-letter badge. */
 function agentLabel(name, id) {
   return { name, id, code: badgeCode(name) };
+}
+
+/** The time at a row's right (the owner's ask of 2026-12-08), at `ts` (seconds): "now", "5m", "2h", "3d"; its title is the
+ * whole date. The page reads it again each minute (`AGE_REFRESH_MS`). */
+function ageSlot(ts) {
+  return el("span", { class: "side-age", "data-ts": String(ts), title: dateTime(ts) }, age(ts));
 }
 
 /** What a row delegated, in words: "1 helper", "4 helpers", nothing for a row that delegated none (item 507). */
@@ -206,30 +214,31 @@ function stillBadge(agent) {
 }
 
 /** A row's first line: the badge and name of its agent (its face, living, while its run works: `liveKey` is then the
- * row's key, else null), and at the right what it says of its run (`right`). */
+ * row's key, else null), and at the right what it says of its run (`right`: its time and the dot of an unread chat). */
 function rowTop(agent, right, liveKey) {
   return el(
     "span",
     { class: "side-chat-top" },
     liveKey !== null ? livingBadge(agent, liveKey) : stillBadge(agent),
     el("span", { class: "side-agent" }, agent.name),
-    right === null ? null : el("span", { class: "side-chat-meta" }, right),
+    right.length === 0 ? null : el("span", { class: "side-chat-meta" }, ...right),
   );
 }
 
-/** A row's text, two lines (the owner's ask of 2026-12-08: a row shows only the agent's icon, the agent's name and the
- * chat's name): the agent's face and name, and `title` under them, in the heavier weight, on one line. A chat whose
- * title is its agent's name, or has none, shows the name once. At the right of the first line stands the dot of an unread
- * chat (`unread`, item 131) and nothing else: no age, no last words, no state, no mark of a loop, a team or the helpers.
- * The face lives while the run of the row works (`liveKey` is then the row's key, else null). What the row is and does is
- * its name for a screen reader (`chatLink`). */
-function chatText(title, agent, unread = false, liveKey = null) {
+/** A row's text, two lines (the owner's asks of 2026-12-08: a row shows only the agent's icon, the agent's name, the
+ * chat's name and the time): the agent's face and name with the time at the right, and `title` under them, one line.
+ * A chat whose title is its agent's name, or has none, shows the name once, on the title line (`data-single`). At the
+ * right of the first line stand the time (`at`, seconds, or null for none) and the dot of an unread chat (`unread`, item
+ * 131): no last words, no state, no mark of a loop, a team or the helpers. The face lives while the run of the row works
+ * (`liveKey` is then the row's key, else null). What the row is and does is its name for a screen reader (`chatLink`). */
+function chatText(title, agent, unread = false, liveKey = null, at = null) {
   const shown = clip(title, 120);
   const named = shown.trim() !== "" && foldSearch(shown.trim()) !== foldSearch(agent.name.trim());
+  const right = [at === null || at === undefined ? null : ageSlot(at), unread ? el("span", { class: "side-unread" }) : null].filter((part) => part !== null);
   return el(
     "span",
-    { class: "side-chat-text" },
-    rowTop(agent, unread ? el("span", { class: "side-unread" }) : null, liveKey),
+    { class: "side-chat-text", dataset: named ? {} : { single: "" } },
+    rowTop(agent, right, liveKey),
     named ? el("span", { class: "side-run-goal" }, shown) : null,
   );
 }
@@ -281,7 +290,7 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
       "aria-label": word === "" ? null : `${title} (${word})`,
       onclick: onNavigate,
     },
-    chatText(chat.title, agent, hasUnread(chat) && waits === null, waits === null && WORKING.has(chat.latest_status) ? chat.id : null),
+    chatText(chat.title, agent, hasUnread(chat) && waits === null, waits === null && WORKING.has(chat.latest_status) ? chat.id : null, chat.updated_at),
   );
 }
 
@@ -302,7 +311,7 @@ function workRow(row, onNavigate, children, agent) {
         "aria-label": `${clip(row.title, 120)} (${["working", words].filter(Boolean).join(", ")})`,
         onclick: onNavigate,
       },
-      chatText(row.title, agent, false, WORKING.has(row.status) ? row.href : null),
+      chatText(row.title, agent, false, WORKING.has(row.status) ? row.href : null, row.since),
     ),
   );
 }
@@ -323,7 +332,7 @@ function waitingRow(row, onNavigate, agent) {
         "aria-label": `${clip(withoutPolicyReason(row.title), 120)} (${[WAITS_WORDS.toLowerCase(), ...facts].join(", ")})`,
         onclick: onNavigate,
       },
-      chatText(row.title, agent),
+      chatText(row.title, agent, false, null, row.since),
     ),
   );
 }
@@ -370,7 +379,7 @@ function chatPick(chat, checked, onToggle, agent) {
     "aria-label": clip(chat.title, 120),
     onchange: () => onToggle(chat.id, box.checked),
   });
-  return el("label", { class: "side-run side-pick", title: clip(chat.title, 240) }, box, chatText(chat.title, agent));
+  return el("label", { class: "side-run side-pick", title: clip(chat.title, 240) }, box, chatText(chat.title, agent, false, null, chat.updated_at));
 }
 
 /**
@@ -451,6 +460,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const channelsNav = el("div", { class: "side-channels" });
   const keptSections = new Map();
   const keptLabels = new Map();
+  const ageTicker = setInterval(() => {
+    for (const node of element.querySelectorAll(".side-age")) {
+      setText(node, age(Number(node.dataset.ts)));
+    }
+  }, AGE_REFRESH_MS);
   const search = el("input", {
     class: "side-search-input",
     type: "search",
@@ -901,14 +915,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     let node;
     if (kind === "bot") {
       const record = agentList.find(({ record: each }) => each.id === entry.id);
-      const row = botRow(entry, false, () => (record === undefined ? undefined : goToAgent(record.record, record.home ?? null)));
+      const row = botRow(entry, ageSlot, false, () => (record === undefined ? undefined : goToAgent(record.record, record.home ?? null)));
       node = withMenu(row, entry.name, () => botActions(entry));
       if (entry.id !== DOT_ID) {
         swipeToAct(node, entry.hidden ? t("sidebar.unhideRow") : t("sidebar.hideRow"), () => attempt(() => hideBot(entry, !entry.hidden)));
       }
     } else {
       node = withMenu(
-        teamRow(entry, false, onNavigate),
+        teamRow(entry, ageSlot, false, onNavigate),
         entry.name,
         () => teamActions(entry),
         // Its Start fresh stands on the group's main chat, which the teams as last read may not have (item 2650), and its
@@ -2204,6 +2218,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       disposed = true;
       settingsNav.dispose();
       closeMenu();
+      clearInterval(ageTicker);
       stopLifecycle();
       stopLive();
       window.removeEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);

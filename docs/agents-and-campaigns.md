@@ -332,8 +332,9 @@ message goes to that bot's run at once if it works and starts nothing, and a bot
 writer puts it in its answer, which the lead reads. A note never cuts a model call short, so two bots writing to each
 other do not stop each other's calls, and a run about to end reads the notes it holds first. The limits against a loop:
 a run sends four messages in all and two to the same bot, takes in twelve notes (messages and answers together), and a
-message that only says ok, ready or thanks is refused. A bot keeps its own approvals and its own mark of untrusted
-content; none of it starts a run or hands a bot more rights. The lead alone ends with the message to you. Your Stop and
+message that only says ok, ready or thanks (in English, or `tamam`, `hazırım` and `teşekkürler`) is refused; a word
+of any script or a number is content, so "404" or a line in Cyrillic or Chinese is sent. A bot keeps its own approvals
+and its own mark of untrusted content; none of it starts a run or hands a bot more rights. The lead alone ends with the message to you. Your Stop and
 the emergency stop end every bot as before. A bot of yours outside the team that the lead sends a part reads the
 part alone, as from any run: it is not in the chat. The text is made as each run starts, from the team as it is then, so
 a bot taken out of the team or deleted is not named, a team with none says there is nobody to hand a part to, and a

@@ -178,7 +178,9 @@ is the answer (a small model that is offered both writes the call out as text).
   model (Dot's own side work). Dot normally uses a budget of 400,000 tokens (item 2729); for a local Ollama model it
   also respects the smaller window it requests (`num_ctx`, item 2823), a cloud model keeping the 400,000. It shortens older tool output at `context_elide_share`
   (0.6, usually 240,000 tokens) and summarises older messages at `context_summarise_share` (0.85, usually 340,000).
-  When a provider rejects a prompt for being too long, Dot uses a smaller budget and tries that same step once if
+  When a provider rejects a prompt for being too long, Dot uses a smaller budget (stepping back to a gentler cut when
+  halving would squeeze below the fixed prompt floor), remembers that smaller ceiling for that model on later steps of
+  the run (item 2925), and tries that same step once if
   the prompt shrinks. It keeps the latest exchange; if that still does not fit, the rejection follows the usual
   error handling. A longer context means fewer summaries and more input tokens per step. The
   summary may use a tenth of the context and never more than 1 500 words, so a long run's summary does not grow with
@@ -1091,8 +1093,9 @@ times out is killed with the commands it started (it runs as the leader of a pro
 is killed, and a process that does not exit when killed is logged, never raised in place of the timeout's own error,
 item 1299), after `[desktop] osascript_timeout_s` or the `timeout_s` the run gives a script that starts an
 application or works on a large document (at most 110 s, item 1180); the application may go on with what it was asked,
-which the timeout says. A tool's own limit (the `timeout_s` its `tool_call` event carries) holds the time the tool
-spends, not the time its call spends at the gate or in a hold of the run: a `tool_result` carries `seconds` (the whole
+which the timeout says and the tool's description too (item 2951), so that the model looks before it sends a
+timed-out script again, as a mail would otherwise be sent twice. A tool's own limit (the `timeout_s` its `tool_call`
+event carries) holds the time the tool spends, not the time its call spends at the gate or in a hold of the run: a `tool_result` carries `seconds` (the whole
 call), `waited_s` (at the gate, and in a hold), `ran_s` (in the tool, item 1406) and `ran` (whether the call reached its tool
 at all, item 2356), and a tool that is still running
 more than five seconds past its limit, cut or not, is logged as `tool_overran`. The calls a `code_run`'s code makes are calls of the run's own with the same two events, which carry `"via": "code"` and `"parent_call_id"`, the id of the `code_run` call (item 1501; [Code mode](code-mode.md)). `web_search` climbs a ladder of engines until one answers. Settings › Web search orders them (items
