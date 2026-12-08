@@ -13434,10 +13434,61 @@ dialog.teach {
 }
 
 .watch-stage {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* A question or a hand-off of Dot's over the live screen (item 2936): one line, a tap opens its card. */
+.watch-ask {
+  position: absolute;
+  top: var(--space-2);
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  max-width: calc(100% - 2 * var(--space-3));
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 18px var(--shadow-ink);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.watch-ask[hidden] {
+  display: none;
+}
+
+.watch-ask-title {
+  font-weight: var(--weight-title);
+  white-space: nowrap;
+}
+
+.watch-ask-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watch-ask-more {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.watch-ask-card {
+  max-width: min(560px, calc(100vw - 2 * var(--space-3)));
+  padding: var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .watch-screen {

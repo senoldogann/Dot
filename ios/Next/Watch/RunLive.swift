@@ -97,9 +97,18 @@ func liveRunFacts(_ chat: ChatProjection?, chosen: String?) -> LiveRunFacts? {
         helper: pick.helper, choices: found)
 }
 
+/// The asks of the chat the full screen watches for (item 2936): while it is open, one that waits on the owner shows a
+/// banner over the picture, which opens its card without closing the picture.
+struct LiveAsks {
+    let entries: [DockEntry]
+    let actor: String
+    let actions: AskDockActions
+}
+
 /// Adds the live follow to a chat: the floating mini player, the header's Watch live, and the full screen.
 struct LiveFollowModifier: ViewModifier {
     let thread: String
+    let asks: LiveAsks?
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase: ScenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
@@ -145,7 +154,8 @@ struct LiveFollowModifier: ViewModifier {
             }
             .fullScreenCover(isPresented: $fullScreen) {
                 if let follow {
-                    RunLiveScreen(follow: follow, facts: facts, menu: switchMenu(current, following: follow.run), close: { fullScreen = false })
+                    RunLiveScreen(
+                        follow: follow, facts: facts, menu: switchMenu(current, following: follow.run), asks: asks, close: { fullScreen = false })
                 }
             }
             .onChange(of: current, initial: true) { _, now in adopt(now) }
@@ -232,7 +242,8 @@ struct LiveFollowModifier: ViewModifier {
 
 extension View {
     /// The live follow of the chat `thread` (items 1839-1840).
-    func liveFollow(thread: String) -> some View { modifier(LiveFollowModifier(thread: thread)) }
+    /// `asks` are the chat's, for the banner over the full screen (item 2936).
+    func liveFollow(thread: String, asks: LiveAsks? = nil) -> some View { modifier(LiveFollowModifier(thread: thread, asks: asks)) }
 }
 
 // MARK: The mini player
@@ -352,16 +363,59 @@ struct LiveMiniPill: View {
 
 // MARK: Full screen
 
+/// The banner over the live picture while an ask waits on the owner (item 2936): its one line, how many more wait, a tap
+/// opens the card.
+private struct LiveAskBanner: View {
+    let banner: LiveBanner
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            HStack(spacing: Space.s) {
+                Image(systemName: "hand.raised.fill").imageScale(.medium)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(String(localized: "Dot needs you", comment: "Live viewer: banner over the picture while Dot waits on the owner's answer (web watch.dotNeedsYou)"))
+                        .textRole(.caption).fontWeight(.semibold)
+                    Text(verbatim: banner.line).textRole(.caption).lineLimit(2).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                if banner.more > 0 {
+                    Text(String(localized: "+\(banner.more) more", comment: "Live viewer banner: how many more asks wait behind the one shown (web watch.askMore)"))
+                        .textRole(.caption).fontWeight(.medium)
+                }
+                Image(systemName: "chevron.up").imageScale(.small)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, Space.m).padding(.vertical, Space.xs)
+            .frame(maxWidth: .infinity, minHeight: Metric.hit, alignment: .leading)
+            .floatingGlass(in: RoundedRectangle(cornerRadius: Radius.bubble))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(String(localized: "Opens the question over the live picture.", comment: "VoiceOver hint of the live viewer's ask banner"))
+        .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityIdentifier("live.ask")
+    }
+}
+
 /// A run's live picture over the whole screen, with what it does, and the takeover of its browser.
 struct RunLiveScreen: View {
     let follow: LiveFollow
     let facts: LiveRunFacts?
     /// The runs of the chat to switch to (item 2288), empty when there is one.
     let menu: [LiveMenuItem]
+    /// The chat's asks, for the banner over the picture (item 2936); `nil` where the chat's dock is not at hand.
+    var asks: LiveAsks?
     let close: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var typing: Bool = false
     @State private var fitToken: Int = 0
+    @State private var openedAsk: Bool = false
+    @State private var askFolded: Bool = false
+    /// Counts the asks that came while the full screen was open, which the phone feels.
+    @State private var askBuzz: Int = 0
+
+    private var banner: LiveBanner? { asks.flatMap { liveBanner(entries: $0.entries) } }
 
     private var connecting: String {
         follow.surface == .browser
@@ -399,10 +453,26 @@ struct RunLiveScreen: View {
             }
         }
         .haptic(.success, trigger: follow.control.feel)
+        .haptic(.medium, trigger: askBuzz)
+        // An ask that comes while the picture is open is felt once; one already there when it opened is not.
+        .onChange(of: banner?.id) { _, now in
+            if now != nil { askBuzz += 1 } else { openedAsk = false }
+        }
+        // The picture stays open behind the card (item 2936): the sheet is the chat's own ask card.
+        .sheet(isPresented: $openedAsk) {
+            if let asks {
+                AskDock(entries: asks.entries, actor: asks.actor, actions: asks.actions, folded: $askFolded)
+                    .padding(Space.s)
+                    .presentationDetents([.medium, .large])
+            }
+        }
     }
 
     @ViewBuilder private var foot: some View {
         VStack(spacing: Space.s) {
+            if let banner {
+                LiveAskBanner(banner: banner) { openedAsk = true }
+            }
             if let refusal = follow.control.refusal {
                 Notice(tone: .warn, message: refusal, dismiss: { follow.control.clearRefusal() })
             }
