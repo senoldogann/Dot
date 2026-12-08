@@ -55,6 +55,32 @@ final class HidingTests: XCTestCase {
         XCTAssertEqual(unreadBots([hidden], except: nil, muted: []), 1, "a hidden bot's unread chats still count")
     }
 
+    private func group(_ id: String, hiddenAt: Double?, asks: Int = 0) -> GroupChat {
+        let team: TeamSummary = TeamSummary(
+            record: NamedRecord(id: id, name: id, role: nil, purpose: nil, hiddenAt: hiddenAt), members: nil, home: nil, main: .unread)
+        return GroupChat(team: team, chats: [], main: .unread, unread: 0, asks: asks)
+    }
+
+    /// Item 2882: a group chat is hidden by its team's flag, as a bot is by the bot's, and the same stay-in-sight rule holds.
+    func testAHiddenGroupChatStandsHiddenUnlessOneOfItsChatsWaitsOnTheOwner() {
+        XCTAssertTrue(standsHidden(group("g1", hiddenAt: 5)))
+        XCTAssertFalse(standsHidden(group("g2", hiddenAt: nil)))
+        XCTAssertFalse(standsHidden(group("g3", hiddenAt: 5, asks: 1)), "a chat that waits on the owner keeps its group in sight")
+        let home: Bot = Bot(record: record("a1", hiddenAt: 5), chats: [], main: .unread, canStartFresh: true, unread: 0, asks: 0, load: nil)
+        XCTAssertTrue(standsHidden(home), "a bot's flag is the bot's own")
+    }
+
+    func testATeamsFlagIsReadFromTheMacKeptAndReadBackAndAnOlderMacHidesNothing() throws {
+        let decoder: JSONDecoder = JSONDecoder()
+        let older: String = #"{"record": {"id": "team-1", "name": "Desk", "purpose": ""}, "members": []}"#
+        let flagged: String = #"{"record": {"id": "team-1", "name": "Desk", "purpose": "", "hidden_at": 12.5}, "members": []}"#
+        XCTAssertNil(try decoder.decode(TeamSummary.self, from: Data(older.utf8)).record.hiddenAt)
+        let hidden: TeamSummary = try decoder.decode(TeamSummary.self, from: Data(flagged.utf8))
+        XCTAssertEqual(hidden.record.hiddenAt, 12.5)
+        // Kept and read back (the phone's cache), it is as hidden as it was.
+        XCTAssertEqual(try decoder.decode(TeamSummary.self, from: JSONEncoder().encode(hidden)).record.hiddenAt, 12.5)
+    }
+
     func testTheFlagIsReadFromTheMacAndAnOlderMacHidesNothing() throws {
         let decoder: JSONDecoder = JSONDecoder()
         let summary: String =
