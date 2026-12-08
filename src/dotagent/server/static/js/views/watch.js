@@ -35,6 +35,8 @@ export function mount(root) {
   root.append(pageHead(t("watch.title"), t("watch.about"), full), stage);
 
   let disposed = false;
+  /** The card's dialog while one is open, closed with the page so that it never stays over the next view. */
+  let openDialog = null;
 
   /** The card of `record` in a dialog over the screen, which goes on behind it; it closes once the card is answered. */
   function openCard(record) {
@@ -51,7 +53,12 @@ export function mount(root) {
     });
     const close = el("button", { class: "btn ghost sm", type: "button", onclick: () => dialog.close() }, t("watch.askClose"));
     const dialog = el("dialog", { class: "watch-ask-card", "aria-label": t("watch.dotNeedsYou") }, card.node, close);
-    dialog.addEventListener("close", () => dialog.remove());
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      openDialog = openDialog === dialog ? null : openDialog;
+    });
+    openDialog?.close();
+    openDialog = dialog;
     document.body.append(dialog);
     dialog.showModal();
   }
@@ -82,6 +89,7 @@ export function mount(root) {
   void watch.start();
   return () => {
     disposed = true;
+    openDialog?.close();
     stopAsks();
     document.removeEventListener("visibilitychange", onVisibility);
     watch.stop();

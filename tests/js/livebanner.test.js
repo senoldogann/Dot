@@ -27,7 +27,10 @@ test("the banner says the newest card with a count of the rest, and buzzes for a
   assert.deepEqual([first.newest, first.line, first.more, first.buzz], [null, "", 0, false]);
   const there = bannerOf([ask("a", "question", "Which?", 1), ask("b", "handoff", "Solve it", 2)], null);
   assert.deepEqual([there.newest.id, there.line, there.more, there.buzz], ["b", "Solve it", 1, false]);
-  assert.equal(bannerOf([ask("a", "question", "Which?", 1), ask("b", "handoff", "Solve it", 2)], "b").buzz, false);
-  assert.equal(bannerOf([ask("c", "handoff", "Pay", 3), ask("b", "handoff", "Solve it", 2)], "b").buzz, true);
-  assert.equal(bannerOf([ask("c", "handoff", "Pay", 3)], "c").buzz, false);
+  assert.equal(bannerOf([ask("a", "question", "Which?", 1), ask("b", "handoff", "Solve it", 2)], new Set(["a", "b"])).buzz, false);
+  assert.equal(bannerOf([ask("c", "handoff", "Pay", 3), ask("b", "handoff", "Solve it", 2)], new Set(["b"])).buzz, true);
+  assert.equal(bannerOf([ask("c", "handoff", "Pay", 3)], new Set(["b", "c"])).buzz, false);
+  // A card that comes while nothing waited buzzes; an older one that is newest once the newest is answered does not.
+  assert.equal(bannerOf([ask("a", "question", "Which?", 1)], new Set()).buzz, true);
+  assert.equal(bannerOf([ask("a", "question", "Which?", 1)], new Set(["a", "b"])).buzz, false);
 });

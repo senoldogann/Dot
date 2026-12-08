@@ -33,18 +33,19 @@ export function waitingOnOwner(records) {
 }
 
 /**
- * What the banner shows for the pending approvals `records`, given the id of the card it showed last (`seen`, null at the
- * start): the newest card, its line, how many more wait, and whether to buzz, which only a card that came while the
- * banner was open does, not one already there at the start.
+ * What the banner shows for the pending approvals `records`, given the ids of the cards the page has already read
+ * (`known`, null before its first read): the newest card, its line, how many more wait, and whether to buzz, which only
+ * a card that came while the banner was open does: not one already there at the first read, nor an older one that
+ * becomes the newest when the newest is answered.
  * @param {readonly any[]} records
- * @param {string | null} seen
+ * @param {ReadonlySet<string> | null} known
  */
-export function bannerOf(records, seen) {
+export function bannerOf(records, known) {
   const waiting = waitingOnOwner(records);
   const newest = waiting[0] ?? null;
   return newest === null
     ? { newest, line: "", more: 0, buzz: false }
-    : { newest, line: askLine(newest), more: waiting.length - 1, buzz: seen !== null && seen !== newest.id };
+    : { newest, line: askLine(newest), more: waiting.length - 1, buzz: known !== null && !known.has(newest.id) };
 }
 
 /**
@@ -57,7 +58,8 @@ export function createAskBanner({ onOpen }) {
   const more = el("span", { class: "watch-ask-more" });
   const button = el("button", { class: "watch-ask", type: "button", hidden: true, "aria-live": "polite" }, el("span", { class: "watch-ask-title" }, t("watch.dotNeedsYou")), text, more);
   let newest = null;
-  let seen = null;
+  /** @type {Set<string> | null} */
+  let known = null;
   button.addEventListener("click", () => {
     if (newest !== null) {
       onOpen(newest);
@@ -67,7 +69,7 @@ export function createAskBanner({ onOpen }) {
     element: button,
     /** @param {readonly any[]} records */
     update(records) {
-      const next = bannerOf(records, seen);
+      const next = bannerOf(records, known);
       newest = next.newest;
       button.hidden = newest === null;
       text.textContent = next.line;
@@ -75,7 +77,7 @@ export function createAskBanner({ onOpen }) {
       if (next.buzz && typeof navigator.vibrate === "function") {
         navigator.vibrate(BUZZ_MS);
       }
-      seen = newest === null ? null : newest.id;
+      known = new Set([...(known ?? []), ...waitingOnOwner(records).map((record) => record.id)]);
     },
   };
 }
