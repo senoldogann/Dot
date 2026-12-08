@@ -59,7 +59,7 @@ import { splitQuote } from "../quotebutton.js";
 import { createQueue } from "../queue.js";
 import { recapSection } from "../recap.js";
 import { ROUTINE_SOURCES } from "../routinewords.js";
-import { pendingMessage, routineMessage, showDotReaction, showMessageFiles, showMessagePicks, userMessage } from "../messages.js";
+import { pendingMessage, routineMessage, showDotReaction, showHeardWords, showMessageFiles, showMessagePicks, userMessage } from "../messages.js";
 import { messageOutline } from "../outline.js";
 import { chatLoading, errorPanel, panelFold, panelSection, switchRowSetting } from "../panels.js";
 import { LAST_CHAT_KEY, openingOf, readPref, removePref } from "../prefs.js";
@@ -2591,6 +2591,10 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     }
   }
   const take = (message) => {
+    // The owner's words in a call, as they are heard (item 2887): the message of the run reads the line so far.
+    if (message.data.kind === "heard" && message.data.run_id === runId && goalMessage?.classList.contains("user-message")) {
+      showHeardWords(goalMessage, String(message.data.data.text ?? ""));
+    }
     if (message.data.kind === "steer" && message.data.run_id === runId) {
       // A queued follow-up of a reaction sent on with Steer (item 586) was read when the note around its words was.
       messageRead(message.data.data.owner_text ?? message.data.data.text);
