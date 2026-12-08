@@ -204,8 +204,8 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
                 await expect(_row(page, FLIGHTS).locator(".side-badge-face")).to_have_attribute("data-actor", scout.id)
                 await expect(_row(page, FLIGHTS).locator(".side-agent")).to_have_text("Scout")
                 # A row shows only its face, its agent's name, its time and the chat's name (the owner's asks of
-                # 2026-12-08, item 2905): no live mark, no last line. The chat at work says so in its name, and so does a
-                # failed one.
+                # 2026-12-08, item 2905): no live mark, no last line. The chat at work says so in its name, and so
+                # does a failed one.
                 await expect(_row(page, TIDY).locator("a.side-run")).to_have_attribute(
                     "aria-label", re.compile(r"\brunning\b")
                 )
