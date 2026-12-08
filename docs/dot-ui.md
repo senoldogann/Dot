@@ -289,6 +289,11 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   The call belongs to the chat, not to one run's page: the request the voice hands to Dot starts a run, the chat goes
   on at it, and the call screen stays open across that move. It ends with End, Escape, leaving the chat, or the session's
   own end.
+- **The chat page shows your spoken line as it is written down** (item 2887, `messages.js` `showHeardWords`, `views/run.js`):
+  the daemon's `heard` events (item 2883) carry the line so far, and the page puts it in the message of the spoken run,
+  in the bubble where a typed message stands, so the message grows while you speak and its Copy and Quote take the words it
+  has at that moment. The words Dot says stream into its answer as a model's do and need nothing more. The phone does the
+  same in Dot Next (item 2886).
 - **The call screen has its own settings** (item 2767): a gear at its top right opens *Voice settings*, a sheet with
   the **voice** (Gemini Live's eight: Kore, Aoede, Leda and Zephyr are female, Charon, Fenrir, Puck and Orus male), the
   **speaking speed** (Slow, Normal, Fast, Very fast) and the **background**. A voice is applied at once: the page opens
