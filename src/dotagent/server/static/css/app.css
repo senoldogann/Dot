@@ -143,8 +143,11 @@
      many; where two of yours follow each other the corners that meet are joined (4 px). */
   --radius-bubble: 20px;
   /* Where an answer's words start: its face's column (28 px) and the gap after it (`.answer`); what stands under the
-     answer in its column, the attention block, starts there too. */
-  --answer-inset: calc(28px + var(--space-2));
+     answer in its column, the attention block, starts there too. A chat with one speaker draws no face beside what
+     is said (below, `.run-thread:not([data-team])`): its words start at the column's edge. */
+  --face-w: 28px;
+  --face-gap: var(--space-2);
+  --answer-inset: calc(var(--face-w) + var(--face-gap));
   --radius-joined: 4px;
   /* A bubble's padding, as close as the phone hugs its words (item 2670): Dot Next's Space.m - 1.75 across and
      Space.s - 1.75 down, 12.25 by 8.75, where a Mac's window kept 8 by 12. */
@@ -754,8 +757,8 @@ input[type="radio"] {
 
 .bubble[role="article"] {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  column-gap: var(--space-2);
+  grid-template-columns: var(--face-w) minmax(0, 1fr);
+  column-gap: var(--face-gap);
   align-items: start;
 }
 
@@ -772,6 +775,19 @@ input[type="radio"] {
   width: 28px;
   height: 28px;
   animation: none;
+}
+
+/* A chat with one speaker (Dot, or one bot) draws no face beside its words: who speaks is the chat's. They stand plain
+   on the page from the column's left edge, as yours are a bubble at its right edge. A group chat (`data-team`,
+   run.js) keeps the small face at the start of each speaker's words, since there it says who speaks. */
+.run-thread:not([data-team]) {
+  --face-w: 0px;
+  --face-gap: 0px;
+  --answer-inset: 0px;
+}
+
+.run-thread:not([data-team]) :is(.answer, .bubble.say) > .turn-face {
+  display: none;
 }
 
 /* The home's face moves on its own (item 103): no breath from the sheet on top of it. */
@@ -5616,9 +5632,10 @@ dialog.modal.versions-dialog {
   text-wrap: pretty;
 }
 
-/* Dot's messages chosen plain (item 2283, Settings > Appearance): its words on the chat's own ground, as wide as the
-   text column, with no fill, corner or padding of a bubble; the owner's bubble stays as it is. */
-:root[data-dot-messages="plain"] :is(.answer, .bubble.say, .turn-say) > .prose:not(:empty) {
+/* Dot's messages plain, which is how they stand unless Settings > Appearance chose a bubble (items 2283 and 2918): its
+   words on the chat's own ground, as wide as the text column, with no fill, corner or padding of a bubble; the owner's
+   bubble stays as it is. */
+:root:not([data-dot-messages="bubble"]) :is(.answer, .bubble.say, .turn-say) > .prose:not(:empty) {
   width: auto;
   /* The column's full width, as the phone draws its plain messages (item 2670): no share of the row narrows it. */
   max-width: none;
@@ -8058,8 +8075,8 @@ summary::-webkit-details-marker {
 /* The answer is Dot's last message: text on the page like the others, with a quiet line under it about how the run ended. */
 .answer {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
-  column-gap: var(--space-2);
+  grid-template-columns: var(--face-w) minmax(0, 1fr);
+  column-gap: var(--face-gap);
   align-items: start;
   min-width: 0;
   scroll-margin-top: 72px;
@@ -8838,7 +8855,7 @@ dialog.message-focus::backdrop {
    1976) stands in the same column, drawn as the words are, but is no say of the turn's. */
 .turn-say,
 .turn-told {
-  padding-left: calc(28px + var(--space-2));
+  padding-left: var(--answer-inset);
 }
 
 /* The words an earlier turn said between its commands are short: their paragraphs sit closer than an answer's (item
@@ -8868,7 +8885,7 @@ dialog.message-focus::backdrop {
    the first after someone else spoke wears the face itself (item 859). */
 .bubble.say[role="article"]:not(:has(> .turn-face)) {
   grid-template-columns: minmax(0, 1fr);
-  padding-left: calc(28px + var(--space-2));
+  padding-left: var(--answer-inset);
 }
 
 /* The children of a line with no face: the face is a line's first child (timeline.js `newBubble`), so they are those

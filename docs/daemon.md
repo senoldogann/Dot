@@ -1304,8 +1304,8 @@ light and white in dark, the lines a quarter as far; **Chat width**, how wide th
 share one width and stand exactly in the middle of the room, the same gap at the left and at the right: the space between
 the sidebar and the window's right edge, or what the panel leaves when it is open (item 2903, which took back the right
 offset of item 2860); a window narrower than the column gives it its full width. The Routine row and the new chat's box
-stand on the same column. **Dot's messages** (item 2283), In a bubble (the default) or
-Plain, on the chat's own ground (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
+stand on the same column. **Dot's messages** (items 2283 and 2918), Plain (the default), on the chat's own ground, or In a
+bubble (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
 (comfortable or compact); **Fold steps**, which starts groups collapsed by default; and the side panel, which follows
 the theme picked for light until you set it yourself. **Motion**: **Panel animation**, how long the sidebar and
 the side panel take to slide (0 to 400 ms, 200 by default; while the system reduces motion they never slide), and "Faces

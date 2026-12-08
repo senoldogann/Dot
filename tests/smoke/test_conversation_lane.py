@@ -1,5 +1,7 @@
-"""One lane for the conversation (item 656). Every row of a run's conversation starts its words where a message's do and
-centres its mark on the column of a face: what the run said, a group of steps and a step in it, a change of the
+"""One lane for the conversation (item 656). In a group chat, where each speaker wears a face, every row of a run's
+conversation starts its words where a message's do and centres its mark on the column of a face; in a chat with one
+speaker, which draws no face (item 2918), what is said starts at the column's edge and the steps' rows keep the face's
+column for their marks and words, as it did: what the run said, a group of steps and a step in it, a change of the
 memory, the answer, and a quiet line wherever the conversation holds one (the timeline, an earlier turn and its
 steps, the head of the history), each measured with a probe line where the page has none. Before, a step's words
 started 2 px to the left of a message's, a change of the memory's 9 px, and their marks stood 1 to 3 px off the
@@ -85,7 +87,9 @@ _LANE: str = """() => {
   const marks = [...document.querySelectorAll(`.steps-state, .tool-state, ${quiet}`)]
     .filter((n) => n.getBoundingClientRect().width > 0)
     .map((n) => [n.className.baseVal ?? n.className, box(n).left + box(n).width / 2]);
-  return { face: face.left + face.width / 2, words, marks };
+  const column = document.querySelector('.run-thread');
+  const lane = column.getBoundingClientRect().left + parseFloat(getComputedStyle(column).paddingLeft);
+  return { face: face.left + face.width / 2, lane, words, marks };
 }"""
 
 
@@ -175,15 +179,32 @@ async def test_every_row_of_a_run_starts_its_words_and_centres_its_mark_on_one_l
                     await page.goto(ui_url("127.0.0.1", port, TOKEN))
                     await page.goto(f"{address}/#/runs/{run.id}")
                     await page.wait_for_selector(".answer .prose")
-                    lane: dict[str, Any] = await page.evaluate(_LANE)
-                    await page.screenshot(path=str(tmp_path / f"lane-{width}.png"))
-                    answer: float = dict(lane["words"])["answer"]
-                    kinds: set[str] = {kind for kind, _ in lane["words"]}
-                    assert {"said", "memory", "answer"} <= kinds and len(lane["marks"]) >= 3, lane
-                    for kind, left in lane["words"]:
-                        assert abs(left - answer) <= 1, (width, kind, left, answer)
-                    for kind, centre in lane["marks"]:
-                        assert abs(centre - lane["face"]) <= 1, (width, kind, centre, lane["face"])
+                    for team in (True, False):
+                        await page.evaluate(
+                            f"document.querySelector('.run-thread').toggleAttribute('data-team', {str(team).lower()})"
+                        )
+                        lane: dict[str, Any] = await page.evaluate(_LANE)
+                        await page.screenshot(path=str(tmp_path / f"lane-{width}-{'team' if team else 'one'}.png"))
+                        answer: float = dict(lane["words"])["answer"]
+                        kinds: set[str] = {kind for kind, _ in lane["words"]}
+                        assert {"said", "memory", "answer"} <= kinds and len(lane["marks"]) >= 3, lane
+                        if team:
+                            for kind, left in lane["words"]:
+                                assert abs(left - answer) <= 1, (width, kind, left, answer)
+                            centre_of_marks: float = lane["face"]
+                        else:
+                            # What is said stands at the column's edge, the rows of the work after the face's column.
+                            assert abs(answer - lane["lane"]) <= 1, (width, answer, lane["lane"])
+                            for kind, left in lane["words"]:
+                                spoken: bool = kind in {"said", "answer"}
+                                assert abs(left - (lane["lane"] if spoken else lane["lane"] + 36)) <= 1, (
+                                    width,
+                                    kind,
+                                    left,
+                                )
+                            centre_of_marks = lane["lane"] + 14
+                        for kind, centre in lane["marks"]:
+                            assert abs(centre - centre_of_marks) <= 1, (width, team, kind, centre, centre_of_marks)
                     await page.close()
             finally:
                 await browser.close()
