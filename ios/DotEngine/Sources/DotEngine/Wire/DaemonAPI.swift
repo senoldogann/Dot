@@ -731,8 +731,14 @@ actor ProofGate {
         }
     }
 
-    /// The diagnostic's proof (`proveKey`) proved this connection too, so its next request does not ask again.
-    func markProven() { proven = true }
+    /// How many times the connection failed so far: the Diagnose proof reads it before it asks.
+    func failureCount() -> Int { failures }
+
+    /// The diagnostic's proof (`proveKey`) proved this connection too, so its next request does not ask again; not
+    /// when the connection failed while it was on its way, as `prove` keeps no such answer either.
+    func markProven(failuresBefore: Int) {
+        if failures == failuresBefore { proven = true }
+    }
 
     /// The connection failed: the next request proves the host again, and a proof under way is not kept.
     func forget() {

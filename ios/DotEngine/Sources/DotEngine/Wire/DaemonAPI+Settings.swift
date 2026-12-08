@@ -155,10 +155,15 @@ extension DaemonAPI {
             method: "GET", path: "/api/proof", query: [URLQueryItem(name: "nonce", value: nonce), URLQueryItem(name: "phone", value: phone)], body: nil)
         built.setValue(nil, forHTTPHeaderField: "Authorization")
         built.timeoutInterval = 8
+        let failuresBefore: Int = await proofGate.failureCount()
         do {
             let answer: ProofAnswer = try decode(try await data(built, path: "/api/proof"), path: "/api/proof")
-            guard answer.proof == expectedProof(key: key, nonce: nonce) else { return .mismatch }
-            await proofGate.markProven()
+            guard answer.proof == expectedProof(key: key, nonce: nonce) else {
+                // This address just failed to prove the key: no request sends it on a proof kept from before.
+                await proofGate.forget()
+                return .mismatch
+            }
+            await proofGate.markProven(failuresBefore: failuresBefore)
             return .proven
         } catch {
             return error.statusCode == 404 ? .unsupported : .unanswered

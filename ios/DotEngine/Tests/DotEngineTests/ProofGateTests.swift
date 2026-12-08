@@ -137,6 +137,33 @@ final class ProofGateTests: XCTestCase {
         XCTAssertEqual(count, 2, "the proof answered after the failure was asked again by its own caller, then kept")
     }
 
+    func testADiagnoseProofThatDoesNotMatchDropsAProofKeptFromBefore() async throws {
+        ProofStandIn.holds(Self.key, at: "mac.test")
+        let daemon: DaemonAPI = api(host: "mac.test")
+        _ = try await daemon.status()
+        ProofStandIn.holds("phone.0123456789ab." + String(repeating: "B", count: 43), at: "mac.test")
+        let outcome: ProofOutcome = await daemon.proveKey(nonce: "n1")
+        XCTAssertEqual(outcome, .mismatch)
+        do {
+            _ = try await daemon.status()
+            XCTFail("the address that failed to prove the key is sent nothing on the proof kept from before")
+        } catch {
+            XCTAssertEqual(error, .unproven(host: "mac.test"))
+        }
+        XCTAssertEqual(ProofStandIn.seen.filter { $0.path == "/api/status" }.count, 1, "no second request carried the key")
+    }
+
+    func testADiagnoseProofAnsweredAfterTheConnectionFailedIsNotKept() async throws {
+        let gate: ProofGate = ProofGate()
+        let before: Int = await gate.failureCount()
+        await gate.forget()
+        await gate.markProven(failuresBefore: before)
+        let asks: AskCount = AskCount()
+        try await gate.prove { () async throws(DaemonRequestError) -> Void in await asks.add() }
+        let count: Int = await asks.count
+        XCTAssertEqual(count, 1, "the late Diagnose answer did not stand for the connection, so the next request asked")
+    }
+
     func testAnUnreadableOrRefusedProofStaysRetryableAndSendsNoKey() async throws {
         for (code, body) in [(200, "<html>a captive portal</html>"), (403, "forbidden by a proxy")] {
             ProofStandIn.reset()

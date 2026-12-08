@@ -86,8 +86,9 @@ public actor PhoneAskLoop {
                 attempt = 0
             } catch {
                 if Task.isCancelled { return }
-                // An address that did not prove it holds the key (item 2957) was sent nothing: asked again below with
-                // the growing wait, so the asks come again by themselves once it proves itself.
+                // A Dot too old to have the proof stops the asks; an address that did not prove it holds the key (item
+                // 2957) was sent nothing and falls through: asked again below with the growing wait, so the asks come
+                // again by themselves once it proves itself.
                 if case .daemonTooOld = error {
                     logger.warning("asks stopped: the Mac's Dot has no /api/proof")
                     loop = nil

@@ -635,7 +635,7 @@ answer or the app leaves the screen; a new address proves again. An address that
 says "This address did not prove it holds this phone's key. Pair again if this phone was removed." and offers Pair
 again, as for a refused key: the daemon answers a phone it does not list with a proof under a random secret, so a moved
 address and a removed phone look the same. Pair again is not the only way on: the app asks the address again with the
-streams' growing wait (at most 15 s) and goes on by itself once it proves; pairing again forgets the key and, with it,
+streams' growing wait (about 15 s at most) and goes on by itself once it proves; pairing again forgets the key and, with it,
 what waits to be sent. A Dot too old to have the proof says "Update Dot on your Mac". No answer, a transient status
 (5xx, 408, 429), any other status or words that do not read stay a retryable failure without sending the key. What the
 outbox holds is not refused for the proof, and the proof's 404 is never a doing's own "already gone": it waits, and goes
