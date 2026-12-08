@@ -625,7 +625,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   its next check, item 1685), and a step past the run's limit ends with its finish. It also clears the run's
   untrusted mark (see [Safety](safety.md#safety)); a reaction on one of its messages reaches it the same way and
   clears nothing (see
-  [Reactions on Dot's messages](#reactions-on-dots-messages)).
+  [Reactions on Dot's messages](#reactions-on-dots-messages)). The note stored under the goal of a run that your message
+  started in the app tells it how to answer such a message (item 2955): in one short line of text before it goes on
+  ("Okay, I'll also check X") when the message changes the plan or asks something, and with no reply when it only adds
+  detail.
 - A run belongs to the daemon, not to the page that started it: leave the chat and it goes on, its status stays live in
   the sidebar, and you can steer it when you come back.
 - `dotx run` hands its run to the daemon while one runs (item 1203, [The command line](command-line.md)): it is then the

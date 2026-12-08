@@ -653,6 +653,15 @@ _IN_THE_APP: str = (
     "run's record keeps: no account of what you tried, no heading or table around a short answer, and no command, "
     "API address or id they do not need to act on."
 )
+# What a message of the owner's that reaches the run while it works asks of it (item 2955, the owner's wish of
+# 2026-12-08: to talk to Dot as to a person while it works, not to queue a message): it is read at the next step, which
+# is where the run answers it in one short line when it changes the plan or asks something, and says nothing when it
+# only adds detail (the page shows the message as seen once the run has read it).
+_STEERED: str = (
+    "A message of theirs that reaches you while you work is read at your next step. When it changes the plan or asks "
+    'something, answer it first in one short line of text ("Okay, I\'ll also check X"), then go on with the work; '
+    "when it only adds detail, take it in and add no reply."
+)
 # The sources of a run that a message of the owner's starts in the app (typed, or spoken in a Talk session, item 2652)
 # or with dotx run (a review too), and of an eval's task, whose goal stands for one; a phone's channel has its own line.
 OWNER_SOURCES: frozenset[str] = frozenset({UI_SOURCE, VOICE_SOURCE, CLI_SOURCE, REVIEW_SOURCE, EVAL_SOURCE})
@@ -882,7 +891,7 @@ def _started_lines(inputs: PromptInputs) -> list[str]:
         # is told so, and neither stands under the lead as the owner's word.
         lines.append(_WATCHED if inputs.source in OWNER_SOURCES else _BY_DOT.format(source=inputs.source))
     if inputs.source in APP_MESSAGE_SOURCES:
-        lines.append(_IN_THE_APP)
+        lines.extend([_IN_THE_APP, _STEERED])
     # A delegated run has no ask_user, so it has no questions to leave.
     if inputs.questions == "leave" and ASK_USER_TOOL in inputs.tool_names:
         lines.append(_LEFT_QUESTIONS if FINISH_TOOL in inputs.tool_names else _LEFT_QUESTIONS_REPLY)
