@@ -2555,6 +2555,7 @@ TR.update(
 TR.update(
     {
         "Not sent: your Mac's disk is nearly full. Free some space, then try again.": "Gönderilmedi: Mac'inizin diski neredeyse dolu. Biraz yer açın, sonra yeniden deneyin.",
+        "Could not confirm this message was sent": "Bu mesajın gönderildiği doğrulanamadı",
         "Not sent: your Mac did not answer": "Gönderilmedi: Mac'iniz yanıt vermedi",
     }
 )

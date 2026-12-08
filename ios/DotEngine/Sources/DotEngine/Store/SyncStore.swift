@@ -477,6 +477,7 @@ public actor SyncStore {
         let key: String? =
             switch outcome {
             case .delivered(let item, _), .steered(let item), .started(let item, _): item.id
+            case .done(let item) where item.isMessage: item.id
             default: nil
             }
         let before: Set<String> = key.flatMap { runsAtSend.removeValue(forKey: $0) } ?? []
