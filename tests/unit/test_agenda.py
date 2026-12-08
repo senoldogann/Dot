@@ -127,6 +127,10 @@ async def test_runs_of_different_schedules_within_a_few_minutes_are_flagged_on_b
     assert {run.overlaps for run in _runs(_agenda([again])) if run.time != "09:00"} == {()}
     nine: AgendaRun = next(run for run in _runs(_agenda([again, first])) if run.name == "Backup")
     assert nine.overlaps == ("Hourly",)
+    # Past the runs listed of the hourly schedule, its firings still overlap: every Backup of the week says so.
+    every_nine: list[AgendaRun] = [run for run in _runs(_agenda([again, first])) if run.name == "Backup"]
+    assert len(every_nine) == 7
+    assert {run.overlaps for run in every_nine} == {("Hourly",)}
 
 
 async def test_a_schedule_that_fires_very_often_lists_a_few_runs_and_says_it_has_more(store: Store) -> None:

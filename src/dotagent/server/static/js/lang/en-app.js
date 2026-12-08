@@ -34,7 +34,7 @@ export const EN_APP = {
   "agenda.cautionAsleepTitle": "Dot does not keep the Mac awake. If it sleeps then, the run starts late when the Mac wakes, within {window}, or not at all.",
   "agenda.overlaps": "Overlaps {names}",
   "agenda.overlapTitle": "A run of another schedule is within {minutes} minutes of this one.",
-  "agenda.more": "More runs of {names} are not listed: it fires very often.",
+  "agenda.more": "More runs of {names} are not listed, as each fires very often.",
   "agenda.noteHeld": "Dot keeps the Mac awake around its work, but a Mac that is already asleep, or has its lid closed, stays asleep: a run due then starts late when it wakes, within {window}, or not at all.",
   "agenda.noteNotHeld": "Dot is set not to keep the Mac awake. A run due while it sleeps starts late when it wakes, within {window}, or not at all.",
   "agenda.countHour": "{count} hour",

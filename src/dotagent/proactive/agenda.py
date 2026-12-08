@@ -30,6 +30,8 @@ OVERLAP_S: int = 300
 # The most runs listed of one schedule; one that fires more often says it has more (a schedule every five minutes has
 # two thousand in a week).
 MOST_RUNS: int = 48
+# The most firings of one schedule a week can hold: cron's finest step is a minute.
+_WEEK_FIRINGS: int = DAYS * 24 * 60
 _DAY_S: int = 86_400
 _OVERLAP_NAMES: int = 3
 
@@ -76,18 +78,17 @@ class _Planned(FrozenModel):
     at: float
 
 
-def _times(record: ScheduleRecord, zone: ZoneInfo, now: float, end: float) -> tuple[list[float], bool]:
-    """The firing times of ``record`` in (``now``, ``end``], at most :data:`MOST_RUNS`, and whether it has more."""
+def _times(record: ScheduleRecord, zone: ZoneInfo, now: float, end: float) -> list[float]:
+    """Every firing time of ``record`` in (``now``, ``end``]; the caller lists at most :data:`MOST_RUNS` of them."""
     if record.cron is None:
         due: bool = record.run_at is not None and now < record.run_at <= end
-        return ([record.run_at] if due and record.run_at is not None else []), False
+        return [record.run_at] if due and record.run_at is not None else []
     try:
-        found: list[float] = firings(record.cron, now, zone, MOST_RUNS + 1)
+        found: list[float] = firings(record.cron, now, zone, _WEEK_FIRINGS + 1)
     except ToolInputError:
         # A stored expression the clock cannot read has no times to show; the schedule's own page says it.
-        return [], False
-    within: list[float] = [moment for moment in found if moment <= end]
-    return within[:MOST_RUNS], len(within) > MOST_RUNS
+        return []
+    return [moment for moment in found if moment <= end]
 
 
 def _cautions(record: ScheduleRecord, held_awake: bool) -> tuple[AgendaCaution, ...]:
@@ -109,15 +110,16 @@ def _runs_on(record: ScheduleRecord, agents: Mapping[str, AgentRecord]) -> bool:
     return agent is None or agent.paused_at is None
 
 
-def _overlaps(planned: Sequence[_Planned]) -> list[tuple[str, ...]]:
-    """For each of ``planned`` (sorted by time), the other schedules with a run within :data:`OVERLAP_S` of it."""
-    moments: list[float] = [item.at for item in planned]
+def _overlaps(listed: Sequence[_Planned], every: Sequence[_Planned]) -> list[tuple[str, ...]]:
+    """For each of ``listed``, the other schedules with a run within :data:`OVERLAP_S` of it among ``every`` run of the
+    week (sorted by time), the runs past a schedule's :data:`MOST_RUNS` included."""
+    moments: list[float] = [item.at for item in every]
     found: list[tuple[str, ...]] = []
-    for item in planned:
+    for item in listed:
         low: int = bisect.bisect_left(moments, item.at - OVERLAP_S)
         high: int = bisect.bisect_right(moments, item.at + OVERLAP_S)
         names: list[str] = []
-        for other in planned[low:high]:
+        for other in every[low:high]:
             if other.record.id != item.record.id and other.record.name not in names:
                 names.append(other.record.name)
         found.append(tuple(names[:_OVERLAP_NAMES]))
@@ -139,17 +141,21 @@ def agenda(
     by_agent: dict[str, AgentRecord] = {agent.id: agent for agent in agents}
     end: float = now + DAYS * _DAY_S
     planned: list[_Planned] = []
+    every: list[_Planned] = []
     more: list[str] = []
     for record in schedules:
         if not _runs_on(record, by_agent):
             continue
-        moments, has_more = _times(record, zones.get(record.id, zone), now, end)
-        if has_more:
+        moments: list[float] = _times(record, zones.get(record.id, zone), now, end)
+        if len(moments) > MOST_RUNS:
             more.append(record.name)
         agent: AgentRecord | None = None if record.options.agent_id is None else by_agent.get(record.options.agent_id)
         bot: str | None = None if agent is None else agent.name
-        planned.extend(_Planned(record=record, bot=bot, at=moment) for moment in moments)
+        runs_of: list[_Planned] = [_Planned(record=record, bot=bot, at=moment) for moment in moments]
+        planned.extend(runs_of[:MOST_RUNS])
+        every.extend(runs_of)
     planned.sort(key=lambda item: (item.at, item.record.name))
+    every.sort(key=lambda item: (item.at, item.record.name))
     runs: list[AgendaRun] = [
         AgendaRun(
             schedule_id=item.record.id,
@@ -161,7 +167,7 @@ def agenda(
             cautions=_cautions(item.record, held_awake),
             overlaps=overlap,
         )
-        for item, overlap in zip(planned, _overlaps(planned), strict=True)
+        for item, overlap in zip(planned, _overlaps(planned, every), strict=True)
     ]
     return Agenda(
         zone=zone.key,
