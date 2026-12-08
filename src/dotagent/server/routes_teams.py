@@ -3,6 +3,7 @@ the team: Dot leads its agents, hands each its part with ``message_agent`` and p
 record, and nothing it names goes with it: removing a team keeps its agents and its chats. A team has one main chat, as
 a bot has (item 2650): it opens on it, and Start fresh leaves it for an empty one."""
 
+import time
 from collections.abc import Mapping, Sequence
 
 from fastapi import APIRouter
@@ -95,5 +96,24 @@ def teams_router(ctx: ServerContext) -> APIRouter:
     async def delete_team(team_id: str) -> None:
         """Remove the team and nothing else: its agents stay the owner's, and its chats stay, as Dot's."""
         await store.delete_team(team_id)
+
+    return router
+
+
+def team_hiding_router(ctx: ServerContext) -> APIRouter:
+    """Hiding a team from the lists and bringing it back (item 2880), as a bot is."""
+    router: APIRouter = APIRouter(prefix="/api")
+    store: Store = ctx.runtime.store
+
+    @router.post("/teams/{team_id}/hide")
+    async def hide_team(team_id: str) -> TeamRecord:
+        """Hide the team from the lists (item 2880), as a bot is: its row moves under Hidden. Its chats and runs go on
+        and its asks still reach the owner (a chat that waits keeps the row in sight)."""
+        return await store.set_team_hidden(team_id, time.time())
+
+    @router.post("/teams/{team_id}/unhide")
+    async def unhide_team(team_id: str) -> TeamRecord:
+        """Bring a hidden team back into the lists (item 2880)."""
+        return await store.set_team_hidden(team_id, None)
 
     return router

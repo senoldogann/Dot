@@ -119,7 +119,7 @@ export const READY_BOTS_HREF = "#/settings/agents?ready=bots";
  * @typedef {{ id: string, name: string, look: object | null, state: "needs" | "working" | "rest",
  *   orderAt: number, unread: boolean, home: { latest_run_id: string } | null, hidden: boolean }} BotEntry
  * @typedef {{ id: string, name: string, members: Array<{ id: string, look: object | null }>,
- *   state: "needs" | "working" | "rest", orderAt: number, unread: boolean }} TeamEntry
+ *   state: "needs" | "working" | "rest", orderAt: number, unread: boolean, hidden: boolean }} TeamEntry
  */
 
 /**
@@ -261,7 +261,7 @@ export function botEntries(agents, chats, waiting, dotName) {
  * `waiting` the ids of those that wait for the owner; the row shows it in its face and says it to a screen reader) and
  * whether one of its chats is unread. A team's row said nothing of its chats: a group chat at work showed nowhere at the
  * head of the sidebar (the owner's report of 2026-11-30).
- * @param {Array<{ record: { id: string, name: string, purpose?: string, created_at?: number }, members?: Array<{ id: string, name: string,
+ * @param {Array<{ record: { id: string, name: string, purpose?: string, created_at?: number, hidden_at?: number | null }, members?: Array<{ id: string, name: string,
  *   look?: object | null }>, latest?: { updated_at: number } | null, home?: object | null }>} teams
  * @param {Array<{ id: string, actor_id?: string | null, team?: { id: string } | null, latest_status: string,
  *   unread?: boolean, unread_tasks?: string[], source?: string, updated_at: number, last_message?: string }>} chats
@@ -282,6 +282,8 @@ export function teamEntries(teams, chats, waiting) {
       // A team with no chat yet stands where it was made, as a bot with none does.
       orderAt: Math.max(own[0]?.updated_at ?? 0, latest?.updated_at ?? 0, record.created_at ?? 0),
       unread: own.some((chat) => ordinaryUnread(chat, true)),
+      // The owner hid it (item 2880): its row stands under Hidden while none of its chats waits for them, as a bot's does.
+      hidden: record.hidden_at !== null && record.hidden_at !== undefined,
     };
   });
 }

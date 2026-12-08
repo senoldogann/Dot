@@ -834,6 +834,7 @@ def _team(row: aiosqlite.Row) -> TeamRecord:
         agents=_agent_ids(parse_json_value(row["agents"], "team agents")),
         created_at=row["created_at"],
         ready_team=row["ready_team"],
+        hidden_at=row["hidden_at"],
     )
 
 
@@ -1514,6 +1515,11 @@ _ADDED_AGENT_COLUMNS: tuple[tuple[str, str], ...] = (
     # When the owner hid the agent from the lists (item 2465): NULL for one in sight, as every agent was before.
     ("hidden_at", "REAL"),
 )
+# Columns of ``teams`` added later: NULL means the team is in sight, as every team was before.
+_ADDED_TEAM_COLUMNS: tuple[tuple[str, str], ...] = (
+    # When the owner hid the team from the lists (item 2880): NULL for one in sight.
+    ("hidden_at", "REAL"),
+)
 # Columns of ``approvals`` added later: a step kept for the owner (item 482) has the fingerprint of its action and when
 # it lapses, the owner's yes to a kept ask (item 483) until when it holds and when it was spent, and the conversation
 # and the campaign it belonged to (item 484, written by nothing since item 2309); NULL for every other question, as for
@@ -1650,6 +1656,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
     await _add_columns(connection, "harness_experiences", _ADDED_HARNESS_EXPERIENCE_COLUMNS)
     await _add_columns(connection, "harness_probes", _ADDED_HARNESS_PROBE_COLUMNS)
     await _add_columns(connection, "agents", _ADDED_AGENT_COLUMNS)
+    await _add_columns(connection, "teams", _ADDED_TEAM_COLUMNS)
     if "scope_thread_id" in await _add_columns(connection, "approvals", _ADDED_APPROVAL_COLUMNS):
         # A step kept before item 484 belongs to the chat of the run that kept it.
         await connection.execute(
@@ -8983,6 +8990,15 @@ class Store:
             "SELECT * FROM teams WHERE ready_team = ? ORDER BY created_at, rowid LIMIT 1", (ready_team,)
         )
         return None if row is None else _team(row)
+
+    @_writing
+    async def set_team_hidden(self, team_id: str, hidden_at: float | None) -> TeamRecord:
+        """Hide the team from the lists at ``hidden_at`` (item 2880), or bring it back with ``None``; nothing else of
+        it changes, its chats and its runs least of all."""
+        await self.get_team(team_id)
+        await self._db.execute("UPDATE teams SET hidden_at = ? WHERE id = ?", (hidden_at, team_id))
+        await self._db.commit()
+        return await self.get_team(team_id)
 
     @_writing
     async def delete_team(self, team_id: str) -> None:
