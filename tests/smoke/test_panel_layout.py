@@ -8,6 +8,7 @@ runs and schedules seeded in a real store, in Chrome and in WebKit.
 """
 
 import json
+import re
 from collections.abc import AsyncIterator
 from pathlib import Path
 
@@ -123,8 +124,10 @@ async def test_a_section_the_viewer_hid_reads_nothing_until_it_is_shown_again(ru
             # The page keeps its event stream open, so it is never idle: a moment for any read the page would make.
             await page.wait_for_timeout(1500)
             assert any("/helpers" in url for url in asked), asked
-            for path in ("/stats", "/coding-work"):
-                assert not any(path in url for url in asked), (path, asked)
+            # The run's cost is `/runs/<id>/stats`; the Mac's own `/api/system/stats` is read for the section of the
+            # Mac's load (item 2834), which this test leaves shown.
+            assert not any(re.search(r"/runs/[^/?]+/stats", url) for url in asked), ("/runs/*/stats", asked)
+            assert not any("/coding-work" in url for url in asked), ("/coding-work", asked)
             assert not [url for url in asked if "/api/threads/" in url and "/automations" in url], asked
             # Shown again from the checklist, the Automations are read at once.
             await panel.get_by_role("button", name="Show in details").click()

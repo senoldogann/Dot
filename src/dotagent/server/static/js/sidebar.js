@@ -40,7 +40,7 @@ import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
 import { botRow, teamRow, withMenu } from "./sidebots.js";
 import { chatPins, toggleChatPin } from "./chatpins.js";
-import { agentsReadOnLive, askedChats, botChats, botEntries, hasUnread, listedAndHome, needsOwner, openOwnerKey, ordinaryUnread, ownersKey, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
+import { agentsReadOnLive, askedChats, botChats, botEntries, botOfMainChat, hasUnread, listedAndHome, needsOwner, openOwnerKey, ordinaryUnread, ownersKey, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onLiveRead, readFailed } from "./state.js";
@@ -873,7 +873,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
   // The group chat whose own page is open, whose row is marked as the page's. A chat that is open is marked by its own row
   // alone, never by its bot's or its group's as well (item 2879).
-  const openOwner = () => openOwnerKey(routeTab, location.hash);
+  // The chats whose row the list leaves out, the main chat of a bot whose own row stands for it (item 2921), with that bot's
+  // id: the bot's row is marked while such a chat is open. Set by each painting of the lists.
+  let stoodFor = new Map();
+  const openOwner = () => openOwnerKey(routeTab, location.hash) ?? (stoodFor.has(routeThreadId) ? `bot:${stoodFor.get(routeThreadId)}` : null);
   /** An item of the one list: a chat, a bot or a group chat (`row` is its chat or its entry). */
   const chatItem = (chat) => ({ kind: "chat", row: chat, at: chat.updated_at });
   const ownerItems = ({ bots, groups }) => [
@@ -1306,10 +1309,21 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     // The projection is built once a paint, and the key is made from it (item 2842).
     const owners = ownerEntries();
     ownersShown = ownersKey(owners, pins);
-    const ownerRows = ownerItems({ bots: owners.bots.filter((bot) => !isHiddenOwner(bot)), groups: owners.groups.filter((group) => !isHiddenOwner(group)) });
+    const shownBots = owners.bots.filter((bot) => !isHiddenOwner(bot));
+    const ownerRows = ownerItems({ bots: shownBots, groups: owners.groups.filter((group) => !isHiddenOwner(group)) });
+    // One row per chat (item 2921): a bot's own main chat has no row of its own where the bot's row stands for it.
+    stoodFor = new Map();
+    const mainChats = new Map(agentList.map(({ record, home }) => [record.id, typeof home?.id === "string" ? home.id : null]));
+    const otherChats = restChats.filter((chat) => {
+      const bot = botOfMainChat(chat, shownBots, mainChats);
+      if (bot !== null) {
+        stoodFor.set(chat.id, bot.id);
+      }
+      return bot === null;
+    });
     const pinOrder = (item) => pins.indexOf(item.row.id);
     const pinned = [...ownerRows.filter((item) => pins.includes(item.row.id)).sort((a, b) => pinOrder(a) - pinOrder(b)), ...pinnedChats.map(chatItem)];
-    const rest = [...ownerRows.filter((item) => !pins.includes(item.row.id)), ...restChats.map(chatItem)].sort(byRecency);
+    const rest = [...ownerRows.filter((item) => !pins.includes(item.row.id)), ...otherChats.map(chatItem)].sort(byRecency);
     const hidden = hiddenItems({ bots: owners.bots.filter(isHiddenOwner), groups: owners.groups.filter(isHiddenOwner) });
     pruneSections(paintChannels(channelChats.map(chatItem), hidden));
     if (pinned.length === 0 && rest.length === 0) {

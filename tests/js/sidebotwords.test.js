@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { agentsReadOnLive, botChats, botEntries, openOwnerKey, orderedChatEntries, ownersKey, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
+import { agentsReadOnLive, botChats, botEntries, botOfMainChat, openOwnerKey, orderedChatEntries, ownersKey, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
 
 const agents = [
   { record: { id: "dot", name: "Dot", role: "", look: null }, home: { latest_run_id: "run_d" } },
@@ -238,4 +238,23 @@ test("an open chat marks no owner's row, a group chat's own page marks its row (
   assert.equal(openOwnerKey("teams", "#/teams/team_ops"), "group:team_ops");
   assert.equal(openOwnerKey("teams", "#/teams/team_ops/edit"), "group:team_ops");
   assert.equal(openOwnerKey("teams", "#/teams"), null);
+});
+
+test("a bot's own main chat, with no title of its own, has no row beside the bot's (item 2921)", () => {
+  const bots = botEntries(agents, [], new Set(), "General Use");
+  const main = new Map([
+    ["dot", "thr_dot"],
+    ["agt_scout", "thr_scout"],
+  ]);
+  const of = (id, title) => botOfMainChat({ id, title }, bots, main)?.id ?? null;
+  // No title, or the bot's name (as the list compares it), is the bot's own chat.
+  assert.equal(of("thr_dot", ""), "dot");
+  assert.equal(of("thr_dot", "  general use "), "dot");
+  assert.equal(of("thr_scout", "SCOUT"), "agt_scout");
+  // A title of its own, another chat of the bot and a chat that is no bot's keep their rows.
+  assert.equal(of("thr_dot", "Ship the dictation work"), null);
+  assert.equal(of("thr_scout_old", ""), null);
+  assert.equal(of("thr_elsewhere", ""), null);
+  // A bot with no main chat answers for none.
+  assert.equal(of("thr_tailor", ""), null);
 });

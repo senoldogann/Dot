@@ -66,14 +66,15 @@
      (--font, --type-scale, --weight-text), the answers (--voice, --answer-size, --answer-weight), the message box
      (--composer-font, --composer-size, --composer-weight) and the code (--mono, --code-size, --code-weight). The answers
      are the message size and follow the interface's until given their own. */
-  /* The message's text (item 2670): the phone's body, Dot Next's 16 on 23, in a Mac's window too, so that the desktop
+  /* The message's text (item 2670): the phone's body size, Dot Next's 16, in a Mac's window too, so that the desktop
      chat reads at the size the phone's does (items 1057 and 1062 gave the phone the phone's body; the Mac's answers
-     were 14 on 22). Every .prose is this size, an answer's words wherever they are drawn — a card's, an ask's needs, a
+     were 14 on 22), on a line of 1.6 (item 2920, the owner's ask of 2026-12-08: the phone's 23 on 16 read tight in a wide
+     column). Every .prose is this size, an answer's words wherever they are drawn — a card's, an ask's needs, a
      page's — as the phone draws them at its body too; the rest of the interface keeps the sizes below. A size of the
      answers kept in Settings › Appearance still paints over this one. */
   --message-size: calc(16px * var(--type-scale));
   --answer-size: var(--message-size);
-  --answer-leading-ratio: calc(23 / 16);
+  --answer-leading-ratio: 1.6;
   --answer-leading: calc(var(--answer-size) * var(--answer-leading-ratio));
   /* An answer's first heading a step over its text, and its inline code a step under it: the two ratios below, Dot
      Next's own for its 16 pt body (19 on 26, and 15), where a Mac's window drew them for a 14 px text (item 2670). */
