@@ -1,51 +1,160 @@
-"""The Mac at a glance (item 2834): what ``top``, ``vm_stat`` and the volumes say, read into numbers; the shape of
-``GET /api/system/stats``; and its two seconds of keeping, so that several viewers are one reading."""
+"""The Mac at a glance (item 2834, libSystem direct calls in item 2980): Mach CPU ticks, VM page counts, the volume
+name, the sampler's caching and error paths, the shape of ``GET /api/system/stats``, and its two seconds of keeping."""
 
 import asyncio
 import os
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from dotagent.core.errors import ServiceError
-from dotagent.server.macstats import KEEP_S, MacStats, MacStatsReader, cpu_percent_of, memory_used_of, volume_name
+from dotagent.server.macstats import (
+    KEEP_S,
+    CpuTicks,
+    MachStatsError,
+    MacStats,
+    MacStatsReader,
+    MacStatsSampler,
+    _LibSystem,
+    cpu_percent_from_ticks,
+    memory_used_from_pages,
+    volume_name,
+)
 from dotagent.server.routes_macstats import mac_stats_router
 
-# What macOS prints, as it prints it (the first CPU line of ``top -l 2`` is since the start; the second is the sample).
-TOP: str = """Processes: 512 total, 3 running, 509 sleeping, 2300 threads
-2026/12/07 10:00:00
-Load Avg: 2.11, 2.40, 2.55
-CPU usage: 9.00% user, 4.00% sys, 87.00% idle
-SharedLibs: 600M resident, 120M data, 60M linkedit.
-Processes: 514 total, 2 running, 512 sleeping, 2310 threads
-2026/12/07 10:00:01
-Load Avg: 2.11, 2.40, 2.55
-CPU usage: 28.40% user, 13.60% sys, 58.00% idle
-"""
-VM_STAT: str = """Mach Virtual Memory Statistics: (page size of 16384 bytes)
-Pages free:                               20000.
-Pages active:                            300000.
-Pages inactive:                          280000.
-Pages speculative:                         5000.
-Pages wired down:                        150000.
-Pages occupied by compressor:             50000.
-"""
+
+def test_cpu_percent_from_ticks_computes_delta_and_handles_wraparound() -> None:
+    # Delta: user=284, system=136, idle=580, nice=0 -> 420 / 1000 = 42.0%
+    assert cpu_percent_from_ticks((100, 50, 850, 0), (384, 186, 1430, 0)) == 42.0
+    # 32-bit unsigned wraparound on user and idle counters: delta user=30, idle=70 -> 30.0%
+    assert cpu_percent_from_ticks((0xFFFFFFF0, 10, 0xFFFFFFE0, 0), (14, 10, 38, 0)) == 30.0
+    # Identical snapshots produce 0.0%
+    assert cpu_percent_from_ticks((100, 50, 850, 0), (100, 50, 850, 0)) == 0.0
 
 
-def test_the_load_is_what_the_second_sample_does_not_call_idle() -> None:
-    assert cpu_percent_of(TOP) == 42.0
+def test_memory_used_from_pages_matches_active_wired_and_compressor() -> None:
+    assert memory_used_from_pages(300000, 150000, 50000, 16384) == (300000 + 150000 + 50000) * 16384
+    with pytest.raises(MachStatsError):
+        memory_used_from_pages(1, 1, 1, 0)
     with pytest.raises(ServiceError):
-        cpu_percent_of("nothing of the kind")
+        memory_used_from_pages(-1, 1, 1, 16384)
 
 
-def test_the_memory_in_use_is_active_wired_and_compressed_pages() -> None:
-    assert memory_used_of(VM_STAT) == (300000 + 150000 + 50000) * 16384
-    with pytest.raises(ServiceError):
-        memory_used_of("Mach Virtual Memory Statistics: (page size of 16384 bytes)\nPages free: 1.\n")
-    with pytest.raises(ServiceError):
-        memory_used_of("Pages active: 1.\n")
+class _FakeMachHost:
+    """In-memory Mach host stand-in for testing ``MacStatsSampler`` on any OS."""
+
+    def __init__(self, ticks: list[CpuTicks], pages: tuple[int, int, int] = (300000, 150000, 50000)) -> None:
+        self._ticks: list[CpuTicks] = list(ticks)
+        self.pages: tuple[int, int, int] = pages
+        self.page_size_calls: int = 0
+        self.memsize_calls: int = 0
+        self.fail_cpu: bool = False
+
+    def cpu_ticks(self) -> CpuTicks:
+        if self.fail_cpu:
+            raise MachStatsError(
+                "the processor's load could not be read", {"call": "host_statistics", "kern_return": 5}
+            )
+        return self._ticks.pop(0)
+
+    def vm_used_pages(self) -> tuple[int, int, int]:
+        return self.pages
+
+    def page_size(self) -> int:
+        self.page_size_calls += 1
+        return 16384
+
+    def memory_total_bytes(self) -> int:
+        self.memsize_calls += 1
+        return 16 * 1024**3
+
+
+async def test_sampler_deltas_cpu_caches_static_values_and_propagates_errors(tmp_path: Path) -> None:
+    host = _FakeMachHost(
+        ticks=[
+            (100, 50, 850, 0),
+            (384, 186, 1430, 0),  # first call delta: 42.0%
+            (484, 286, 2230, 0),  # second call delta: 200 / 1000 = 20.0%
+            (484, 286, 2230, 0),  # third call unchanged (coalesced): keeps 20.0%
+        ]
+    )
+    slept: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        slept.append(seconds)
+
+    volume_calls: int = 0
+
+    def fake_volume(_home: Path) -> str:
+        nonlocal volume_calls
+        volume_calls += 1
+        return "Macintosh HD"
+
+    sampler = MacStatsSampler(
+        host=host,
+        first_sample_s=0.05,
+        sleep=fake_sleep,
+        home_fn=lambda: tmp_path,
+        volume_fn=fake_volume,
+    )
+
+    first = await sampler.read()
+    assert first.cpu_percent == 42.0
+    assert first.memory_used_bytes == (300000 + 150000 + 50000) * 16384
+    assert first.memory_total_bytes == 16 * 1024**3
+    assert first.volume == "Macintosh HD"
+    assert slept == [0.05]
+
+    second = await sampler.read()
+    assert second.cpu_percent == 20.0
+    assert slept == [0.05]  # no sleep on subsequent calls
+    assert host.memsize_calls == 1
+    assert host.page_size_calls == 1
+    assert volume_calls == 1
+
+    third = await sampler.read()
+    assert third.cpu_percent == 20.0  # coalesced kernel snapshot preserves last reading
+
+    host.fail_cpu = True
+    with pytest.raises(MachStatsError):
+        await sampler.read()
+
+
+def test_libsystem_wrapper_raises_specific_error_on_mach_and_sysctl_failure() -> None:
+    failing_lib = SimpleNamespace(
+        host_statistics=lambda *_args: 5,
+        host_statistics64=lambda *_args: 4,
+        host_page_size=lambda *_args: 5,
+        sysctlbyname=lambda *_args: -1,
+    )
+    wrapper = object.__new__(_LibSystem)
+    wrapper._lib = failing_lib  # type: ignore[assignment]
+    wrapper._host = 1
+
+    with pytest.raises(MachStatsError, match="processor"):
+        wrapper.cpu_ticks()
+    with pytest.raises(MachStatsError, match="memory in use"):
+        wrapper.vm_used_pages()
+    with pytest.raises(MachStatsError, match="page size"):
+        wrapper.page_size()
+    with pytest.raises(MachStatsError, match="memory could not be read"):
+        wrapper.memory_total_bytes()
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="direct libSystem Mach calls run on macOS only")
+async def test_live_libsystem_sampler_reads_valid_mac_stats(tmp_path: Path) -> None:
+    sampler = MacStatsSampler(home_fn=lambda: tmp_path)
+    first = await sampler.read()
+    second = await sampler.read()
+    for stats in (first, second):
+        assert 0.0 <= stats.cpu_percent <= 100.0
+        assert 0 < stats.memory_used_bytes <= stats.memory_total_bytes
+        assert 0 <= stats.disk_free_bytes <= stats.disk_total_bytes
+        assert stats.volume and "/" not in stats.volume
 
 
 def test_the_volume_is_named_and_its_path_is_not_told(tmp_path: Path) -> None:
