@@ -11,11 +11,16 @@ research run of the main model at its lowest effort, in the chat "Dot'un sağlı
 the workspace and answers with the word in it; it must end done with that word within :data:`CANARY_TIMEOUT_S`, and one
 that cannot start fails. It is an eval's run (``EVAL_SOURCE``): nobody watches it, it keeps no question for the owner,
 and neither the brief nor the health report counts it. While the emergency stop is engaged it does not
-start."""
+start.
+
+While the service stays running on the same commit, :func:`check_daily_canary` repeats the same doctor and canary probe
+once every :data:`DAILY_CANARY_INTERVAL_S` (:data:`LAST_CANARY_KEY`), telling the owner under :data:`DAILY_TITLE` if a
+required check or the canary fails (item 2934)."""
 
 import asyncio
 import secrets
 import shutil
+import time
 from collections.abc import Awaitable, Callable, Mapping
 from pathlib import Path
 
@@ -39,7 +44,11 @@ log = get_logger(__name__)
 
 # The kv key of the code the last check after an update was made for.
 CODE_KEY: str = "health.deployed"
+# The kv key holding the epoch timestamp of the last live probe (deploy or daily canary, item 2934).
+LAST_CANARY_KEY: str = "health.canary_at"
+DAILY_CANARY_INTERVAL_S: float = 86_400.0
 TITLE: str = "Güncellemeden sonra Dot'ta sorun var"
+DAILY_TITLE: str = "Günlük kontrolde Dot'ta sorun var"
 CANARY_TIMEOUT_S: float = 300.0
 CANARY_FOLDER: str = ".dot-canary"
 CANARY_FILE: str = "canary.txt"
@@ -150,21 +159,14 @@ def told_text(check: DeployCheck) -> str:
     return " ".join(parts)
 
 
-async def check_after_deploy(runtime: Runtime, manager: RunManager, doctor: Doctor, code: str) -> DeployCheck | None:
-    """Check the update to ``code`` when the store says the last check was made for other code (or none was): the
-    doctor's checks (``doctor``), then the canary when ``[health] canary`` is on and the emergency stop is not engaged.
-    A failure is kept in the health chat and told to the owner at once. ``None`` when ``code`` was checked already."""
-    store = runtime.store
-    if await store.kv_get(CODE_KEY) == code:
-        return None
-    await store.kv_set(CODE_KEY, code)
+async def _run_probe(runtime: Runtime, manager: RunManager, doctor: Doctor, code: str, title: str) -> DeployCheck:
     failed: tuple[str, ...]
     try:
         results: list[CheckResult] = await doctor(runtime.config)
         failed = tuple(result.name for result in results if not result.ok and result.required)
     except Exception as error:
-        # The code is marked checked already, so a doctor that broke is told now as a failed check, with its traceback
-        # in the log: a crash of the checks is as likely a sign of a bad update as a check that fails.
+        # The probe stamp is stored before running, so a doctor that broke is told now as a failed check, with its
+        # traceback in the log: a crash of the checks is as likely a sign of a bad update as a check that fails.
         log.exception("deploy_doctor_crashed", code=code)
         failed = (f"doktor çalışmadı ({type(error).__name__}: {one_line(str(error), _WHY_CHARS)})",)
     canary: CanaryOutcome | None = None
@@ -189,5 +191,41 @@ async def check_after_deploy(runtime: Runtime, manager: RunManager, doctor: Doct
         canary=None if canary is None else canary.why,
         canary_run_id=None if canary is None else canary.run_id,
     )
-    await keep_and_tell(runtime, manager, TITLE, told_text(check), told_text(check))
+    await keep_and_tell(runtime, manager, title, told_text(check), told_text(check))
     return check
+
+
+async def check_after_deploy(runtime: Runtime, manager: RunManager, doctor: Doctor, code: str) -> DeployCheck | None:
+    """Check the update to ``code`` when the store says the last check was made for other code (or none was): the
+    doctor's checks (``doctor``), then the canary when ``[health] canary`` is on and the emergency stop is not engaged.
+    A failure is kept in the health chat and told to the owner at once. ``None`` when ``code`` was checked already."""
+    store = runtime.store
+    if await store.kv_get(CODE_KEY) == code:
+        return None
+    await store.kv_set(CODE_KEY, code)
+    await store.kv_set(LAST_CANARY_KEY, str(time.time()))
+    return await _run_probe(runtime, manager, doctor, code, TITLE)
+
+
+async def check_daily_canary(
+    runtime: Runtime,
+    manager: RunManager,
+    doctor: Doctor,
+    code: str,
+    now: float | None = None,
+    interval_s: float = DAILY_CANARY_INTERVAL_S,
+) -> DeployCheck | None:
+    """Run the doctor + live canary probe once every ``interval_s`` even when ``code`` has not changed (item 2934),
+    catching upstream provider or CLI outages before the owner hits them. Returns ``None`` while the last probe is
+    fresher than ``interval_s``."""
+    at: float = time.time() if now is None else now
+    store = runtime.store
+    raw: str | None = await store.kv_get(LAST_CANARY_KEY)
+    if raw is not None:
+        try:
+            if at - float(raw) < interval_s:
+                return None
+        except ValueError:
+            log.warning("daily_canary_stamp_unreadable", key=LAST_CANARY_KEY, raw=raw[:80])
+    await store.kv_set(LAST_CANARY_KEY, str(at))
+    return await _run_probe(runtime, manager, doctor, code, DAILY_TITLE)
