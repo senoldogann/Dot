@@ -339,6 +339,37 @@ final class ReducerTests: XCTestCase {
         XCTAssertFalse(readsAfterStep(steer: event(70, "run_a", "steer", ["text": .string("now")]), in: idle))
     }
 
+    func testASteerIsSeenOnlyWhenTheRunSaidItReadItAndEachMessageKeepsItsOwnMark() {
+        var timeline: RunTimeline = RunTimeline()
+        let first: EventRecord = event(11, "run_a", "steer", ["text": .string("Also the logs")])
+        let second: EventRecord = event(13, "run_a", "steer", ["text": .string("And the mail")])
+        for each in [first, event(12, "run_a", "steer_seen", ["reaction": .string("👋")]), second] {
+            timeline = timeline.adding(each) ?? timeline
+        }
+        XCTAssertTrue(seenByRun(steer: first, in: timeline), "its steer_seen follows it at once")
+        XCTAssertFalse(seenByRun(steer: second, in: timeline), "the run has not said it read this one yet: the first one's mark is not its own")
+        timeline = timeline.adding(event(14, "run_a", "steer_seen", ["reaction": .string("👋")])) ?? timeline
+        XCTAssertTrue(seenByRun(steer: second, in: timeline))
+        XCTAssertFalse(seenByRun(steer: event(20, "run_a", "steer", ["text": .string("later")]), in: timeline), "nothing follows it")
+    }
+
+    func testTheOwnersRowOfASteerTheRunReadSaysSeenLive() {
+        var (chat, connection): (ChatProjection, Int) = live(revision: 2, runs: [record("run_a", status: "running", at: 1)])
+        for frame: StreamFrame in [
+            .event(event(11, "run_a", "steer", ["text": .string("Also the logs")])),
+            .event(event(13, "run_a", "steer", ["text": .string("And the mail")])),
+        ] {
+            chat = ChatReducer.frame(chat, frame, connection: connection).0
+        }
+        var items: [TranscriptItem] = transcript(of: chat, pending: [], mode: .showAll, streaming: true, context: .none)
+        XCTAssertEqual(items.first { $0.id == "s:11" }, .owner(id: "s:11", text: "Also the logs", delivery: nil, files: []), "sent, not read yet")
+        // The run reads the first message: its mark comes on the stream and stands on that row only.
+        chat = ChatReducer.frame(chat, .event(event(12, "run_a", "steer_seen", ["reaction": .string("👋")])), connection: connection).0
+        items = transcript(of: chat, pending: [], mode: .showAll, streaming: true, context: .none)
+        XCTAssertEqual(items.first { $0.id == "s:11" }, .owner(id: "s:11", text: "Also the logs", delivery: .seen, files: []))
+        XCTAssertEqual(items.first { $0.id == "s:13" }, .owner(id: "s:13", text: "And the mail", delivery: nil, files: []))
+    }
+
     func testTheToolCallModesAndResponseStreamingFilterWithoutChangingThePicture() {
         var (chat, connection): (ChatProjection, Int) = live(revision: 2, runs: [record("run_a", status: "running", at: 1)])
         let frames: [StreamFrame] = [

@@ -18177,6 +18177,17 @@
         }
       }
     },
+    "Seen": {
+      "comment": "Under an owner's message sent while a task works: the task read it at its next step (item 2947); a waving hand stands before the word",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görüldü"
+          }
+        }
+      }
+    },
     "Seen %lld times · last %@": {
       "comment": "Problems: how often a problem was seen and when last; the arguments are the count and how long ago",
       "localizations": {

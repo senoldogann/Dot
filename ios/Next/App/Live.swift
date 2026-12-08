@@ -97,6 +97,8 @@ func deliveryWords(_ delivery: Delivery) -> String {
     case .sentToRun: String(localized: "Sent to the running task", comment: "Under an owner's message: handed to the run at work")
     case .readsAfterStep:
         String(localized: "Delivered · Dot reads it after this step", comment: "Under an owner's message: handed over while a tool of the run is still open")
+    case .seen:
+        "👋 " + String(localized: "Seen", comment: "Under an owner's message sent while a task works: the task read it at its next step (item 2947); a waving hand stands before the word")
     case .delivered: String(localized: "Sent", comment: "Under an owner's message: the Mac took it")
     case .rejected(let failure): failureWords(failure)
     }
