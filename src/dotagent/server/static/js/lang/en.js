@@ -1041,7 +1041,6 @@ const CORE = {
   "side.unreadShown": "Unread chats ({count}) · Show all",
   "side.noUnread": "No unread chat.",
   "side.search": "Search chats",
-  "side.select": "Select",
   "side.chatOwners": "Bots and group chats",
   "side.agents": "Bots",
   "side.showOlder": "Show older chats",
