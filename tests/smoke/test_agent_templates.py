@@ -736,8 +736,8 @@ async def test_a_template_schedule_is_added_switched_off_and_read_and_switched_o
 ) -> None:
     """Item 464: a template that suggests a schedule offers to add it with the agent, and one that suggests none does
     not; ticked, the agent is made and its schedule added switched off, as the agent's, with the template's time and
-    goal, and the agent's page lists it with its goal in full and its switch, which switches it on. Wide and light,
-    and on a phone and dark."""
+    goal (read from the daemon's schedules: the agent's page lists none since item 2856). Wide and light, and on a
+    phone and dark."""
     template = next(one for one in TEMPLATES if one.id == "chief-of-staff")
     plain = next(one for one in TEMPLATES if one.cron == "")
     with scratch_home() as home, eval_environment(home, {}):
@@ -763,12 +763,9 @@ async def test_a_template_schedule_is_added_switched_off_and_read_and_switched_o
                     await _skip_setup(page, template)
                     await expect(page).to_have_url(_AGENT_URL)
                     agent_id: str = page.url.rpartition("/")[2]
-                    row: Locator = page.locator("[data-section='schedules'] .list-row")
-                    await expect(row).to_have_count(1)
-                    await expect(row.locator(".agent-schedule-goal")).to_have_text(template.task)
-                    switch: Locator = row.get_by_role("switch")
-                    await expect(switch).to_have_attribute("aria-checked", "false")
-                    await expect(row.locator(".badge")).to_have_text("switched off")
+                    # The agent's page has no Routines section (the owner's ask for an empty chat's screen, item 2856):
+                    # the routine the card added is read from the daemon's schedules.
+                    await expect(page.locator("[data-section='schedules']")).to_have_count(0)
                     views: list[JsonObject] = (await http.get("/api/schedules")).raise_for_status().json()
                     kept: list[tuple[object, ...]] = [
                         (record["name"], record["cron"], record["goal"], record["enabled"], record["next_run_at"])
@@ -778,10 +775,6 @@ async def test_a_template_schedule_is_added_switched_off_and_read_and_switched_o
                     assert kept == [(template.name, template.cron, template.task, False, None)], kept
                     assert await _overflow(page) <= 0
                     await page.screenshot(path=tmp_path / f"agent-schedule-{width}-{scheme}.png", full_page=True)
-                    # Read, it is switched on from the agent's page, and waits for its next firing.
-                    await switch.click()
-                    await expect(switch).to_have_attribute("aria-checked", "true")
-                    await expect(row.locator(".row-meta")).to_contain_text("Next ")
                     # A bot's name is one of a kind (item 2717): the second pass makes it again, so it goes.
                     (await http.delete(f"/api/agents/{agent_id}")).raise_for_status()
                     await page.close()

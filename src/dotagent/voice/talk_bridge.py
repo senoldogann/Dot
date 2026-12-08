@@ -15,6 +15,10 @@ hands over is the owner's spoken question about it: the run it starts carries th
 it among that (a label, a printed prompt), is never the owner's words: the words the run holds as theirs are the
 spoken question alone, and Dot's own note in its first message says the rest of the picture is no instruction.
 
+What the owner says and what Dot says in the call are messages of the chat as they happen (item 2883,
+:mod:`dotagent.voice.talk_chat`); the task this bridge starts ends the run of the owner's spoken line first, so that the
+task, with its steps and its answer, is the next run of the chat.
+
 A cancelled call (Gemini dropped it, the socket closed, the session ended) only detaches the voice: the run goes on and
 its answer is in the chat, as a typed run's is when its page closes. Only Dot's own Stop stops a run.
 """
@@ -37,6 +41,7 @@ from dotagent.secrets import known_secrets
 from dotagent.server import VOICE_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import NO_PICKS, ChatChoices, EventRecord, RunMode, RunRecord
+from dotagent.voice.talk_chat import ChatWords, NoChat
 from dotagent.voice.talk_words import TalkWords, answer_line, step_line
 
 log = get_logger(__name__)
@@ -93,6 +98,7 @@ class TalkBridge:
         words: TalkWords,
         chars: int,
         workspace: Path,
+        chat: ChatWords | None = None,
     ) -> None:
         self._manager: RunManager = manager
         self._store: Store = store
@@ -101,6 +107,8 @@ class TalkBridge:
         self._words: TalkWords = words
         self._chars: int = chars
         self._workspace: Path = workspace
+        # The call's words as the chat's messages (item 2883); the session feeds it the captions.
+        self.chat: ChatWords = NoChat() if chat is None else chat
         # The photo the owner showed and no request has taken yet (item 2844): the next request is about it.
         self._photo: StoredAttachment | None = None
         # The calls of the voice at work now: a session with one open is not idle.
@@ -130,6 +138,9 @@ class TalkBridge:
         return self._words.shown
 
     async def _work(self, request: str, on_status: StatusSink | None) -> str:
+        called: float = time.monotonic()
+        # The owner's spoken line is the chat's run now; it ends before the task's starts (one run at a time).
+        await self.chat.hand_over()
         choices: ChatChoices = await self._store.chat_choices(self._thread_id) or NO_CHOICES
         photo: StoredAttachment | None = self._photo
         # The run's queued event keeps what was asked and why it gave this mode (item 2579). A photo's run is read-only
@@ -137,7 +148,6 @@ class TalkBridge:
         mode, mode_audit = (PHOTO_MODE, None) if photo is not None else resolve_mode_with_reason(choices.mode, request)
         goal_mode: bool | None = None if mode in ("chat", PHOTO_MODE) else choices.goal_mode
         family: set[str] = set()
-        called: float = time.monotonic()
         async with self._bus.subscribe_family(family) as feed:
             try:
                 run: RunRecord = await self._manager.start_picked(

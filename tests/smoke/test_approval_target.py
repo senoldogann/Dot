@@ -224,11 +224,10 @@ async def test_an_approval_card_is_only_in_its_chat_and_leaves_it_once_allowed(
                         await expect(page.locator(".home .approval")).to_have_count(0)
                         if width < 860:
                             await page.get_by_role("button", name="Show sidebar").click()
-                        # Its chat stands first, its last line saying "Needs you" (item 836, DotNext's words), and its
-                        # name for a screen reader what waits.
+                        # Its chat stands first, its name for a screen reader saying "Needs you" (item 836, DotNext's
+                        # words) and what waits.
                         waits: Locator = page.locator("#sidebar [data-section=waiting] .side-chat > a.side-run")
                         await expect(waits).to_have_count(1)
-                        await expect(waits.locator(".side-chat-waits")).to_have_text("Needs you")
                         await expect(waits).to_have_attribute("aria-label", re.compile("waits for your answer"))
                         if width < 860:
                             await page.keyboard.press("Escape")

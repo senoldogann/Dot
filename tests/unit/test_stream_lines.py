@@ -7,7 +7,7 @@ from collections.abc import AsyncIterator
 
 import httpx
 
-from dotagent.core.text import file_lines, stream_lines
+from dotagent.core.text import stream_lines
 from dotagent.llm.http import iter_ndjson, iter_sse
 
 _BREAKERS: str = "\u0085\u2028\u2029"
@@ -37,9 +37,3 @@ async def test_an_event_whose_text_holds_a_line_separator_comes_through_whole() 
     assert [(event.event, json.loads(event.data)["text"]) for event in found] == [("delta", text)]
     ndjson = httpx.Response(200, content=f"{event}\r\n\n{event}\n".encode())
     assert [line["text"] async for line in iter_ndjson(ndjson, {})] == [text, text]
-
-
-def test_a_transcript_line_that_holds_a_line_separator_stays_one_line() -> None:
-    line: str = json.dumps({"command": f"echo a{_BREAKERS}b"}, ensure_ascii=False)
-    assert file_lines(f"{line}\r\n{line}\n") == [line, line]
-    assert file_lines("") == []

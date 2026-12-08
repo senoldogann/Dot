@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from dotagent.core.errors import SkillError
 from dotagent.skills.icons import skill_icon
-from dotagent.skills.types import DESCRIPTION_CHARS, SKILL_NAME_PATTERN, Skill, SkillFrontmatter
+from dotagent.skills.types import DESCRIPTION_CHARS, EXAMPLE_CHARS, SKILL_NAME_PATTERN, Skill, SkillFrontmatter
 
 _DELIMITER: str = "---"
 # The frontmatters read last, by file and text (item 1918): every run's start reads every skill again, and parsing their
@@ -80,6 +80,15 @@ def cut_description(words: str, most: int) -> str:
     return (kept[:space] if space > most // 2 else kept).rstrip(" ,;:.") + "…"
 
 
+def example_prompt(value: object) -> str | None:
+    """The example prompt a frontmatter's ``example`` holds (item 2863): its words, trimmed and cut to
+    :data:`EXAMPLE_CHARS`; ``None`` for a key that is no text or holds none."""
+    if not isinstance(value, str):
+        return None
+    words: str = value.strip()[:EXAMPLE_CHARS].rstrip()
+    return words or None
+
+
 def parse_skill(path: Path, text: str, source: str) -> Skill:
     """The skill written in ``path`` (a SKILL.md), by the name of its frontmatter. Its folder may carry another
     (item 948): the specification asks for the same, but plugins name a skill ``canva-brand-check`` in a folder
@@ -98,6 +107,7 @@ def parse_skill(path: Path, text: str, source: str) -> Skill:
         body=instructions,
         source=source,
         icon=skill_icon(front.icon if isinstance(front.icon, str) else None, (front.name, description)),
+        example=example_prompt(front.example),
     )
 
 

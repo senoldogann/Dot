@@ -536,9 +536,3 @@ async def stream_lines(chunks: AsyncIterator[str]) -> AsyncIterator[str]:
         rest.pop()
     for part in rest:
         yield part
-
-
-def file_lines(text: str) -> list[str]:
-    """The lines of a file's text as a line feed ends them (a carriage return before it is dropped), and nothing else:
-    ``str.splitlines`` also ends a line at U+0085, U+2028 and U+2029, which a JSON line may hold raw (item 1243)."""
-    return [line.removesuffix("\r") for line in text.removesuffix("\n").split("\n")] if text else []

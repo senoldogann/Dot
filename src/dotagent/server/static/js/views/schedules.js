@@ -11,6 +11,7 @@ import { api } from "../api.js";
 import { mountBrief } from "../briefcard.js";
 import { mountCheckin } from "../checkincard.js";
 import { codeBlock } from "../codeblock.js";
+import { mountAgenda } from "../agenda.js";
 import { mountInitiative } from "../initiativecard.js";
 import { mountStandingOrders } from "../standingorders.js";
 import { mountTells } from "../tellspanel.js";
@@ -921,7 +922,9 @@ function mountList(root, ctx) {
   });
   // Unscheduled (item 2850): Dot's list and the objectives, each with who wrote it, read-only.
   const unscheduled = mountUnscheduled();
-  const others = thread === "" ? [unscheduled.element, brief.element, checkin.element, watchers.element, initiative.element, tells.element] : [];
+  // The agenda (item 2859): the coming week's runs of every enabled schedule, by day, read-only.
+  const agenda = mountAgenda();
+  const others = thread === "" ? [agenda.element, unscheduled.element, brief.element, checkin.element, watchers.element, initiative.element, tells.element] : [];
 
   function listOf(shown, handlers) {
     return setCard(...shown.map((view) => scheduleRow(view, handlers)));
@@ -1066,6 +1069,7 @@ function mountList(root, ctx) {
       attempt(() => loadOffers(mine));
       attempt(standing.reload);
       attempt(unscheduled.reload);
+      attempt(agenda.reload);
       attempt(brief.reload);
       attempt(checkin.reload);
       attempt(initiative.reload);
@@ -1130,6 +1134,7 @@ function mountList(root, ctx) {
     disposed = true;
     standing.dispose();
     unscheduled.dispose();
+    agenda.dispose();
     brief.dispose();
     checkin.dispose();
     watchers.dispose();
