@@ -2318,6 +2318,17 @@
         }
       }
     },
+    "Active": {
+      "comment": "Unscheduled: an objective that is being worked on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin"
+          }
+        }
+      }
+    },
     "Activity": {
       "comment": "Tab bar: what Dot did while the owner was away\nTitle of the activity tab",
       "localizations": {
@@ -7181,6 +7192,17 @@
         }
       }
     },
+    "Dot wrote it": {
+      "comment": "Unscheduled: Dot put this on the list on its own, or from content others can write",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot yazdı"
+          }
+        }
+      }
+    },
     "Dot's automatic order. Moving or turning an engine on or off keeps your own.": {
       "comment": "Web search: the order is Dot's automatic one",
       "localizations": {
@@ -7233,6 +7255,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un arka planı CADENCE_SMART_TURN ile başlatılmış; bu, Dot'un denetleyemediği bir ses modeli. Kaldırıp Dot'u yeniden başlat."
+          }
+        }
+      }
+    },
+    "Dot's list": {
+      "comment": "Unscheduled: the row is on Dot's own list of things to do",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un listesi"
           }
         }
       }
@@ -13735,6 +13768,28 @@
         }
       }
     },
+    "Nothing unscheduled": {
+      "comment": "Unscheduled: empty",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamanlanmamış bir şey yok"
+          }
+        }
+      }
+    },
+    "Nothing waits on Dot's list and no objective is active.": {
+      "comment": "Unscheduled: empty",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un listesinde bekleyen bir şey yok ve etkin bir hedef de yok."
+          }
+        }
+      }
+    },
     "Nothing was heard. Try again.": {
       "comment": "Composer: dictation heard nothing",
       "localizations": {
@@ -13830,6 +13885,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tamam"
+          }
+        }
+      }
+    },
+    "Objective": {
+      "comment": "Unscheduled: the row is an objective of the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hedef"
           }
         }
       }
@@ -22364,6 +22430,17 @@
         }
       }
     },
+    "Unscheduled": {
+      "comment": "Settings row and page: what Dot keeps for the owner that no time or event starts",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamanlanmamış"
+          }
+        }
+      }
+    },
     "Until a model writes its first word": {
       "comment": "Speed › Day by day: a model's first token, median",
       "localizations": {
@@ -23372,6 +23449,17 @@
         }
       }
     },
+    "What Dot keeps for you that no time or event starts: its own list and your objectives. Read-only.": {
+      "comment": "Unscheduled: what the list is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un sizin için tuttuğu ve hiçbir zamanın ya da olayın başlatmadığı şeyler: kendi listesi ve hedefleriniz. Salt okunur."
+          }
+        }
+      }
+    },
     "What Dot knows about you": {
       "comment": "Memory section: the owner section (item 2211)",
       "localizations": {
@@ -24325,6 +24413,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tarayıcısı sende"
+          }
+        }
+      }
+    },
+    "You wrote it": {
+      "comment": "Unscheduled: the owner put this on the list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siz yazdınız"
           }
         }
       }

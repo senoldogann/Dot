@@ -16,6 +16,8 @@ enum SettingsPage: Hashable, Sendable {
     case schedules
     /// Everything Dot does later or when something happens, read-only (item 2848).
     case standingOrders
+    /// What Dot keeps for the owner with no trigger, and who wrote it, read-only (item 2851).
+    case unscheduled
     case rules
     case memory
     case memoryTrash
