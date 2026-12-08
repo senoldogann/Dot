@@ -9,9 +9,11 @@ import re
 import shutil
 from pathlib import Path
 
+import httpx
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from dotagent.core.errors import PhoneSetupError
+from dotagent import __version__
+from dotagent.core.errors import NotDotsPortError, PhoneSetupError
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import FrozenModel
 
@@ -32,6 +34,8 @@ _APP_NAME: str = "Tailscale"
 _LINK: re.Pattern[str] = re.compile(r"https://[^\s\"'<>]+")
 _HTTPS_PORT: int = 443
 _ERROR_CHARS: int = 400
+# How long the look at the daemon's health check, before Tailscale is asked to present its port, waits.
+_HEALTH_TIMEOUT_S: float = 3.0
 
 
 class TailnetState(FrozenModel):
@@ -74,6 +78,14 @@ class _Host(BaseModel):
 class _Serve(BaseModel):
     model_config = ConfigDict(extra="ignore")
     Web: dict[str, _Host] = {}
+
+
+class _Health(BaseModel):
+    """What the daemon's ``GET /api/health`` answers that says it is Dot."""
+
+    model_config = ConfigDict(extra="ignore")
+    ok: bool
+    version: str
 
 
 def tailscale_program() -> str | None:
@@ -253,12 +265,41 @@ async def _served(program: str, name: str, port: int) -> tuple[bool, str | None]
         return False, error.message
 
 
+async def answers_as_dot(port: int) -> None:
+    """Nothing when this Dot answers its health check at ``http://127.0.0.1:<port>``, where ``tailscale serve`` sends
+    the tailnet; :class:`NotDotsPortError` with what was found there when nothing listens or another program answers
+    (item 2975): a process with a port of no daemon, such as a test's, once pointed the owner's tailnet at port 1."""
+    url: str = f"http://127.0.0.1:{port}/api/health"
+    async with httpx.AsyncClient(timeout=_HEALTH_TIMEOUT_S, trust_env=False) as client:
+        try:
+            response: httpx.Response = await client.get(url)
+        except httpx.HTTPError as error:
+            raise NotDotsPortError(
+                f"Dot does not answer on port {port}, so Tailscale was not asked to present it",
+                {"port": port, "url": url, "error": repr(error)},
+            ) from error
+    try:
+        health: _Health = _Health.model_validate_json(response.content)
+    except ValidationError as error:
+        raise NotDotsPortError(
+            f"something other than Dot answers on port {port}, so Tailscale was not asked to present it",
+            {"port": port, "status": response.status_code, "body": truncate_middle(response.text, _ERROR_CHARS)},
+        ) from error
+    if response.status_code != httpx.codes.OK or not health.ok or health.version != __version__:
+        raise NotDotsPortError(
+            f"something other than this Dot answers on port {port}, so Tailscale was not asked to present it",
+            {"port": port, "status": response.status_code, "ok": health.ok, "version": health.version},
+        )
+
+
 async def serve_daemon(port: int) -> None:
     """Have Tailscale present the daemon's ``port`` to the tailnet at ``https://<mac>.<tailnet>.ts.net``, in the
-    background as Tailscale keeps it (``tailscale serve --bg``)."""
+    background as Tailscale keeps it (``tailscale serve --bg``), once this Dot answers on it
+    (:func:`answers_as_dot`)."""
     program: str | None = tailscale_program()
     if program is None:
         raise PhoneSetupError("Tailscale is not on this Mac: install it from tailscale.com and sign in", {})
+    await answers_as_dot(port)
     try:
         await _tailscale(program, ("serve", "--bg", str(port)), _SERVE_TIMEOUT_S)
     except PhoneSetupError as error:

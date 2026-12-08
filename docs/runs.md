@@ -123,9 +123,13 @@ in place of its first line cut at 60 characters, written only while the chat sti
 typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
 chats again on the task's `chat_titled` event, which the lifecycle stream (`/api/stream`) and the list's stream carry (item 2900;
 before it the sidebar showed a new title only after a reload), the iPhone's on the chat's `thread_changed` (a title moves its revision).
-A task your message starts in the app is told, in the note under your message, how its answer reads (item 2266): the
-outcome first in one plain sentence, then only what you must know or do next; a text you asked for (a report, an
-analysis, a draft, a list, code) whole; no retelling of the work, which the task's record keeps. A helper's report, a
+A task your message starts in the app is told, in the note under your message, how its answer reads (items 2266 and
+2953): short by default, the outcome first in one plain sentence, then only what you must know or do next, in at most
+four short paragraphs or a short list, and one short offer when there is an optional next step beyond what you asked; no restating of your
+request and no evidence dump, command output or file list, which the task's steps keep; details, file lists and proofs only
+when you ask for them or when they are the deliverable; a text you asked for (a report, an analysis, a draft, a list,
+code) whole. The goal check reads the task's record of what it ran and saw next to the answer, so the proof does not
+need to stand in the answer. A helper's report, a
 schedule's answer and a review keep their own form, and a message on a channel its own
 ([Channels](channels.md)).
 The helpers are no lines of the conversation, whatever it shows of the work (item 2677, the owner's shot of 2026-12-05):

@@ -187,7 +187,7 @@ async def test_a_config_file_that_cannot_be_changed_leaves_the_mac_as_it_was(sta
 
 
 async def test_a_mac_without_tailscale_is_told_how_to_get_it() -> None:
-    # The Tailscale of every smoke test is one that does not exist (tests/smoke/conftest.py).
+    # The Tailscale of every test is one that does not exist (tests/conftest.py).
     async with _daemon([]) as (_runtime, address), _client(address) as client:
         assert (await client.get("/phone")).json()["tailnet"]["installed"] is False
         refused = await client.post("/phone/tailnet")

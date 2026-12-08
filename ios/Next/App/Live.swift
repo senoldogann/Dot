@@ -56,6 +56,7 @@ func freshnessLine(freshness: Freshness, transport: Transport, savedAt: Double?,
         case .reconnecting: return String(localized: "Reconnecting…", comment: "Chat subtitle: the link to the Mac broke and is being opened again")
         case .keyRefused: return String(localized: "This phone's key was refused", comment: "Chat subtitle: the Mac no longer takes this phone's key")
         case .daemonTooOld: return String(localized: "Update Dot on your Mac", comment: "Chat subtitle: the Mac runs a Dot too old for this app")
+        case .notYourDot: return String(localized: "This address did not prove this phone's key", comment: "The saved address did not prove it holds this phone's key, so the key was not sent: moved, or this phone was removed on the Mac")
         case .connecting, .up:
             if let workingAt {
                 let clock: String = clockWords(Date(timeIntervalSince1970: workingAt), format: TimestampFormat.current(.standard), locale: .current)
@@ -70,7 +71,7 @@ func freshnessLine(freshness: Freshness, transport: Transport, savedAt: Double?,
 func listStatus(_ model: AppModel) -> String? {
     switch model.transport {
     case .offline, .reconnecting: model.visibleLink?.words
-    case .up, .connecting, .keyRefused, .daemonTooOld:
+    case .up, .connecting, .keyRefused, .daemonTooOld, .notYourDot:
         freshnessLine(freshness: model.list.freshness, transport: model.transport, savedAt: model.savedAt["list"], workingAt: nil, now: .now)
     }
 }
@@ -79,7 +80,7 @@ func listStatus(_ model: AppModel) -> String? {
 func linkLine(transport: Transport, lastContact: Double?) -> LinkLine? {
     switch transport {
     case .offline, .reconnecting: LinkLine(lastContact: lastContact)
-    case .keyRefused, .daemonTooOld, .connecting, .up: nil
+    case .keyRefused, .daemonTooOld, .notYourDot, .connecting, .up: nil
     }
 }
 

@@ -421,6 +421,7 @@ final class VoiceInput {
     }
 
     private func macWords(_ error: Error) -> String {
+        if let request = error as? DaemonRequestError, let words: String = proofWords(request) { return words }
         if let request = error as? DaemonRequestError, !request.detail.isEmpty { return request.detail }
         return String(describing: error)
     }

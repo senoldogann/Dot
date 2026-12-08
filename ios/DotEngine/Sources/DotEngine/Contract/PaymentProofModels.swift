@@ -104,6 +104,27 @@ struct ProvenDecisionBody: Encodable {
     let approve: Bool
     let note: String
     let proof: PaymentProofBody
+    /// Item 2965: "Allow Dot to do this payment" on a hand-off's card; left out for every other yes.
+    var allowPayment: Bool? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case approve, note, proof
+        case allowPayment = "allow_payment"
+    }
+}
+
+/// What a hand-off's card says Dot would pay if the owner lets it (item 2965), read from the step alone: the site, the
+/// button and the amount.
+public struct AllowablePayment: Sendable, Equatable {
+    public let host: String
+    public let button: String
+    public let amount: String
+
+    public init(host: String, button: String, amount: String) {
+        self.host = host
+        self.button = button
+        self.amount = amount
+    }
 }
 
 extension Ask {

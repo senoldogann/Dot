@@ -2809,6 +2809,28 @@
         }
       }
     },
+    "Allow Dot to do this payment": {
+      "comment": "Ask dock: lets Dot make one payment click after Face ID",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ödemeyi Dot yapsın"
+          }
+        }
+      }
+    },
+    "Allow Dot to pay %@ on %@.": {
+      "comment": "Face ID prompt: why the owner lets Dot make one payment; the arguments are the amount and the site",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un %2$@ üzerinde %1$@ ödemesine izin verin."
+          }
+        }
+      }
+    },
     "Allow all": {
       "comment": "Ask dock menu: allows every waiting step of the run that may hold",
       "localizations": {
@@ -3047,6 +3069,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anthropic ya da yapımcısı"
+          }
+        }
+      }
+    },
+    "App icon": {
+      "comment": "Appearance section: which icon Dot Next wears on the Home Screen",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama simgesi"
           }
         }
       }
@@ -3894,6 +3927,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İş"
+          }
+        }
+      }
+    },
+    "Button: %@": {
+      "comment": "Ask dock: the button of the payment Dot may click, the argument",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düğme: %@"
           }
         }
       }
@@ -15492,6 +15536,17 @@
         }
       }
     },
+    "Pays %@ on %@": {
+      "comment": "Ask dock: the amount and the site of a payment Dot may make, the arguments",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ üzerinde %1$@ öder"
+          }
+        }
+      }
+    },
     "Pebble": {
       "comment": "Bot shape",
       "localizations": {
@@ -15774,6 +15829,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eklentiler"
+          }
+        }
+      }
+    },
+    "Plush": {
+      "comment": "App icon choice: a soft, furry cream face on brown",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelüş"
           }
         }
       }
@@ -19573,6 +19639,17 @@
         }
       }
     },
+    "Something answered at your Mac's address, but not as Dot does: a proxy or a sign-in page may be in the way.": {
+      "comment": "Settings: the address answered the key's proof with neither a proof nor a refusal",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inin adresinde bir şey yanıt verdi ama Dot gibi değil: araya bir proxy ya da giriş sayfası girmiş olabilir."
+          }
+        }
+      }
+    },
     "Sound": {
       "comment": "Snapshots: the sound of a capture",
       "localizations": {
@@ -21324,6 +21401,17 @@
         }
       }
     },
+    "The file did not open": {
+      "comment": "Alert title: a video or a sound of the owner's message could not be played",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya açılmadı"
+          }
+        }
+      }
+    },
     "The file goes back to how it was before the task changed it.": {
       "comment": "Inspector: what the undo of a changed file does",
       "localizations": {
@@ -21342,6 +21430,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosya telefon için çok büyük; Mac'te aç."
+          }
+        }
+      }
+    },
+    "The icon could not be changed: %@": {
+      "comment": "Appearance: the app icon change failed; the system's reason follows",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simge değiştirilemedi: %@"
+          }
+        }
+      }
+    },
+    "The icon of Dot Next on this iPhone's Home Screen.": {
+      "comment": "Appearance: footer of the app icon choice",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Next'in bu iPhone'un ana ekranındaki simgesi."
           }
         }
       }
@@ -21951,6 +22061,17 @@
         }
       }
     },
+    "This address did not prove it holds this iPhone's key. Dot Next sends this once it does.": {
+      "comment": "Share sheet: the saved address did not prove it holds the phone's key, so the message is kept and goes later",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres bu iPhone'un anahtarını tuttuğunu kanıtlamadı. Dot Next bunu, adres kanıtladığında gönderecek."
+          }
+        }
+      }
+    },
     "This address did not prove it holds this phone's key, so the key was not sent. Pair again.": {
       "comment": "Diagnosis: the proof did not match",
       "localizations": {
@@ -21962,6 +22083,17 @@
         }
       }
     },
+    "This address did not prove it holds this phone's key. Pair again if this phone was removed.": {
+      "comment": "The saved address did not prove it holds this phone's key: it moved, or the Mac removed this phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres bu telefonun anahtarını tuttuğunu kanıtlamadı. Bu telefon Mac'ten kaldırıldıysa yeniden eşle."
+          }
+        }
+      }
+    },
     "This address did not prove it holds this phone's key; the key was not sent.": {
       "comment": "This Mac: the proof did not match",
       "localizations": {
@@ -21969,6 +22101,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu adres, bu telefonun anahtarını tuttuğunu kanıtlamadı; anahtar gönderilmedi."
+          }
+        }
+      }
+    },
+    "This address did not prove this phone's key": {
+      "comment": "The saved address did not prove it holds this phone's key, so the key was not sent: moved, or this phone was removed on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres bu telefonun anahtarını kanıtlamadı"
           }
         }
       }
@@ -22965,6 +23108,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'indeki Dot'u güncelle."
+          }
+        }
+      }
+    },
+    "Update Dot on your Mac. Dot Next sends this once it is updated.": {
+      "comment": "Share sheet: the Mac's Dot is too old to prove it holds the key, so the message is kept and goes later",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'indeki Dot'u güncelle. Dot Next bunu, Dot güncellendiğinde gönderecek."
           }
         }
       }
@@ -24857,6 +25011,17 @@
         }
       }
     },
+    "You confirm with Face ID. Dot clicks this one button, once; the next payment asks you again.": {
+      "comment": "Ask dock: what allowing a payment does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID ile onaylarsınız. Dot yalnızca bu düğmeye bir kez basar; sonraki ödeme yine sorar."
+          }
+        }
+      }
+    },
     "You have its browser": {
       "comment": "Activity: a task whose browser the owner took over",
       "localizations": {
@@ -25337,6 +25502,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "bir hedef"
+          }
+        }
+      }
+    },
+    "appIcon.minimal": {
+      "comment": "App icon choice: the default icon, a cream hexagon face on dark grey",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sade"
           }
         }
       }

@@ -80,6 +80,9 @@ final class AppModel {
     private(set) var transport: Transport = .connecting
     private(set) var visibleLink: LinkLine?
     @ObservationIgnored private var linkDelay: Task<Void, Never>?
+    /// The app went to the background since it was last on the screen: an `.inactive` blip (Control Center, a banner)
+    /// does not set it, so only a real return proves the address again before the key goes out (item 2957).
+    @ObservationIgnored private var cameFromBackground: Bool = false
     @ObservationIgnored private var currentLink: LinkLine?
     private(set) var online: Bool = true
     private(set) var savedAt: [String: Double] = [:]
@@ -203,7 +206,8 @@ final class AppModel {
         if next.transport != transport {
             transport = next.transport
             // A pair link parked while the first request was on its way (a camera scan starts the app) is opened once the
-            // Mac refuses the key (item 2187).
+            // Mac refuses the key (item 2187). An address that does not prove it holds the key asks first: it may prove
+            // itself again in a moment (item 2957), and pairing again clears what waits to be sent.
             forgetForParkedLink()
         }
         showLink(linkLine(transport: next.transport, lastContact: next.lastContact))
@@ -594,20 +598,26 @@ final class AppModel {
         guard let engine else { return }
         switch phase {
         case .active:
-            push?.foreground()
-            push?.show(list)
             PhaseMeter.resume()
             perf.appeared()
-            Task { await asks?.start() }
-            Task { await tellAccess() }
-            Task { await lookAtPhoneLease() }
             adoptShares(engine)
+            let returning: Bool = cameFromBackground
+            cameFromBackground = false
             Task {
+                // Whatever answers at the address proves again that it holds the key before anything of the return
+                // sends it (item 2957): the name may lead elsewhere after a suspend.
+                if returning { await engine.api.connectionBroke() }
+                push?.foreground()
+                push?.show(list)
+                Task { await asks?.start() }
+                Task { await tellAccess() }
+                Task { await lookAtPhoneLease() }
                 await engine.supervisor.enterForeground()
                 // The record of the times away goes now, with the app open: nothing is sent from the background.
                 await perf.send(with: engine.api)
             }
         case .background:
+            cameFromBackground = true
             PhaseMeter.enter("background")
             perf.disappeared()
             Task { await engine.supervisor.enterBackground() }
@@ -784,12 +794,19 @@ extension AppModel {
 
     /// A payment's yes (item 2339): Face ID signs the card's own message with this phone's Secure Enclave key, and the
     /// yes goes at once with it, never through the outbox. Cancelled Face ID sends nothing and leaves the card as it is.
-    func approvePayment(_ ask: Ask) {
+    /// With `allowing`, the choice "Allow Dot to do this payment" of a hand-off's card (item 2965): the same Face ID, a
+    /// prompt that names what is paid, and Dot clicks that one button.
+    func approvePayment(_ ask: Ask, allowing: Bool = false) {
         guard let engine else { return }
         let signature: String
+        let reason: String =
+            if allowing, let pays = ask.allowablePayment {
+                String(localized: "Allow Dot to pay \(pays.amount) on \(pays.host).", comment: "Face ID prompt: why the owner lets Dot make one payment; the arguments are the amount and the site")
+            } else {
+                String(localized: "Approve this payment.", comment: "Face ID prompt: why a payment asks")
+            }
         do throws(PaymentFaceError) {
-            signature = try PaymentFace.sign(
-                paymentMessage(approval: ask.id), reason: String(localized: "Approve this payment.", comment: "Face ID prompt: why a payment asks"))
+            signature = try PaymentFace.sign(paymentMessage(approval: ask.id), reason: reason)
         } catch {
             if case .unavailable(let why) = error { askPhases[ask.id] = .refused(why) }
             return
@@ -799,7 +816,7 @@ extension AppModel {
         Task {
             do throws(DaemonRequestError) {
                 _ = try await engine.api.approvePayment(
-                    approval: ask.id, proof: PaymentProofBody(phone: phoneId(ofKey: engine.api.key) ?? "", signature: signature))
+                    approval: ask.id, proof: PaymentProofBody(phone: phoneId(ofKey: engine.api.key) ?? "", signature: signature), allowing: allowing)
             } catch {
                 if error.statusCode == 409 || error.statusCode == 404 {
                     askPhases[ask.id] = .answeredElsewhere
@@ -1025,18 +1042,27 @@ extension AppModel {
         return picture.bytesPerRow * picture.height
     }
 
-    /// The asset a message's video or sound is played from, streamed from the Mac in ranges with the phone's key.
-    func attachmentAsset(_ id: String) -> AVURLAsset? {
-        guard let engine else { return nil }
-        let media: (url: URL, headers: [String: String]) = engine.api.attachmentMedia(id)
+    /// The asset a message's video or sound is played from, streamed from the Mac in ranges with the phone's key, or why
+    /// it is not, in the owner's words (the address did not prove it holds the key, item 2957; no link).
+    func attachmentAsset(_ id: String) async -> Result<AVURLAsset, FileFailure> {
+        guard let engine else {
+            return .failure(FileFailure(words: fileFailureWords(.transport(path: "/api/attachments/\(id)/media", underlying: URLError(.notConnectedToInternet)))))
+        }
+        let media: (url: URL, headers: [String: String])
+        do {
+            media = try await engine.api.attachmentMedia(id)
+        } catch {
+            logger.warning("an attached video could not be opened id=\(id, privacy: .public) error=\(String(describing: error), privacy: .public)")
+            return .failure(FileFailure(words: proofWords(error) ?? fileFailureWords(error)))
+        }
         // The key AVFoundation reads for the headers of its requests: a player has no other way to carry a bearer token.
-        return AVURLAsset(url: media.url, options: ["AVURLAssetHTTPHeaderFieldsKey": media.headers])
+        return .success(AVURLAsset(url: media.url, options: ["AVURLAssetHTTPHeaderFieldsKey": media.headers]))
     }
 
     /// The first frame and the length of a message's video, kept for the session.
     func attachmentVideo(_ id: String) async -> VideoPreview? {
         if let held: VideoPreviewBox = videoPreviews.object(forKey: id as NSString) { return held.preview }
-        guard let asset: AVURLAsset = attachmentAsset(id) else { return nil }
+        guard case .success(let asset) = await attachmentAsset(id) else { return nil }
         do {
             let duration: Double = try await asset.load(.duration).seconds
             let generator: AVAssetImageGenerator = AVAssetImageGenerator(asset: asset)

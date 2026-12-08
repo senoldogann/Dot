@@ -474,6 +474,7 @@ async def _run_checked(
                                 nested=nesting,
                                 off_clock=paused.off_clock,
                                 approved=answered_yes(decision),
+                                allowance=authorized.allowance,
                             )
                         )
             except (RunCancelled, FailSafeTriggered):

@@ -4194,7 +4194,13 @@ class RunManager:
         await self._drain(thread_id, await self._newest_run_id(thread_id))
 
     async def decide(
-        self, approval_id: str, approve: bool, source: str, note: str, proof: PaymentProof | None
+        self,
+        approval_id: str,
+        approve: bool,
+        source: str,
+        note: str,
+        proof: PaymentProof | None,
+        allow_payment: bool = False,
     ) -> ApprovalRecord:
         """Record the user's decision on an approval or a question (``ApprovalBroker.resolve``); ``source`` is where it
         was made (``ui``, ``cli``).
@@ -4210,7 +4216,12 @@ class RunManager:
         async with self._answering:
             record: ApprovalRecord = await self._runtime.store.get_approval(approval_id)
             if record.status != "left":
-                return await self._runtime.approvals.resolve(approval_id, approve, source, note, proof)
+                return await self._runtime.approvals.resolve(approval_id, approve, source, note, proof, allow_payment)
+            if allow_payment:
+                raise RunConflict(
+                    "a step kept for you is done by you: allow a payment on its card while it waits",
+                    {"approval_id": approval_id},
+                )
             if record.kept_until is not None:
                 return await self._decide_kept(record, approve, source, note, proof)
             if approve and note.strip() == "":

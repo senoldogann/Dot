@@ -1931,6 +1931,24 @@
   font-weight: var(--weight-label);
 }
 
+/* The app icon (item 2970): two cards, each the icon's picture over its name, as narrow as a home screen's tile. */
+.app-icon-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 8rem));
+  gap: var(--space-3);
+}
+
+.app-icon-card {
+  align-items: center;
+}
+
+.app-icon-picture {
+  display: block;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--radius);
+}
+
 .wire {
   position: relative;
   display: block;

@@ -186,6 +186,10 @@ export const EN_VIEWS = {
   "views.agents.allAgents": "All bots",
   // views/appearance.js
   "views.appearance.colourScheme": "Colour scheme",
+  "views.appearance.appIcon": "App icon",
+  "views.appearance.appIconMinimal": "Minimal",
+  "views.appearance.appIconPlush": "Plush",
+  "views.appearance.appIconHint": "Dot's icon in this browser: the tab, the notifications, and the home screen when you next add Dot there.",
   "views.appearance.useLabelForScheme": "Use {label} for {scheme}",
   "views.appearance.useForSchemeOnly": "Use for {scheme} only",
   "views.appearance.lightAndDark": "light and dark",

@@ -55,7 +55,10 @@ def test_only_a_batch_said_yes_to_outside_yolo_and_free_mode_checks(
     approved: bool, approvals: ApprovalMode, free: bool, checks: bool
 ) -> None:
     ctx: Any = SimpleNamespace(
-        approved=approved, approvals=approvals, runtime=SimpleNamespace(approvals=SimpleNamespace(free=free))
+        approved=approved,
+        approvals=approvals,
+        allowance=None,
+        runtime=SimpleNamespace(approvals=SimpleNamespace(free=free)),
     )
     assert checks_approved(cast(ToolContext, ctx)) is checks
 

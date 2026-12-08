@@ -2,14 +2,26 @@
 the Mac's name on the tailnet, and whether it serves this daemon's port over HTTPS; which command line that is, and
 what it said when it failed."""
 
+import asyncio
+import os
 import stat
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import pytest
 
 from dotagent import tailnet
-from dotagent.core.errors import PhoneSetupError
-from dotagent.tailnet import first_link, running_name, serves, tailnet_state, tailscale_program, with_said
+from dotagent.core.errors import NotDotsPortError, PhoneSetupError
+from dotagent.tailnet import (
+    first_link,
+    running_name,
+    serve_daemon,
+    serves,
+    tailnet_state,
+    tailscale_program,
+    with_said,
+)
 
 _STATUS: str = '{"BackendState": "Running", "Self": {"DNSName": "mac.tail1234.ts.net.", "HostName": "mac"}}'
 _SERVED: str = (
@@ -111,3 +123,55 @@ def test_the_page_tailscale_names_to_turn_a_feature_on_is_read_from_what_it_said
     )
     assert first_link(said) == "https://login.tailscale.com/f/serve?node=n123abc"
     assert first_link("Tailscale refused: something else") is None
+
+
+def test_the_tailscale_of_a_test_is_one_that_does_not_exist() -> None:
+    # tests/conftest.py: a test that presses Set up of Settings › Phone never reaches the owner's Tailscale (item 2975).
+    named: str = os.environ["DOT_TAILSCALE"]
+    assert named != "" and not Path(named).exists()
+    assert tailscale_program() is None
+
+
+def _recording(path: Path) -> Path:
+    """A Tailscale that writes down every call it gets, beside itself in ``asked``."""
+    path.write_text(f'#!/bin/sh\necho "$*" >> "{path.parent / "asked"}"\n', encoding="utf-8")
+    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+    return path
+
+
+@asynccontextmanager
+async def _answering(body: bytes) -> AsyncIterator[int]:
+    """A server on this Mac that answers every request with ``body`` as JSON; yields its port."""
+
+    async def answer(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        await reader.readuntil(b"\r\n\r\n")
+        head: bytes = f"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\n"
+        writer.write(head.encode("ascii") + b"Connection: close\r\n\r\n" + body)
+        await writer.drain()
+        writer.close()
+
+    server: asyncio.Server = await asyncio.start_server(answer, "127.0.0.1", 0)
+    async with server:
+        yield server.sockets[0].getsockname()[1]
+
+
+async def test_a_port_where_nothing_answers_is_not_served(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The port a test's app is built with: Tailscale once pointed the owner's tailnet at it (item 2975).
+    monkeypatch.setenv("DOT_TAILSCALE", str(_recording(tmp_path / "tailscale")))
+    with pytest.raises(NotDotsPortError) as refused:
+        await serve_daemon(1)
+    assert refused.value.context["port"] == 1
+    assert "Dot does not answer on port 1" in refused.value.message
+    assert not (tmp_path / "asked").exists()
+
+
+async def test_a_port_where_another_program_answers_is_not_served(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("DOT_TAILSCALE", str(_recording(tmp_path / "tailscale")))
+    for body in (b'{"status": "ok"}', b'{"ok": true, "version": "0.0.0-other"}'):
+        async with _answering(body) as port:
+            with pytest.raises(NotDotsPortError) as refused:
+                await serve_daemon(port)
+        assert refused.value.context["port"] == port
+    assert not (tmp_path / "asked").exists()

@@ -3,6 +3,7 @@ approval modes answers the policy's questions without the user."""
 
 import asyncio
 import re
+import secrets
 import time
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, NoReturn
@@ -71,10 +72,20 @@ from dotagent.policy.engine import (
     waived_in_yolo,
 )
 from dotagent.policy.pace import DAY_S, PacedAction, pace_refusal, paced_action, spacing_wait
+from dotagent.policy.payment_allow import (
+    TYPED_YES_TTL_S,
+    PaymentAllowance,
+    allowable,
+    bindable,
+    grant,
+    is_payment_yes,
+    shown_payment,
+)
 from dotagent.policy.sandbox import Seal, sealed_step
 from dotagent.policy.spend import SpendState, render_amount, spend_allowance, spend_host, spend_state
 from dotagent.policy.types import TAINTING_KINDS, ActionInfo, ApprovalMode, Decision, Preset, Route
 from dotagent.secrets import known_secrets
+from dotagent.server import UI_SOURCE
 from dotagent.store.db import Store
 from dotagent.store.models import TAINT_EVENTS as STORED_TAINT_EVENTS
 from dotagent.store.models import ApprovalRecord, EventRecord, OwnerWord, RuleRecord, RunMode
@@ -295,6 +306,12 @@ class RunGate:
         self._reviewer: Reviewer = reviewer
         self._words: tuple[OwnerWord, ...] = words
         self._locks: SiteLocks = locks
+        # The payment steps handed to the owner in this run, by fingerprint (item 2965), when; the owner's typed yes
+        # to a payment (:func:`is_payment_yes`) covers those handed off before it, once, for
+        # :data:`TYPED_YES_TTL_S`: the next try of such a step is the question whose yes carries their proof, not a
+        # hand-off.
+        self._handed_off: dict[str, float] = {}
+        self._typed_yes: dict[str, float] = {}
         # The actions the owner refused in this run, by how their card showed them (item 456).
         self._declined: Mapping[str, Declined] = {}
         # The actions the owner said yes to with a note (item 1140), whole: each was held so that the run read the note
@@ -394,6 +411,9 @@ class RunGate:
             self.heard_from_owner()
         if sent.vouches:
             self.clear_taint()
+        if self._owners_plain_message(sent) and is_payment_yes(sent.said):
+            now: float = time.time()
+            self._typed_yes = {digest: now + TYPED_YES_TTL_S for digest in self._handed_off}
         if sent.taints:
             self.taint()
         told: tuple[OwnerWord, ...] = (
@@ -402,6 +422,21 @@ class RunGate:
         )
         if told:
             self.add_words(told)
+
+    @staticmethod
+    def _owners_plain_message(sent: "UserInput") -> bool:
+        """Whether ``sent`` is a message the owner typed in the chat, and nothing else: no note of Dot's, no other
+        agent's message, no answer to a question or a card, no reaction, nothing a page or a tool wrote (item 2965)."""
+        return (
+            sent.source == UI_SOURCE
+            and sent.vouches
+            and not (sent.of_dot or sent.of_peer or sent.taints or sent.answers_question)
+            and sent.question_id is None
+            and sent.reaction is None
+            and sent.helper_run_id is None
+            and sent.work_report is None
+            and sent.task_result is None
+        )
 
     def heard_from_owner(self) -> None:
         """The owner did something in the run (wrote to it, answered it, did a step it kept for them): a hand-off is put
@@ -568,8 +603,12 @@ class RunGate:
 
     async def _decide_spent(self, info: ActionInfo, site: str | None, weighed: ActionInfo | None) -> Authorization:
         rules: list[RuleRecord] = await self._store.list_rules()
-        state: SpendState | None = None if site is None else await self._spend_state(info, site)
+        # The caps make a question of a payment Dot can check at the click alone (item 2965): any other is handed off.
+        state: SpendState | None = (
+            None if site is None or not bindable(info, kept_digest(info)) else await self._spend_state(info, site)
+        )
         allowance: Decision | None = None if state is None else spend_allowance(state)
+        allowance = allowance or self._typed_yes_question(info)
         # The taint the policy weighs, kept with the step's record (item 474).
         tainted: bool = self.tainted
         decided: Decision = decide(info, self._mode, tainted, self._preset, rules, allowance, weighed)
@@ -615,6 +654,11 @@ class RunGate:
         # Whatever it became, such a step is the owner's: a hand-off of theirs too, which yolo would waive (the
         # independent review of item 850: a hand-off rule, or a step that also carried a credential, went through).
         note, answered_by = await self._authorize_decision(info, decision, rules, tainted, unkept, held is not None)
+        # Whatever yes let a payment through, Dot makes it only under the allowance that yes makes, checked right
+        # before the click (item 2965).
+        granted: PaymentAllowance | None = (
+            await self._bind_payment(info, decision) if "financial" in info.flags else None
+        )
         if "message_send" in info.flags:
             await self._note_correspondents(info)
         if allowance is not None and state is not None:
@@ -628,7 +672,23 @@ class RunGate:
         # The step's result keeps this, and its reason may quote the summary: masked before it is cut to its size, so
         # that the cut leaves no half of a secret (item 551).
         _, said = await _shown(info, decision)
-        return Authorization(note=note, decision=step_decision(said, answered_by, self._preset, tainted))
+        return Authorization(
+            note=note, decision=step_decision(said, answered_by, self._preset, tainted), allowance=granted
+        )
+
+    def _typed_yes_question(self, info: ActionInfo) -> Decision | None:
+        """The question a payment step asks in place of its hand-off when the owner wrote their yes to it after it was
+        handed off (item 2965), once; ``None`` otherwise. The question's yes is the owner's proven one."""
+        digest: str | None = kept_digest(info)
+        until: float | None = None if digest is None else self._typed_yes.pop(digest, None)
+        if digest is None or until is None or until < time.time() or not allowable(info, digest):
+            return None
+        return Decision(
+            verdict="ask",
+            source="payment_yes",
+            reason="you wrote your yes to this payment; confirm it with Face ID or your passkey",
+            rule_id=None,
+        )
 
     async def _note_correspondents(self, info: ActionInfo) -> None:
         """Keep the addresses a message this run sends goes to, by its chat (item 926), so that a reply from one of them
@@ -1051,6 +1111,37 @@ class RunGate:
             )
         return "", "reviewer"
 
+    def _card_args(self, info: ActionInfo, shown: ActionInfo, decision: Decision) -> JsonObject:
+        """What the card of the step records (:func:`_describe`), and for the hand-off of one payment click that the
+        owner may let Dot make (item 2965) what is paid, with the step noted as handed off for their typed yes."""
+        digest: str | None = kept_digest(info)
+        if decision.verdict != "handoff" or digest is None or not allowable(info, digest):
+            return _describe(shown)
+        self._handed_off[digest] = time.time()
+        return {**_describe(shown), "allowable": True, "pays": shown_payment(shown)}
+
+    async def _bind_payment(self, info: ActionInfo, decision: Decision) -> PaymentAllowance:
+        """The allowance of the owner's yes to the payment step ``info`` (item 2965), held by the broker for the one
+        click it lets through: bound to this run, the step's fingerprint (tool, button, page, amount), the page's
+        address, the amount and its currency, for :data:`dotagent.policy.payment_allow.ALLOW_TTL_S`. Every yes that
+        lets a payment through comes here: the card's choice, the proven question of a typed yes or of the caps, a yes
+        with a note used once, a kept answer. A step Dot cannot check at the click is refused: nothing pays unbound."""
+        digest: str | None = kept_digest(info)
+        made: PaymentAllowance | None = (
+            None if digest is None else grant(info, digest, secrets.token_urlsafe(16), self._run_id, time.time())
+        )
+        if made is None:
+            shown, _ = await _shown(info, decision)
+            log.warning("payment_unbound_refused", run_id=self._run_id, tool=info.tool, source=decision.source)
+            raise ApprovalRejected(
+                "Dot makes a payment only as one click of a named button with its amount on the page; do this one "
+                "yourself",
+                {"action": _describe(shown)},
+            )
+        self._approvals.hold_allowance(made)
+        log.info("payment_allowed", run_id=self._run_id, tool=info.tool, source=decision.source)
+        return made
+
     async def _ask_user(self, info: ActionInfo, decision: Decision, passed_on: str, tainted: bool, unkept: bool) -> str:
         """Ask the owner about the step and wait; ``unkept`` is a question no later yes answers by itself (item 483): a
         send of it nobody answered is kept, but not exact (item 922)."""
@@ -1070,7 +1161,7 @@ class RunGate:
             # Past the caps of the kept steps it is asked as before, and refused if nobody answers it.
             self._owner_away = False
         outcome: ApprovalOutcome = await self._approvals.request(
-            self._run_id, info.tool, summary, severity, _describe(shown)
+            self._run_id, info.tool, summary, severity, self._card_args(info, shown, decision)
         )
         if keeps and outcome.status == "expired" and outcome.decided_by == TIMEOUT_DECIDER:
             unanswered: ApprovalRejected = await self._keep(info, shown, decision, summary, severity)
@@ -1094,6 +1185,9 @@ class RunGate:
                 kept: Declined = Declined(note=outcome.note.strip(), spoken=len(self._words))
                 self._declined = {**self._declined, key: kept}
             raise ApprovalRejected(_rejection(outcome), {"action": _describe(shown), "note": outcome.note})
+        if decision.verdict == "handoff" and outcome.payment_allowed:
+            # "Allow Dot to do this payment", proven: the step goes through under its allowance (`_bind_payment`).
+            return ""
         if decision.verdict == "handoff":
             raise HandedOff(outcome.note or "the user completed this step themselves", {"action": _describe(shown)})
         note: str = outcome.note.strip()

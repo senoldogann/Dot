@@ -1,27 +1,33 @@
-"""Render Dot's mark (item 114) into the files that carry it: the favicon of the web UI (``static/favicon.svg``), the
-web app's icons (``static/icons/icon-192.png``, ``icon-512.png``, the home screen's
-``static/icons/touch-icon-{180,167,152,120}.png`` and the 180 px files at the root, items 410 and 550), the app icon of
-the desktop shell (``app.png``, 1024 px, for ``npm run icons``) and its menu bar icons, one per state
-(``tray-{state}.png``, 44 px, the 22 pt item at 2x).
+"""Render Dot's app icon (item 2970) and the menu bar's mark into the files that carry them.
 
-On a phone (item 1069, the owner's choice of 2026-11-09) the icon is flat: the two eyes in white, alone, on a tile of
-black, with no ball, light or gold, so that it reads as one plain sign on a home screen. The web app's icons, the home
-screen's touch icons are drawn so (:func:`phone_tile_svg`), and the desktop app's on the macOS
-tile (:func:`mac_tile_svg`); the favicon, the wordmark's o and the menu bar keep the ball, in the same black and white
-(item 1081, the owner's ask that the new mark be everywhere).
+The app icon is a picture, not a drawing: two 1024 px masters in the iPhone app's asset catalogue, the default
+(``AppIcon.appiconset``, the cream hexagon face on graphite) and the one Settings › Appearance › App icon offers beside
+it (``AppIcon-Plush.appiconset``, the plush face on brown). ``sips`` scales them to every size a place asks for: the web
+UI's tab icon (``static/icons/favicon-64.png``), the web app's icons (``icon-96``, ``icon-192``, ``icon-512`` and the
+maskable one: the master's face reaches 0.76 of the half width from the middle, inside the 0.8 circle a phone may
+cut it to, so it is the 512 px picture itself), the home screen's
+``static/icons/touch-icon-{180,167,152,120}.png`` and the 180 px files at the root (items 410 and 550), the second
+icon's tab, touch and notification icons under ``static/icons/plush``, the two pictures the iPhone's Settings shows
+(``AppIconPreview-*.imageset``), and the desktop app's icon (``desktop/icons/app.png``: the default on the macOS
+tile, a body inset on the 1024 grid with the system's rounding, for ``npm run icons``). Every file is cut to a palette
+of at most 256 colours, which keeps it small.
 
-The mark is a dot that looks (item 642, made flat by item 1081): a ball of black with the two capsule eyes of the
-character's attentive rest pose (``static/js/character``) in white and a faint white hairline round it, so that it holds
-on a light page, a dark one and a menu bar of either. The gradients keep their names and stops (one flat colour each,
-the light's at nought), which every copy shares. The eyes are a
-little larger than the engine draws them so they hold at 16 px. ``static/index.html`` and ``desktop/ui/down.html`` set
-the same ball and eyes as the o of the wordmark; ``tests/unit/test_mark.py`` keeps them alike. Run this after a
-change of the mark, from the repository: ``uv run python desktop/icons/render.py`` (with the Playwright Chromium
-installed), then ``npm run icons`` in ``desktop/``."""
+The menu bar keeps Dot's character as its mark, one icon per state (``tray-{state}.png``, 44 px, the 22 pt item at 2x):
+a ball of black with the two capsule eyes of the attentive rest pose (``static/js/character``) in white and a white
+hairline round it, so that it holds on a light bar and a dark one; ``static/index.html`` and ``desktop/ui/down.html``
+set the same ball and eyes as the o of the wordmark, and ``tests/unit/test_mark.py`` keeps them alike. The gradients
+keep item 642's names and stops (one flat colour each since item 1081).
+
+Run it on a Mac after a change of a master or of the mark, from the repository: ``uv run python
+desktop/icons/render.py`` (with the Playwright Chromium installed), then ``npm run icons`` in ``desktop/``."""
 
 import asyncio
+import shutil
+import subprocess
+import tempfile
 from pathlib import Path
 
+from PIL import Image, ImageDraw
 from playwright.async_api import async_playwright
 
 HERE: Path = Path(__file__).resolve().parent
@@ -48,17 +54,45 @@ GLANCE: tuple[str, str] = (
     "matrix(0.717 -0.067 0.504 0.941 62.98 -53.9)",
 )
 TRAY_PX: int = 44
-APP_PX: int = 1024
-WEB_PX: tuple[int, ...] = (192, 512)
-# The sizes iOS asks for when the app is added to the home screen (items 410 and 550): the width of the touch icon
-# under the icons folder, and the 180 px files at the root that it also tries by name.
-TOUCH_PX: tuple[int, ...] = (120, 152, 167, 180)
+ASSETS: Path = REPO / "ios" / "Next" / "Resources" / "Assets.xcassets"
+ICONS: Path = STATIC / "icons"
+# The two masters, by the id the web's and the iPhone's Settings name them with.
+MASTERS: dict[str, Path] = {
+    "minimal": ASSETS / "AppIcon.appiconset" / "icon-1024.png",
+    "plush": ASSETS / "AppIcon-Plush.appiconset" / "icon-1024.png",
+}
+# Where each icon's web files go: the default's in the icons folder, the other's in a folder of its own.
+WEB_FOLDERS: dict[str, Path] = {"minimal": ICONS, "plush": ICONS / "plush"}
+# The files both icons have on the web: the tab's, the home screen's and the notification's, by their widths.
+SHARED_PX: dict[str, int] = {
+    "favicon-64.png": 64,
+    "icon-192.png": 192,
+    "touch-icon-180.png": 180,
+    "touch-icon-167.png": 167,
+    "touch-icon-152.png": 152,
+    "touch-icon-120.png": 120,
+}
+# The default's files the manifest names (item 381) besides those.
+MANIFEST_PX: dict[str, int] = {"icon-96.png": 96, "icon-512.png": 512, "icon-maskable-512.png": 512}
+# The 180 px files at the root, which iOS tries by name when a page names no icon (items 410 and 550).
 ROOT_TOUCH: tuple[str, ...] = (
     "apple-touch-icon.png",
     "apple-touch-icon-precomposed.png",
     "apple-touch-icon-180x180.png",
     "apple-touch-icon-180x180-precomposed.png",
 )
+# The picture of each choice in the iPhone's Settings: 60 points at 3x.
+PREVIEW_PX: int = 180
+PREVIEW_SETS: dict[str, Path] = {
+    "minimal": ASSETS / "AppIconPreview-Minimal.imageset" / "app-icon-minimal.png",
+    "plush": ASSETS / "AppIconPreview-Plush.imageset" / "app-icon-plush.png",
+}
+# The macOS tile on the 1024 grid: the body 824 px square, inset 100, its corners rounded 185.
+APP_PX: int = 1024
+MAC_BODY_PX: int = 824
+MAC_INSET_PX: int = 100
+MAC_RADIUS_PX: int = 185
+PALETTE_COLOURS: int = 256
 
 
 def _stops(stops: tuple[tuple[str, str], ...]) -> str:
@@ -87,48 +121,12 @@ def dot(eyes: tuple[str, str], rim: float = 2.0) -> str:
 
 
 def mark_svg(eyes: tuple[str, str], pastille: bool, rim: float = 2.0) -> str:
-    """The mark alone: the favicon, and the menu bar's icon in a state."""
+    """The mark alone: the menu bar's icon in a state."""
     spot: str = f'<circle cx="74" cy="-74" r="24" fill="{PASTILLE}"/>' if pastille else ""
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"><defs>{defs()}</defs>'
         f"{dot(eyes, rim)}{spot}</svg>"
     )
-
-
-# The eyes' middle in the attentive pose, which a phone's tile draws about the tile's middle.
-EYES_MIDDLE: tuple[float, float] = (10.0, -11.0)
-
-
-def phone_tile_svg(scale: float) -> str:
-    """The icon of a phone (item 1069): the eyes of the attentive pose in white, ``scale`` times their size in the disc
-    of radius 100, about the middle of a square tile of black, full bleed (the phone rounds it)."""
-    eyes: str = "".join(f'<path d="{EYE}" transform="{matrix}" fill="#fff"/>' for matrix in ATTENTIVE)
-    x, y = EYES_MIDDLE
-    return (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="#000"/>'
-        f'<g transform="translate(512 512) scale({scale}) translate({-x} {-y})">{eyes}</g></svg>'
-    )
-
-
-# The eyes on a phone's tile, and on the maskable one, which a phone may cut to a circle: well inside its safe zone.
-PHONE_SCALE: float = 5.2
-MASKABLE_SCALE: float = 4.4
-
-
-def mac_tile_svg() -> str:
-    """The desktop app's icon (item 1081): the phone's flat eyes on the macOS tile, a black body inset on the 1024
-    grid with the rounding of the system's icons."""
-    eyes: str = "".join(f'<path d="{EYE}" transform="{matrix}" fill="#fff"/>' for matrix in ATTENTIVE)
-    x, y = EYES_MIDDLE
-    return (
-        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">'
-        '<rect x="100" y="100" width="824" height="824" rx="185" fill="#000"/>'
-        f'<g transform="translate(512 512) scale({MAC_SCALE}) translate({-x} {-y})">{eyes}</g></svg>'
-    )
-
-
-# The eyes on the desktop app's tile: the phone's, in the proportion of its smaller body.
-MAC_SCALE: float = PHONE_SCALE * 824 / 1024
 
 
 def _page(svg: str, size: int) -> str:
@@ -151,21 +149,68 @@ async def render(target: Path, svg: str, size: int) -> None:
             await browser.close()
 
 
-async def main() -> None:
-    (STATIC / "favicon.svg").write_text(mark_svg(ATTENTIVE, False) + "\n", encoding="utf-8")
-    await render(HERE / "app.png", mac_tile_svg(), APP_PX)
-    # The web app's and the home screen's icons are a phone's (item 1069).
-    for size in WEB_PX:
-        await render(STATIC / "icons" / f"icon-{size}.png", phone_tile_svg(PHONE_SCALE), size)
-    await render(STATIC / "icons" / "icon-maskable-512.png", phone_tile_svg(MASKABLE_SCALE), 512)
-    await render(STATIC / "icons" / "icon-96.png", phone_tile_svg(PHONE_SCALE), 96)
-    for size in TOUCH_PX:
-        await render(STATIC / "icons" / f"touch-icon-{size}.png", phone_tile_svg(PHONE_SCALE), size)
-    # The 180 px files at the root, which iOS tries by name when a page names no icon: the same artwork.
-    tile: bytes = (STATIC / "icons" / "touch-icon-180.png").read_bytes()
+def scaled(master: Path, target: Path, size: int) -> None:
+    """Write ``master`` scaled to ``size`` px square at ``target`` with ``sips``, cut to a palette."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["sips", "--resampleHeightWidth", str(size), str(size), str(master), "--out", str(target)],
+        check=True,
+        capture_output=True,
+    )
+    squeezed(target)
+
+
+def squeezed(target: Path) -> None:
+    """Cut the PNG at ``target`` to a palette of ``PALETTE_COLOURS``, in place, dithered so that the glow of the
+    ground shows no bands."""
+    with Image.open(target) as picture:
+        rgb: Image.Image = picture.convert("RGB")
+    palette(rgb, PALETTE_COLOURS).save(target, optimize=True)
+
+
+def palette(picture: Image.Image, colours: int) -> Image.Image:
+    """``picture`` (RGB) on a palette of ``colours``, dithered."""
+    return picture.quantize(colors=colours, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG)
+
+
+def mac_tile(master: Path, target: Path) -> None:
+    """The desktop app's icon: ``master`` as the body of the macOS tile, its corners rounded, on a clear 1024 grid. The
+    body takes all but the last entry of the palette, and the last is the clear ground."""
+    with tempfile.TemporaryDirectory() as folder:
+        body_file: Path = Path(folder) / "body.png"
+        subprocess.run(
+            ["sips", "--resampleHeightWidth", str(MAC_BODY_PX), str(MAC_BODY_PX), str(master), "--out", str(body_file)],
+            check=True,
+            capture_output=True,
+        )
+        with Image.open(body_file) as body_picture:
+            body: Image.Image = palette(body_picture.convert("RGB"), PALETTE_COLOURS - 1)
+    clear: int = PALETTE_COLOURS - 1
+    colours: list[int] = (body.getpalette() or [])[: clear * 3]
+    tile: Image.Image = Image.new("P", (APP_PX, APP_PX), clear)
+    tile.putpalette(colours + [0] * (PALETTE_COLOURS * 3 - len(colours)))
+    mask: Image.Image = Image.new("1", (MAC_BODY_PX, MAC_BODY_PX), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, MAC_BODY_PX - 1, MAC_BODY_PX - 1), radius=MAC_RADIUS_PX, fill=1)
+    tile.paste(body, (MAC_INSET_PX, MAC_INSET_PX), mask)
+    tile.save(target, optimize=True, transparency=clear)
+
+
+def app_icons() -> None:
+    """Every file of the app icon, from the two masters."""
+    for choice, master in MASTERS.items():
+        for name, size in SHARED_PX.items():
+            scaled(master, WEB_FOLDERS[choice] / name, size)
+        scaled(master, PREVIEW_SETS[choice], PREVIEW_PX)
+    for name, size in MANIFEST_PX.items():
+        scaled(MASTERS["minimal"], ICONS / name, size)
     for name in ROOT_TOUCH:
-        (STATIC / name).write_bytes(tile)
-    # In the menu bar the hairline of gold is wider: it is what keeps the ball from a dark bar at 22 points.
+        shutil.copyfile(ICONS / "touch-icon-180.png", STATIC / name)
+    mac_tile(MASTERS["minimal"], HERE / "app.png")
+
+
+async def tray_icons() -> None:
+    """The menu bar's mark, one icon per state. Its hairline is wider than the wordmark's: it is what keeps the ball
+    from a dark bar at 22 points."""
     states: dict[str, str] = {
         "idle": mark_svg(ATTENTIVE, False, rim=9.0),
         "working": mark_svg(GLANCE, False, rim=9.0),
@@ -177,4 +222,5 @@ async def main() -> None:
 
 if __name__ == "__main__":
     TRAY_DIR.mkdir(parents=True, exist_ok=True)
-    asyncio.run(main())
+    app_icons()
+    asyncio.run(tray_icons())
