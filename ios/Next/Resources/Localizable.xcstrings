@@ -3073,6 +3073,17 @@
         }
       }
     },
+    "App icon": {
+      "comment": "Appearance section: which icon Dot Next wears on the Home Screen",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama simgesi"
+          }
+        }
+      }
+    },
     "Appearance": {
       "comment": "Bot edit page: the section of how the bot looks\nComponent gallery (debug builds): a heading or sample text\nSettings row",
       "localizations": {
@@ -10139,17 +10150,6 @@
         }
       }
     },
-    "Interrupt what the agent is doing": {
-      "comment": "Composer long-press menu: what Steer now does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajanın yaptığı işin arasına gir"
-          }
-        }
-      }
-    },
     "Invoices and the books": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -15833,6 +15833,17 @@
         }
       }
     },
+    "Plush": {
+      "comment": "App icon choice: a soft, furry cream face on brown",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelüş"
+          }
+        }
+      }
+    },
     "Point the camera at the code in Dot › Settings › Phone on your Mac.": {
       "comment": "QR scan: what to point at",
       "localizations": {
@@ -16325,17 +16336,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görevlerin sana bıraktığı sorular"
-          }
-        }
-      }
-    },
-    "Queue": {
-      "comment": "Follow-up setting: queued after the run",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sıraya al"
           }
         }
       }
@@ -19639,6 +19639,17 @@
         }
       }
     },
+    "Something answered at your Mac's address, but not as Dot does: a proxy or a sign-in page may be in the way.": {
+      "comment": "Settings: the address answered the key's proof with neither a proof nor a refusal",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inin adresinde bir şey yanıt verdi ama Dot gibi değil: araya bir proxy ya da giriş sayfası girmiş olabilir."
+          }
+        }
+      }
+    },
     "Sound": {
       "comment": "Snapshots: the sound of a capture",
       "localizations": {
@@ -19745,17 +19756,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kalıcı talimatlar"
-          }
-        }
-      }
-    },
-    "Start after the current turn": {
-      "comment": "Composer long-press menu: what Queue does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu tur bitince başlar"
           }
         }
       }
@@ -19955,17 +19955,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durum · yarı kalın"
-          }
-        }
-      }
-    },
-    "Steer now": {
-      "comment": "Composer long-press menu: sends the draft into the run at work",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şimdi yönlendir"
           }
         }
       }
@@ -21412,6 +21401,17 @@
         }
       }
     },
+    "The file did not open": {
+      "comment": "Alert title: a video or a sound of the owner's message could not be played",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya açılmadı"
+          }
+        }
+      }
+    },
     "The file goes back to how it was before the task changed it.": {
       "comment": "Inspector: what the undo of a changed file does",
       "localizations": {
@@ -21430,6 +21430,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosya telefon için çok büyük; Mac'te aç."
+          }
+        }
+      }
+    },
+    "The icon could not be changed: %@": {
+      "comment": "Appearance: the app icon change failed; the system's reason follows",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simge değiştirilemedi: %@"
+          }
+        }
+      }
+    },
+    "The icon of Dot Next on this iPhone's Home Screen.": {
+      "comment": "Appearance: footer of the app icon choice",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Next'in bu iPhone'un ana ekranındaki simgesi."
           }
         }
       }
@@ -22039,6 +22061,17 @@
         }
       }
     },
+    "This address did not prove it holds this iPhone's key. Dot Next sends this once it does.": {
+      "comment": "Share sheet: the saved address did not prove it holds the phone's key, so the message is kept and goes later",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres bu iPhone'un anahtarını tuttuğunu kanıtlamadı. Dot Next bunu, adres kanıtladığında gönderecek."
+          }
+        }
+      }
+    },
     "This address did not prove it holds this phone's key, so the key was not sent. Pair again.": {
       "comment": "Diagnosis: the proof did not match",
       "localizations": {
@@ -22050,6 +22083,17 @@
         }
       }
     },
+    "This address did not prove it holds this phone's key. Pair again if this phone was removed.": {
+      "comment": "The saved address did not prove it holds this phone's key: it moved, or the Mac removed this phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres bu telefonun anahtarını tuttuğunu kanıtlamadı. Bu telefon Mac'ten kaldırıldıysa yeniden eşle."
+          }
+        }
+      }
+    },
     "This address did not prove it holds this phone's key; the key was not sent.": {
       "comment": "This Mac: the proof did not match",
       "localizations": {
@@ -22057,6 +22101,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu adres, bu telefonun anahtarını tuttuğunu kanıtlamadı; anahtar gönderilmedi."
+          }
+        }
+      }
+    },
+    "This address did not prove this phone's key": {
+      "comment": "The saved address did not prove it holds this phone's key, so the key was not sent: moved, or this phone was removed on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres bu telefonun anahtarını kanıtlamadı"
           }
         }
       }
@@ -23053,6 +23108,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'indeki Dot'u güncelle."
+          }
+        }
+      }
+    },
+    "Update Dot on your Mac. Dot Next sends this once it is updated.": {
+      "comment": "Share sheet: the Mac's Dot is too old to prove it holds the key, so the message is kept and goes later",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'indeki Dot'u güncelle. Dot Next bunu, Dot güncellendiğinde gönderecek."
           }
         }
       }
@@ -25436,6 +25502,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "bir hedef"
+          }
+        }
+      }
+    },
+    "appIcon.minimal": {
+      "comment": "App icon choice: the default icon, a cream hexagon face on dark grey",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sade"
           }
         }
       }

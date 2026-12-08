@@ -60,7 +60,7 @@ final class ShareModel {
         case reading
         case ready
         case sending
-        /// Kept for Dot Next to send: the Mac did not answer.
+        /// Kept for Dot Next to send, for the reason `keptBecause` says.
         case kept
     }
 
@@ -68,6 +68,7 @@ final class ShareModel {
     var note: String = ""
     var stage: Stage = .reading
     var problem: String?
+    var keptBecause: KeptReason = .noAnswer
     var target: ShareTarget = .newChat(agent: nil)
     var agents: [ShareChoice] = []
     var chats: [ShareChoice] = []
@@ -202,8 +203,9 @@ final class ShareModel {
             inbox.remove(kept)
             logger.info("shared to Dot: pictures=\(kept.files.count) addresses=\(self.shared.urls.count)")
             onDone()
-        } catch let error where error.isRetryable || (error.statusCode == 409 && error.detail.range(of: "being sent already", options: .caseInsensitive) != nil) {
+        } catch let error where keptForTheApp(error) != nil {
             logger.notice("shared message kept for the app: error=\(error.description, privacy: .public)")
+            keptBecause = keptForTheApp(error) ?? .noAnswer
             stage = .kept
         } catch {
             logger.error("sharing to Dot was refused: error=\(error.description, privacy: .public)")
@@ -240,6 +242,42 @@ enum ShareProblem: Error {
         case .tooLong: String(localized: "Dot did not take it: it is too long. Share less of it, then try again.", comment: "Share sheet: the daemon refused a message that is too long")
         case .refused(let code): String(localized: "Dot refused it (\(code)). Try again, or open Dot Next.", comment: "Share sheet: the daemon refused the message; the number is its status")
         }
+    }
+}
+
+/// Why a shared message was kept for Dot Next to send rather than sent.
+enum KeptReason: Equatable {
+    /// The Mac did not answer, or answered with a failure that passes.
+    case noAnswer
+    /// The address did not prove it holds this phone's key, so nothing was sent (item 2957): the app sends it once it does.
+    case unproven
+    /// The Mac's Dot has no `/api/proof`: the app sends it once Dot on the Mac is updated.
+    case daemonTooOld
+
+    var words: String {
+        switch self {
+        case .noAnswer:
+            String(localized: "Your Mac did not answer. Dot Next sends this when it reaches your Mac.", comment: "Share sheet: the message is kept and goes later")
+        case .unproven:
+            String(
+                localized: "This address did not prove it holds this iPhone's key. Dot Next sends this once it does.",
+                comment: "Share sheet: the saved address did not prove it holds the phone's key, so the message is kept and goes later")
+        case .daemonTooOld:
+            String(
+                localized: "Update Dot on your Mac. Dot Next sends this once it is updated.",
+                comment: "Share sheet: the Mac's Dot is too old to prove it holds the key, so the message is kept and goes later")
+        }
+    }
+}
+
+/// Whether a failed send is kept for Dot Next to send, and why (pure); `nil` for a refusal. Nothing went out when the
+/// proof stopped it (item 2957), so a moved address or an old Dot keeps the copy, as no answer does.
+func keptForTheApp(_ error: DaemonRequestError) -> KeptReason? {
+    switch error {
+    case .unproven: .unproven
+    case .daemonTooOld: .daemonTooOld
+    case .status(_, 409, _) where error.detail.range(of: "being sent already", options: .caseInsensitive) != nil: .noAnswer
+    default: error.isRetryable ? .noAnswer : nil
     }
 }
 
@@ -333,9 +371,7 @@ struct ShareView: View {
                 }
                 if model.stage == .kept {
                     Section {
-                        Label(
-                            String(localized: "Your Mac did not answer. Dot Next sends this when it reaches your Mac.", comment: "Share sheet: the message is kept and goes later"),
-                            systemImage: "clock")
+                        Label(model.keptBecause.words, systemImage: "clock")
                     }
                 }
                 if let problem: String = model.problem {

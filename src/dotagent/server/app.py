@@ -372,6 +372,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
         hook_hosts=frozenset(ctx.runtime.config.server.hook_hosts),
         phones=phones,
         held=partial(_phone_held, ctx),
+        routes=app.routes,
     )
     # Added last to be the outermost layer, so that the pages' answers go through gzip as much as the API's (item 381).
     app.add_middleware(GzipExceptEventStreams)

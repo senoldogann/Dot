@@ -144,16 +144,20 @@ async def _pending_question(runtime: Runtime, run_id: str) -> ApprovalRecord:
 
 
 async def _favicon_state(page: Page) -> str:
+    """The state the tab's icon names: the app icon with the state's spot (item 2970), an SVG document once the icon's
+    picture was read; until then the plain picture, which names none ("")."""
     href: str = await page.evaluate("document.querySelector('link[rel=\"icon\"]').href")
-    assert href.startswith("data:image/svg+xml,"), href
-    for state in ("idle", "working", "waiting", "done", "failed"):
+    if not href.startswith("data:image/svg+xml,"):
+        assert href.endswith("/icons/favicon-64.png"), href
+        return ""
+    for state in ("idle", "working", "waiting"):
         if f"data-state%3D%22{state}%22" in href:
             return state
     raise AssertionError(f"the favicon names no state: {href[:80]}")
 
 
-# The tab's icon is a data: URL (item 107: the page's Content-Security-Policy allows it); drawn as an image it has a
-# size.
+# The tab's icon is a data: URL (item 107: the page's Content-Security-Policy allows it) with the app icon's picture
+# inside it; drawn as an image it has a size.
 _ICON_LOADS: str = """
 new Promise((done) => {
   const image = new Image();
@@ -216,7 +220,7 @@ async def test_the_face_tells_the_state_through_a_runs_life_and_wears_the_name(
                 face = page.locator(".stage-title .avatar")
                 await expect(page.locator(".stage-name")).to_have_text(_NAME)
                 await expect(face).to_have_attribute("data-state", "waiting")
-                assert await _favicon_state(page) == "waiting"
+                await _favicon_becomes(page, "waiting")
                 assert await page.evaluate(_ICON_LOADS) > 0, "the tab's icon does not load under the page's policy"
                 await manager.decide(question.id, True, "test", "blue", None)
                 await expect(face).to_have_attribute("data-state", "working")

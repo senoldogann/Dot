@@ -1746,7 +1746,7 @@
     }
   },
   {
-    "description": "Make a PNG in the workspace; it shows in the chat. DRAW by default: svg (with a viewBox) or html (static, no scripts, no web addresses) for a logo, diagram, card, icon or chart; you see it and can redraw. photo (words) is for a photo-like image only: needs the owner's GOOGLE_API_KEY on a billed project, never draws instead; with image (an attachment's path or id) it edits that one. Give exactly one of svg, html, photo.",
+    "description": "Save and show a PNG. Give one of svg (viewBox), html (static, inline), or photo (requires a billed GOOGLE_API_KEY). Draw by default.",
     "name": "generate_image",
     "parameters": {
       "additionalProperties": false,
@@ -1770,7 +1770,7 @@
           "type": "string"
         },
         "image": {
-          "description": "With photo: the owner's attached picture to change, by its path as shown or its id (att_...).",
+          "description": "With photo: a picture attached to a message in this chat, by path or ID.",
           "maxLength": 1000,
           "minLength": 1,
           "type": "string"

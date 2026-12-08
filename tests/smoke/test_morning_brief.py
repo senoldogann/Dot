@@ -59,6 +59,11 @@ pytestmark = pytest.mark.asyncio(loop_scope="module")
 TOKEN: str = "morning-brief-token"
 OPUS: str = "anthropic:claude-opus-5-5"
 _WAIT_S: float = 60.0
+# A fresh page's first draw of Settings › Scheduled tasks (item 2966): the app, then the settings pages' modules and
+# the page's own, about 360 requests to the server this test runs in. On the gate's macOS runner, beside two other
+# workers, that took more than Playwright's 5 s at times (main's gate, 2026-12-08); here it takes 0.6 s, and 3 to 4.5 s
+# with the CPU slowed twentyfold.
+_FIRST_DRAW_MS: float = _WAIT_S * 1000
 _ZONE: ZoneInfo = ZoneInfo("Europe/Istanbul")
 _ACCOUNT_LIST: TypeAdapter[list[Account]] = TypeAdapter(list[Account])
 
@@ -702,7 +707,7 @@ async def test_the_settings_open_in_a_dialog_set_the_brief_the_list_labels_it_an
                 card: Locator = page.locator("[data-brief]")
                 switch: Locator = card.get_by_role("switch", name="Morning brief on")
                 settings: Locator = card.get_by_role("button", name="Morning brief settings")
-                await expect(card.get_by_role("heading", name="Morning brief")).to_be_visible()
+                await expect(card.get_by_role("heading", name="Morning brief")).to_be_visible(timeout=_FIRST_DRAW_MS)
                 await expect(switch).to_have_attribute("aria-checked", "false")
                 # The owner's schedules lead the page; the brief is a line under them (item 609).
                 assert await page.evaluate(
@@ -1104,7 +1109,7 @@ async def test_the_evening_check_in_card_switches_it_on_at_its_time_on_a_desktop
                 await page.goto(ui_url("127.0.0.1", port, TOKEN))
                 await page.goto(f"http://127.0.0.1:{port}/#/schedules")
                 card: Locator = page.locator("[data-checkin]")
-                await expect(card.get_by_role("heading", name="Evening check-in")).to_be_visible()
+                await expect(card.get_by_role("heading", name="Evening check-in")).to_be_visible(timeout=_FIRST_DRAW_MS)
                 switch: Locator = card.get_by_role("switch", name="Evening check-in on")
                 await expect(switch).to_have_attribute("aria-checked", "false")
                 await card.get_by_label("Check-in at").fill("19:30")

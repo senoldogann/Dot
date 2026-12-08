@@ -127,12 +127,32 @@ func failureWords(_ failure: SettingsFailure, macPlace: String) -> String {
             comment: "Settings: the daemon refused a phone's key; first argument its words, second where on the Mac")
     case .daemonTooOld:
         String(localized: "Update Dot on your Mac: this page needs a newer Dot.", comment: "Settings: the Mac's Dot lacks this page's route")
+    case .notYourDot:
+        String(localized: "This address did not prove it holds this phone's key. Pair again if this phone was removed.", comment: "The saved address did not prove it holds this phone's key: it moved, or the Mac removed this phone")
+    case .notDotsAnswer:
+        String(
+            localized: "Something answered at your Mac's address, but not as Dot does: a proxy or a sign-in page may be in the way.",
+            comment: "Settings: the address answered the key's proof with neither a proof nor a refusal")
     case .unreadable(let path):
         String(
             localized: "Your Mac answered with what this app cannot read (\(path)). Update Dot on the Mac or this app.",
             comment: "Settings: the daemon's answer did not decode; the argument is the route")
     case .other(let words):
         String(localized: "That did not work: \(words)", comment: "Settings: a read or write failed; the argument is the daemon's words")
+    }
+}
+
+/// The owner's words for a call the address's proof stopped (item 2957), or `nil` for any other failure: the error's
+/// `detail` is empty for it, and its `description` is the log's English.
+func proofWords(_ error: DaemonRequestError) -> String? {
+    switch error {
+    case .unproven:
+        String(
+            localized: "This address did not prove it holds this phone's key. Pair again if this phone was removed.",
+            comment: "The saved address did not prove it holds this phone's key: it moved, or the Mac removed this phone")
+    case .daemonTooOld:
+        String(localized: "Update Dot on your Mac", comment: "Chat subtitle: the Mac runs a Dot too old for this app")
+    default: nil
     }
 }
 
@@ -148,13 +168,13 @@ struct FailureBanner: View {
             Notice(tone: .failure, message: failureWords(failure, macPlace: macPlace), dismiss: nil)
             HStack(spacing: Space.s) {
                 switch failure {
-                case .unreachable:
+                case .unreachable, .notDotsAnswer:
                     NavigationLink(value: SettingsPage.mac) {
                         Text(String(localized: "Diagnose", comment: "Settings: opens the connection's diagnosis"))
                     }
                     .buttonStyle(SecondaryButtonStyle())
                     if let retry { retryButton(retry) }
-                case .keyRefused:
+                case .keyRefused, .notYourDot:
                     Button(String(localized: "Pair again", comment: "Settings: forgets the refused key and opens pairing")) { Task { await model.forget() } }
                         .buttonStyle(SecondaryButtonStyle())
                 case .notForAPhone:

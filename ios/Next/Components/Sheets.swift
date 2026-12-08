@@ -1,7 +1,7 @@
 import DotEngine
 import SwiftUI
 
-/// Dot's own face: a light disc with two dark eyes on the ground (the app icon's mark, D12). Agents other than Dot get
+/// Dot's own face: a light disc with two dark eyes on the ground (the mark of D12). Agents other than Dot get
 /// a neutral disc with a symbol; never a hue taken from an id.
 struct DotFace: View {
     let size: CGFloat

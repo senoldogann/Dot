@@ -181,6 +181,16 @@ final class ActivityDaemon: URLProtocol, @unchecked Sendable {
 
     override func startLoading() {
         let url: URL = request.url!
+        // The proof gate's ask (item 2957) is answered as the daemon answers it and is not one of the calls a
+        // test counts: the key these tests send is "k".
+        if url.path() == "/api/proof" {
+            let nonce: String = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "nonce" }?.value ?? ""
+            let body: Data = Data("{\"proof\":\"\(expectedProof(key: "k", nonce: nonce))\"}".utf8)
+            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: body)
+            client?.urlProtocolDidFinishLoading(self)
+            return
+        }
         let line: String = "\(request.httpMethod ?? "GET") \(url.path())"
         let body: Data? = request.httpBody ?? request.httpBodyStream.map(Self.read)
         let (code, text): (Int, String) = Self.lock.withLock {

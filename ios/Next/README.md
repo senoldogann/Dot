@@ -87,7 +87,8 @@ order of the microphones, `Data/VoiceRules.swift`). A call, Siri, the app leavin
 end a recording with what was heard.
 
 Wave N3 made Settings whole (`Settings/`): the reference's structure with Dot's pages. This Mac (status, address, the
-daemon's proof that it holds this phone's key, `GET /api/proof`, checked here and not yet a gate of the engine's reads; the diagnosis hop by hop,
+daemon's proof that it holds this phone's key, `GET /api/proof`, which since item 2957 every request with the key waits
+for; the diagnosis hop by hop,
 iPhone network → Tailscale → the Mac → Dot → the key, with Copy diagnostics and a trace id; Tailscale on the Mac;
 Forget this phone's key), Notifications (the three kinds of `/api/phone/push-settings`), General (Dot's and the owner's
 names, the language, the clock, Queue or Steer, the confirmation of deleting a chat, dictation's language), Appearance
@@ -361,5 +362,9 @@ waits for that file before each capture.
 
 ## The icon
 
-`swift ios/Next/scripts/make_icon.swift ios/Next/Resources/Assets.xcassets/AppIcon.appiconset`: a flat graphite tile
-with a light disc and two dark eyes (owner's decision D12), in the default, dark and tinted looks.
+`Resources/Assets.xcassets/AppIcon.appiconset` holds the default icon (item 2970): a cream hexagon face on graphite, one
+1024 px picture that iOS draws in every look. `AppIcon-Plush.appiconset` holds the second, a plush face on brown,
+compiled as an alternate icon (`ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` in `project.yml`); Settings › Appearance
+› App icon switches between them with `setAlternateIconName`, as the web's Appearance does for a browser. The two
+1024 px pictures are the masters of every size of the icon: `uv run python desktop/icons/render.py` draws the web's, the
+desktop app's and the `AppIconPreview-*` pictures the Settings cards show.

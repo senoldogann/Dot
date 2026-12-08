@@ -21,11 +21,12 @@ import os
 import re
 import secrets
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
+from starlette.routing import BaseRoute
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from dotagent.agent.pages import LIBRARY_HOSTS, PAGES_PREFIX
@@ -34,6 +35,7 @@ from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
 from dotagent.mcp.signin import CALLBACK_PATH
 from dotagent.server.callback_page import page_style
+from dotagent.server.phone_routes import PHONE_ROUTES, PhoneAccess, main_token_path, matched_phone_access
 from dotagent.server.phones import PairedPhones
 
 API_ROOT: str = "/api"
@@ -41,22 +43,6 @@ API_PREFIX: str = f"{API_ROOT}/"
 PROOF_PATH: str = f"{API_ROOT}/proof"
 PAIR_PATH: str = f"{API_ROOT}/phone/pair"
 PUBLIC_PATHS: frozenset[str] = frozenset({f"{API_ROOT}/health", PROOF_PATH, PAIR_PATH})
-# What answers the installation's token alone, never a phone's key (item 670): what opens or closes a way into Dot.
-# Making a pairing code, and the list of the phones that hold a key, with their removal; switching the iMessage channel
-# and pairing or removing a number of it (item 572). So a phone that is taken cannot open another way in to stay in
-# after it is removed, nor close the owner's.
-PAIRING_PATH: str = f"{API_ROOT}/phone/pairing"
-PHONES_PATH: str = f"{API_ROOT}/phone/phones"
-_WAYS_IN: frozenset[str] = frozenset(
-    {
-        PAIRING_PATH,
-        PHONES_PATH,
-        f"{API_ROOT}/channels/imessage/switch",
-        f"{API_ROOT}/channels/imessage/code",
-        f"{API_ROOT}/channels/imessage/confirm",
-        f"{API_ROOT}/channels/imessage/remove",
-    }
-)
 # The hooks (``docs/hooks.md``): a call to one, ``POST /api/hooks/<id>``, is signed with the hook's secret instead of
 # the token, so the guard lets that exact shape through without it (:func:`is_hook_call`); the rest of the hooks' routes
 # make and change a way into Dot, and answer the installation's token alone.
@@ -88,7 +74,7 @@ log = get_logger(__name__)
 
 # The files a launcher asks for outside any page of the UI, to draw the app it adds to a home screen or a dock (item
 # 410): a phone's own process fetches them, and reads them only when their headers let another origin do so.
-LAUNCHER_PATHS: tuple[str, ...] = ("/apple-touch-icon", "/icons/", "/favicon.svg", "/manifest.webmanifest")
+LAUNCHER_PATHS: tuple[str, ...] = ("/apple-touch-icon", "/icons/", "/manifest.webmanifest")
 # The pages of the UI load only their own scripts and styles, frame only pages of the server itself (the pages runs
 # showed), and nothing can frame them.
 SECURITY_HEADERS: tuple[tuple[str, str], ...] = (
@@ -159,6 +145,21 @@ def callback_headers() -> tuple[tuple[str, str], ...]:
 class Refusal(FrozenModel):
     status: int
     message: str
+
+
+_MAIN_TOKEN_REFUSAL: Refusal = Refusal(
+    status=_HTTP_FORBIDDEN,
+    message="a phone cannot open or close a way into Dot (a phone, a Messages number): do it on your Mac",
+)
+
+
+def _declared_phone_refusal(routes: Sequence[BaseRoute], scope: Scope) -> Refusal | None:
+    access: PhoneAccess | None = matched_phone_access(routes, scope)
+    if access is None:
+        return Refusal(status=_HTTP_FORBIDDEN, message="a phone cannot use this route: do it on your Mac")
+    if access is PhoneAccess.MAC_AT_GUARD:
+        return _MAIN_TOKEN_REFUSAL
+    return None
 
 
 def require_loopback(host: str) -> None:
@@ -308,12 +309,7 @@ def has_dot_segment(path: str) -> bool:
 def needs_main_token(path: str) -> bool:
     """Whether ``path`` answers the installation's token alone (item 670): what opens or closes a way into Dot, a phone,
     a number of the iMessage channel or a hook."""
-    return (
-        path in _WAYS_IN
-        or path.startswith(f"{PHONES_PATH}/")
-        or path == HOOKS_PATH
-        or path.startswith(f"{HOOKS_PATH}/")
-    )
+    return main_token_path(path)
 
 
 def from_a_phone(scope: Scope) -> bool:
@@ -402,10 +398,7 @@ def check_request(
         if phone is None:
             return Refusal(status=_HTTP_UNAUTHORIZED, message="a valid bearer token is required")
         if needs_main_token(path):
-            return Refusal(
-                status=_HTTP_FORBIDDEN,
-                message="a phone cannot open or close a way into Dot (a phone, a Messages number): do it on your Mac",
-            )
+            return _MAIN_TOKEN_REFUSAL
     return None
 
 
@@ -439,7 +432,7 @@ def check_phone_socket(
     path, one ``Host`` that names this server (its loopback address or a name of ``[server] reach``, as the phone's
     requests do), and no ``Origin``: a native app sends none, and a page that sends one is a page, which a phone's key
     does not let in. The ticket is still the socket's first message (:mod:`dotagent.voice.talk_tickets`)."""
-    if path != TALK_SOCKET_PATH:
+    if PHONE_ROUTES.get(f"WS {path}") is not PhoneAccess.PAIRED:
         return Refusal(status=_HTTP_FORBIDDEN, message="this server answers no WebSocket here")
     if len(hosts) != 1 or not host_is_local(hosts[0], port, reach):
         return Refusal(status=_HTTP_MISDIRECTED, message="this server answers only to its loopback address")
@@ -541,8 +534,10 @@ class LocalGuard:
         hook_hosts: frozenset[str],
         phones: PairedPhones | None = None,
         held: HeldPhone | None = None,
+        routes: Sequence[BaseRoute] = (),
     ) -> None:
         self._app: ASGIApp = app
+        self._routes: Sequence[BaseRoute] = routes
         # Whether a run holds a paired phone (item 2338); ``None`` where no phone can be held.
         self._held: HeldPhone | None = held
         self._token: str = token
@@ -596,9 +591,12 @@ class LocalGuard:
         secured: Send = _secured(send, response_headers(path))
         authorization: str | None = headers.get("authorization")
         bearer: str | None = bearer_token(authorization)
-        phone: str | None = None
-        if self._phones is not None and needs_token(path) and not token_matches(self._token, bearer):
-            phone = self._phones.authenticate(bearer)
+        # A phone may carry its key to a public page, but the key does not open that page and must not change its
+        # response. Still recognize it so it cannot reach a new endpoint with no declaration at a public address.
+        paired: str | None = None
+        if self._phones is not None and not token_matches(self._token, bearer):
+            paired = self._phones.authenticate(bearer)
+        phone: str | None = paired if needs_token(path) else None
         refusal: Refusal | None = check_request(
             path,
             headers.get("host"),
@@ -611,6 +609,8 @@ class LocalGuard:
             (self._reach | self._hook_hosts) if is_hook_call(path) else self._reach,
             phone,
         )
+        if refusal is None and paired is not None:
+            refusal = _declared_phone_refusal(self._routes, scope)
         if refusal is None and phone is not None and self._held is not None:
             refusal = held_phone_refusal(str(scope.get("method", "")), path, self._held(phone))
         if refusal is None:

@@ -1,10 +1,8 @@
 // Dot's face as the state: one character (actors.js), five states, the same wherever it shows. `idle` is still,
 // `working` wears the attentive look and pulses, `waiting` wears the notification pastille, `done` smiles for a moment,
-// `failed` is sad. The favicon and the notification icon carry the same face, drawn as a standalone SVG. The name Dot
+// `failed` is sad. The tab and the notifications wear the app icon instead (item 2970, appicon.js). The name Dot
 // answers to in the greeting and at the head of a run is a preference of this browser.
 
-import { DOT_ID, FACE_OF_STATE, lookOf } from "./actors.js";
-import { stillSvg } from "./character/still.js";
 import { readPref, writePref } from "./prefs.js";
 
 const NAME_KEY = "dot.name";
@@ -29,16 +27,6 @@ export function overallState(snapshot) {
   }
   const active = snapshot.status === null ? 0 : snapshot.status.active_runs.length;
   return active > 0 ? "working" : "idle";
-}
-
-/** The face as a standalone SVG document, for the favicon and the notification icon: Dot's character in the state. */
-function faceSvg(state) {
-  const { animation, expression } = FACE_OF_STATE[state];
-  return stillSvg(lookOf(DOT_ID, null), animation, expression, state);
-}
-
-export function faceDataUrl(state) {
-  return `data:image/svg+xml,${encodeURIComponent(faceSvg(state))}`;
 }
 
 /** The name Dot answers to here. */

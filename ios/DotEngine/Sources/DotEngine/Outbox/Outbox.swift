@@ -38,6 +38,8 @@ public actor Outbox {
     private var activeUpload: (item: String, token: UUID, task: Task<Result<String, DaemonRequestError>, Never>)?
     private static let receiptWait: Double = 120
     private static let receiptPoll: Double = 5
+    /// How long a doing held for the address's proof waits before it is tried again (item 2957), unless woken sooner.
+    private static let heldWait: Double = 30
     private var receiptCheck: (id: String, at: Double)?
     private var draining: Task<Void, Never>?
     private var suspended: Bool = false
@@ -375,6 +377,17 @@ public actor Outbox {
                         receiptCheck = (item.id, current + Self.receiptPoll)
                         save()
                     }
+                } else if !isBeingSent(failure), deliveryVerdict(failure, failures: failures) == .hold {
+                    // The address did not prove it holds the key, so nothing went out (item 2957): the doing waits,
+                    // its try uncounted (no key of it can have reached the Mac), until the address proves itself.
+                    if let held: Int = items.firstIndex(where: { $0.id == item.id && $0.phase == .sending }) {
+                        items[held].phase = .waiting
+                        items[held].attachmentUpload = nil
+                        items[held].attempts -= 1
+                        save()
+                    }
+                    logger.warning("outbox held until the address proves itself id=\(item.id, privacy: .public) error=\(failure.description, privacy: .public)")
+                    await waker.wait(seconds: Self.heldWait, clock: clock, seen: seen)
                 } else if !isBeingSent(failure), deliveryVerdict(failure, failures: failures) == .again {
                     if let again: Int = items.firstIndex(where: { $0.id == item.id }) {
                         items[again].phase = .waiting
@@ -423,6 +436,10 @@ public actor Outbox {
             }
         } catch {
             logger.warning("outbox receipt read failed id=\(item.id, privacy: .public) error=\(error.description, privacy: .public)")
+            if deliveryVerdict(error, failures: 1) == .hold {
+                holdReceipt(item)
+                return
+            }
         }
         guard !suspended, items.contains(where: { $0.id == item.id && $0.receiptDeadline == item.receiptDeadline }) else { return }
         if final {
@@ -430,6 +447,16 @@ public actor Outbox {
         } else {
             receiptCheck = (item.id, clock.now() + Self.receiptPoll)
         }
+    }
+
+    /// The receipt could not be asked because the address did not prove it holds the key (item 2957): the message waits,
+    /// as a held sending does, and its wait for the receipt starts again, so it is never refused for a proof that failed.
+    private func holdReceipt(_ item: OutboxItem) {
+        guard !suspended, let at: Int = items.firstIndex(where: { $0.id == item.id && $0.receiptDeadline == item.receiptDeadline }) else { return }
+        let current: Double = clock.now()
+        items[at].receiptDeadline = current + Self.receiptWait
+        receiptCheck = (item.id, current + Self.heldWait)
+        save()
     }
 
     /// 409 "the message is being sent already": the same key's first sending is under way on the Mac.

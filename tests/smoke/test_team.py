@@ -515,7 +515,7 @@ async def test_an_agent_of_a_ready_team_hands_its_teammate_a_part_from_its_own_c
 
 
 async def test_a_group_chat_hands_every_agent_its_part_at_once_with_the_chats_conversation(
-    runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
+    runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Item 831: in a chat with a team, the run that leads it says the plan and sends each agent its part in one reply;
     the agents work at once, each reading who is in the chat, its part and the chat's conversation, fenced, and its
@@ -543,23 +543,32 @@ async def test_a_group_chat_hands_every_agent_its_part_at_once_with_the_chats_co
         ),
     )
     MODEL.requests.clear()
-    MODEL.script = ScriptedProvider(
-        _PROVIDER,
-        [
-            plan,
-            _turn(FINISH_TOOL, {"answer": "My part is done.", "success": True}),
-            _turn(FINISH_TOOL, {"answer": "My part is done.", "success": True}),
-            _turn(FINISH_TOOL, {"answer": "My part is done.", "success": True}),
-            _turn(FINISH_TOOL, {"answer": "Dates are set and the post is drafted.", "success": True}),
-        ],
-    )
-    started = await client.post(
-        "/api/runs", json={"goal": "Plan the launch of the app", "approvals": "yolo", "team_id": team.json()["id"]}
-    )
+    goal: str = "Plan the launch of the app"
+    lead_answer: str = "Dates are set and the post is drafted."
+
+    async def play_group_turn(request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        MODEL.requests.append(request)
+        opening: str = next(message.content for message in request.messages if message.role == "user")
+        if opening == goal:
+            turn: ScriptedTurn = (
+                _turn(FINISH_TOOL, {"answer": lead_answer, "success": True})
+                if any(message.role == "assistant" for message in request.messages)
+                else plan
+            )
+        else:
+            # Peers can receive a message from an agent that finished first and need another finish.
+            turn = _turn(FINISH_TOOL, {"answer": "My part is done.", "success": True})
+        return await ScriptedProvider(_PROVIDER, [turn]).complete(request, sink)
+
+    monkeypatch.setattr(MODEL, "complete", play_group_turn)
+    started = await client.post("/api/runs", json={"goal": goal, "approvals": "yolo", "team_id": team.json()["id"]})
     assert started.status_code == 201, started.text
     run_id: str = started.json()["id"]
     async with asyncio.timeout(_RUN_WAIT_S):
-        assert (await manager.wait(run_id)).status == "done"
+        lead: RunRecord = await manager.wait(run_id)
+        assert (lead.status, lead.result) == ("done", lead_answer)
+        for child in await runtime.store.list_child_runs(run_id):
+            await manager.wait(child.id)
     # The lead is told the chat is a group chat and how to lead it.
     lead_prompt: str = _system(MODEL.requests[0])
     assert "This chat is a group chat" in lead_prompt and "naming each agent as @Name" in lead_prompt
@@ -576,7 +585,9 @@ async def test_a_group_chat_hands_every_agent_its_part_at_once_with_the_chats_co
     # Each agent read the group, its part and the chat's conversation, fenced.
     every: list[str] = [
         next(message.content for message in request.messages if message.role == "user")
-        for request in MODEL.requests[1:4]
+        for request in MODEL.requests[1:]
+        if "This chat is a group chat" not in _system(request)
+        and not any(message.role == "assistant" for message in request.messages)
     ]
     assert "Check the budget." in every
     openings: list[str] = [opening for opening in every if opening != "Check the budget."]

@@ -360,12 +360,6 @@ public let secretLeastCharacters: Int = 8
 
 // MARK: The composer
 
-/// What a follow-up does while a run works (D10): queued after the run (default) or sent into it.
-public enum FollowUp: String, CaseIterable, Codable, Sendable {
-    case queue
-    case steer
-}
-
 /// What a press of the composer's button does.
 public enum ComposerAction: Sendable, Equatable {
     case send

@@ -129,7 +129,8 @@ extension DaemonAPI {
 
     /// Where a player streams the video or the sound at `path` from, in ranges, and the headers its requests carry: a
     /// player has no other way to carry the phone's key (item 2671).
-    public func fileMedia(path: String) -> (url: URL, headers: [String: String]) {
+    public func fileMedia(path: String) async throws(DaemonRequestError) -> (url: URL, headers: [String: String]) {
+        try await proveDaemon()
         let built: URLRequest = request(method: "GET", path: "/api/files/media", query: [URLQueryItem(name: "path", value: path)], body: nil)
         var headers: [String: String] = built.allHTTPHeaderFields ?? [:]
         headers["Accept"] = nil
@@ -148,6 +149,11 @@ extension DaemonAPI {
     /// Cancelling the task that calls it stops the transfer. Whatever stops it, a failure or a cancel or the ceiling, the
     /// partial file is removed before it throws.
     public func saveFileMedia(path: String, to destination: URL, limit: Int) async throws(MediaSaveFailure) {
+        do {
+            try await proveDaemon()
+        } catch {
+            throw .request(error)
+        }
         let route: String = "/api/files/media"
         var built: URLRequest = request(method: "GET", path: route, query: [URLQueryItem(name: "path", value: path)], body: nil)
         built.setValue("*/*", forHTTPHeaderField: "Accept")
@@ -158,9 +164,10 @@ extension DaemonAPI {
         do {
             (bytes, response) = try await streamSession.bytes(for: built)
         } catch let error as URLError {
-            throw error.code == .cancelled ? MediaSaveFailure.cancelled : MediaSaveFailure.request(.transport(path: route, underlying: error))
+            if error.code == .cancelled { throw .cancelled }
+            throw .request(await lost(error, path: route))
         } catch {
-            throw .request(.transport(path: route, underlying: URLError(.unknown)))
+            throw .request(await lost(URLError(.unknown), path: route))
         }
         guard let http: HTTPURLResponse = response as? HTTPURLResponse else {
             throw .request(.transport(path: route, underlying: URLError(.badServerResponse)))

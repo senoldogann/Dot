@@ -35,6 +35,7 @@ from dotagent.updates.plan import (
     CargoInstall,
     Install,
     InstallField,
+    NpmInstall,
     Program,
     ProgramCheck,
     UnknownInstall,
@@ -42,13 +43,15 @@ from dotagent.updates.plan import (
     back_argv,
     decide,
     install_of,
+    npm_postinstall_argv,
     parse_release,
     parse_version,
     shown,
     tool_of,
+    unexpected_install_scripts,
     update_argv,
 )
-from dotagent.updates.registries import crate_newest, npm_tag, pypi_newest
+from dotagent.updates.registries import crate_newest, npm_scripts, npm_tag, pypi_newest
 from dotagent.updates.state import PinnedPackage, ProgramRecord, UpdatesState
 
 log = get_logger(__name__)
@@ -63,7 +66,7 @@ _OUTPUT_KEPT: int = 1200
 # How much of it the owner is told.
 _TOLD_KEPT: int = 400
 
-type UpdateResult = Literal["updated", "failed", "went_back", "back_failed"]
+type UpdateResult = Literal["updated", "failed", "went_back", "back_failed", "held", "check_failed"]
 
 
 class CommandOutput(FrozenModel):
@@ -169,6 +172,33 @@ async def installed_now(program: Program, config: AppConfig, env: Mapping[str, s
     )
 
 
+async def _check_npm_scripts(client: httpx.AsyncClient, program: Program, check: ProgramCheck) -> ProgramCheck:
+    """Hold an npm release with an unapproved install hook, or report a failed registry check."""
+    if check.state != "newer" or not isinstance(check.install, NpmInstall):
+        return check
+    try:
+        scripts: frozenset[str] = await npm_scripts(client, program.package, check.newest)
+    except UpdateError as error:
+        log.warning("update_scripts_not_read", program=program.id, error=error.message, context=error.context)
+        return check.model_copy(update={"state": "check_failed", "why": str(error)})
+    unexpected: tuple[str, ...] = unexpected_install_scripts(program, scripts)
+    if unexpected:
+        why: str = (
+            f"{program.name} {check.newest} is held: {program.package} declares unapproved npm lifecycle "
+            f"scripts: {', '.join(unexpected)}. Review the package, then update it manually "
+            "or update the allowlist in dotagent.updates.plan."
+        )
+        log.warning(
+            "update_held_for_npm_scripts",
+            program=program.id,
+            package=program.package,
+            newest=check.newest,
+            scripts=unexpected,
+        )
+        return check.model_copy(update={"state": "held", "why": why})
+    return check
+
+
 async def check_program(
     program: Program, config: AppConfig, env: Mapping[str, str], client: httpx.AsyncClient, failed_version: str
 ) -> ProgramCheck:
@@ -199,7 +229,8 @@ async def check_program(
             why=str(error),
         )
     skipped: bool = program.id in config.updates.skip
-    return decide(program, found, install, installed, newest, skipped, failed_version)
+    check: ProgramCheck = decide(program, found, install, installed, newest, skipped, failed_version)
+    return await _check_npm_scripts(client, program, check)
 
 
 async def _pinned_packages(client: httpx.AsyncClient) -> list[PinnedPackage]:
@@ -291,6 +322,20 @@ def _copy_over(source: Path, target: Path) -> None:
     os.replace(beside, target)
 
 
+async def _run_install(
+    program: Program, install: Install, argv: tuple[str, ...], env: Mapping[str, str]
+) -> CommandOutput:
+    """Install with the package manager, then run only a specifically allowed npm postinstall."""
+    timeout_s: float = INSTALL_TIMEOUT_S[install.kind]
+    installed: CommandOutput = await run_tool(argv, env, timeout_s)
+    if installed.code != 0 or not isinstance(install, NpmInstall):
+        return installed
+    postinstall: tuple[str, ...] = npm_postinstall_argv(program, install, argv[0])
+    if not postinstall:
+        return installed
+    return await run_tool(postinstall, env, timeout_s)
+
+
 async def _put_back(
     program: Program, check: ProgramCheck, install: Install, tool: str, env: Mapping[str, str], kept_dir: Path
 ) -> str:
@@ -303,9 +348,8 @@ async def _put_back(
         except OSError as error:
             return f"the kept program could not be copied back to {real}: {error}"
     else:
-        timeout_s: float = INSTALL_TIMEOUT_S[install.kind]
-        back: CommandOutput = await run_tool(
-            back_argv(program, install, check.path, tool, check.installed), env, timeout_s
+        back: CommandOutput = await _run_install(
+            program, install, back_argv(program, install, check.path, tool, check.installed), env
         )
         if back.code != 0:
             return back.told()
@@ -342,14 +386,13 @@ async def update_program(
         kept: Path = _kept_path(kept_dir, program)
         await asyncio.to_thread(kept.parent.mkdir, mode=0o700, parents=True, exist_ok=True)
         await asyncio.to_thread(shutil.copy2, real, kept)
-    ran: CommandOutput = await run_tool(
-        update_argv(program, install, check.path, tool, new), env, INSTALL_TIMEOUT_S[install.kind]
-    )
+    argv: tuple[str, ...] = update_argv(program, install, check.path, tool, new)
+    ran: CommandOutput = await _run_install(program, install, argv, env)
     why: str = ran.told() if ran.code != 0 else await _sound(program, Path(check.path), env, new)
     if why == "":
         return outcome("updated", f"{program.name} was updated from {old} to {new}.", ran.told())
     still: str = await version_text(Path(check.path), env)
-    if ran.code != 0 and parse_version(still) == parse_version(old):
+    if ran.code != 0 and ran.argv == argv and parse_version(still) == parse_version(old):
         return outcome("failed", f"{program.name} could not be updated to {new}; {old} still runs.", why)
     went_back: str = await _put_back(program, check, install, tool, env, kept_dir)
     if went_back == "":
@@ -384,6 +427,9 @@ def _after(record: ProgramRecord, outcome: UpdateOutcome, now: float) -> Program
     """The record of a program once ``outcome`` happened: an update leaves it at the newest, a failure keeps the version
     that failed so that it is not tried again."""
     check: ProgramCheck = record.check
+    if outcome.result in ("held", "check_failed"):
+        checked: ProgramCheck = check.model_copy(update={"state": outcome.result, "why": outcome.line})
+        return record.model_copy(update={"check": checked, "last": outcome.line, "last_at": now})
     if outcome.result == "updated":
         updated: ProgramCheck = check.model_copy(update={"installed": check.newest, "state": "up_to_date", "why": ""})
         return ProgramRecord(check=updated, failed_version="", last=outcome.line, last_at=now)
@@ -403,9 +449,19 @@ def _changed(record: ProgramRecord, now: Installed | None) -> str:
     return ""
 
 
+async def _preflight_update(
+    program: Program, check: ProgramCheck, client: httpx.AsyncClient, env: Mapping[str, str], kept_dir: Path
+) -> UpdateOutcome:
+    checked: ProgramCheck = await _check_npm_scripts(client, program, check)
+    if checked.state in ("held", "check_failed"):
+        return UpdateOutcome(program=program.id, result=checked.state, line=checked.why, detail="")
+    return await _update_or_fail(program, checked, env, kept_dir)
+
+
 async def install_due(
     state: UpdatesState,
     config: AppConfig,
+    client: httpx.AsyncClient,
     env: Mapping[str, str],
     kept_dir: Path,
     idle: Callable[[], Awaitable[bool]],
@@ -439,7 +495,7 @@ async def install_due(
             await save(current)
             continue
         log.info("update_started", program=program.id, installed=record.check.installed, newest=record.check.newest)
-        outcome: UpdateOutcome = await _update_or_fail(program, record.check, env, kept_dir)
+        outcome: UpdateOutcome = await _preflight_update(program, record.check, client, env, kept_dir)
         if outcome.result == "updated":
             log.info("update_done", program=program.id, line=outcome.line)
         else:

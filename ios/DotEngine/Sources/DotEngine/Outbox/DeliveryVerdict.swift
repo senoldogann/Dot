@@ -5,6 +5,9 @@ import Foundation
 public enum DeliveryVerdict: Sendable, Equatable {
     case again
     case refuse
+    /// The address did not prove it holds the key (item 2957), so nothing was sent: the doing waits, uncounted, and goes
+    /// once the address proves itself (fixed, the Mac updated, or the phone paired again, which clears the outbox).
+    case hold
 }
 
 /// The most failures in a row a doing is tried again for when the Mac answered with a failure that may pass (a 5xx, 408,
@@ -27,9 +30,11 @@ public func isBeingSentAlready(_ body: String) -> Bool {
 ///   refused at once (the stall of 2026-11-28: a photo's upload refused with 507 was tried again unseen for minutes).
 /// - Another 5xx, 408, 429: tried again up to ``mostAnsweredFailures`` times.
 /// - No answer: tried again up to ``mostUnansweredFailures`` times.
+/// - The proof's answer stopped it (another key's proof, a daemon with no `/api/proof`, an unreadable answer): held.
 /// - Any other answer: refused.
 public func deliveryVerdict(_ failure: DaemonRequestError, failures: Int) -> DeliveryVerdict {
     switch failure {
+    case .status("/api/proof", _, _), .unproven, .proofUnanswered, .daemonTooOld: .hold
     case .status(_, 409, let body): isBeingSentAlready(body) ? .again : .refuse
     case .status(_, 507, _), .status(_, 413, _): .refuse
     case .status: failure.isRetryable && failures < mostAnsweredFailures ? .again : .refuse

@@ -5,7 +5,8 @@
 // you asked to be told even then. They say what the daemon's pushes say (notify/push.py), word for word.
 
 import { api } from "./api.js";
-import { faceDataUrl, overallState } from "./face.js";
+import { appIconFile, currentAppIcon, paintTabIcon } from "./appicon.js";
+import { overallState } from "./face.js";
 import { goTo } from "./hop.js";
 import { readPref, writePref } from "./prefs.js";
 import { getSnapshot, onChange, onLifecycle } from "./state.js";
@@ -21,7 +22,6 @@ const FINISHED_TITLE = { done: t("attention.aTaskIsDone"), failed: t("attention.
 const ASKING_TITLE = { question: t("attention.dotHasAQuestion"), handoff: t("attention.dotNeedsYourHelp") };
 const DRAFT_TITLE = { mail: t("attention.dotDraftedAnEmail"), message: t("attention.dotDraftedAMessage") };
 
-const FINISHED_FACE = { done: "done", failed: "failed", blocked: "waiting" };
 const TASK_BODY = t("attention.openDotToSeeIt");
 // The line breaks of Python's str.splitlines, so that the first line of a result is the one the push shows.
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the control characters are the line breaks str.splitlines knows
@@ -29,15 +29,13 @@ const LINE_BREAK = /\r\n|[\n\v\f\r\x1c-\x1e\x85\u2028\u2029]/;
 
 let pageTitle = "Dot";
 
-/** The tab's title counts the approvals that wait; its icon is the face in the state of the whole of Dot. */
+/** The tab's title counts the approvals that wait; its icon is the app icon with the spot of the state of the whole of
+ * Dot (item 2970). */
 function paintTitle() {
   const snapshot = getSnapshot();
   const waiting = snapshot.approvals.length;
   document.title = waiting === 0 ? pageTitle : `(${waiting}) ${pageTitle}`;
-  const link = document.querySelector('link[rel="icon"]');
-  if (link instanceof HTMLLinkElement) {
-    link.href = faceDataUrl(overallState(snapshot));
-  }
+  paintTabIcon(overallState(snapshot));
 }
 
 /** Set the title of the page; the number of approvals that wait comes in front of it. */
@@ -158,13 +156,13 @@ export function reportDismissed(route, via) {
 }
 
 /** In the desktop shell the notification is the system's; a click brings Dot to the front, where Waiting for you leads on. */
-function tell({ title, body, tag, route, state, counted }) {
+function tell({ title, body, tag, route, counted }) {
   const bridge = shell();
   if (bridge !== null) {
     bridge.sendNotification({ title, body });
     return;
   }
-  const note = new Notification(title, { body, tag, icon: faceDataUrl(state) });
+  const note = new Notification(title, { body, tag, icon: appIconFile(currentAppIcon(), "icon-192.png") });
   let opened = false;
   note.addEventListener("click", () => {
     opened = true;
@@ -182,7 +180,7 @@ function tell({ title, body, tag, route, state, counted }) {
 
 function tellAboutApproval(event) {
   const { approval_id: id, severity } = event.data;
-  tell({ title: ASKING_TITLE[severity] ?? t("attention.dotAsksForApproval"), body: TASK_BODY, tag: `approval-${id}`, route: `#/runs/${event.run_id}`, state: "waiting", counted: false });
+  tell({ title: ASKING_TITLE[severity] ?? t("attention.dotAsksForApproval"), body: TASK_BODY, tag: `approval-${id}`, route: `#/runs/${event.run_id}`, counted: false });
 }
 
 /** The first line of `text` that is not blank; nothing when there is none. */
@@ -197,7 +195,6 @@ function endNote(runId, status, result) {
     body: shorten(firstLine(typeof result === "string" ? result : "")),
     tag: `run-${runId}`,
     route: `#/runs/${runId}`,
-    state: FINISHED_FACE[status] ?? "idle",
     counted: true,
   };
 }
@@ -219,7 +216,6 @@ async function tellAboutEnd(event) {
     body: TASK_BODY,
     tag: `run-${run.id}`,
     route: `#/runs/${run.id}`,
-    state: FINISHED_FACE[status],
     counted: true,
   });
 }
@@ -232,14 +228,13 @@ function tellAboutDraft(event) {
     body: shorten(`To ${to.join(", ")}: ${channel === "mail" ? subject : body}`),
     tag: `draft-${id}`,
     route: `#/runs/${event.run_id}`,
-    state: "waiting",
     counted: false,
   });
 }
 
 function tellAboutMissedFiring(event) {
   const { schedule_id: id, name, status } = event.data;
-  tell({ title: t("attention.aScheduleDidNotRun"), body: shorten(`${name}: ${status}`), tag: `schedule-${id}`, route: "#/settings/schedules", state: "failed", counted: false });
+  tell({ title: t("attention.aScheduleDidNotRun"), body: shorten(`${name}: ${status}`), tag: `schedule-${id}`, route: "#/settings/schedules", counted: false });
 }
 
 /** The end of a schedule's run that its level tells (item 461). */
@@ -258,7 +253,6 @@ function tellAboutStoppedSchedule(event) {
     body: shorten(t("attention.nameItsLastFailuresTasks", { name, failures })),
     tag: `schedule-${id}`,
     route: "#/settings/schedules",
-    state: "failed",
     counted: false,
   });
 }
@@ -266,7 +260,7 @@ function tellAboutStoppedSchedule(event) {
 /** What Dot tells you on its own, the morning brief and the watchers (items 570 and 571): the title, the text and the page it opens, as pushed. */
 function tellAboutOwner(event) {
   const { title, text, url } = event.data;
-  tell({ title, body: shorten(text), tag: `owner-${event.ts}`, route: url, state: "idle", counted: true });
+  tell({ title, body: shorten(text), tag: `owner-${event.ts}`, route: url, counted: true });
 }
 
 /** What a failure to notify costs: nothing but a line in the console, so it never stops the page from updating. */

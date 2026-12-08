@@ -25,7 +25,9 @@ _HOMEBREW_PARTS: frozenset[str] = frozenset({"Cellar", "Caskroom"})
 
 class Program(FrozenModel):
     """A program Dot updates: its ``registry`` and ``package`` there, the npm dist-tag it follows (``""`` for a crate),
-    the file name of its program, and ``below``, the first version Dot must not install, with why."""
+    the file name of its program, ``below``, the first version Dot must not install, with why, and
+    the npm lifecycle scripts Dot may run (``scripts_allowed``) and the known hooks it skips
+    (``scripts_ignored``, item 2954)."""
 
     id: UpdatedProgram
     name: str
@@ -35,6 +37,8 @@ class Program(FrozenModel):
     binary: str
     below: Version | None
     below_why: str
+    scripts_allowed: tuple[str, ...]
+    scripts_ignored: tuple[str, ...]
 
 
 CLAUDE_CODE: Program = Program(
@@ -47,6 +51,11 @@ CLAUDE_CODE: Program = Program(
     binary="claude",
     below=None,
     below_why="",
+    # Read from the registry's package.json (2026-12-08): "postinstall": "node install.cjs" puts the native program
+    # in place, and without it the command left behind is a placeholder that only says so.
+    scripts_allowed=("postinstall",),
+    # The published package declares a release guard for its own publishing workflow.
+    scripts_ignored=("prepare",),
 )
 OPENCODE: Program = Program(
     id="opencode",
@@ -57,6 +66,10 @@ OPENCODE: Program = Program(
     binary="opencode",
     below=(2, 0, 0),
     below_why="OpenCode 2 drops the API Dot speaks to OpenCode's server (item 809); Dot runs OpenCode 1",
+    # Read from the registry's package.json (2026-12-08): "postinstall": "node ./postinstall.mjs" puts the native
+    # program in place, and without it the command left behind only says the script was not run.
+    scripts_allowed=("postinstall",),
+    scripts_ignored=(),
 )
 FIRECRAWL_LOCAL: Program = Program(
     id="firecrawl_local",
@@ -67,6 +80,8 @@ FIRECRAWL_LOCAL: Program = Program(
     binary="firecrawl-local",
     below=None,
     below_why="",
+    scripts_allowed=(),
+    scripts_ignored=(),
 )
 PROGRAMS: tuple[Program, ...] = (CLAUDE_CODE, OPENCODE, FIRECRAWL_LOCAL)
 
@@ -220,6 +235,7 @@ def update_argv(program: Program, install: Install, program_path: str, tool: str
                 prefix,
                 "--no-audit",
                 "--no-fund",
+                "--ignore-scripts",
                 f"{program.package}@{version}",
             )
         case ClaudeInstall():
@@ -253,6 +269,45 @@ def back_argv(program: Program, install: Install, program_path: str, tool: str, 
             return update_argv(program, install, program_path, tool, version)
         case CargoInstall() | UnknownInstall():
             raise ValueError(f"{program.name} is not put back with a command: {install.kind}")
+
+
+_NPM_INSTALL_LIFECYCLE: frozenset[str] = frozenset(
+    {
+        "dependencies",
+        "preinstall",
+        "install",
+        "postinstall",
+        "prepublish",
+        "preprepare",
+        "prepare",
+        "postprepare",
+    }
+)
+
+
+def unexpected_install_scripts(program: Program, scripts: frozenset[str]) -> tuple[str, ...]:
+    """The published install lifecycle hooks that have not been approved for this program."""
+    hooks: set[str] = set(_NPM_INSTALL_LIFECYCLE)
+    for script in program.scripts_allowed:
+        hooks.update((f"pre{script}", f"post{script}"))
+    return tuple(sorted(hooks.intersection(scripts).difference(program.scripts_allowed, program.scripts_ignored)))
+
+
+def npm_postinstall_argv(program: Program, install: NpmInstall, tool: str) -> tuple[str, ...]:
+    """Run the vetted hook in this package alone, with npm's surrounding hooks disabled."""
+    if "postinstall" not in program.scripts_allowed:
+        return ()
+    package: Path = Path(install.prefix) / "lib" / "node_modules" / program.package
+    return (
+        tool,
+        "--prefix",
+        str(package),
+        "--ignore-scripts",
+        "--if-present",
+        "--workspaces=false",
+        "run",
+        "postinstall",
+    )
 
 
 def tool_of(install: Install) -> str | None:

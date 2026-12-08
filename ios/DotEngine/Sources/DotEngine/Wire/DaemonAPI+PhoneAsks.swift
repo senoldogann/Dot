@@ -9,6 +9,7 @@ extension DaemonAPI {
 
     /// The next ask for this phone, or `nil` when the daemon had none in its wait (204). Only a phone's key may.
     public func nextAsk() async throws(DaemonRequestError) -> PhoneAsk? {
+        try await proveDaemon()
         let path: String = "/api/phone/asks/next"
         var built: URLRequest = request(method: "GET", path: path, query: [], body: nil)
         built.timeoutInterval = Self.askWait
@@ -19,9 +20,9 @@ extension DaemonAPI {
             // The stream session: the request session gives up after 10 s of silence, and this one waits 20.
             (data, response) = try await streamSession.data(for: built)
         } catch let error as URLError {
-            throw .transport(path: path, underlying: error)
+            throw await lost(error, path: path)
         } catch {
-            throw .transport(path: path, underlying: URLError(.unknown))
+            throw await lost(URLError(.unknown), path: path)
         }
         guard let http: HTTPURLResponse = response as? HTTPURLResponse else {
             throw .transport(path: path, underlying: URLError(.badServerResponse))
@@ -85,6 +86,14 @@ public actor PhoneAskLoop {
                 attempt = 0
             } catch {
                 if Task.isCancelled { return }
+                // A Dot too old to have the proof stops the asks; an address that did not prove it holds the key (item
+                // 2957) was sent nothing and falls through: asked again below with the growing wait, so the asks come
+                // again by themselves once it proves itself.
+                if case .daemonTooOld = error {
+                    logger.warning("asks stopped: the Mac's Dot has no /api/proof")
+                    loop = nil
+                    return
+                }
                 if let code: Int = error.statusCode, [401, 403, 404].contains(code) {
                     // The key is refused, or the daemon is older than item 2051: nothing to ask again until the app starts again.
                     logger.warning("asks stopped path=/api/phone/asks/next status=\(code, privacy: .public)")

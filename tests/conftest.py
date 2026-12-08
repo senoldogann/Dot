@@ -33,6 +33,11 @@ Support/Dot`` or ``~/Library/Logs/Dot`` fails, as :func:`_owners_dot_stays_their
 :func:`_a_test_stays_out_of_the_owners_dot` say. A run that holds ``live``, ``hosted``, ``internet`` or ``desktop``
 tests is the owner's own run on their Mac and keeps what it was given.
 
+No test reaches the owner's Tailscale (item 2975): ``DOT_TAILSCALE`` names a program that does not exist
+(:data:`MISSING_TAILSCALE`, set by :func:`pytest_configure`), so a test that builds the app and presses Set up of
+Settings › Phone finds no Tailscale instead of the one in /Applications, which once pointed the owner's tailnet at a
+test's port. A test that needs one names a stand-in of its own.
+
 No test starts the owner's Chrome (item 2774): while any process of the Google Chrome app runs, macOS takes the app for
 running, and a click on its Dock icon shows nothing. The configuration a test loads names Playwright's bundled
 Chromium (``[browser] channel = "chromium"``, :func:`_keep_the_owners_chrome_out`), and a launch of a real Chrome
@@ -76,6 +81,8 @@ from dotagent.mcp import builtin
 _NEEDS_KEYS: tuple[str, ...] = ("hosted", "internet", "live")
 # The hosts on this Mac, whose connection a test may check (item 769).
 _THIS_MAC: frozenset[str] = frozenset({"localhost", "127.0.0.1", "::1"})
+# The Tailscale command line of every test unless it names a stand-in of its own (item 2975): one that does not exist.
+MISSING_TAILSCALE: str = "/nonexistent/dot-tests/tailscale"
 # The name the package of the web-research server is found under, read before any fixture changes it (item 583).
 _REAL_WEB_RESEARCH_PACKAGE: str = builtin.WEB_RESEARCH_PACKAGE
 
@@ -452,7 +459,8 @@ def _keep_the_owners_chrome_out() -> None:
 def pytest_configure(config: pytest.Config) -> None:
     """The owner's Chrome stays out of the run (:func:`_keep_the_owners_chrome_out`), and the quarantine of flaky tests:
     each test tests/quarantine.toml lists runs as ``xfail(strict=False)``, and the run's summary names how each ended
-    (tests/quarantine_plugin.py)."""
+    (tests/quarantine_plugin.py). The Tailscale of every test is one that does not exist (item 2975)."""
+    os.environ["DOT_TAILSCALE"] = MISSING_TAILSCALE
     _keep_the_owners_chrome_out()
     plugin: ModuleType = _plugin_beside("quarantine_plugin")
     listed: str = plugin.quarantine.LIST.read_text()

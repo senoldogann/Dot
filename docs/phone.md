@@ -46,7 +46,8 @@ page in the Mac App Store, where a click installs it; while it is installed but 
 Tailscale** opens its app, which shows its sign-in (`POST /api/phone/tailscale`); when Tailscale cannot be asked, its
 app closed or a call that failed, the step says what it said. **Dot on your Tailscale network**: **Set up** has `tailscale serve
 --bg <port>` present Dot over HTTPS and writes the Mac's name into `[server] reach` (`POST /api/phone/tailnet`, 422 with
-why when Tailscale is missing or not signed in); when the tailnet has HTTPS off, Tailscale names the page that turns it
+why when Tailscale is missing or not signed in, or when Dot itself does not answer its health check on that port, so
+the tailnet never points at a port where Dot is not); when the tailnet has HTTPS off, Tailscale names the page that turns it
 on, and the step offers it as **Turn on secure connections**, then Set up again. **Dot answers to the name**: the
 daemon answers to it from its next start, and **Restart Dot** starts it again once you say yes, and says when runs
 going on would stop with it (`GET /api/phone` reads the state). The card's switch **Keep this Mac awake while it
@@ -626,8 +627,23 @@ phone's own (`POST /api/phone/pair`, one of the routes that take no token, besid
 call to a [hook](hooks.md); the Host and Origin checks hold for it as for any other; item 670): `phone.<id>.<secret>`, which the daemon keeps nowhere: it
 keeps the key's SHA-256, the phone's name (iPhone, iPad, Android phone, read from its browser), and when it was paired
 and last used, in `<home>/phones.json`, readable by you only. The phone proves the daemon with its key as with any token
-(the proof is keyed with the key's hash, the one thing the daemon holds of it). The daemon is not proven before a code
-goes, so the screen sends nothing that cannot be a code: a token pasted into the code's field stays on the phone. A
+(the proof is keyed with the key's hash, the one thing the daemon holds of it): before the first request of a connection
+that carries the key, Dot Next asks what answers at the saved address to prove it holds the key (`GET /api/proof`, item
+2957, as the desktop shell asks), and sends the key only when the proof matches, so a tailnet name that moved to another
+device is never sent it. The proof is kept for the connection until a request or a stream of it fails for want of an
+answer or the app leaves the screen; a new address proves again. An address that answers with the proof of another key
+says "This address did not prove it holds this phone's key. Pair again if this phone was removed." and offers Pair
+again, as for a refused key: the daemon answers a phone it does not list with a proof under a random secret, so a moved
+address and a removed phone look the same. Pair again is not the only way on: the app asks the address again with the
+streams' growing wait (about 15 s at most) and goes on by itself once it proves; pairing again forgets the key and, with it,
+what waits to be sent. A Dot too old to have the proof says "Update Dot on your Mac". No answer, a transient status
+(5xx, 408, 429), any other status or words that do not read stay a retryable failure without sending the key. What the
+outbox holds is not refused for the proof, and the proof's 404 is never a doing's own "already gone": it waits, and goes
+once the address proves itself. A video or a sound is played by the system's player, which reads the Mac in ranges with
+the key it was handed after the proof, and a page of the web app inside the app follows its own links within the Mac's
+origin: neither asks for the proof again by itself, though the app proves the address before it hands either the key,
+and tears the page down when a later proof fails. The daemon is not proven before a code goes, so the screen sends
+nothing that cannot be a code: a token pasted into the code's field stays on the phone. A
 code is as good as a key while it lasts: whoever reads it and reaches the port first is let in, so it is asked for when
 the phone is at hand, and a phone that the code then refuses means that someone else used it. `POST /api/phone/pairing`
 gives a code, `GET /api/phone` the addresses. Neither the code nor a key is logged. Twenty phones at most hold a key;
@@ -635,7 +651,8 @@ the twenty-first pairing is refused until one is removed, and its code stays goo
 read keeps it from starting, and says so: a fault is never taken for no phones, which would pass for a removal; deleting
 the file unpairs every phone. The phone reaches Dot while the Mac is on and awake.
 
-Until it is removed, a phone's key is as strong as the Mac's own key, but for the ways into Dot: it cannot make a
+Each daemon route expressly declares whether a paired phone can use it; an undeclared route refuses the phone's key.
+This does not change what an already-paired phone can do. A phone's key cannot make a
 sign-in code, nor see or remove the paired phones, nor switch the iMessage channel or pair or remove a number of it, so a phone that is
 taken cannot open another way in, nor close yours. Nor can it widen for good what runs do
 without asking, which would outlast its removal (item 678, 403): add a connected app (a server Dot starts runs its
@@ -705,7 +722,9 @@ siblings), which the page names at absolute paths, so that a path or a cache of 
 letter iOS draws for an address that has none. A web clip added before an icon changed keeps the icon it first drew
 until it is removed and added again; iOS keeps that drawing of the app itself. The 180 px files at the root
 (`/apple-touch-icon.png`, its `-precomposed` twin and the `180x180` names) stay for the names iOS tries by itself when a
-page names none. A phone's own process fetches the icon outside the page, so those files, the manifest, the favicon and
+page names none. The icon chosen in Settings › Appearance › App icon (item 2970, kept per browser) is the one the page
+names next, so a phone that adds Dot after choosing the plush face gets it (`/icons/plush/`); the manifest names the
+default. A phone's own process fetches the icon outside the page, so those files, the manifest and
 the icons folder are served with a resource policy that lets another origin read them, and a name of `[server] reach`
 written with HTTPS's own port (`:443`) names this server too. A request the daemon turns away is logged
 (`request_refused`, with its path, status, reason, Host and Origin, never the token), so that an icon that does not come
@@ -716,6 +735,8 @@ answers, past 1 KiB; the event streams go as they are written, and the fonts and
 are. The page names the modules its entry script imports statically (`modulepreload`), so a phone asks for them at once
 instead of one import after another; a page that is not the chat or the home loads its script when it is first asked
 for, and the browser fetches those scripts once it is idle, so that the first one asked for opens at once (item 388).
+Each page of the settings loads its own script only when it is opened, and none is fetched ahead (item 2974): fetching
+them all at the first idle moment held the first settings page back several times over.
 
 The service worker (`sw.js`) keeps the shell files as a fallback for when the Mac is out of reach and caches nothing
 under `/api`. It keeps them by the build of the pages they are of, which the daemon names in the `X-Dot-Pages` header of
@@ -920,10 +941,12 @@ What the native iPhone app asks of the daemon, as a contract the app can be writ
 `/api` of the tailnet address the app was given (`https://<mac>.<tailnet>.ts.net`); bodies and answers are JSON.
 
 **Auth.** `Authorization: Bearer phone.<id>.<secret>`: the phone's own key, from pairing with the code of Settings › Phone
-(`POST /api/phone/pair`). A call that belongs to one phone (its switches, its tokens) answers **403** to the
-Mac's own token, which belongs to none; `GET /api/away` and `GET` and `POST /api/away/read` are
-read with either. With no valid token every call is a **401** (`a valid bearer token is required`), also with the key of a
-phone that was removed. A request from another origin is a 403 and one to a host that is not Dot's a 421, before that.
+(`POST /api/phone/pair`). The key is sent only after the host has proved it holds it
+(`GET /api/proof?nonce=...&phone=<id>`, no key on that call, item 2957), once per connection. A call that belongs to one
+phone (its switches, its tokens) answers **403** to the Mac's own token, which belongs to none; `GET /api/away` and
+`GET` and `POST /api/away/read` are read with either. With no valid token every call is a **401** (`a valid bearer token
+is required`), also with the key of a phone that was removed. A request from another origin is a 403 and one to a host
+that is not Dot's a 421, before that.
 
 **Errors.** Every error is `{"message": "...", "context": {...}}`. A body with a key that is not named, a value of another
 shape or a query that is not valid is a **422** whose `context.errors` names each field (`type`, `loc`, `msg`; never the
