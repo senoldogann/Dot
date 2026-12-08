@@ -88,12 +88,17 @@ export function teamRow(entry, current, onNavigate) {
  * A bot's or a group chat's row with its menu (item 2326), as a chat's row has one (sidebar.js `chatRow`): its button
  * at the right, shown where the pointer rests or the focus is, and on a touch screen left to a screen reader (a hold
  * opens the menu there, as the phone's home does); a right-click, a finger's hold and the context-menu key open it too.
- * `items` is read as the menu opens; a row with no choice now (Dot with nothing unread) opens none.
+ * `items` is read as the menu opens; a row with no choice now (Dot with nothing unread) opens none. `fresh`, when given,
+ * is waited for before `items` is read, so that a menu built from what a reading gave opens with what is true now: a
+ * group's Start fresh is there when its main chat is, and a run's events may not have come yet to say so. The reading
+ * may draw the rows anew, and a menu left to a row that is gone closes at the next paint: `fresh` gives the row now
+ * standing in its place, the menu's own.
  * @param {HTMLElement} row
  * @param {string} name
  * @param {() => Array<import("./menu.js").MenuEntry>} items
+ * @param {() => Promise<HTMLElement | null | undefined | void>} [fresh]
  */
-export function withMenu(row, name, items) {
+export function withMenu(row, name, items, fresh) {
   const more = el(
     "button",
     {
@@ -110,12 +115,27 @@ export function withMenu(row, name, items) {
   );
   // A menu the row opened has no `button`: `openMenu` takes only one left out (`undefined`) as none.
   /** @param {{ at: { x: number, y: number }, back: HTMLElement, button?: HTMLElement }} where */
-  const open = (where) => {
+  /**
+   * @param {{ at: { x: number, y: number }, back: HTMLElement, button?: HTMLElement }} where
+   * @param {HTMLElement | null | undefined | void} [standing]
+   */
+  const show = (where, standing) => {
     const choices = items();
     if (choices.length === 0) {
       return false;
     }
-    openMenu({ label: name, items: choices, ...where });
+    openMenu({ label: name, items: choices, ...where, ...(standing ? { back: standing } : {}) });
+    return true;
+  };
+  const open = (where) => {
+    if (fresh === undefined) {
+      return show(where);
+    }
+    // The menu opens once the reading ends, whether or not it gave: a row with a reading has a choice whatever it says.
+    void fresh().then(
+      (standing) => show(where, standing),
+      () => show(where),
+    );
     return true;
   };
   more.addEventListener("click", () => {
