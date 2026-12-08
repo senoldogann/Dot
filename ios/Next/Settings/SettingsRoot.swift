@@ -101,6 +101,7 @@ struct SettingsSheet: View {
             GroupedSection(header: String(localized: "Bot", comment: "Settings section: how Dot and the bots work"), footer: nil) {
                 PageRow(page: .standingOrders, systemImage: "list.bullet.clipboard", title: String(localized: "Standing orders", comment: "Settings row and page: everything Dot does later or when something happens"), description: nil, detail: nil)
                 PageRow(page: .schedules, systemImage: "clock", title: String(localized: "Scheduled tasks", comment: "Settings row"), description: nil, detail: nil)
+                PageRow(page: .unscheduled, systemImage: "tray", title: String(localized: "Unscheduled", comment: "Settings row and page: what Dot keeps for the owner that no time or event starts"), description: nil, detail: nil)
                 PageRow(page: .skills, systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"), description: nil, detail: nil)
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
                 PageRow(page: .channels, systemImage: "message", title: String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), description: String(localized: "iMessage and progress messages", comment: "Settings: the line under Channels"), detail: nil)
@@ -209,6 +210,7 @@ struct SettingsDestination: View {
         case .voice: VoicePage()
         case .schedules: SchedulesPage(editsFirst: start.editsFirstSchedule, scope: .all)
         case .standingOrders: StandingOrdersPage()
+        case .unscheduled: UnscheduledPage()
         case .rules: RulesPage()
         case .memory: MemoryPage()
         case .memoryTrash: MemoryTrashPage()
