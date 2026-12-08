@@ -347,9 +347,7 @@ async def test_no_page_slides_sideways_or_lets_the_phone_zoom_into_a_field(own_h
         await manager.wait(run.id)
         found: list[str] = []
         for engine, device in _PHONES:
-            browser: Browser = await getattr(playwright, engine).launch(
-                **({"channel": "chrome"} if engine == "chromium" else {}), headless=True
-            )
+            browser: Browser = await getattr(playwright, engine).launch(headless=True)
             try:
                 found.extend(await _pages_of(playwright, browser, device, address, run.id))
             finally:
@@ -370,9 +368,7 @@ async def test_on_an_iphone_a_field_has_the_size_it_has_on_the_mac(own_home: Pat
     sizes: dict[str, list[str]] = {}
     async with _served(own_home) as (_, address), async_playwright() as playwright:
         for engine, device in (("webkit", _OWNERS_PHONE), ("chromium", "Pixel 7")):
-            browser: Browser = await getattr(playwright, engine).launch(
-                **({"channel": "chrome"} if engine == "chromium" else {}), headless=True
-            )
+            browser: Browser = await getattr(playwright, engine).launch(headless=True)
             try:
                 page: Page = await _phone(playwright, browser, device, address)
                 sizes[device] = []
@@ -423,9 +419,7 @@ async def test_the_words_in_an_empty_composer_box_fit_its_line_on_every_phone(ow
         await manager.wait(run.id)
         misfits: list[str] = []
         for engine, device in (*_PHONES, _ONE_ROW_PHONE):
-            browser: Browser = await getattr(playwright, engine).launch(
-                **({"channel": "chrome"} if engine == "chromium" else {}), headless=True
-            )
+            browser: Browser = await getattr(playwright, engine).launch(headless=True)
             try:
                 page: Page = await _phone(playwright, browser, device, address)
                 for where in ("#/runs", f"#/runs/{run.id}", f"#/agents/{agent_id}"):
