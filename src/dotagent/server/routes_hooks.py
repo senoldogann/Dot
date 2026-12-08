@@ -2,9 +2,9 @@
 
 ``POST /api/hooks/{id}`` is the call a service makes: the guard lets it through without the bearer token (its key is
 the signature, :func:`dotagent.server.guard.is_hook_call`), and nothing else under ``/api/hooks`` is let through so.
-The rest is Settings › Hooks: the list, making a hook (whose answer is the one that shows its secret), rotating the
-secret (shown once again), switching it and deleting it; the guard answers these to the installation's token alone,
-never a phone's key, since a hook is a way into Dot."""
+The rest is Settings › Hooks: the list, a preview of a hook's setup (no work, nothing written), making a hook (whose
+answer is the one that shows its secret), rotating the secret (shown once again), switching it and deleting it; the
+guard answers these to the installation's token alone, never a phone's key, since a hook is a way into Dot."""
 
 import time
 from collections.abc import Callable
@@ -26,6 +26,7 @@ from dotagent.hooks.admin import (
 )
 from dotagent.hooks.calls import CallAnswer, CallCounter, Refusals, take_call
 from dotagent.hooks.model import SIGNATURE_HEADER, TIMESTAMP_HEADER, Hook, HookCall, HookDraft
+from dotagent.hooks.preview import HookPreview, PreviewDraft, hook_preview
 from dotagent.hooks.start import start_hook
 from dotagent.server.context import ServerContext
 
@@ -99,6 +100,12 @@ def hooks_router(ctx: ServerContext, status_of: Callable[[DotError], int]) -> AP
     async def make(draft: HookDraft) -> MadeHookView:
         """Make a hook, switched on: the answer carries its secret, which no answer carries again."""
         return _made(await add_hook(ctx.runtime.store, hooks_path(), draft, time.time()))
+
+    @router.post("/hooks/preview")
+    async def preview(draft: PreviewDraft) -> HookPreview:
+        """ "Test with a sample": a sample call built from the draft's fields, and what a run would be given of it. It
+        starts no work and writes nothing; it is declared before the call route, whose path it would otherwise be."""
+        return hook_preview(draft)
 
     @router.post("/hooks/{hook_id}/rotate")
     async def rotate(hook_id: str) -> MadeHookView:
