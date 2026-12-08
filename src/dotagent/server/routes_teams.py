@@ -3,7 +3,7 @@ the team: Dot leads its agents, hands each its part with ``message_agent`` and p
 record, and nothing it names goes with it: removing a team keeps its agents and its chats. A team has one main chat, as
 a bot has (item 2650): it opens on it, and Start fresh leaves it for an empty one."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 from fastapi import APIRouter
 
@@ -27,6 +27,23 @@ def members_of(team: TeamRecord, agents: Mapping[str, AgentRecord]) -> list[Agen
     """The agents of ``team`` as they are now (``agents``, by id), in its order. One that is gone is left out: the
     store takes a deleted agent out of its teams, and the page never names one that is not there."""
     return [agents[each] for each in team.agents if each in agents]
+
+
+def team_only_agents(
+    agents: Sequence[AgentRecord], teams: Sequence[TeamRecord], with_own_chat: Collection[str]
+) -> frozenset[str]:
+    """The ids of the agents that exist only as members of a team (item 2892), which the lists leave out as rows of
+    their own: an agent made with a team (``made_with_team``), that team still having it, and no chat of its own with
+    the owner (``with_own_chat``). One the owner made on its own and later added to a team, one with a chat of its own,
+    and one taken out of its team keep their rows."""
+    members: dict[str, frozenset[str]] = {team.id: frozenset(team.agents) for team in teams}
+    return frozenset(
+        agent.id
+        for agent in agents
+        if agent.made_with_team is not None
+        and agent.id in members.get(agent.made_with_team, frozenset())
+        and agent.id not in with_own_chat
+    )
 
 
 async def agents_by_id(store: Store) -> dict[str, AgentRecord]:

@@ -31,8 +31,12 @@ extension AppModel {
     /// of their inputs changed.
     var groups: [GroupChat] { homeMemo.groups }
 
-    /// One order for Home and Settings › Agents, with their own row views.
+    /// One order for Home and Settings › Agents, with their own row views; Home's leaves out the bots that exist only
+    /// inside their team (item 2892).
     var chatList: [ChatListItem] { homeMemo.chatList }
+
+    /// Every bot and group chat in that order, for Settings › Agents.
+    var agentList: [ChatListItem] { homeMemo.agentList }
 
     /// The bots and the group chats as the agents, the teams and the chat list stand.
     private var homeMemo: BotsMemo {
@@ -47,9 +51,12 @@ extension AppModel {
         let groups: [GroupChat] = DotEngine.groupChats(teams: teams, rows: rows, gone: gone, pinned: pinned)
         let entries: [ChatListItem] = bots.map(ChatListItem.bot) + groups.map(ChatListItem.group)
         let byID: [String: ChatListItem] = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // The home's list leaves out a bot that exists only inside its team (item 2892, `listsAsRow`); Settings › Agents,
+        // where the owner manages the bots, lists every one.
         let built: BotsMemo = BotsMemo(
             agents: agents, rows: rows, pinned: pinned, gone: gone, teams: teams, bots: bots, groups: groups,
-            chatList: orderedChatIDs(bots: bots, groups: groups, pinned: pinned).compactMap { byID[$0] })
+            chatList: orderedChatIDs(bots: bots.filter(listsAsRow), groups: groups, pinned: pinned).compactMap { byID[$0] },
+            agentList: orderedChatIDs(bots: bots, groups: groups, pinned: pinned).compactMap { byID[$0] })
         botsMemo = built
         return built
     }

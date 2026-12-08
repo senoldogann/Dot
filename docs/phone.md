@@ -228,6 +228,8 @@ check from the simulator with no Google key. The same by hand:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; Home puts bots and group chats in one list after Dot, with no separate headings.
    Pinned rows come first, in pin order. Rows that need you, are working or have an unread chat come next, then the
    rest. Within each unpinned tier, the latest activity comes first. Hidden bots still have their **Hidden** section at the foot.
+   A bot that exists only as a member of a team (made with the team, no chat of its own with the owner; the Mac's `team_only`, item
+   2892) has no row of its own on Home: it is reached inside the team, and Settings › Agents still lists it.
    A row opens the chat it describes (item 2840): the chat of the bot, or of the group, that needs you (an ask waits in it; of
    several, the one that moved last), else its unread chat, else its main chat (the chat that moved last on a Mac that names
    none, and an empty chat after Start fresh). The row's last line, its time and its Done mark are that same chat's. A muted

@@ -116,7 +116,12 @@ order, then the ones that need you, are working or have an unread chat, then the
 activity comes first. The web sidebar has no such section (item 2780): its bots and group chats are rows of the one list
 of the chats, newest first by their newest chat, each with its face, the pinned ones under Pinned first; its row menu
 pins or unpins a bot or group in this browser without changing a chat's own pin. Hidden bots stand under the sidebar's
-one **Hidden** fold, at the very bottom, with the chats you hid. As on the phone, a bot's
+one **Hidden** fold, at the very bottom, with the chats you hid. A bot that exists only as a member of a team (made
+with the team by Use team or by the run that made the bots and then the team, still in it, and with no chat of its own
+with you) has no row of its own in the sidebar or on the phone's home (item 2892; `GET /api/agents` says `team_only`,
+one rule in `team_only_agents`): you reach it inside its team, on the team's page and among its members, and it
+stays on the Bots page and in Settings › Agents. A bot you made on its own and added to a team later, one you chat with and one you took out of its
+team keep their rows; one of them that waits on you shows too. As on the phone, a bot's
 routine, initiative, team hand-off and review chats do not make its row say "Working…" or show the unread dot, and a
 blocked one of them counts as "Needs you" only while a question waits.
 

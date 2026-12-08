@@ -214,7 +214,10 @@ export function agentsReadOnLive({ first, opened }) {
  * The bots' rows (pure): one per agent of `agents` (the `GET /agents` summaries, Dot first, in their order), from the
  * chats the list holds (`chats`, a row each, `actor_id` the agent of its latest run, none for Dot's) and the chats that
  * wait for the owner (`waiting`, their ids). A chat a team leads is the group chat's, not its lead's.
- * @param {Array<{ record: { id: string, name: string, role: string, created_at?: number, look?: object | null, hidden_at?: number | null }, home?: { latest_run_id: string } | null }>} agents
+ * A bot that exists only as a member of its team (item 2892: made with the team, still in it, no chat of its own with the
+ * owner; the daemon says so with `team_only`) has no row while nothing of it waits for the owner: it is reached inside
+ * its team.
+ * @param {Array<{ record: { id: string, name: string, role: string, created_at?: number, look?: object | null, hidden_at?: number | null }, home?: { latest_run_id: string } | null, team_only?: boolean }>} agents
  * @param {Array<{ id: string, actor_id?: string | null, team?: { id: string } | null, latest_status: string,
  *   unread?: boolean, source?: string, updated_at: number, last_message?: string, title: string }>} chats
  * @param {Set<string>} waiting
@@ -222,11 +225,14 @@ export function agentsReadOnLive({ first, opened }) {
  * @returns {BotEntry[]}
  */
 export function botEntries(agents, chats, waiting, dotName) {
-  return agents.map(({ record, home }) => {
+  return agents.flatMap(({ record, home, team_only: teamOnly }) => {
     const own = listedAndHome(botChats(record.id, chats), home);
     const conversations = own.filter((chat) => !WORK_SOURCES.has(chat.source));
     const needs = own.some((chat) => needsOwner(chat, waiting));
     const working = conversations.some((chat) => WORKING.has(chat.latest_status));
+    if (teamOnly === true && !needs) {
+      return [];
+    }
     const newest = own[0];
     return {
       id: record.id,

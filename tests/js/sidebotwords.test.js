@@ -56,6 +56,24 @@ test("a bot the owner hid says so, and Dot is never hidden (item 2465)", () => {
   );
 });
 
+test("a bot that exists only inside its team has no row until something of it waits for the owner (item 2892)", () => {
+  const members = [
+    agents[0],
+    { ...agents[1], team_only: true },
+    { ...agents[2], team_only: false },
+  ];
+  assert.deepEqual(
+    botEntries(members, [], new Set(), "Dotty").map((entry) => entry.id),
+    ["dot", "agt_tailor"],
+  );
+  // One of its chats waits for the owner (a schedule's, say): it shows, as a hidden bot's does.
+  const asking = [chat("thr_scout_ask", "agt_scout", "blocked", 20, { source: "schedule" })];
+  assert.deepEqual(
+    botEntries(members, asking, new Set(["thr_scout_ask"]), "Dotty").map((entry) => entry.id),
+    ["dot", "agt_scout", "agt_tailor"],
+  );
+});
+
 test("a group chat shows two of its bots' faces and what it is for, else who is in it", () => {
   const [jobs, plain] = teamEntries(
     [

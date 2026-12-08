@@ -868,6 +868,7 @@ def _agent(row: aiosqlite.Row) -> AgentRecord:
         refuses=row["refuses"],
         source=row["source"],
         hidden_at=row["hidden_at"],
+        made_with_team=row["made_with_team"],
     )
 
 
@@ -1514,6 +1515,8 @@ _ADDED_AGENT_COLUMNS: tuple[tuple[str, str], ...] = (
     ("source", "TEXT NOT NULL DEFAULT ''"),
     # When the owner hid the agent from the lists (item 2465): NULL for one in sight, as every agent was before.
     ("hidden_at", "REAL"),
+    # The team the agent was made with (item 2892): NULL for one made on its own, as every agent was before.
+    ("made_with_team", "TEXT"),
 )
 # Columns of ``approvals`` added later: a step kept for the owner (item 482) has the fingerprint of its action and when
 # it lapses, the owner's yes to a kept ask (item 483) until when it holds and when it was spent, and the conversation
@@ -8683,6 +8686,20 @@ class Store:
         await self._db.execute("UPDATE agents SET hidden_at = ? WHERE id = ?", (hidden_at, agent_id))
         await self._db.commit()
         return await self.get_agent(agent_id)
+
+    @_writing
+    async def mark_made_with_team(self, team_id: str, agent_ids: Sequence[str]) -> None:
+        """Record that the agents ``agent_ids`` were made with the team ``team_id`` (item 2892): the lists show such an
+        agent inside its team while it has no chat of its own (:meth:`agents_with_own_chat`). Nothing else of them
+        changes."""
+        for agent_id in agent_ids:
+            await self._db.execute("UPDATE agents SET made_with_team = ? WHERE id = ?", (team_id, agent_id))
+        await self._db.commit()
+
+    async def agents_with_own_chat(self, sources: Sequence[str], same_chat: bool) -> set[str]:
+        """The ids of the agents the owner has a chat of their own with (item 2892): whatever a Start fresh left of a
+        main chat, an agent that has one by the rule of item 1233 (:meth:`_agent_home_chats`) has one."""
+        return set(await self._agent_home_chats(sources, same_chat, None))
 
     @_writing
     async def set_agent_look(self, agent_id: str, look: AgentLook) -> AgentRecord:
