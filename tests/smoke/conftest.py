@@ -35,7 +35,6 @@ from .linux_smoke import MACOS_IMPORTS, install_linux_smoke_stand_ins, macos_tes
 
 MISSING_OPENCODE: str = "/nonexistent/dot-tests/opencode"
 MISSING_CLAUDE: str = "/nonexistent/dot-tests/claude"
-MISSING_TAILSCALE: str = "/nonexistent/dot-tests/tailscale"
 MISSING_CAFFEINATE: str = "/nonexistent/dot-tests/caffeinate"
 MISSING_OPEN: str = "/nonexistent/dot-tests/open"
 MISSING_SWIFTC: str = "/nonexistent/dot-tests/swiftc"
@@ -141,7 +140,6 @@ def pytest_configure(config: pytest.Config) -> None:
         raise pytest.UsageError("--linux-smoke is only for the Linux runner")
     os.environ["DOT_OPENCODE"] = MISSING_OPENCODE
     os.environ["DOT_CLAUDE"] = MISSING_CLAUDE
-    os.environ["DOT_TAILSCALE"] = MISSING_TAILSCALE
     os.environ["DOT_CAFFEINATE"] = MISSING_CAFFEINATE
     os.environ["DOT_OPEN"] = MISSING_OPEN
     os.environ["DOT_SWIFTC"] = MISSING_SWIFTC

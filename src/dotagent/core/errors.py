@@ -522,6 +522,11 @@ class PhoneSetupError(DotError):
     or refused to serve, or the Mac cannot be kept awake."""
 
 
+class NotDotsPortError(PhoneSetupError):
+    """Tailscale was asked to present a port where this Dot daemon does not answer its health check (item 2975): nothing
+    listens there, or another program does. The context names the ``port`` and what was found there."""
+
+
 class ChannelError(DotError):
     """A channel of the owner's messaging apps (iMessage; item 572) could not be set up or used: a handle that is not
     one, a code that is wrong, Messages refusing or not answering."""
