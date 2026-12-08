@@ -16,7 +16,6 @@ mod login_item;
 mod window_place;
 mod words;
 
-use std::collections::HashSet;
 use std::env;
 use std::fs;
 use std::io;
@@ -143,9 +142,10 @@ struct Proof {
 
 type HmacSha256 = Hmac<Sha256>;
 
-/// The daemon addresses whose pages were given the shell's commands (`grant`).
+/// The daemon address whose pages were given the shell's commands (`grant`): the one address that is the daemon's
+/// now, never every address it has had (item 2956).
 #[derive(Default)]
-struct Granted(Mutex<HashSet<String>>);
+struct Granted(Mutex<Option<String>>);
 
 /// What a poll sees at the daemon's address.
 enum Seen {
@@ -375,17 +375,21 @@ fn daemon_capability(daemon: &Daemon) -> CapabilityBuilder {
     )
 }
 
-/// Give the pages of the daemon's address the shell's commands, once for each address: the one config.toml names when
-/// the shell starts, and another it names later, when the daemon moved.
+/// Give the pages of the daemon's address the shell's commands, and take the old address's place away: the one
+/// config.toml names when the shell starts, and another it names later, when the daemon moved. Only the address
+/// that is the daemon's now is kept (`Granted`), so the microphone (`permission_for`) and the window's own
+/// navigation (`navigation_allowed`) follow the daemon and leave the old address behind. The runtime authority
+/// only ever adds a capability and cannot take one back, so the old address's capability stays in it; with the
+/// window unable to navigate there, no page of that address is ever shown to use it (item 2956).
 fn grant(app: &AppHandle, daemon: &Daemon) -> tauri::Result<()> {
     let granted = app.state::<Granted>();
-    let mut addresses = granted
+    let mut address = granted
         .0
         .lock()
-        .expect("nothing panics while it holds the granted addresses");
-    if !addresses.contains(&daemon.base) {
+        .expect("nothing panics while it holds the granted address");
+    if address.as_deref() != Some(daemon.base.as_str()) {
         app.add_capability(daemon_capability(daemon))?;
-        addresses.insert(daemon.base.clone());
+        *address = Some(daemon.base.clone());
     }
     Ok(())
 }
@@ -694,7 +698,8 @@ fn show_look(tray: &TrayIcon, look: &TrayLook) -> bool {
 /// the web UI's own top bars: the system draws only the traffic lights over the page, on the bars' centre line
 /// (`TRAFFIC_LIGHTS`), the page keeps room for them (`data-shell="desktop"`, set by the UI when it runs in the shell)
 /// and drags the window by its bars. The shell's own drag-and-drop handler is off so the composer's HTML drop works.
-/// A link the page opens in a new window (every link of a model's answer) goes to the default browser. What a page asks
+/// A link the page opens in a new window (every link of a model's answer) goes to the default browser, and so does
+/// a navigation to anywhere but the daemon's own address and the down page (`navigation_allowed`, item 2956). What a page asks
 /// of the web view itself, the microphone among it, is `permission_for`'s to answer. It opens where it was last
 /// (`window_place`), when a display still shows that place, and hidden when `visible` is not set (the shell opened at
 /// login).
@@ -741,8 +746,23 @@ fn window(app: &AppHandle, url: WebviewUrl, visible: bool) -> tauri::Result<Webv
             .maximized(place.maximized),
         None => builder.inner_size(WINDOW_SIZE.0, WINDOW_SIZE.1),
     };
+    let navigating = app.clone();
     builder
         .disable_drag_drop_handler()
+        .on_navigation(move |url| {
+            let granted = navigating.state::<Granted>();
+            let address = granted
+                .0
+                .lock()
+                .expect("nothing panics while it holds the granted address");
+            if navigation_allowed(url, address.as_deref()) {
+                true
+            } else {
+                // A link to anywhere else is the default browser's, as a new window's link already is.
+                open_outside(url.clone());
+                false
+            }
+        })
         .on_new_window(|url, _features| {
             open_outside(url);
             NewWindowResponse::Deny
@@ -750,11 +770,11 @@ fn window(app: &AppHandle, url: WebviewUrl, visible: bool) -> tauri::Result<Webv
         .on_permission_request(|webview, kind| {
             let page = webview.url().ok();
             let granted = webview.app_handle().state::<Granted>();
-            let addresses = granted
+            let address = granted
                 .0
                 .lock()
-                .expect("nothing panics while it holds the granted addresses");
-            permission_for(page.as_ref(), kind, &addresses)
+                .expect("nothing panics while it holds the granted address");
+            permission_for(page.as_ref(), kind, address.as_deref())
         })
         .build()
 }
@@ -819,6 +839,21 @@ fn save_place(window: &WebviewWindow) {
     }
 }
 
+/// Whether `page` is at the daemon address the shell granted (`Granted`), read as origins, so a name in capitals or
+/// the port of its scheme in config.toml is the page's own spelling of it.
+fn at_granted_address(page: &url::Url, granted: Option<&str>) -> bool {
+    granted.is_some_and(|base| {
+        url::Url::parse(base).is_ok_and(|base| base.origin() == page.origin())
+    })
+}
+
+/// Whether the window may navigate to `url` (item 2956): the daemon's own address, and the shell's down page. A
+/// link to anywhere else, the address the daemon used to be at among them, goes to the default browser instead, so
+/// no page the shell did not grant is ever shown in the window.
+fn navigation_allowed(url: &url::Url, granted: Option<&str>) -> bool {
+    is_down_page(url) || at_granted_address(url, granted)
+}
+
 /// What a page of the window is given of what it asks of the web view (item 594): the microphone, for the composer's
 /// dictation (item 574), on a page of an address the shell gave its commands (`Granted`: the daemon's own, once it
 /// proved itself); nothing else, and nothing to another page. macOS gives the microphone to the app, not to a page: the
@@ -827,15 +862,11 @@ fn save_place(window: &WebviewWindow) {
 fn permission_for(
     page: Option<&url::Url>,
     kind: PermissionKind,
-    granted: &HashSet<String>,
+    granted: Option<&str>,
 ) -> PermissionResponse {
     // Both sides read as the `url` crate reads an origin: a granted address is written by hand (`read_daemon`), where a
     // name in capitals or the port of its scheme would not match the page's own spelling of it.
-    let ours = page.is_some_and(|page| {
-        granted
-            .iter()
-            .any(|base| url::Url::parse(base).is_ok_and(|base| base.origin() == page.origin()))
-    });
+    let ours = page.is_some_and(|page| at_granted_address(page, granted));
     if ours && matches!(kind, PermissionKind::Microphone) {
         PermissionResponse::Allow
     } else {
@@ -2080,12 +2111,12 @@ mod tests {
 
     #[test]
     fn only_a_page_of_the_daemons_address_is_given_the_microphone_and_nothing_else_is_given() {
-        let granted: HashSet<String> = HashSet::from(["http://127.0.0.1:8765".to_string()]);
+        let granted: Option<&str> = Some("http://127.0.0.1:8765");
         let page = |address: &str| url::Url::parse(address).expect("a page's address");
         let given = |address: Option<&str>, kind: PermissionKind| {
             let page = address.map(page);
             matches!(
-                permission_for(page.as_ref(), kind, &granted),
+                permission_for(page.as_ref(), kind, granted),
                 PermissionResponse::Allow
             )
         };
@@ -2117,19 +2148,56 @@ mod tests {
         }
         assert!(!given(None, PermissionKind::Microphone));
         // An address as config.toml may spell it is the page's own: a name in capitals, the scheme's own port.
-        let spelled: HashSet<String> = HashSet::from([
-            "http://LOCALHOST:8765".to_string(),
-            "http://127.0.0.1:80".to_string(),
-        ]);
-        for address in ["http://localhost:8765/#/runs", "http://127.0.0.1/#/runs"] {
+        for (spelled, address) in [
+            ("http://LOCALHOST:8765", "http://localhost:8765/#/runs"),
+            ("http://127.0.0.1:80", "http://127.0.0.1/#/runs"),
+        ] {
             assert!(
                 matches!(
-                    permission_for(Some(&page(address)), PermissionKind::Microphone, &spelled),
+                    permission_for(
+                        Some(&page(address)),
+                        PermissionKind::Microphone,
+                        Some(spelled)
+                    ),
                     PermissionResponse::Allow
                 ),
                 "{address}"
             );
         }
+    }
+
+    #[test]
+    fn the_window_navigates_only_to_the_daemons_address_and_the_down_page() {
+        // Item 2956: the address the daemon used to be at is left behind with its grants, and a link anywhere
+        // else goes to the default browser rather than taking the window there.
+        let page = |address: &str| url::Url::parse(address).expect("a page's address");
+        let granted: Option<&str> = Some("http://127.0.0.1:9000");
+        assert!(navigation_allowed(
+            &page("http://127.0.0.1:9000/#/runs"),
+            granted
+        ));
+        assert!(navigation_allowed(
+            &page("tauri://localhost/down.html"),
+            granted
+        ));
+        assert!(navigation_allowed(&page("tauri://localhost/down.html"), None));
+        for address in [
+            "http://127.0.0.1:8765/#/runs",
+            "https://example.org/",
+            "http://localhost:9000/",
+            "tauri://localhost/index.html",
+        ] {
+            assert!(!navigation_allowed(&page(address), granted), "{address}");
+        }
+        // The old address is given no microphone either, once the daemon has moved.
+        assert!(matches!(
+            permission_for(
+                Some(&page("http://127.0.0.1:8765/#/runs")),
+                PermissionKind::Microphone,
+                granted
+            ),
+            PermissionResponse::Deny
+        ));
     }
 
     #[test]
