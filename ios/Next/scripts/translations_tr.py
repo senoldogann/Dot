@@ -56,6 +56,16 @@ TR: dict[str, str] = {
     "Has not fired yet": "Henüz çalışmadı",
     "Resume %@": "%@ öğesini sürdür",
     "Pause %@": "%@ öğesini duraklat",
+    # Item 2851: Settings › Unscheduled, what Dot keeps for the owner that no time or event starts, and who wrote it.
+    "Unscheduled": "Zamanlanmamış",
+    "Nothing unscheduled": "Zamanlanmamış bir şey yok",
+    "Nothing waits on Dot's list and no objective is active.": "Dot'un listesinde bekleyen bir şey yok ve etkin bir hedef de yok.",
+    "What Dot keeps for you that no time or event starts: its own list and your objectives. Read-only.": "Dot'un sizin için tuttuğu ve hiçbir zamanın ya da olayın başlatmadığı şeyler: kendi listesi ve hedefleriniz. Salt okunur.",
+    "Dot's list": "Dot'un listesi",
+    "Objective": "Hedef",
+    "Active": "Etkin",
+    "You wrote it": "Siz yazdınız",
+    "Dot wrote it": "Dot yazdı",
     # Item 2760: who works on a helper that is no bot of the owner's.
     "helper.role": "Yardımcı",
     # Item 2759: a task's result handed to the chat it is a task of.
