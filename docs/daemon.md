@@ -1827,7 +1827,11 @@ updater switched off in Dot's runs:
 | OpenCode (`[providers.opencode] command`) | npm's `latest` of `opencode-ai`, while it is below 2.0.0: OpenCode 2 drops the API Dot speaks, so a 2.x is said to be held back and is never installed | npm under the prefix it was installed in |
 | Firecrawl Local (`firecrawl-local`) | crates.io's newest stable version | `cargo install --locked --force --jobs 2` into the folder it was installed in |
 
-Each runs as you, never with sudo. A program installed another way (Homebrew's formula or cask, a copy by hand) is
+Each runs as you, never with sudo. Every npm install and rollback uses `--ignore-scripts`. Dot checks the new
+release's registry manifest as an advisory check and holds the update if it declares an unrecognised install lifecycle script. After installation,
+Dot can run only the package's explicitly allowed postinstall. Claude Code and OpenCode both use it to put the
+native program in place. Claude Code also declares a known release guard, `prepare`, which Dot skips (item 2954).
+A program installed another way (Homebrew's formula or cask, a copy by hand) is
 said to be left alone, with why. Once a day at `[updates] time` (04:30 by default, in `[scheduler] timezone`; a night
 the Mac slept through is caught up once) the daemon reads each program's version (`<program> --version`) and the
 newest published one (npm's registry, crates.io; three tries each, with backoff), and writes what it found to

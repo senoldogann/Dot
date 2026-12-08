@@ -29,6 +29,10 @@ class _Lenient(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
 
+class _NpmVersion(_Lenient):
+    scripts: dict[str, str] = Field(default_factory=dict)
+
+
 class _Crate(_Lenient):
     max_stable_version: str = Field(min_length=1)
 
@@ -110,6 +114,16 @@ async def npm_tag(client: httpx.AsyncClient, package: str, tag: str) -> str:
             "npm has no such tag for the package", {"url": url, "tag": tag, "tags": ", ".join(sorted(tags))}
         )
     return version
+
+
+async def npm_scripts(client: httpx.AsyncClient, package: str, version: str) -> frozenset[str]:
+    """The script names declared by a specific release in the npm registry."""
+    url: str = f"{NPM_REGISTRY}/{quote(package, safe='@')}/{quote(version, safe='')}"
+    body: bytes = await _get_json(client, url)
+    try:
+        return frozenset(_NpmVersion.model_validate_json(body).scripts)
+    except ValidationError as error:
+        raise _invalid(url, body, error) from error
 
 
 async def crate_newest(client: httpx.AsyncClient, crate: str) -> str:
