@@ -18,7 +18,7 @@ final class ReachSettingsUITests: XCTestCase {
         XCTAssertFalse(app.switches.matching(identifier: "channels.imessage").firstMatch.exists, "no switch for a way into Dot")
         let progress: XCUIElement = app.switches["channels.progress"]
         XCTAssertEqual(progress.value as? String, "1")
-        progress.switches.firstMatch.tap()
+        progress.tap()
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: progress)], timeout: 5), .completed)
     }
 
@@ -45,7 +45,7 @@ final class ReachSettingsUITests: XCTestCase {
         for _ in 0..<8 where !awake.exists || !awake.isHittable { app.swipeUp() }
         XCTAssertTrue(awake.waitForExistence(timeout: 15))
         XCTAssertEqual(awake.value as? String, "1")
-        awake.switches.firstMatch.tap()
+        awake.tap()
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: awake)], timeout: 5), .completed)
     }
 }
