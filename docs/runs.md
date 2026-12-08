@@ -118,7 +118,8 @@ the task's steps. A schedule's, a helper's or a review's task has none. The firs
 also asks the main model for the chat's title (item 2261, `agent/chat_title.py`, `[agent] chat_titles`): a few words about the request, in your message's language, without a “Chat title:” label
 in place of its first line cut at 60 characters, written only while the chat still bears that first line, so a name you
 typed meanwhile stands; a model that fails or takes more than 20 s leaves the first line. The web's list reads the
-chats again on the task's `chat_titled` event, the iPhone's on the chat's `thread_changed` (a title moves its revision).
+chats again on the task's `chat_titled` event, which the lifecycle stream (`/api/stream`) and the list's stream carry (item 2900;
+before it the sidebar showed a new title only after a reload), the iPhone's on the chat's `thread_changed` (a title moves its revision).
 A task your message starts in the app is told, in the note under your message, how its answer reads (item 2266): the
 outcome first in one plain sentence, then only what you must know or do next; a text you asked for (a report, an
 analysis, a draft, a list, code) whole; no retelling of the work, which the task's record keeps. A helper's report, a
