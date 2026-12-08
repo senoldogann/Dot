@@ -714,8 +714,6 @@ const CORE = {
   "timeline.limitUsage": "{spent} of {max} usage",
   "timeline.limitBoth": "{minutes} and {usage}",
   "timeline.limitReached": "The task reached its limit ({spent}) and was told to finish now",
-  "timeline.sessionRenewed": "Claude Code's session was renewed; the task goes on in a new one.",
-  "timeline.sessionRenewedAt": "Claude Code's session was renewed at step {step}; the task goes on in a new one.",
   "timeline.programContinued": "The program was interrupted at {at}. Dot continued the task.",
   "timeline.programContinuedFresh": "The program stopped ({at}) and couldn't pick up where it left off. Dot continued in a new session.",
   "timeline.programCut": "Why it stopped: {how}. Steps taken: {steps}. Time since the program's last output: {silent} seconds.",

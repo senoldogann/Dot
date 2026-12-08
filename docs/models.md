@@ -564,7 +564,7 @@ answer keeps its words, Ollama's too.
   6,000; the older ones counted, not paraphrased) and the newest messages whole, a call with its results, within
   `seed_tail_tokens` (25,000): about 80,000 tokens with Claude Code's own part, against the 774,000 a session reached
   on 2026-12-03. The note is written again only once the messages after it pass `summary_rewrite_tokens` (40,000), so a
-  renewal until then begins as the last one did; the run's page has a `claude_code_session_renewed` event. A note
+  renewal until then begins as the last one did; Dot writes a `claude_code_session_renewed` event. A note
   that cannot be written after three tries fails the run's start, saying why, and the session stays for the next
   message: neither the long session nor one with less of the chat stands in for it. The note keeps the mark of what it
   read: a renewed session that holds the words of a tainted run, or of any run of the chat that read such content,
@@ -575,11 +575,12 @@ answer keeps its words, Ollama's too.
   so far), your own words, the newest messages, the run's plan, the acts no call has shown held yet and the run's first
   message whole. The dropped step's input counts to the run's tokens. The run's plan, its record of calls (what its
   finish is checked against) and its trust stay the run's own: a move neither marks it untrusted nor clears a mark,
-  and the note keeps the mark as above. The run's page has a `claude_code_session_renewed` event with `at_step`. A
+  and the note keeps the mark as above. Dot writes a `claude_code_session_renewed` event with `at_step`. A
   session whose first message alone is past the ceiling does not move again. A note that cannot be written after
   three tries fails the run, saying why, and the chat keeps the session at the size it reached, as a stopped run's,
-  so your next message starts it anew from a note. `run_ceiling_tokens = 0` turns this off. The run's page has a row for
-  each renewal, saying the step when the move came within the run. A run another run handed its work to (a
+  so your next message starts it anew from a note. `run_ceiling_tokens = 0` turns this off. The chat draws no line for
+  a renewal, on the web or on Dot Next (the owner's ask of 2026-12-08): it is Dot's own housekeeping, and the event stays
+  in the run's record. A run another run handed its work to (a
   helper, the work an agent is given) works in a Claude Code session of its own, told the chat's
   newest messages with its first message, and leaves the chat's kept session as it was (item 2475); a lane of a chat
   with several tasks is a chat of its own and has its own session. A run whose
