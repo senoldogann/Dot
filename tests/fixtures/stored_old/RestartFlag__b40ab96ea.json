@@ -1,0 +1,6 @@
+{
+  "since": 1.0,
+  "asked_by": "sample-asked_by",
+  "waiting_for": "sample-waiting_for",
+  "gave_up": false
+}

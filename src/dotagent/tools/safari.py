@@ -564,15 +564,11 @@ def _act_tool() -> RegisteredTool:
     return make_reviewed_tool(
         name=SAFARI_ACT_TOOL,
         description=(
-            "Do several steps in the page of this chat's Safari tab in one call, on the refs of your latest "
-            "safari_read: click, fill (a field's whole value), select, check, uncheck, press (Enter submits the "
-            "field's form), scroll_into_view. They run inside the page, without the pointer or the keyboard, so they "
-            "go at once while the owner works. Batch every step you can predict, such as a whole form and its "
-            "submit. The result says per step what Dot verified (a field holds what was written, a box is ticked, "
-            "the expect_text showed) and shows what changed on the page: no safari_read or screenshot is needed "
-            "after it. Passwords, card numbers and one-time codes go in only as your instructions on secrets say. "
-            "Safari's own windows (its AutoFill, a password sheet) are not in the page: use the desktop tools for "
-            "them. " + _REF_HELP
+            "Batch in-page steps on this chat's Safari tab using latest safari_read refs: click, fill, select, check, "
+            "uncheck, press (Enter submits), scroll_into_view. Runs in-page without pointer/keyboard so it runs while "
+            "the owner works; returns verified step results and page delta (no follow-up safari_read needed). Follow "
+            "secrets rules for passwords/codes/cards; use desktop tools for Safari's native AutoFill/password sheets. "
+            + _REF_HELP
         ),
         args_model=ActArgs,
         modes=ACTING_MODES,

@@ -1,0 +1,10 @@
+{
+  "pgid": 1,
+  "started": 1.0,
+  "run_id": "id_0001",
+  "kind": "shell",
+  "what": "sample-what",
+  "dot_pid": 1,
+  "dot_started": 1.0,
+  "at": 1.0
+}

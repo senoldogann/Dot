@@ -800,7 +800,8 @@ The box stands at the foot of the window from the first message, the conversatio
 the top, and is the same frame as the home's, with the attach button and the send in its bar; what you typed there and
 did not send waits for you. While the end of the conversation, or its answer, is below the window, a round arrow just
 above the composer leads there (on a phone a round button beside the capsule, never a layer over it); it stays away
-while the page follows a working run down, as the page does until you scroll up. At the left of the conversation a
+while the page follows a working run down, as the page does until you scroll up. Right beside the conversation's left
+edge, 12 px from it (item 2919; it stood at the window's edge, far from the text, in a wide window), a
 column of short marks stands for your messages, one mark for each, top to
 bottom (item 201): resting the pointer on it shows the message nearest to it and the start of its answer, a click goes
 to that message, and from the keyboard the arrows walk the marks and Enter goes; the marks of the messages in sight are
