@@ -174,7 +174,7 @@ extension DaemonAPI {
     /// - No answer and a transient status (5xx, 408, 429) are thrown as they came, retryable.
     /// - Any other status, or a 200 whose words do not read, is `.proofUnanswered`: retryable, as it says nothing of
     ///   whose address this is (a 403 from a proxy is not this phone's key refused, which was never sent).
-    func proveDaemon() async throws(DaemonRequestError) {
+    public func proveDaemon() async throws(DaemonRequestError) {
         try await proofGate.prove { [self] () async throws(DaemonRequestError) -> Void in
             let nonce: String = proofNonce()
             var query: [URLQueryItem] = [URLQueryItem(name: "nonce", value: nonce)]

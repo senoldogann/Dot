@@ -74,6 +74,7 @@ func feedRetryDelay(attempt: Int) -> Duration { .seconds(min(8, 1 << min(max(att
 /// The words of a failed read: the daemon's own, else what went wrong on the way.
 func feedReason(_ error: any Error) -> String {
     if let failure = error as? DaemonRequestError {
+        if let words: String = proofWords(failure) { return words }
         if !failure.detail.isEmpty { return failure.detail }
         // The daemon's 5xx with no words of its own: on the screen, its capture did not start (a busy or sleeping Mac).
         if let code = failure.statusCode, code >= 500 {

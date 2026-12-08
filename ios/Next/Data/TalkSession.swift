@@ -469,6 +469,8 @@ final class TalkSession {
         logger.error("talk refused error=\(error.description, privacy: .public)")
         if let refusal = error.talkRefusal {
             fail(Self.words(refusal), mine: mine)
+        } else if let words: String = proofWords(error) {
+            fail(Self.failed(words), mine: mine)
         } else {
             fail(Self.failed(error.detail.isEmpty ? error.description : error.detail), mine: mine)
         }

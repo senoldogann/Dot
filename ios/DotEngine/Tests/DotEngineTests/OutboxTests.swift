@@ -326,7 +326,7 @@ final class OutboxTests: XCTestCase {
         // Nothing went out when the proof stopped it (item 2957): held, however many times, never refused.
         XCTAssertEqual(deliveryVerdict(.unproven(host: "mac.ts.net"), failures: 99), .hold)
         XCTAssertEqual(deliveryVerdict(.proofUnanswered(host: "mac.ts.net", detail: "403"), failures: 99), .hold)
-        XCTAssertEqual(deliveryVerdict(.status(path: "/api/proof", code: 404, body: ""), failures: 99), .hold)
+        XCTAssertEqual(deliveryVerdict(.status(path: "/api/proof", code: 502, body: ""), failures: 99), .hold)
         XCTAssertEqual(deliveryVerdict(.daemonTooOld(host: "mac.ts.net"), failures: 99), .hold)
     }
 

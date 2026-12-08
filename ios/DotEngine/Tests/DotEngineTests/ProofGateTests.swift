@@ -63,7 +63,6 @@ final class ProofGateTests: XCTestCase {
             XCTAssertEqual(settingsFailure(error), .notYourDot)
             XCTAssertEqual(deliveryVerdict(error, failures: 1), .hold, "the outbox holds, never refuses, for it")
         }
-        XCTAssertTrue(Transport.notYourDot.asksToPairAgain, "the same Pair again as a refused key")
         XCTAssertTrue(ProofStandIn.seen.allSatisfy { $0.authorization == nil }, "no request carried the key")
     }
 

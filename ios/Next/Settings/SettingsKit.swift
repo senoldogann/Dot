@@ -138,6 +138,20 @@ func failureWords(_ failure: SettingsFailure, macPlace: String) -> String {
     }
 }
 
+/// The owner's words for a call the address's proof stopped (item 2957), or `nil` for any other failure: the error's
+/// `detail` is empty for it, and its `description` is the log's English.
+func proofWords(_ error: DaemonRequestError) -> String? {
+    switch error {
+    case .unproven:
+        String(
+            localized: "This address did not prove it holds this phone's key. Pair again if this phone was removed.",
+            comment: "The saved address did not prove it holds this phone's key: it moved, or the Mac removed this phone")
+    case .daemonTooOld:
+        String(localized: "Update Dot on your Mac", comment: "Chat subtitle: the Mac runs a Dot too old for this app")
+    default: nil
+    }
+}
+
 /// A failure in a page: the notice and what can be done about it.
 struct FailureBanner: View {
     let failure: SettingsFailure

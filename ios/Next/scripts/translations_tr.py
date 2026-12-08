@@ -34,7 +34,10 @@ TR: dict[str, str] = {
     "The icon could not be changed: %@": "Simge değiştirilemedi: %@",
     # Item 2957: the proof gate on the phone.
     "This address did not prove this phone's key": "Bu adres bu telefonun anahtarını kanıtlamadı",
-    "This address did not prove it holds this phone's key. Pair again if this phone was removed.": "Bu adres bu telefonun anahtarını tuttuğunu kanıtlamadı. Bu telefon Mac'ten kaldırıldıysa yeniden eşleyin.",
+    "This address did not prove it holds this phone's key. Pair again if this phone was removed.": "Bu adres bu telefonun anahtarını tuttuğunu kanıtlamadı. Bu telefon Mac'ten kaldırıldıysa yeniden eşle.",
+    "This address did not prove it holds this iPhone's key. Dot Next sends this once it does.": "Bu adres bu iPhone'un anahtarını tuttuğunu kanıtlamadı. Dot Next bunu, adres kanıtladığında gönderecek.",
+    "Update Dot on your Mac. Dot Next sends this once it is updated.": "Mac'indeki Dot'u güncelle. Dot Next bunu, Dot güncellendiğinde gönderecek.",
+    "The file did not open": "Dosya açılmadı",
     # Item 2936: the banner over the live picture while Dot waits on the owner.
     "+%lld more": "+%lld tane daha",
     "Opens the question over the live picture.": "Soruyu canlı görüntünün üstünde açar.",

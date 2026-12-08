@@ -21346,6 +21346,17 @@
         }
       }
     },
+    "The file did not open": {
+      "comment": "Alert title: a video or a sound of the owner's message could not be played",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya açılmadı"
+          }
+        }
+      }
+    },
     "The file goes back to how it was before the task changed it.": {
       "comment": "Inspector: what the undo of a changed file does",
       "localizations": {
@@ -21995,6 +22006,17 @@
         }
       }
     },
+    "This address did not prove it holds this iPhone's key. Dot Next sends this once it does.": {
+      "comment": "Share sheet: the saved address did not prove it holds the phone's key, so the message is kept and goes later",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres bu iPhone'un anahtarını tuttuğunu kanıtlamadı. Dot Next bunu, adres kanıtladığında gönderecek."
+          }
+        }
+      }
+    },
     "This address did not prove it holds this phone's key, so the key was not sent. Pair again.": {
       "comment": "Diagnosis: the proof did not match",
       "localizations": {
@@ -22012,7 +22034,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu adres bu telefonun anahtarını tuttuğunu kanıtlamadı. Bu telefon Mac'ten kaldırıldıysa yeniden eşleyin."
+            "value": "Bu adres bu telefonun anahtarını tuttuğunu kanıtlamadı. Bu telefon Mac'ten kaldırıldıysa yeniden eşle."
           }
         }
       }
@@ -23031,6 +23053,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'indeki Dot'u güncelle."
+          }
+        }
+      }
+    },
+    "Update Dot on your Mac. Dot Next sends this once it is updated.": {
+      "comment": "Share sheet: the Mac's Dot is too old to prove it holds the key, so the message is kept and goes later",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'indeki Dot'u güncelle. Dot Next bunu, Dot güncellendiğinde gönderecek."
           }
         }
       }

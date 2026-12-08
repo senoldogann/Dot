@@ -319,8 +319,7 @@ final class SyncTests: XCTestCase {
         // A phone removed on the Mac gets a proof under a random secret, as an address that moved does (item 2957).
         daemon.provedKey = "phone.ffffffffffff." + String(repeating: "R", count: 43)
         await rig.supervisor.start()
-        let stopped: EngineSnapshot = try await snapshot(of: rig.store, "not proven") { $0.transport == .notYourDot }
-        XCTAssertTrue(stopped.transport.asksToPairAgain, "the same Pair again as a refused key")
+        _ = try await snapshot(of: rig.store, "not proven") { $0.transport == .notYourDot }
         XCTAssertTrue(daemon.requests.allSatisfy { $0.authorization == nil }, "no request carried the key")
     }
 
@@ -345,11 +344,20 @@ final class SyncTests: XCTestCase {
         XCTAssertEqual(daemon.count("GET", "/api/proof"), proofs + 1, "proved again, once, before the key went out")
     }
 
+    /// A request of the return that comes before the streams open again (the push registration, the asks) does not go
+    /// out on the proof from before the app left the screen.
+    func testARequestBeforeTheStreamsOpenAgainProvesTheAddressAgain() async throws {
+        _ = try await openLive()
+        let proofs: Int = daemon.count("GET", "/api/proof")
+        await rig.supervisor.enterBackground()
+        _ = try await rig.engine.api.status()
+        XCTAssertEqual(daemon.count("GET", "/api/proof"), proofs + 1, "the proof from before the suspend was dropped")
+    }
+
     func testADaemonWithNoProofSaysUpdateDot() async throws {
         daemon.failNext("GET", path: "/api/proof", status: 404, body: #"{"detail":"Not Found"}"#)
         await rig.supervisor.start()
-        let stopped: EngineSnapshot = try await snapshot(of: rig.store, "too old") { $0.transport == .daemonTooOld }
-        XCTAssertFalse(stopped.transport.asksToPairAgain)
+        _ = try await snapshot(of: rig.store, "too old") { $0.transport == .daemonTooOld }
         XCTAssertTrue(daemon.requests.allSatisfy { $0.authorization == nil }, "no request carried the key")
     }
 

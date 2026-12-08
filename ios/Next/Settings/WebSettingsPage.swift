@@ -6,9 +6,11 @@ import os
 
 /// A page of the daemon's web app opened inside DotNext, for what has no native page yet outside Settings (the Mac's
 /// live screen of Activity, the Agents tab until its wave; Settings opens none, PLAN §26): the page `#<route>` of the
-/// paired Mac, signed in with this phone's key, which a script puts where the page keeps its key (`localStorage["dot.token"]`, api.js) before the page's own scripts run, on the
-/// Mac's origin only; the page proves the daemon holds it (`/api/proof`) before it sends it. The store is in memory
-/// alone, so the key leaves with the page. Only the Mac's own origin loads here; any other address opens in Safari.
+/// paired Mac, signed in with this phone's key. The page is made only once the address proved it holds the key
+/// (`/api/proof`, item 2957), as every request of the app with the key waits for; then a script puts the key where the
+/// page keeps it (`localStorage["dot.token"]`, api.js) before the page's own scripts run, on the Mac's origin only, and
+/// the page proves the daemon again before it sends it. The store is in memory alone, so the key leaves with the page.
+/// Only the Mac's own origin loads here; any other address opens in Safari.
 struct WebSettingsPage: View {
     /// A page of the web app.
     struct Target: Hashable, Sendable {
@@ -29,13 +31,17 @@ struct WebSettingsPage: View {
     @State private var loading: Bool = true
     @State private var problem: String?
     @State private var reloads: Int = 0
+    /// Whether the address proved it holds the key: the web view, which is handed the key, is made only then.
+    @State private var proven: Bool = false
 
     var body: some View {
         Group {
             if let api = model.settingsAPI {
                 ZStack {
-                    DaemonWebView(api: api, route: target.route, reloads: reloads, loading: $loading, problem: $problem)
-                        .opacity(problem == nil ? 1 : 0)
+                    if proven {
+                        DaemonWebView(api: api, route: target.route, reloads: reloads, loading: $loading, problem: $problem)
+                            .opacity(problem == nil ? 1 : 0)
+                    }
                     if let problem {
                         EmptyState(
                             title: String(localized: "The page did not open", comment: "Web settings page: the load failed"), systemImage: "wifi.exclamationmark",
@@ -48,6 +54,7 @@ struct WebSettingsPage: View {
                         ProgressView().controlSize(.large).tint(Tone.secondary)
                     }
                 }
+                .task(id: reloads) { await prove(api) }
             } else {
                 EmptyState(
                     title: String(localized: "Not paired with a Mac", comment: "A call that needs the Mac when this phone is not paired"), systemImage: "desktopcomputer",
@@ -59,6 +66,18 @@ struct WebSettingsPage: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { WebMark() }
+        }
+    }
+
+    /// The address proves it holds the key before the page, which is handed the key, is made (item 2957).
+    private func prove(_ api: DaemonAPI) async {
+        if !proven { loading = true }
+        do throws(DaemonRequestError) {
+            try await api.proveDaemon()
+            proven = true
+        } catch {
+            loading = false
+            problem = failureWords(settingsFailure(error), macPlace: target.title)
         }
     }
 }

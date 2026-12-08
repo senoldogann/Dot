@@ -48,8 +48,8 @@ public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
 
     /// The daemon's own words of a refusal, at most 160 characters; empty when it gave none. Dot's errors carry
     /// `{"message": ..., "context": ...}` (`server/app.py`); FastAPI's own (an unknown route) carry `{"detail": ...}`.
+    /// Empty for a call the proof stopped (item 2957): no daemon gave words for it, and the app says it in its own.
     public var detail: String {
-        if case .unproven = self { return "This address did not prove it holds this phone's key" }
         guard case .status(_, _, let body) = self, let data: Data = body.data(using: .utf8),
             let answer: ErrorBody = try? JSONDecoder().decode(ErrorBody.self, from: data)
         else { return "" }

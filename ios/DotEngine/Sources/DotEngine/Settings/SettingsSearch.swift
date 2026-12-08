@@ -73,7 +73,8 @@ public func settingsFailure(_ error: DaemonRequestError) -> SettingsFailure {
     case .transport: return .unreachable
     case .unproven: return .notYourDot
     case .daemonTooOld: return .daemonTooOld
-    case .proofUnanswered: return .unreachable
+    // It answered, with neither a proof nor a refusal (a proxy's 403, a captive portal's page): not unreachable.
+    case .proofUnanswered: return .unreadable(path: "/api/proof")
     case .undecodable(let path, _): return .unreadable(path: path)
     case .status(_, let code, _):
         if code == 401 { return .keyRefused }

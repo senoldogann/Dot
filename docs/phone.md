@@ -631,7 +631,7 @@ and last used, in `<home>/phones.json`, readable by you only. The phone proves t
 that carries the key, Dot Next asks what answers at the saved address to prove it holds the key (`GET /api/proof`, item
 2957, as the desktop shell asks), and sends the key only when the proof matches, so a tailnet name that moved to another
 device is never sent it. The proof is kept for the connection until a request or a stream of it fails for want of an
-answer or the app comes back to the screen; a new address proves again. An address that answers with the proof of
+answer or the app leaves the screen; a new address proves again. An address that answers with the proof of
 another key says "This address did not prove it holds this phone's key. Pair again if this phone was removed." and
 offers Pair again, as for a refused key: the daemon answers a phone it does not list with a proof under a random secret,
 so a moved address and a removed phone look the same. Pair again is not the only way on: the app asks the address again

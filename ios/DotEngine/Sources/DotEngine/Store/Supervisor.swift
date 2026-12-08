@@ -117,8 +117,11 @@ public actor Supervisor {
         await store.chatClosed(thread)
     }
 
-    /// The app left the screen: every stream ends (the daemon sees its connection close) and the outbox stops sending.
+    /// The app left the screen: every stream ends (the daemon sees its connection close), the outbox stops sending, and
+    /// the address's proof is dropped, so nothing of the return, whichever request comes first, sends the key before the
+    /// address proved itself again (item 2957: the name may lead elsewhere after a suspend).
     public func enterBackground() async {
+        await api.connectionBroke()
         backgroundAt = clock.now()
         paused.formUnion(loops.keys)
         for key in paused { end(key) }
@@ -126,10 +129,8 @@ public actor Supervisor {
         await outbox.suspend()
     }
 
-    /// The app is back: the streams ended in the background are opened again from their cursors, and the address proves
-    /// again that it holds the key before any of them sends it (item 2957: the name may lead elsewhere after a suspend).
+    /// The app is back: the streams ended in the background are opened again from their cursors.
     public func enterForeground() async {
-        await api.connectionBroke()
         await outbox.start()
         backgroundAt = nil
         await seeOpenChats()

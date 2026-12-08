@@ -85,9 +85,9 @@ final class ForgetTests: XCTestCase {
         XCTAssertNil(model.macName)
     }
 
-    /// Item 2957: an address that did not prove it holds the key (a phone removed on the Mac gets a proof under another
-    /// secret) has the refused key's way on: a pair link opens pairing at once, with the link's Mac and code.
-    func testAPairLinkWhileTheAddressDidNotProveTheKeyOpensPairingAtOnce() async throws {
+    /// Item 2957: an address that does not prove it holds the key may prove itself again in a moment, and pairing again
+    /// clears what waits to be sent: a pair link parks and asks first, as with a working key, never forgets at once.
+    func testAPairLinkWhileTheAddressDidNotProveTheKeyAsksFirst() async throws {
         let model: AppModel = AppModel()
         var unproven: EngineSnapshot = .empty
         unproven.transport = .notYourDot
@@ -96,9 +96,8 @@ final class ForgetTests: XCTestCase {
 
         model.open(url: try XCTUnwrap(URL(string: "dotnext://pair?host=https%3A%2F%2Fmac.tail0a1b2.ts.net&code=7KQ2M9XD")))
 
-        XCTAssertTrue(model.forgetting, "no \"pair with another Mac?\" asked: the key is forgotten at once")
-        for _ in 0..<100 where model.phase != .unpaired { try await Task.sleep(for: .milliseconds(20)) }
-        XCTAssertEqual(model.phase, .unpaired)
-        XCTAssertNotNil(model.pairingStartWaiting, "the pairing screen opens with the link's Mac and code")
+        XCTAssertFalse(model.forgetting, "the key is not forgotten unasked")
+        XCTAssertEqual(model.phase, .ready)
+        XCTAssertNotNil(model.pairingStartWaiting, "the link waits for the owner's answer")
     }
 }

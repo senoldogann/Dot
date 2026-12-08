@@ -131,13 +131,11 @@ private struct OwnerVideoTile: View {
     @State private var preview: VideoPreview?
     @State private var playing: Bool = false
     @State private var asset: AVURLAsset?
+    @State private var failure: String?
 
     var body: some View {
         Button {
-            Task {
-                asset = await model.attachmentAsset(file.id)
-                if asset != nil { playing = true }
-            }
+            Task { open(await model.attachmentAsset(file.id)) }
         } label: {
             MediaTile(preview: preview?.frame, duration: preview?.duration, playable: true, icon: "film", progress: nil)
         }
@@ -150,6 +148,16 @@ private struct OwnerVideoTile: View {
                 MediaPlayerScreen(asset: asset, close: { playing = false })
             }
         }
+        .openFailure($failure)
+    }
+
+    private func open(_ opened: Result<AVURLAsset, FileFailure>) {
+        switch opened {
+        case .success(let made):
+            asset = made
+            playing = true
+        case .failure(let why): failure = why.words
+        }
     }
 }
 
@@ -158,6 +166,7 @@ private struct OwnerFileChip: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var playing: Bool = false
     @State private var asset: AVURLAsset?
+    @State private var failure: String?
 
     @State private var showing: Bool = false
 
@@ -177,22 +186,45 @@ private struct OwnerFileChip: View {
         .background(Tone.nested, in: rounded(Radius.inner))
         if isSound {
             Button {
-                Task {
-                    asset = await model.attachmentAsset(file.id)
-                    if asset != nil { playing = true }
-                }
+                Task { open(await model.attachmentAsset(file.id)) }
             } label: { chip }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("owner.file.sound")
                 .fullScreenCover(isPresented: $playing) {
                     if let asset { MediaPlayerScreen(asset: asset, close: { playing = false }) }
                 }
+                .openFailure($failure)
         } else {
             // A document, a table, a page or any other file: its preview in the sheet (item 2781), as a path an answer names.
             Button { showing = true } label: { chip }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("owner.file.chip")
                 .sheet(isPresented: $showing) { FilePreviewSheet(path: file.name, close: { showing = false }, attachment: file.id) }
+        }
+    }
+}
+
+extension OwnerFileChip {
+    fileprivate func open(_ opened: Result<AVURLAsset, FileFailure>) {
+        switch opened {
+        case .success(let made):
+            asset = made
+            playing = true
+        case .failure(let why): failure = why.words
+        }
+    }
+}
+
+extension View {
+    /// Says why a tapped video or sound did not open, instead of leaving the tap without an answer.
+    fileprivate func openFailure(_ words: Binding<String?>) -> some View {
+        alert(
+            String(localized: "The file did not open", comment: "Alert title: a video or a sound of the owner's message could not be played"),
+            isPresented: Binding(get: { words.wrappedValue != nil }, set: { if !$0 { words.wrappedValue = nil } })
+        ) {
+            Button(String(localized: "OK", comment: "Button that dismisses an alert"), role: .cancel) {}
+        } message: {
+            Text(words.wrappedValue ?? "")
         }
     }
 }
