@@ -8,7 +8,7 @@ import { api, query } from "../api.js";
 import { el } from "../dom.js";
 import { icon } from "../icons.js";
 import { PHONE } from "../layout.js";
-import { hostPageHeads, settingsHead } from "../panels.js";
+import { errorPanel, hostPageHeads, loadingPanel, settingsHead } from "../panels.js";
 import { ACCESS_ROWS, DEFAULT_TAB, listedAs, matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabOf } from "../settingstabs.js";
 import { setStageTitle } from "../stage.js";
 import { findTheme, onSchemeChange, onThemeChange, shownScheme, themePicks } from "../theme.js";
@@ -220,13 +220,31 @@ export function mount(root, ctx) {
       head.setLead(subtitle);
     },
   });
-  attempt(async () => {
-    const { load, params = (found) => found } = LOADED[tab.id];
-    const module = await load();
-    if (!gone) {
-      dispose = module.mount(pane, { ...pageCtx, params: params(ctx.params) }) ?? dispose;
+  // While the module comes the pane says so; a module that cannot be loaded (the Mac asleep, a deploy that changed the
+  // files under an open window) or a page that throws as it mounts leaves the pane an error with Try again, never blank.
+  const { load, params = (found) => found } = LOADED[tab.id];
+  const open = async () => {
+    const waiting = loadingPanel();
+    pane.append(waiting);
+    try {
+      const module = await load();
+      waiting.remove();
+      if (!gone) {
+        dispose = module.mount(pane, { ...pageCtx, params: params(ctx.params) }) ?? dispose;
+      }
+    } catch (error) {
+      console.error("settings page failed to open", error);
+      waiting.remove();
+      if (!gone) {
+        const failed = errorPanel(error, () => {
+          failed.remove();
+          void open();
+        });
+        pane.append(failed);
+      }
     }
-  });
+  };
+  void open();
   return () => {
     gone = true;
     steps?.dispose();
