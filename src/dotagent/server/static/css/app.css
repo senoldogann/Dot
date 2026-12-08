@@ -158,7 +158,6 @@
   /* The composer: the small corner of an input, whether its words wrap or not; never a pill (item 2782). The phone's
      composer stays round (DotNext's Radius.composer, item 2855). */
   --radius-composer: var(--radius-control);
-  --radius-composer-wrapped: var(--radius-control);
   /* The composer's pickers, as the phone draws its panel (Composer.swift): the phone's card corner of 20 px. */
   --radius-picker: 20px;
   /* A menu and its rows: a menu on 10 px, a row on 6, 28 px tall. */
@@ -236,8 +235,6 @@
   --motion-face: 16s;
   --motion-find: 2.4s;
   --motion-glow: 2.4s;
-  /* A slow turn: the arrows of the loop mark beside a chat in the sidebar that runs on a loop (shell.css .side-loop). */
-  --motion-turn: 6s;
   /* A chat that opens (item 643): how long it waits before it shows that it is opening, and the rhythm of the three
      dots that then rise in turn. */
   --motion-wait: 300ms;
@@ -10219,12 +10216,6 @@ dialog.modal.file-dialog[open] {
   }
 }
 
-@keyframes pulse-core {
-  50% {
-    transform: scale(1.4);
-  }
-}
-
 /* A whole face breathes and pulses less than the old core did. */
 @keyframes breathe-face {
   50% {
@@ -10235,41 +10226,6 @@ dialog.modal.file-dialog[open] {
 @keyframes pulse-face {
   50% {
     transform: scale(1.1);
-  }
-}
-
-@keyframes tick-moment {
-  0%,
-  80% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes core-away {
-  0%,
-  80% {
-    opacity: 0;
-  }
-
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes ring-ok {
-  0%,
-  80% {
-    stroke: var(--fine);
-    stroke-opacity: 1;
-  }
-
-  100% {
-    stroke: var(--on-bubble);
-    stroke-opacity: 0.35;
   }
 }
 
