@@ -10,8 +10,8 @@ import pytest
 from PIL import Image
 from pydantic import ValidationError
 
-from dotagent.agent.attachments import StoredAttachment, store_attachment
-from dotagent.core.errors import NotFoundError, ToolExecutionError, ToolInputError
+from dotagent.agent.attachments import AttachedFile, StoredAttachment, store_attachment
+from dotagent.core.errors import ToolExecutionError
 from dotagent.core.types import JsonObject
 from dotagent.llm.google_image import ImageRequest, SourceImage, image_body
 from dotagent.tools import images
@@ -63,16 +63,19 @@ def test_image_is_the_picture_to_change_and_needs_the_change_asked_as_photo() ->
 def test_an_attached_picture_is_read_from_its_own_folder(tmp_path: Path) -> None:
     data: bytes = _picture("PNG")
     stored: StoredAttachment = store_attachment(tmp_path, "cat.png", "image/png", data)
-    found, read = _read_attachment(tmp_path, stored.id)
+    found, read = _read_attachment(tmp_path, _record(stored))
     assert (found.id, read) == (stored.id, data)
 
 
-def test_an_attachment_that_is_no_picture_or_does_not_exist_is_refused(tmp_path: Path) -> None:
-    note: StoredAttachment = store_attachment(tmp_path, "note.txt", "text/plain", b"hello")
-    with pytest.raises(ToolInputError, match="only a picture can be edited"):
-        _read_attachment(tmp_path, note.id)
-    with pytest.raises(NotFoundError):
-        _read_attachment(tmp_path, "att_zzzz_abcdef")
+def _record(stored: StoredAttachment) -> AttachedFile:
+    return AttachedFile(id=stored.id, name=stored.name, kind=stored.kind, size=stored.size)
+
+
+def test_an_attachment_that_does_not_exist_is_refused(tmp_path: Path) -> None:
+    stored: StoredAttachment = store_attachment(tmp_path, "cat.png", "image/png", _picture("PNG"))
+    Path(stored.path).unlink()
+    with pytest.raises(FileNotFoundError):
+        _read_attachment(tmp_path, _record(stored))
 
 
 def test_a_link_put_in_place_of_the_attached_file_is_not_followed(tmp_path: Path) -> None:
@@ -83,7 +86,7 @@ def test_a_link_put_in_place_of_the_attached_file_is_not_followed(tmp_path: Path
     file.unlink()
     os.symlink(secret, file)
     with pytest.raises(OSError):
-        _read_attachment(tmp_path, stored.id)
+        _read_attachment(tmp_path, _record(stored))
 
 
 def _stored(media_type: str) -> StoredAttachment:

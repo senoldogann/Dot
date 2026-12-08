@@ -65,12 +65,11 @@ attachment), the same tool, model and key as a photo (item 2911). The picture an
 edited picture comes back as a photo does: saved as a PNG at `path`, shown in the conversation under the message that
 carried the original, and in the strip under the answer. The original is not touched.
 
-- **`image`** is the attachment's path as the run is shown it (`<workspace>/attachments/<id>/<name>`) or its id
-  (`att_…`). It names a picture **in the attachment store** (`<workspace>/attachments/<id>/`), never a file by any other
-  path. The store is inside the run's workspace and holds screen captures too, so a run that writes an attachment's
-  folder there itself could send that picture: the check is where the file is kept, not who attached it. An attachment
-  that is no picture, or does not exist, is refused with nothing sent. The file is read from the attachment's own
-  folder with no link followed, as an upload is written.
+- **`image`** is the attachment's shown path or its id (`att_…`). Dot checks the attachment record in this chat
+  or a chat belonging to a parent run. Before asking for approval and again before sending, Dot checks that the
+  stored name and size match that record and that the file has the recorded length. Only images qualify, and Dot
+  opens the attachment without following links. The check uses the file name and length. A replacement in the
+  workspace with the same name and length can still be sent.
 - **Size.** An upload is limited as every attachment is (20 MB). A PNG, JPEG or WebP of at most 7 MB goes as it is; a
   GIF, or a larger picture, is redrawn as a JPEG of at most 2,048 pixels a side first, so that the request stays inside
   what Google takes. The edit's shape is the picture's own unless the run gives `aspect_ratio`.
@@ -78,17 +77,17 @@ carried the original, and in the strip under the answer. The original is not tou
   more input tokens than a photo does; its output is a picture, as a photo's. Both are recorded on the run as the model
   call of purpose `image` (as for a photo, the price list has no price for a picture model, so no dollars are
   estimated), and a project without billing is refused as for a photo.
-- **Approval.** Nothing changes: the call is the write of the file at `path`, and no step asks you anything that a
-  photo's does not. With no key it says so and does not send the picture anywhere.
+- **Approval.** Dot applies the file-write rules to the destination path, as it does when making a photo.
+  An edit checks the attachment record before asking for approval and again before sending.
 - The words and the picture go to Google, as the words of a photo do. What you attach and ask to be edited is sent, so
   edit only what you are content to send.
 
 ## What it is for the policy
 
 The call is a **write of the file at `path`**, classified as `write_file` is (low in the workspace, medium in the home
-folder, high in a protected place), and noted in the undo journal. No call of this tool asks anything of the owner that
-a write did not: it has a row in the table of [the freedom contract](freedom.md), and a yolo or free run makes it
-unasked. It is an acting tool: a `research` run does not have it.
+folder, high in a protected place), and noted in the undo journal. Drawing, making a photo and editing one use the same file-write classification. See
+[the freedom contract](freedom.md) for what each approval mode still asks. It is an acting tool: a `research` run does
+not have it.
 
 ## Checks
 

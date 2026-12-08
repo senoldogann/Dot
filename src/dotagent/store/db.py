@@ -23,7 +23,7 @@ import time
 from collections.abc import Awaitable, Callable, Collection, Coroutine, Iterable, Sequence
 from datetime import date
 from pathlib import Path
-from typing import Concatenate, Literal, cast, get_args
+from typing import TYPE_CHECKING, Concatenate, Literal, cast, get_args
 from zoneinfo import ZoneInfo
 
 import aiosqlite
@@ -173,6 +173,9 @@ from dotagent.store.stats import (
     read_run_counts,
 )
 from dotagent.tools.team import TEAM_SOURCE
+
+if TYPE_CHECKING:
+    from dotagent.agent.attachments import AttachedFile
 
 # How many help texts one SELECT asks for by text (SQLite binds up to 32,766 values a statement).
 _HELP_VECTORS_ASKED: int = 500
@@ -3540,6 +3543,25 @@ class Store:
             (run_id, run_id),
         )
         return row is not None
+
+    async def run_attachment(self, run_id: str, attachment_id: str) -> "AttachedFile | None":
+        """Find the record of an attachment in this run's chat or a parent run's chat."""
+        from dotagent.agent.attachments import AttachedFile
+
+        row = await self._one(
+            "WITH RECURSIVE lineage(id, thread_id, parent_run_id) AS ("
+            " SELECT id, thread_id, parent_run_id FROM runs WHERE id = ? AND rewound_at IS NULL"
+            " UNION SELECT runs.id, runs.thread_id, runs.parent_run_id FROM runs"
+            " JOIN lineage ON runs.id = lineage.parent_run_id WHERE runs.rewound_at IS NULL)"
+            " SELECT file.value AS attachment FROM runs"
+            " JOIN events ON events.run_id = runs.id JOIN json_each(events.data, '$.files') AS file"
+            " WHERE runs.thread_id IN (SELECT thread_id FROM lineage) AND runs.rewound_at IS NULL"
+            " AND (events.kind = 'attachments' OR (events.kind = 'steer'"
+            " AND (json_extract(events.data, '$.vouches') IS NULL OR json_type(events.data, '$.owner_text') = 'text')))"
+            " AND file.type = 'object' AND json_extract(file.value, '$.id') = ? LIMIT 1",
+            (run_id, attachment_id),
+        )
+        return None if row is None else AttachedFile.model_validate_json(row["attachment"])
 
     async def owners_steers(self, thread_id: str) -> list[str]:
         """The words of the owner's own messages that reached the runs of the chat ``thread_id`` while they worked,

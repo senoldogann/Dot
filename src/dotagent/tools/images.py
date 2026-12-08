@@ -10,10 +10,9 @@ Three ways, and no key of its own:
   the drawn way; it never draws instead by itself, and never asks for another key.
 - **Edit** (item 2911): the photo path with ``image``, a picture the owner attached to a message. The same Gemini model
   and key are sent that picture with the words of ``photo`` as the change asked of it, and the answer is saved and shown
-  like a photo. Only a picture stored in the attachment store (``<workspace>/attachments/<id>/``, its ``meta.json`` of
-  kind ``image``) can be sent, never a file named by any other path. That folder is inside the run's workspace, so a run
-  that writes an attachment's folder there itself can send that picture too: the check is where the file is kept, not
-  who attached it (the store holds no list of a chat's own attachments to check an id against).
+  like a photo. The image must be recorded in this chat or a parent run's chat. The stored file is
+  read without following links. The record checks the file
+  name and length, so a replacement in the workspace with the same name and length can still be sent.
 
 The page of a drawn picture is the run's own writing: its scripts are barred by a content security policy put first in
 the page, and the browser refuses every request it makes, so a page loads what it holds inline only (``data:``
@@ -24,14 +23,14 @@ import asyncio
 import base64
 import os
 import re
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Self
 
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints, ValidationError, model_validator
 
 from dotagent.core.errors import (
     MissingSecretError,
-    NotFoundError,
     ProviderAccessError,
     ProviderAuthError,
     ProviderQuotaError,
@@ -40,17 +39,27 @@ from dotagent.core.errors import (
 )
 from dotagent.core.held import open_regular, workspace_folder
 from dotagent.core.images import EncodedImage, encode_image, png_of, png_size
+from dotagent.core.types import JsonObject
 from dotagent.llm.calls import CallOrigin
 from dotagent.llm.google_image import ASPECT_RATIO_PATTERN, GeneratedImage, ImageRequest, SourceImage
 from dotagent.llm.types import ImageData
 from dotagent.policy.paths import expand_path
 from dotagent.policy.types import ActionInfo
-from dotagent.tools.base import ACTING_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_path_tool, ok_with_images
+from dotagent.tools.base import (
+    ACTING_MODES,
+    PreparedCall,
+    RegisteredTool,
+    ToolArgs,
+    ToolResult,
+    fail,
+    make_path_tool,
+    ok_with_images,
+)
 from dotagent.tools.context import ToolContext
 from dotagent.tools.files import atomic_write_bytes, journal_for, write_action
 
 if TYPE_CHECKING:
-    from dotagent.agent.attachments import StoredAttachment
+    from dotagent.agent.attachments import AttachedFile, StoredAttachment
 
 GENERATE_IMAGE_TOOL: str = "generate_image"
 # The most a drawn picture is on a side, and the most characters of the drawing the run writes.
@@ -77,11 +86,8 @@ _POLICY: str = (
 )
 
 _DESCRIPTION: str = (
-    "Make a PNG in the workspace; it shows in the chat. DRAW by default: svg (with a viewBox) or html "
-    "(static, no scripts, no web addresses) for a logo, diagram, card, icon or chart; you see it and can "
-    "redraw. photo (words) is for a photo-like image only: needs the owner's GOOGLE_API_KEY on a billed "
-    "project, never draws instead; with image (an attachment's path or id) it edits that one. Give "
-    "exactly one of svg, html, photo."
+    "Save and show a PNG. Give one of svg (viewBox), html (static, inline), or photo "
+    "(requires a billed GOOGLE_API_KEY). Draw by default."
 )
 
 
@@ -100,7 +106,7 @@ class GenerateImageArgs(ToolArgs):
     ) = Field(default=None, description="The photo, described.")
     image: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1_000)] | None = Field(
         default=None,
-        description="With photo: the owner's attached picture to change, by its path as shown or its id (att_...).",
+        description="With photo: a picture attached to a message in this chat, by path or ID.",
     )
     width: int = Field(default=1024, ge=MIN_SIDE, le=MAX_SIDE, description="Pixels, for svg or html.")
     height: int = Field(default=1024, ge=MIN_SIDE, le=MAX_SIDE, description="Pixels, for svg or html.")
@@ -178,40 +184,43 @@ def _attachment_id(ref: str, ctx: ToolContext) -> str:
     root: Path = expand_path(str(attachments_root(ctx.workspace)), ctx.workspace)
     if path.parent.parent != root or _ATTACHMENT_ID.fullmatch(path.parent.name) is None:
         raise ToolInputError(
-            "image must name a picture the owner attached to a message: its id (att_...) or the path shown with it",
+            "image must name a picture attached to a message in this chat: its id (att_...) or the path shown with it",
             {"image": ref[:200]},
         )
     return path.parent.name
 
 
-def _read_attachment(workspace: Path, attachment_id: str) -> "tuple[StoredAttachment, bytes]":
-    """The stored image and its bytes, read from the attachment's own folder with no link followed (item 681). Blocking
-    file work."""
-    # Imported here: the attachments module imports the runtime, which builds this tool.
-    from dotagent.agent.attachments import ATTACHMENTS_DIR, MAX_ATTACHMENT_BYTES, load_attachment
+def _attachment_error(reason: str, attachment_id: str) -> ToolInputError:
+    return ToolInputError(
+        f"{reason}; ask the owner to attach the picture to a message in this chat",
+        {"attachment_id": attachment_id},
+    )
 
-    stored: StoredAttachment = load_attachment(workspace, attachment_id)
-    if stored.kind != "image":
-        raise ToolInputError(
-            f"the attachment {stored.name} is no image ({stored.kind}); only a picture can be edited",
-            {"attachment_id": attachment_id, "kind": stored.kind},
-        )
-    if stored.size > MAX_ATTACHMENT_BYTES:
-        raise ToolInputError(
-            "the attached picture is too large to edit",
-            {"attachment_id": attachment_id, "bytes": stored.size, "limit": MAX_ATTACHMENT_BYTES},
-        )
-    folder: int = workspace_folder(workspace, (ATTACHMENTS_DIR, attachment_id), make=False)
+
+def _read_attachment(workspace: Path, recorded: "AttachedFile") -> "tuple[StoredAttachment, bytes]":
+    """Read the recorded file through its held directory, checking its metadata and length."""
+    from dotagent.agent.attachments import ATTACHMENTS_DIR, MAX_ATTACHMENT_BYTES, StoredAttachment
+
+    folder: int = workspace_folder(workspace, (ATTACHMENTS_DIR, recorded.id), make=False)
     try:
-        descriptor: int = open_regular(folder, Path(stored.path).name)
+        with os.fdopen(open_regular(folder, "meta.json"), "rb") as handle:
+            stored: StoredAttachment = StoredAttachment.model_validate_json(handle.read(8192))
+        if (stored.id, stored.kind, stored.name, stored.size, Path(stored.path).name) != (
+            recorded.id,
+            recorded.kind,
+            recorded.name,
+            recorded.size,
+            recorded.name,
+        ):
+            raise _attachment_error("the picture metadata differs from the chat's attachment record", recorded.id)
+        if recorded.size > MAX_ATTACHMENT_BYTES:
+            raise _attachment_error("the attached picture is too large to edit", recorded.id)
+        with os.fdopen(open_regular(folder, recorded.name), "rb") as handle:
+            data: bytes = handle.read(recorded.size + 1)
     finally:
         os.close(folder)
-    with os.fdopen(descriptor, "rb") as handle:
-        data: bytes = handle.read(MAX_ATTACHMENT_BYTES + 1)
-    if len(data) > MAX_ATTACHMENT_BYTES:
-        raise ToolInputError(
-            "the attached picture is too large to edit", {"attachment_id": attachment_id, "limit": MAX_ATTACHMENT_BYTES}
-        )
+    if len(data) != recorded.size:
+        raise _attachment_error("the picture size differs from the chat's attachment record", recorded.id)
     return stored, data
 
 
@@ -225,15 +234,17 @@ def _source_of(stored: "StoredAttachment", data: bytes) -> SourceImage:
     return SourceImage(media_type=redrawn.image.media_type, data=base64.b64decode(redrawn.image.data_b64))
 
 
-async def _edited_source(ref: str, ctx: ToolContext) -> "tuple[StoredAttachment, SourceImage]":
+async def _checked_attachment(ref: str, ctx: ToolContext) -> "tuple[StoredAttachment, bytes]":
     attachment_id: str = _attachment_id(ref, ctx)
+    recorded: AttachedFile | None = await ctx.runtime.store.run_attachment(ctx.run_id, attachment_id)
+    if recorded is None:
+        raise _attachment_error("only a picture attached to a message in this chat can be edited", attachment_id)
+    if recorded.kind != "image":
+        raise _attachment_error("only a picture can be edited", attachment_id)
     try:
-        stored, data = await asyncio.to_thread(_read_attachment, ctx.workspace, attachment_id)
-    except (NotFoundError, OSError) as error:
-        raise ToolInputError(
-            "no picture attached to a message has this id or path", {"image": ref[:200], "error": str(error)[:200]}
-        ) from error
-    return stored, await asyncio.to_thread(_source_of, stored, data)
+        return await asyncio.to_thread(_read_attachment, ctx.workspace, recorded)
+    except (OSError, ValidationError) as error:
+        raise _attachment_error(f"the attached picture could not be read ({error})", attachment_id) from error
 
 
 async def _photo(args: GenerateImageArgs, ctx: ToolContext) -> tuple[bytes, str]:
@@ -245,7 +256,8 @@ async def _photo(args: GenerateImageArgs, ctx: ToolContext) -> tuple[bytes, str]
     attached: StoredAttachment | None = None
     source: SourceImage | None = None
     if args.image is not None:
-        attached, source = await _edited_source(args.image, ctx)
+        attached, data = await _checked_attachment(args.image, ctx)
+        source = await asyncio.to_thread(_source_of, attached, data)
     request: ImageRequest = ImageRequest(
         model=google.image_model, prompt=args.photo, aspect_ratio=args.aspect_ratio, source=source
     )
@@ -280,10 +292,9 @@ async def _drawing(args: GenerateImageArgs, ctx: ToolContext) -> tuple[bytes, st
 def _generate_image_tool() -> RegisteredTool:
     def classify(args: GenerateImageArgs, ctx: ToolContext) -> ActionInfo:
         path: Path = expand_path(args.path, ctx.workspace)
-        action: ActionInfo = write_action(
+        return write_action(
             GENERATE_IMAGE_TOOL, path, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths, "Make a picture at"
         )
-        return action
 
     async def run(args: GenerateImageArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
         path: Path = Path(authorized.target)
@@ -296,7 +307,7 @@ def _generate_image_tool() -> RegisteredTool:
         view, whole = await asyncio.to_thread(lambda: (_model_view(png), _png_image(png)))
         return ok_with_images(text, (view,), (whole,))
 
-    return make_path_tool(
+    tool: RegisteredTool = make_path_tool(
         name=GENERATE_IMAGE_TOOL,
         description=_DESCRIPTION,
         args_model=GenerateImageArgs,
@@ -306,6 +317,15 @@ def _generate_image_tool() -> RegisteredTool:
         classify=classify,
         run=run,
     )
+
+    async def prepare(raw: JsonObject, ctx: ToolContext) -> PreparedCall:
+        prepared: PreparedCall = await tool.prepare(raw, ctx)
+        image = raw.get("image")
+        if isinstance(image, str):
+            await _checked_attachment(image.strip(), ctx)
+        return prepared
+
+    return replace(tool, prepare=prepare)
 
 
 def build_image_tools() -> tuple[RegisteredTool, ...]:
