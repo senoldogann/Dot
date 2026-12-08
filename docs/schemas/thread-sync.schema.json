@@ -516,6 +516,7 @@
           "title": "Model"
         },
         "speed": {
+          "default": "standard",
           "enum": [
             "standard",
             "fast"
@@ -528,7 +529,6 @@
         "mode",
         "model",
         "effort",
-        "speed",
         "approvals",
         "goal_mode"
       ],
