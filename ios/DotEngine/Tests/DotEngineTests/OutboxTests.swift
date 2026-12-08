@@ -323,6 +323,46 @@ final class OutboxTests: XCTestCase {
         XCTAssertEqual(deliveryVerdict(.transport(path: path, underlying: URLError(.timedOut)), failures: 4), .again)
         XCTAssertEqual(deliveryVerdict(.transport(path: path, underlying: URLError(.timedOut)), failures: 5), .refuse)
         XCTAssertEqual(deliveryVerdict(.status(path: path, code: 400, body: ""), failures: 1), .refuse)
+        // Nothing went out when the proof stopped it (item 2957): held, however many times, never refused.
+        XCTAssertEqual(deliveryVerdict(.unproven(host: "mac.ts.net"), failures: 99), .hold)
+        XCTAssertEqual(deliveryVerdict(.proofUnanswered(host: "mac.ts.net", detail: "403"), failures: 99), .hold)
+        XCTAssertEqual(deliveryVerdict(.status(path: "/api/proof", code: 502, body: ""), failures: 99), .hold)
+        XCTAssertEqual(deliveryVerdict(.daemonTooOld(host: "mac.ts.net"), failures: 99), .hold)
+    }
+
+    /// A Stop reads its route's 404 as "already over"; the proof's 404 is never that, so the Stop is not done unsent.
+    func testAStopIsNotDoneWhenTheAddressHasNoProof() async throws {
+        daemon.failNext("GET", path: "/api/proof", status: 404, body: #"{"detail":"Not Found"}"#)
+        let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        let outcomes: Collected = await collect(outbox)
+        try await outbox.enqueue(.stop(run: "run_1", thread: "thr_1"), id: newMessageKey(), images: [])
+        let daemon: FakeDaemon = daemon
+        try await items(outbox, "the Stop held after the proof's 404") { $0.first?.phase == .waiting && daemon.count("GET", "/api/proof") >= 1 }
+        XCTAssertTrue(outcomes.all.isEmpty, "not done: nothing was sent")
+        XCTAssertEqual(daemon.count("POST", "/api/runs/run_1/cancel"), 0)
+        await outbox.nudge()
+        try await outcomes.wait { $0.count == 1 }
+        guard case .done = outcomes.all[0] else { return XCTFail("done once sent: \(outcomes.all[0])") }
+        XCTAssertEqual(daemon.count("POST", "/api/runs/run_1/cancel"), 1)
+    }
+
+    func testAMessageIsHeldWhileTheAddressDoesNotProveItselfAndSentOnceItDoes() async throws {
+        daemon.provedKey = "phone.ffffffffffff." + String(repeating: "R", count: 43)
+        let outbox: Outbox = box(LinkWatcher(initial: .up), mayStartChat: { true })
+        try await outbox.enqueue(message("held"), id: newMessageKey(), images: [])
+        let daemon: FakeDaemon = daemon
+        try await items(outbox, "held after the proof failed") { $0.first?.phase == .waiting && daemon.count("GET", "/api/proof") >= 1 }
+        let current: [OutboxItem] = await outbox.current
+        let held: OutboxItem = try XCTUnwrap(current.first)
+        XCTAssertNil(held.failure, "not refused: the Mac was never sent it")
+        XCTAssertEqual(held.attempts, 0, "the try that stopped at the proof is not counted")
+        XCTAssertTrue(daemon.requests.allSatisfy { $0.authorization == nil }, "no request carried the key")
+        XCTAssertEqual(daemon.acceptedTexts, [])
+        // The address is fixed: the next look proves it and sends the message.
+        daemon.provedKey = FakeDaemon.key
+        await outbox.nudge()
+        try await items(outbox, "sent once proven") { $0.isEmpty }
+        XCTAssertEqual(daemon.acceptedTexts, ["held"])
     }
 
     func testAMessageTheDaemonRefusesStaysAsNotSentWithItsReasonAndDoesNotBlockTheNext() async throws {

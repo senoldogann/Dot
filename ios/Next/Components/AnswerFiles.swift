@@ -429,9 +429,9 @@ extension AppModel {
             case .table(let table):
                 return .ready(file, .table(table))
             case .video:
-                return .ready(file, .media(mediaAsset(api, file.path), video: true))
+                return .ready(file, .media(try await mediaAsset(api, file.path), video: true))
             case .audio:
-                return .ready(file, .media(mediaAsset(api, file.path), video: false))
+                return .ready(file, .media(try await mediaAsset(api, file.path), video: false))
             case .other:
                 return .ready(file, .facts(String(localized: "Files of this kind are not shown here.", comment: "File preview: a file of a kind neither the Mac nor the phone shows")))
             case .drawn:
@@ -511,8 +511,8 @@ extension AppModel {
     }
 
     /// The asset a video or a sound of the Mac plays from, streamed in ranges with the phone's key.
-    private func mediaAsset(_ api: DaemonAPI, _ path: String) -> AVURLAsset {
-        let media: (url: URL, headers: [String: String]) = api.fileMedia(path: path)
+    private func mediaAsset(_ api: DaemonAPI, _ path: String) async throws(DaemonRequestError) -> AVURLAsset {
+        let media: (url: URL, headers: [String: String]) = try await api.fileMedia(path: path)
         // The key AVFoundation reads for the headers of its requests: a player has no other way to carry a bearer token.
         return AVURLAsset(url: media.url, options: ["AVURLAssetHTTPHeaderFieldsKey": media.headers])
     }

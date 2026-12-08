@@ -98,6 +98,8 @@ public enum PairingFailure: Error, Equatable, Sendable {
     case tooManyPhones
     /// The daemon is from before the sync calls: "Update Dot on your Mac".
     case daemonTooOld
+    /// What answers at the address did not prove it holds the new key, so the key was not sent to it (item 2957).
+    case notYourDot
     /// The Mac could not be reached.
     case unreachable(detail: String)
     case keychain(detail: String)
@@ -125,6 +127,8 @@ public func pair(host: DaemonHost, typedCode: String, session: URLSession, keys:
     do {
         _ = try await api.threadsView()
     } catch {
+        if case .unproven = error { throw .notYourDot }
+        if case .daemonTooOld = error { throw .daemonTooOld }
         if error.statusCode == 404 { throw .daemonTooOld }
         throw .unreachable(detail: error.description)
     }

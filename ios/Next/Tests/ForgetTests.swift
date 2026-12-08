@@ -84,4 +84,20 @@ final class ForgetTests: XCTestCase {
         XCTAssertEqual(model.phase, .unpaired)
         XCTAssertNil(model.macName)
     }
+
+    /// Item 2957: an address that does not prove it holds the key may prove itself again in a moment, and pairing again
+    /// clears what waits to be sent: a pair link parks and asks first, as with a working key, never forgets at once.
+    func testAPairLinkWhileTheAddressDidNotProveTheKeyAsksFirst() async throws {
+        let model: AppModel = AppModel()
+        var unproven: EngineSnapshot = .empty
+        unproven.transport = .notYourDot
+        model.showFixture(unproven, mac: "MacBook Air")
+        XCTAssertEqual(model.phase, .ready)
+
+        model.open(url: try XCTUnwrap(URL(string: "dotnext://pair?host=https%3A%2F%2Fmac.tail0a1b2.ts.net&code=7KQ2M9XD")))
+
+        XCTAssertFalse(model.forgetting, "the key is not forgotten unasked")
+        XCTAssertEqual(model.phase, .ready)
+        XCTAssertNotNil(model.pairingStartWaiting, "the link waits for the owner's answer")
+    }
 }

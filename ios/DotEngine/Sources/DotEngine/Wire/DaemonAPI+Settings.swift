@@ -117,8 +117,18 @@ extension DaemonAPI {
         return await probe(built)
     }
 
-    /// `GET /api/status` with the key.
+    /// `GET /api/status` with the key, once the host has proved it holds it: `.notRun` when it did not, so the
+    /// status probe never sends the key to an unproven address either.
     public func probeStatus() async -> ProbeAnswer {
+        let started: Date = Date()
+        do {
+            try await proveDaemon()
+        } catch {
+            if case .transport(_, let underlying) = error {
+                return .transport(code: underlying.code.rawValue, millis: Int(Date().timeIntervalSince(started) * 1000))
+            }
+            return .notRun
+        }
         var built: URLRequest = request(method: "GET", path: "/api/status", query: [], body: nil)
         built.timeoutInterval = 8
         return await probe(built)
@@ -145,12 +155,58 @@ extension DaemonAPI {
             method: "GET", path: "/api/proof", query: [URLQueryItem(name: "nonce", value: nonce), URLQueryItem(name: "phone", value: phone)], body: nil)
         built.setValue(nil, forHTTPHeaderField: "Authorization")
         built.timeoutInterval = 8
+        let failuresBefore: Int = await proofGate.failureCount()
         do {
             let answer: ProofAnswer = try decode(try await data(built, path: "/api/proof"), path: "/api/proof")
-            return answer.proof == expectedProof(key: key, nonce: nonce) ? .proven : .mismatch
+            guard answer.proof == expectedProof(key: key, nonce: nonce) else {
+                // This address just failed to prove the key: no request sends it on a proof kept from before.
+                await proofGate.forget()
+                return .mismatch
+            }
+            await proofGate.markProven(failuresBefore: failuresBefore)
+            return .proven
         } catch {
             return error.statusCode == 404 ? .unsupported : .unanswered
         }
+    }
+
+    /// The gate every request with the key waits at (item 2957): the host proves it holds the key, once per
+    /// connection, with a fresh nonce and no key sent, as the desktop shell asks. A phone's key names its id and
+    /// the proof is keyed with the key's hash; any other key is proved as the desktop proves the installation's.
+    /// - A well-formed proof of another key is `.unproven`: the key is not sent.
+    /// - 404 is a daemon from before `/api/proof`: `.daemonTooOld`, never the 404 itself, which a caller would read as
+    ///   its own route's "not there" and take a doing as done that was never sent.
+    /// - No answer and a transient status (5xx, 408, 429) are thrown as they came, retryable.
+    /// - Any other status, or a 200 whose words do not read, is `.proofUnanswered`: retryable, as it says nothing of
+    ///   whose address this is (a 403 from a proxy is not this phone's key refused, which was never sent).
+    public func proveDaemon() async throws(DaemonRequestError) {
+        try await proofGate.prove { [self] () async throws(DaemonRequestError) -> Void in
+            let nonce: String = proofNonce()
+            var query: [URLQueryItem] = [URLQueryItem(name: "nonce", value: nonce)]
+            if let phone: String = phoneKeyId(key) { query.append(URLQueryItem(name: "phone", value: phone)) }
+            var built: URLRequest = request(method: "GET", path: "/api/proof", query: query, body: nil)
+            built.setValue(nil, forHTTPHeaderField: "Authorization")
+            built.timeoutInterval = 8
+            let answer: ProofAnswer
+            do throws(DaemonRequestError) {
+                answer = try decode(try await data(built, path: "/api/proof"), path: "/api/proof")
+            } catch {
+                throw proofFailure(error, host: host.name)
+            }
+            guard answer.proof == expectedProof(key: key, nonce: nonce) else {
+                throw .unproven(host: host.name)
+            }
+        }
+    }
+}
+
+/// What a failed `GET /api/proof` request is to the request that waited on it (pure): see `proveDaemon`.
+func proofFailure(_ error: DaemonRequestError, host: String) -> DaemonRequestError {
+    switch error {
+    case .transport, .unproven, .proofUnanswered, .daemonTooOld: error
+    case .status(_, 404, _): .daemonTooOld(host: host)
+    case .status where error.isRetryable: error
+    case .status, .undecodable: .proofUnanswered(host: host, detail: error.description)
     }
 }
 
