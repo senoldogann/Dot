@@ -19,8 +19,9 @@ and a photo uses a key you already have.
 | Needs | nothing: every model, no key | `GOOGLE_API_KEY` of a Google AI Studio project **with billing** |
 | Argument | `svg` or `html` | `photo` |
 
-A call gives exactly one of `svg`, `html` and `photo`, and a `path` ending in `.png`. The tool's description teaches the
-run to draw unless the request needs a photo. The run is shown the picture it made (a JPEG of at most 1024 pixels on a
+A call gives exactly one of `svg`, `html` and `photo`, and a `path` ending in `.png`; `photo` may come with `image` to
+change a picture you attached ([Editing a picture you attached](#editing-a-picture-you-attached)). The tool's description
+teaches the run to draw unless the request needs a photo. The run is shown the picture it made (a JPEG of at most 1024 pixels on a
 side) and can draw it again when it is off.
 
 ## Drawn pictures
@@ -55,6 +56,32 @@ picture model, so no dollars are estimated).
 - The words of `photo` go to Google, as a question to a helper model goes to its provider.
 - A prompt or a reply Google blocks for safety is reported as the content filter's, and nothing is saved.
 
+## Editing a picture you attached
+
+Attach a picture to a message, on the web or in Dot Next, and ask for a change ("remove the background", "make it
+brighter", "put a hat on him"): the run calls `generate_image` with `photo` (the change asked) and `image` (the
+attachment), the same tool, model and key as a photo (item 2911). The picture and the words go to Gemini in one
+`generateContent` call: the words are the first part of the request and the picture the second, as `inlineData`. The
+edited picture comes back as a photo does: saved as a PNG at `path`, shown in the conversation under the message that
+carried the original, and in the strip under the answer. The original is not touched.
+
+- **`image`** is the attachment's path as the run is shown it (`<workspace>/attachments/<id>/<name>`) or its id
+  (`att_…`). It names a picture **you attached to a message and nothing else**: the picture leaves the Mac for Google,
+  so a run cannot name a file of its own choosing, in the workspace or outside it. An attachment that is no picture, or
+  does not exist, is refused with nothing sent. The file is read from the attachment's own folder with no link
+  followed, as an upload is written.
+- **Size.** An upload is limited as every attachment is (20 MB). A PNG, JPEG or WebP of at most 7 MB goes as it is; a
+  GIF, or a larger picture, is redrawn as a JPEG of at most 2,048 pixels a side first, so that the request stays inside
+  what Google takes. The edit's shape is the picture's own unless the run gives `aspect_ratio`.
+- **Cost.** An edit is one call, the same as a photo, and no other: the picture is sent as input, so the call reports
+  more input tokens than a photo does; its output is a picture, as a photo's. Both are recorded on the run as the model
+  call of purpose `image` (as for a photo, the price list has no price for a picture model, so no dollars are
+  estimated), and a project without billing is refused as for a photo.
+- **Approval.** Nothing changes: the call is the write of the file at `path`, and no step asks you anything that a
+  photo's does not. With no key it says so and does not send the picture anywhere.
+- The words and the picture go to Google, as the words of a photo do. What you attach and ask to be edited is sent, so
+  edit only what you are content to send.
+
 ## What it is for the policy
 
 The call is a **write of the file at `path`**, classified as `write_file` is (low in the workspace, medium in the home
@@ -64,6 +91,10 @@ unasked. It is an acting tool: a `research` run does not have it.
 
 ## Checks
 
+`tests/unit/test_image_edit.py` (the edit's request body, its arguments, how an attachment is read and made ready) and
+`tests/smoke/test_generate_image_edit.py` (the real router and connector against a stand-in of the Gemini API: the
+request carries the attached picture and the instruction, the edit is saved and recorded, and a file that is no
+attachment, or an attachment that is no picture, sends nothing), besides
 `tests/unit/test_google_image.py` (the request body and the answer, read from `tests/fixtures/gemini_image_answer.json`,
 shaped as the API reference gives it; the arguments; the page of a drawing),
 `tests/smoke/test_generate_image.py` (`browser`: an SVG and an HTML page drawn in a real headless Chrome at the size

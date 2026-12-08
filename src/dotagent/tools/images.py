@@ -1,6 +1,6 @@
 """``generate_image`` (item 1969): a picture the run makes and saves as a PNG in its workspace, shown in the chat.
 
-Two ways, and no key of its own:
+Three ways, and no key of its own:
 
 - **Drawn**: the run writes an SVG or a static HTML page and Dot's own browser draws it at the size asked
   (:meth:`dotagent.browser.session.BrowserSession.render_image`). It works for every model and needs nothing: logos,
@@ -8,6 +8,10 @@ Two ways, and no key of its own:
 - **Photo**: a picture model's, only through the key the owner already has: Gemini's picture model on
   ``GOOGLE_API_KEY`` (:meth:`dotagent.llm.google.GoogleProvider.generate_image`). With no key the tool says so and names
   the drawn way; it never draws instead by itself, and never asks for another key.
+- **Edit** (item 2911): the photo path with ``image``, a picture the owner attached to a message. The same Gemini model
+  and key are sent that picture with the words of ``photo`` as the change asked of it, and the answer is saved and shown
+  like a photo. Only an attachment of the owner's can be sent, never another file of the Mac: the picture leaves the
+  Mac for Google, so a run cannot name a file of its own choosing.
 
 The page of a drawn picture is the run's own writing: its scripts are barred by a content security policy put first in
 the page, and the browser refuses every request it makes, so a page loads what it holds inline only (``data:``
@@ -16,28 +20,35 @@ addresses for pictures and fonts). An SVG is drawn as a picture (``<img>``), whi
 
 import asyncio
 import base64
+import os
+import re
 from pathlib import Path
-from typing import Annotated, Self
+from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import Field, StringConstraints, model_validator
 
 from dotagent.core.errors import (
     MissingSecretError,
+    NotFoundError,
     ProviderAccessError,
     ProviderAuthError,
     ProviderQuotaError,
     ToolExecutionError,
     ToolInputError,
 )
+from dotagent.core.held import open_regular, workspace_folder
 from dotagent.core.images import EncodedImage, encode_image, png_of, png_size
 from dotagent.llm.calls import CallOrigin
-from dotagent.llm.google_image import ASPECT_RATIO_PATTERN, GeneratedImage, ImageRequest
+from dotagent.llm.google_image import ASPECT_RATIO_PATTERN, GeneratedImage, ImageRequest, SourceImage
 from dotagent.llm.types import ImageData
 from dotagent.policy.paths import expand_path
 from dotagent.policy.types import ActionInfo
 from dotagent.tools.base import ACTING_MODES, RegisteredTool, ToolArgs, ToolResult, fail, make_path_tool, ok_with_images
 from dotagent.tools.context import ToolContext
 from dotagent.tools.files import atomic_write_bytes, journal_for, write_action
+
+if TYPE_CHECKING:
+    from dotagent.agent.attachments import StoredAttachment
 
 GENERATE_IMAGE_TOOL: str = "generate_image"
 # The most a drawn picture is on a side, and the most characters of the drawing the run writes.
@@ -49,6 +60,14 @@ PHOTO_PROMPT_MAX_CHARS: int = 4_000
 # does not fill its window; the owner and the file keep the picture whole.
 _MODEL_VIEW_EDGE: int = 1024
 _MODEL_VIEW_QUALITY: int = 80
+# An edit sends the attached picture as it is when it is a kind Gemini reads and no larger than this (a request holds
+# the picture as base64, a third larger, and Google takes about 20 MB of one); else it is redrawn as a JPEG of at most
+# ``_EDIT_EDGE`` pixels a side.
+_EDIT_MAX_BYTES: int = 7 * 1024 * 1024
+_EDIT_EDGE: int = 2048
+_EDIT_QUALITY: int = 90
+_EDIT_TYPES: frozenset[str] = frozenset({"image/png", "image/jpeg", "image/webp"})
+_ATTACHMENT_ID: re.Pattern[str] = re.compile(r"att_[0-9a-z]+_[0-9a-f]+")
 # A page may load nothing but what it holds: no script, no network, pictures and fonts only as data: addresses.
 _POLICY: str = (
     "default-src 'none'; script-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'; "
@@ -56,10 +75,11 @@ _POLICY: str = (
 )
 
 _DESCRIPTION: str = (
-    "Make a PNG in the workspace; it shows in the chat. DRAW it by default: svg (with a viewBox) or html (static, no "
-    "scripts, no web addresses) for a logo, diagram, card, cover, icon, illustration or chart; you see the result and "
-    "can redraw. Give photo (words) only for a photo-like image: it needs the owner's GOOGLE_API_KEY on a billed "
-    "project, fails without one and never draws instead. Give exactly one of svg, html, photo."
+    "Make a PNG in the workspace; it shows in the chat. DRAW by default: svg (with a viewBox) or html "
+    "(static, no scripts, no web addresses) for a logo, diagram, card, icon or chart; you see it and can "
+    "redraw. photo (words) is for a photo-like image only: needs the owner's GOOGLE_API_KEY on a billed "
+    "project, never draws instead; with image (an attachment's path or id) it edits that one. Give "
+    "exactly one of svg, html, photo."
 )
 
 
@@ -76,6 +96,10 @@ class GenerateImageArgs(ToolArgs):
     photo: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=PHOTO_PROMPT_MAX_CHARS)] | None
     ) = Field(default=None, description="The photo, described.")
+    image: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1_000)] | None = Field(
+        default=None,
+        description="With photo: the owner's attached picture to change, by its path as shown or its id (att_...).",
+    )
     width: int = Field(default=1024, ge=MIN_SIDE, le=MAX_SIDE, description="Pixels, for svg or html.")
     height: int = Field(default=1024, ge=MIN_SIDE, le=MAX_SIDE, description="Pixels, for svg or html.")
     aspect_ratio: Annotated[str, StringConstraints(pattern=ASPECT_RATIO_PATTERN)] | None = Field(
@@ -92,6 +116,8 @@ class GenerateImageArgs(ToolArgs):
         sized: bool = bool({"width", "height"} & self.model_fields_set)
         if self.photo is not None and sized:
             raise ValueError("width and height are for a drawn picture; a photo takes aspect_ratio")
+        if self.image is not None and self.photo is None:
+            raise ValueError("image is the picture to change: give the change asked of it as photo")
         if self.photo is None and self.aspect_ratio is not None:
             raise ValueError("aspect_ratio is for a photo; a drawn picture takes width and height")
         return self
@@ -138,13 +164,89 @@ def _no_key_words(env_name: str) -> str:
     )
 
 
+def _attachment_id(ref: str, ctx: ToolContext) -> str:
+    """The id of the attachment ``ref`` names: the id itself, or the path the attachment was shown with
+    (``<workspace>/attachments/<id>/<name>``). Any other path is refused: the picture goes to Google."""
+    if _ATTACHMENT_ID.fullmatch(ref):
+        return ref
+    path: Path = expand_path(ref, ctx.workspace)
+    # Imported here: the attachments module imports the runtime, which builds this tool.
+    from dotagent.agent.attachments import attachments_root
+
+    root: Path = expand_path(str(attachments_root(ctx.workspace)), ctx.workspace)
+    if path.parent.parent != root or _ATTACHMENT_ID.fullmatch(path.parent.name) is None:
+        raise ToolInputError(
+            "image must name a picture the owner attached to a message: its id (att_...) or the path shown with it",
+            {"image": ref[:200]},
+        )
+    return path.parent.name
+
+
+def _read_attachment(workspace: Path, attachment_id: str) -> "tuple[StoredAttachment, bytes]":
+    """The stored image and its bytes, read from the attachment's own folder with no link followed (item 681). Blocking
+    file work."""
+    # Imported here: the attachments module imports the runtime, which builds this tool.
+    from dotagent.agent.attachments import ATTACHMENTS_DIR, MAX_ATTACHMENT_BYTES, load_attachment
+
+    stored: StoredAttachment = load_attachment(workspace, attachment_id)
+    if stored.kind != "image":
+        raise ToolInputError(
+            f"the attachment {stored.name} is no image ({stored.kind}); only a picture can be edited",
+            {"attachment_id": attachment_id, "kind": stored.kind},
+        )
+    if stored.size > MAX_ATTACHMENT_BYTES:
+        raise ToolInputError(
+            "the attached picture is too large to edit",
+            {"attachment_id": attachment_id, "bytes": stored.size, "limit": MAX_ATTACHMENT_BYTES},
+        )
+    folder: int = workspace_folder(workspace, (ATTACHMENTS_DIR, attachment_id), make=False)
+    try:
+        descriptor: int = open_regular(folder, Path(stored.path).name)
+    finally:
+        os.close(folder)
+    with os.fdopen(descriptor, "rb") as handle:
+        data: bytes = handle.read(MAX_ATTACHMENT_BYTES + 1)
+    if len(data) > MAX_ATTACHMENT_BYTES:
+        raise ToolInputError(
+            "the attached picture is too large to edit", {"attachment_id": attachment_id, "limit": MAX_ATTACHMENT_BYTES}
+        )
+    return stored, data
+
+
+def _source_of(stored: "StoredAttachment", data: bytes) -> SourceImage:
+    """The attached picture as Gemini takes it: as it is when it is a PNG, JPEG or WebP of a size a request holds, else
+    redrawn as a JPEG (a GIF, or a picture too large). Raises when the bytes are no picture."""
+    png_size(data)
+    if stored.media_type in _EDIT_TYPES and len(data) <= _EDIT_MAX_BYTES:
+        return SourceImage(media_type=stored.media_type, data=data)
+    redrawn: EncodedImage = encode_image(data, _EDIT_EDGE, _EDIT_QUALITY)
+    return SourceImage(media_type=redrawn.image.media_type, data=base64.b64decode(redrawn.image.data_b64))
+
+
+async def _edited_source(ref: str, ctx: ToolContext) -> "tuple[StoredAttachment, SourceImage]":
+    attachment_id: str = _attachment_id(ref, ctx)
+    try:
+        stored, data = await asyncio.to_thread(_read_attachment, ctx.workspace, attachment_id)
+    except (NotFoundError, OSError) as error:
+        raise ToolInputError(
+            "no picture attached to a message has this id or path", {"image": ref[:200], "error": str(error)[:200]}
+        ) from error
+    return stored, await asyncio.to_thread(_source_of, stored, data)
+
+
 async def _photo(args: GenerateImageArgs, ctx: ToolContext) -> tuple[bytes, str]:
     """The PNG of a photo from Google's picture model, and the words that say how it was made. Raises
     :class:`MissingSecretError` with no key."""
     if args.photo is None:
         raise ToolInputError("no photo prompt was given", {})
     google = ctx.runtime.config.providers.google
-    request: ImageRequest = ImageRequest(model=google.image_model, prompt=args.photo, aspect_ratio=args.aspect_ratio)
+    attached: StoredAttachment | None = None
+    source: SourceImage | None = None
+    if args.image is not None:
+        attached, source = await _edited_source(args.image, ctx)
+    request: ImageRequest = ImageRequest(
+        model=google.image_model, prompt=args.photo, aspect_ratio=args.aspect_ratio, source=source
+    )
     try:
         made: GeneratedImage = await ctx.runtime.router.generate_image(
             request, CallOrigin(run_id=ctx.run_id, purpose="image")
@@ -158,9 +260,10 @@ async def _photo(args: GenerateImageArgs, ctx: ToolContext) -> tuple[bytes, str]
         ) from error
     png, width, height = await asyncio.to_thread(png_of, made.data)
     said: str = f" The model also wrote: {made.note[:300]}" if made.note else ""
+    kind: str = "a photo" if attached is None else f"an edit of {attached.name}"
     return (
         png,
-        f"a photo from google:{google.image_model} ({width}x{height}px, {made.usage.output_tokens} tokens).{said}",
+        f"{kind} from google:{google.image_model} ({width}x{height}px, {made.usage.output_tokens} tokens).{said}",
     )
 
 

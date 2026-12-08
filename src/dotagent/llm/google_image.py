@@ -1,14 +1,17 @@
 """Gemini's picture generation (``generate_image``'s photo path): the request body of
 ``models/<id>:generateContent`` and the picture read out of its answer.
 
-The Gemini API generates pictures on the same ``generateContent`` route as text. The prompt is one text part; the answer
-holds the picture as an ``inlineData`` part (base64 bytes and their media type), and may hold text parts and, for a
-model that thinks first, thought parts (``"thought": true``) whose pictures are drafts and are not the answer. Pictures
+The Gemini API generates pictures on the same ``generateContent`` route as text. The prompt is one text part, and for an
+edit (item 2911) a second part holds the picture to change as ``inlineData`` beside it. The answer holds the picture as
+an ``inlineData`` part (base64 bytes and their media type), and may hold text parts and, for a model that thinks first,
+thought parts (``"thought": true``) whose pictures are drafts and are not the answer. Pictures
 are not on the free tier of a Google AI Studio key: the project needs billing (docs/image-generation.md).
 """
 
 import base64
 import binascii
+
+from pydantic import JsonValue
 
 from dotagent.core.errors import ProviderFilterError, ProviderProtocolError
 from dotagent.core.types import FrozenModel, JsonObject
@@ -20,13 +23,23 @@ from dotagent.llm.wire import get_int, get_obj, get_objects, get_str
 ASPECT_RATIO_PATTERN: str = r"^\d{1,2}:\d{1,2}$"
 
 
+class SourceImage(FrozenModel):
+    """The picture an edit changes, as the API takes it: its bytes and their media type (``image/png``, ``image/jpeg``
+    or ``image/webp``)."""
+
+    media_type: str
+    data: bytes
+
+
 class ImageRequest(FrozenModel):
     """One picture to generate: the words that describe it and, when the caller cares, its shape (``None`` leaves the
-    shape to the model)."""
+    shape to the model). With a ``source`` the words are the change asked of that picture, and the shape, if none is
+    given, is the picture's own."""
 
     model: str
     prompt: str
     aspect_ratio: str | None
+    source: SourceImage | None = None
 
 
 class GeneratedImage(FrozenModel):
@@ -40,11 +53,16 @@ class GeneratedImage(FrozenModel):
 
 
 def image_body(request: ImageRequest) -> JsonObject:
-    """The JSON body of the call. Only the picture is asked for, so the model does not spend tokens on words."""
+    """The JSON body of the call: the words, then the picture to edit when there is one. Only the picture is asked for,
+    so the model does not spend tokens on words."""
     config: JsonObject = {"responseModalities": ["IMAGE"]}
     if request.aspect_ratio is not None:
         config["imageConfig"] = {"aspectRatio": request.aspect_ratio}
-    return {"contents": [{"parts": [{"text": request.prompt}]}], "generationConfig": config}
+    parts: list[JsonValue] = [{"text": request.prompt}]
+    if request.source is not None:
+        encoded: str = base64.b64encode(request.source.data).decode("ascii")
+        parts.append({"inlineData": {"mimeType": request.source.media_type, "data": encoded}})
+    return {"contents": [{"parts": parts}], "generationConfig": config}
 
 
 def _usage(answer: JsonObject) -> Usage:
