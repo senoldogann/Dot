@@ -1380,6 +1380,12 @@ a.stage-name-link {
     line-height: var(--leading-ui);
   }
 
+  /* The one height of a row at the reading size (items 2878 and 2905): its first line is as tall as the face or a line
+     of the reading size, whichever is taller, so a raised Sidebar size keeps a bot's row as tall as a chat's. */
+  .sidebar {
+    --side-row-height: calc(max(var(--side-icon), var(--leading-ui)) + var(--space-half) + var(--leading-ui) + 2 * var(--side-row-pad-y));
+  }
+
   .side-head {
     padding: 0 var(--space-3);
   }

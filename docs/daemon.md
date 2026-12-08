@@ -31,7 +31,7 @@ and 14 px at the sides, a rounded corner, and the open row a soft fill of the lo
 so the cards look equal wide and at a phone's width. A chat is a row of two lines (items 1327, 2872 and 2905): its agent's **face** (item 2256, where two letters stood until then: 24 px in every row,
 `--side-icon`, still, living while its run works; a group chat's two of its bots' faces) and name in the small muted ink, with the time (item 121,
 "now", "5m", "2h", read again each minute) and the dot of an unread chat at the right, and the chat's title under them, 16 px
-in the regular weight, on one line cut by an ellipsis. A chat whose title is its agent's name, or that has none, shows the
+(18 px on a touch phone, whose `--text-lg` is larger) in the regular weight, on one line cut by an ellipsis. A chat whose title is its agent's name, or that has none, shows the
 name once, on the title line, beside the same face. That is all a row shows (the owner's asks of 2026-12-08): no last words,
 no mark of a loop, a team or the helpers, and no word of where the run stands; the row's name for a screen reader still says
 them, how often a loop asks again and when next ("Loops every 30 minutes, next 15:30", item 580, 590 and 592), what it delegated
