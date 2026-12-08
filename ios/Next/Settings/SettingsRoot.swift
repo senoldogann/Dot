@@ -101,6 +101,7 @@ struct SettingsSheet: View {
             }
             GroupedSection(header: String(localized: "Bot", comment: "Settings section: how Dot and the bots work"), footer: nil) {
                 PageRow(page: .standingOrders, systemImage: "list.bullet.clipboard", title: String(localized: "Standing orders", comment: "Settings row and page: everything Dot does later or when something happens"), description: nil, detail: nil)
+                PageRow(page: .routineAgenda, systemImage: "calendar", title: String(localized: "Next 7 days", comment: "Settings row and page: the coming week's runs of the schedules"), description: nil, detail: nil)
                 PageRow(page: .schedules, systemImage: "clock", title: String(localized: "Scheduled tasks", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .unscheduled, systemImage: "tray", title: String(localized: "Unscheduled", comment: "Settings row and page: what Dot keeps for the owner that no time or event starts"), description: nil, detail: nil)
                 PageRow(page: .skills, systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"), description: nil, detail: nil)
@@ -214,6 +215,7 @@ struct SettingsDestination: View {
         case .unscheduled: UnscheduledPage()
         case .saved: SavedPage()
         case .savedOutput(let id): SavedViewerPage(id: id)
+        case .routineAgenda: RoutineAgendaPage()
         case .rules: RulesPage()
         case .memory: MemoryPage()
         case .memoryTrash: MemoryTrashPage()
