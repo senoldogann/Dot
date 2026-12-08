@@ -1563,7 +1563,8 @@ and updates when a new one arrives. Both show the capture time.
 its result, so a long investigation does not fill the parent's context. The helper takes the model named by `model`
 when that model can answer; with none named it runs on the parent's current model (one model per task, item 2725).
 Several calls in one turn run side by side (up to `parallel_tools`; a group chat's lead sends its agents their parts all
-at once, as many as the team has, up to eight, when its reply's calls all send parts, item 831), which is how a plan's
+at once, as many as the team has, up to eight, when its reply's calls all send parts, item 831, and its `message_agent`
+calls return at once whatever the step, item 2893), which is how a plan's
 independent steps run at the same time; `step` names the plan step the part is, and the report closes it (see the plan
 above). A delegated run cannot delegate again (the depth is one), nor start once the run that delegated it has ended
 (item 941: it would take none of that run's taint and guards), ask you a question (its approvals still come to you)
@@ -1625,7 +1626,14 @@ segment reads **N members at work** and stays after the lead's run ended, as lon
 a phone the Agents sheet of a group chat leads with "N members are working at the same time" while two or more work.
 A call of `message_agent` (item 2263) is released the same way, by your own message only (a note of Dot's from another run
 does not release it): the agent is not stopped, and its reply reaches the chat as a note that names the agent when it
-ends (item 2717). Calls of `fan_out` and the work orders keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
+ends (item 2717). The lead of a group chat is released from its `message_agent` calls to the team's agents at once
+(item 2893, as `delegate` with `wait` false is): each returns when the agent's run has started, so the agents work
+side by side whether the lead sends their parts in one step or in several, and the chat keeps at most eight of them
+going (a ninth is refused before it is launched). A part sent to an agent that still works on one of the chat is
+refused. The replies are held two seconds (`GROUP_REPORT_GRACE_S`) so that agents that end together are told in one
+run, and each note says which agents still work. Your Stop of the chat also ends the helpers a lead that ended done
+left at work, which it did not before. A `message_agent` outside a group chat, or to an agent that is not in the
+team, and a `dotx` command's, wait as they did. Calls of `fan_out` and the work orders keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
 agent is bound to, as its parent's are, and its prompt holds the agent's instructions. A step it hands to you, or a
 question for your yes, that nobody answers in time is kept where its parent keeps them, with `[policy] unanswered =
 "park"` (item 485, [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)): your answer goes to the
