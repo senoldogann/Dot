@@ -3,7 +3,7 @@ import { t } from "./i18n.js";
 import { readPref, writePref } from "./prefs.js";
 
 const KEY = "dot.sidebarWidth";
-const DEFAULT_WIDTH = 272;
+const DEFAULT_WIDTH = 280;
 const MIN_WIDTH = 220;
 const MAX_WIDTH = 480;
 const KEY_STEP = 16;
