@@ -92,6 +92,7 @@ import { stopReading } from "../voice.js";
 import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 import { followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
+import { startingMode } from "../startmode.js";
 import { isPartial, isUnverified } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
@@ -798,7 +799,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // approvals and goal mode of the chat (item 199), which the daemon keeps as its first run started and as they are
   // chosen here, so that a reload, another browser or a run moved to a standby model leaves them as they are; a chat
   // from before has the open run's. The agent stays the chat's.
-  const start = detail.choices ?? { mode: run.mode, model: run.model, effort: run.effort, speed: run.speed, approvals: run.approvals, goal_mode: run.goal_mode };
+  const start = detail.choices ?? { mode: AUTO_MODE.id, model: run.model, effort: run.effort, speed: run.speed, approvals: run.approvals, goal_mode: run.goal_mode };
   // A level chosen while the chat follows the daemon's default model is that model's.
   const snapshot = getSnapshot();
   const levelModel = start.model ?? (snapshot.status === null ? "" : snapshot.status.models.main);
@@ -818,9 +819,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     frame,
     modes: MESSAGE_MODES,
     kept: {
-      // Task was every chat's mode before Auto (item 495), which settles a task unless the words ask only to look.
-      // A stored Share run is history, not a mode available to the next message.
-      mode: start.mode === "task" || start.mode === "share" ? AUTO_MODE.id : start.mode,
+      // A chat starts on Auto (item 2881): the mode of its run is no pick of the owner's, a Task kept before Auto (item
+      // 495) reads as Auto, and a stored Share run is history, not a mode available to the next message.
+      mode: startingMode(detail.choices),
       model: start.model ?? "",
       level: {
         // A level the model does not offer is not given: the daemon refuses it (item 116).

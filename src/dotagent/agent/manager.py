@@ -25,7 +25,13 @@ from dotagent.agent.attachments import (
 )
 from dotagent.agent.bounds import bounded_tools
 from dotagent.agent.busy import OpenTask, RouteVerdict, is_separate, route_message
-from dotagent.agent.chat_choices import MessageChoices, ResumeChoices, message_choices, resume_choices
+from dotagent.agent.chat_choices import (
+    MessageChoices,
+    ResumeChoices,
+    first_chat_mode,
+    message_choices,
+    resume_choices,
+)
 from dotagent.agent.chat_title import give_chat_title, thread_title, titles_chat
 from dotagent.agent.command_run import run_command_firing
 from dotagent.agent.first_text import measures_first_text, record_first_text
@@ -5546,7 +5552,7 @@ class RunManager:
                 await runtime.store.keep_first_chat_choices(
                     thread_id,
                     ChatChoices(
-                        mode=mode,
+                        mode=first_chat_mode(mode, opening.mode_audit),
                         model=model_ref,
                         effort=level,
                         speed=speed,
