@@ -198,9 +198,9 @@ class ChannelRouter:
         # for its window to end.
         self._told_at: dict[ChannelId, float] = {}
         self._held: dict[ChannelId, _Held] = {}
-        # Held by a stop from the channel until its "Stopping the run." is out, and by the telling of a run's end: the
-        # end of a run that stop ended is told after that line, never before it (item 2964).
-        self._stopping: asyncio.Lock = asyncio.Lock()
+        # A lock of each channel, held by a stop from it until its "Stopping the run." is out, and by the telling of a
+        # run's end on it: the end of a run that stop ended is told after that line, never before it (item 2964).
+        self._stopping: dict[ChannelId, asyncio.Lock] = {}
 
     async def load(self) -> None:
         """Read which thread is the chat of each channel."""
@@ -353,7 +353,7 @@ class ChannelRouter:
     async def _stop(self, channel_id: ChannelId, thread: ThreadRecord) -> None:
         """``/stop``, or a message of the plain stop words (item 611): every task at work in the chat ``thread`` is
         stopped, its own run and each of its lanes' (item 2384), as the chat's Stop of the pages stops them."""
-        async with self._stopping:
+        async with self._stopping.setdefault(channel_id, asyncio.Lock()):
             stopped: list[str] = await self._manager.stop_chat(thread.id)
             if not stopped:
                 await self._say(channel_id, self._words().no_run, None)
@@ -418,8 +418,9 @@ class ChannelRouter:
         if event.kind == "run_finished":
             # The end of a helper's run is not the chat's: the run that delegated it answers.
             if run.parent_run_id is None:
-                # After the "Stopping the run." of a stop at work (item 2964): the run's end comes as stop_chat ends it.
-                async with self._stopping:
+                # The ends told on a channel go one at a time, each after the "Stopping the run." of a stop at work on
+                # it (item 2964): the end of a run the stop ended comes while that line is still on its way.
+                async with self._stopping.setdefault(channel_id, asyncio.Lock()):
                     await self._say_answer(
                         channel_id,
                         self._answer(event, run.goal.endswith(UNREAD_NOTE), self._words()),
