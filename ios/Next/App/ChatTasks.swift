@@ -220,7 +220,7 @@ extension AppModel {
         } catch {
             logger.error("the task's result was not sent thread=\(thread, privacy: .public) error=\(error.description, privacy: .public)")
             return ToastMessage(
-                id: UUID(), text: String(localized: "Not sent: \(error.detail)", comment: "Toast: Send to the chat failed; the argument is the Mac's words"),
+                id: UUID(), text: String(localized: "Not sent: \(proofWords(error) ?? error.detail)", comment: "Toast: Send to the chat failed; the argument is the Mac's words"),
                 systemImage: "exclamationmark.triangle", actionTitle: nil)
         }
     }
@@ -242,7 +242,7 @@ extension AppModel {
             return nil
         } catch {
             logger.error("a move failed thread=\(thread, privacy: .public) to=\(to ?? "new", privacy: .public) error=\(error.description, privacy: .public)")
-            return error.detail
+            return proofWords(error) ?? error.detail
         }
     }
 }

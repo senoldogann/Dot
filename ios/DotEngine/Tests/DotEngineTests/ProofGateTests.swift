@@ -128,11 +128,13 @@ final class ProofGateTests: XCTestCase {
         // The connection fails while the proof is on its way: the address may have moved meanwhile.
         await gate.forget()
         answerTell.yield()
-        try await first.value
+        // The answer from before the failure is not kept: the same caller asks again before it sends the key.
+        for await _ in asked { break }
         answerTell.yield()
+        try await first.value
         try await gate.prove(ask)
         let count: Int = await asks.count
-        XCTAssertEqual(count, 2, "the proof answered after the failure was not kept, so the next request asked again")
+        XCTAssertEqual(count, 2, "the proof answered after the failure was asked again by its own caller, then kept")
     }
 
     func testAnUnreadableOrRefusedProofStaysRetryableAndSendsNoKey() async throws {

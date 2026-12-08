@@ -78,6 +78,9 @@ struct WebSettingsPage: View {
     /// 2957); a proof that fails tears the page down, so no reload hands the key to what answers there now.
     private func prove(_ api: DaemonAPI) async {
         loading = true
+        // A proof kept from before is not enough: the page is handed the key, and Try again or a page process that died
+        // may follow a name that moved, so each making or loading of the page asks the address afresh.
+        await api.connectionBroke()
         do throws(DaemonRequestError) {
             try await api.proveDaemon()
             proven = true

@@ -700,29 +700,34 @@ actor ProofGate {
     /// How many times the connection failed: a proof asked before a failure and answered after it is not kept.
     private var failures: Int = 0
 
+    /// Proves the host once for the connection. A caller that joins a proof under way, or started it, keeps its answer
+    /// only when the connection did not fail while it waited; otherwise it asks again, so no request sends the key on an
+    /// answer from before a failure or a return from the background.
     func prove(_ ask: @escaping @Sendable () async throws(DaemonRequestError) -> Void) async throws(DaemonRequestError) {
-        if proven { return }
-        if let asking {
-            try await asking.value.get()
-            return
-        }
-        let task: Task<Result<Void, DaemonRequestError>, Never> = Task {
-            do throws(DaemonRequestError) {
-                try await ask()
-                return .success(())
-            } catch {
-                return .failure(error)
+        while !proven {
+            let failuresBefore: Int = failures
+            let task: Task<Result<Void, DaemonRequestError>, Never>
+            if let asking {
+                task = asking
+            } else {
+                task = Task {
+                    do throws(DaemonRequestError) {
+                        try await ask()
+                        return .success(())
+                    } catch {
+                        return .failure(error)
+                    }
+                }
+                asking = task
             }
-        }
-        asking = task
-        let failuresBefore: Int = failures
-        let outcome: Result<Void, DaemonRequestError> = await task.value
-        asking = nil
-        switch outcome {
-        case .success:
-            proven = failures == failuresBefore
-        case .failure(let error):
-            throw error
+            let outcome: Result<Void, DaemonRequestError> = await task.value
+            if asking == task { asking = nil }
+            switch outcome {
+            case .success:
+                if failures == failuresBefore { proven = true }
+            case .failure(let error):
+                throw error
+            }
         }
     }
 
@@ -733,5 +738,6 @@ actor ProofGate {
     func forget() {
         proven = false
         failures += 1
+        asking = nil
     }
 }
