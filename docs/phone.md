@@ -335,8 +335,10 @@ check from the simulator with no Google key. The same by hand:
    attention block (item 2777: a quiet tint of the theme's own card with a trace of its warning tone, read at 4.5:1 in every
    theme, the same block the web draws, holding every line of what Dot asks, item 2835). It supports queued messages, drafts, attachments and dictation. Held, a message stands sharp over
    the dimmed, blurred chat (item 2449): Dot's answer with its six reactions over it, a "…" listing what each does, and
-   both with their menu under them (Quote, Copy, Select text, Read aloud, and for yours when it was sent and Edit from
-   here); a hold no longer selects an answer's words, Select text does; VoiceOver reaches it as the message's "Message
+   both with their menu under them (Quote, Copy, Select text, Read aloud, for yours when it was sent and Edit from
+   here, and for a finished answer **New chat from here**, item 2866: a chat of its own with the same bot, holding this chat up to
+   and including that answer, opened in place with a line at its top, "From" and the first chat's name, that leads back; the first
+   chat stays as it was, and a tap sent again after a failure makes one chat); a hold no longer selects an answer's words, Select text does; VoiceOver reaches it as the message's "Message
    actions", and a press on the dim or VoiceOver's escape closes it. No row stands under a message (item 2571): its copy,
    its reactions and its time are the hold and the drag; under Dot's answer only the reactions that stand on it show, a
    tap taking one back. A drag of the chat to the left (item 2450) slides
