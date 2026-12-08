@@ -34,7 +34,7 @@ import { loopRhythm, nextFiring } from "./rhythm.js";
 import { closeMenu, closeMenuLeftBehind, menuOpenedBy, openMenu, openOnHold } from "./menu.js";
 import { placeWork } from "./nesting.js";
 import { readFolds, writePref } from "./prefs.js";
-import { isPartial, isUnverified } from "./runoutcome.js";
+import { isPartial, isUnverified, shownStatus } from "./runoutcome.js";
 import { buildSearchFinds } from "./searchfinds.js";
 import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
@@ -269,7 +269,7 @@ function chatLink(chat, onNavigate, agent, children, waits = null) {
         ? t("side.statusPartial")
         : isUnverified(chat.latest_status, chat.latest_end_reason)
           ? t("side.statusUnverified")
-          : STATUS_WORD[chat.latest_status]
+          : STATUS_WORD[shownStatus(chat.latest_status, chat.latest_end_reason)]
       : `${WAITS_WORDS.toLowerCase()}: ${waits.map((row) => `${withoutPolicyReason(row.title)}, ${row.detail}`).join("; ")}`,
     // A row that says it waits on its helpers says how many once.
     waits === null && waitsOn(chat)?.live === true ? undefined : helperWords(children),

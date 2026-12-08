@@ -94,7 +94,7 @@ import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 import { followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
 import { startingMode } from "../startmode.js";
-import { isPartial, isUnverified } from "../runoutcome.js";
+import { isCheckTrouble, isPartial, isUnverified } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
 // A delegated run's goal in the bar and the words of its pill (item 82).
@@ -1453,7 +1453,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   function syncControls() {
     // A run whose model declined its task is restarted on a model the owner picks, not continued on the one that
     // declined it (item 1889).
-    resumeLine.hidden = active || !resumable || run.end_reason === MODEL_REFUSED;
+    // Nor is one that ended only for the goal check's own trouble (item 2981): its answer stands as a finished one.
+    resumeLine.hidden = active || !resumable || run.end_reason === MODEL_REFUSED || isCheckTrouble(run.status, run.end_reason);
     refusedLine.paint(active ? { ...run, finished_at: null } : run);
     resumeWords.textContent =
       cutOff !== null

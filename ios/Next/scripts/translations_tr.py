@@ -2751,10 +2751,7 @@ TR.update(
 # Item 2502: a goal check's end says which cause it was, in the web's words.
 TR.update(
     {
-        "Not verified: the check came back in a form Dot could not read": "Doğrulanmadı: denetim, Dot'un okuyamadığı bir biçimde döndü",
-        "Not verified: the check could not run": "Doğrulanmadı: denetim çalışamadı",
         "Not verified: the evidence is not enough": "Doğrulanmadı: kanıt yetmiyor",
-        "Not verified: the model refused to check this task": "Doğrulanmadı: model bu görevi denetlemeyi reddetti",
     }
 )
 # Hide instead of delete on the chat list and the home's bots (item 2465).

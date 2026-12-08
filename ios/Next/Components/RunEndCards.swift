@@ -184,24 +184,15 @@ struct RunEndCard: View {
         }
     }
 
-    /// The title of a not verified end, by the cause the goal check gave (item 2502), in the web's words (`messages.js`).
+    /// The title of a not verified end: the check found the evidence not enough (item 2502), or Dot could not confirm
+    /// all of it, in the web's words (`messages.js`). The goal check's own trouble has no end card (item 2981).
     private var unverifiedTitle: String {
-        switch unverifiedCause(endReason: run?.endReason) {
-        case .unmetEvidence:
-            String(localized: "Not verified: the evidence is not enough", comment: "Notice at the end of a run whose goal check did not see the goal reached (item 2502)")
-        case .providerRefusal:
-            String(localized: "Not verified: the model refused to check this task", comment: "Notice at the end of a run whose goal check the model refused (item 2502)")
-        case .malformedVerdict:
-            String(
-                localized: "Not verified: the check came back in a form Dot could not read",
-                comment: "Notice at the end of a run whose goal check returned no verdict Dot could read (item 2502)")
-        case .unavailable:
-            String(localized: "Not verified: the check could not run", comment: "Notice at the end of a run whose goal check no model could answer (item 2502)")
-        case nil:
-            String(
-                localized: "Not verified: Dot could not confirm all of it",
-                comment: "Notice at the end of a run whose acts the record never showed to hold, or whose end Dot's check did not accept (items 2096 and 2249)")
+        if run?.endReason == unmetEvidence {
+            return String(localized: "Not verified: the evidence is not enough", comment: "Notice at the end of a run whose goal check did not see the goal reached (item 2502)")
         }
+        return String(
+            localized: "Not verified: Dot could not confirm all of it",
+            comment: "Notice at the end of a run whose acts the record never showed to hold, or whose end Dot's check did not accept (items 2096 and 2249)")
     }
 
     private func cutOffWords(_ cut: String) -> String {

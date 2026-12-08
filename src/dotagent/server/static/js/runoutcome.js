@@ -2,18 +2,43 @@
 // read it without a page.
 
 /**
- * The line of an end the goal check did not accept, by its cause (item 2502): the evidence was not enough, the model
- * refused the check, the check came back in a form Dot could not read, or it could not run. `goal_check_unavailable` is
- * the name a check that could not run was stored under before. Each is not verified (`isUnverified`), with its own line.
+ * The line of an end the goal check did not accept, by its cause (item 2502): only the evidence was not enough. The
+ * check's own trouble (`CHECK_TROUBLE`) is no end the owner reads (item 2981).
  * @type {Record<string, string>}
  */
 const CAUSE_LINE = {
   unmet_evidence: "unmet",
-  provider_refusal: "refused",
-  malformed_verdict: "malformed",
-  unavailable: "unavailable",
-  goal_check_unavailable: "unavailable",
 };
+
+/**
+ * The reasons a run ended stored failed only because the goal check itself could not give a verdict (items 1402 and
+ * 2502): no model could answer it (`unavailable`, and `goal_check_unavailable`, the name stored before), the provider
+ * refused it, or its answer was no verdict after its retry. The run's work stands and nothing in it failed, and the
+ * owner can do nothing about the check, so the conversation shows such a run as a plain finished answer (item 2981);
+ * the store, the run's steps and the run's page under More keep the facts.
+ */
+const CHECK_TROUBLE = new Set(["unavailable", "goal_check_unavailable", "provider_refusal", "malformed_verdict"]);
+
+/**
+ * Whether a run ended stored failed only for the goal check's own trouble (`CHECK_TROUBLE`, item 2981), which the
+ * conversation does not tell.
+ * @param {string} status the run's stored status
+ * @param {string | null | undefined} endReason why the run ended as the store keeps it, null when not known
+ */
+export function isCheckTrouble(status, endReason) {
+  return status === "failed" && CHECK_TROUBLE.has(endReason ?? "");
+}
+
+/**
+ * The status the conversation shows a run's end under: `done` for one that ended only for the goal check's own trouble
+ * (`isCheckTrouble`), else its stored status.
+ * @param {string} status the run's stored status
+ * @param {string | null | undefined} endReason why the run ended as the store keeps it, null when not known
+ * @returns {string}
+ */
+export function shownStatus(status, endReason) {
+  return isCheckTrouble(status, endReason) ? "done" : status;
+}
 
 /**
  * How a run ended as the conversation shows it (item 1061): a run stored failed that said what it needs from the owner
@@ -23,7 +48,8 @@ const CAUSE_LINE = {
  * waits on them too. A run stored failed with the reason `unverified` (item 2096) ended not verified: an act of it no
  * call was seen to hold, which is neither done nor a failure of its work. An end the goal check did not accept is not
  * verified too, with the line of its cause (`CAUSE_LINE`). A run stored failed with the reason `partial` (item 2581)
- * ended partly done: its answer stands, and an outcome the owner asked for (a plan's page) was not delivered.
+ * ended partly done: its answer stands, and an outcome the owner asked for (a plan's page) was not delivered. A run
+ * that ended only for the goal check's own trouble (`isCheckTrouble`, item 2981) is a plain finished answer: `done`.
  * @param {string} status the run's stored status
  * @param {string} needs what the run said it needs from the owner, "" for nothing
  * @param {boolean} waiting whether the daemon ended it waiting on the owner
@@ -37,14 +63,15 @@ export function outcomeOf(status, needs, waiting, endReason) {
   if (isUnverified(status, endReason)) {
     return CAUSE_LINE[endReason ?? ""] ?? "unverified";
   }
-  return waiting || (status === "failed" && needs.trim() !== "") ? "waiting" : status;
+  const shown = shownStatus(status, endReason);
+  return waiting || (shown === "failed" && needs.trim() !== "") ? "waiting" : shown;
 }
 
 /**
  * Whether a run ended not verified (item 2096): stored failed, with the reason `unverified`, or with a reason the goal
- * check gave when it did not accept the end or could not check it (`goal_check_refused`, items 2249 and 2502, and each
- * cause of `CAUSE_LINE`): the run finished with its work and Dot could not confirm all of it, which the page says so, not
- * "The task failed" or that it stopped before it was done.
+ * check gave when it did not accept the end (`goal_check_refused`, items 2249 and 2502, and each cause of `CAUSE_LINE`):
+ * the run finished with its work and Dot could not confirm all of it, which the page says so, not "The task failed" or
+ * that it stopped before it was done. Not one the goal check's own trouble ended (`isCheckTrouble`, item 2981).
  * @param {string} status the run's stored status
  * @param {string | null | undefined} endReason why the run ended as the store keeps it, null when not known
  */

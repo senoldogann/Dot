@@ -28,6 +28,9 @@ func chatStatus(of row: ThreadRow) -> ChatStatus? {
         return row.summary.unread ? .partlyDone : nil
     case "failed" where endedUnverified(status: "failed", endReason: row.summary.latestEndReason):
         return row.summary.unread ? .notVerified : nil
+    // The goal check's own trouble is no failure, nor news: the chat's answer finished (item 2981).
+    case "failed" where endedCheckTrouble(status: "failed", endReason: row.summary.latestEndReason):
+        return row.summary.unread ? .done : nil
     case "failed": return row.summary.unread ? .failed : nil
     case "done": return row.summary.unread ? .done : nil
     default: return nil
