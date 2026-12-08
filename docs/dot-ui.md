@@ -170,7 +170,11 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   the text reads on it at 4.5:1 in every theme and scheme (`tests/smoke/test_waiting_answer.py` holds it). A turn says its ask
   once: the answer's foot says "Waiting on you" in small muted words and the one block after the answer says what Dot needs. A turn that ended not verified or partly done and also asks something of you
   draws one block too, after the answer, with the status as its title over the ask, live and when the chat is opened again
-  (item 2837); with nothing asked, the status is the block inside the answer.
+  (item 2837); with nothing asked, the status is the block inside the answer. The small marks that say something waits
+  for you wear the same tokens, never the warning's fixed amber (`--warn-weak`): the stage bar's count of approvals, the
+  stage badge of a waiting chat, the "waiting" status badge and the approval card take `--attention-surface` and
+  `--attention-line` with `--attention-accent` for ink (item 2890; `tests/smoke/test_waiting_marks.py` holds it in every
+  theme and scheme).
 - **Shape**: a 0.5 rem scale of tokens, one for each kind of box and named for it (`--radius-control`, `--radius`,
   `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-section`, `--radius-xs`; their values
   are in `css/app.css`). A card and a settings group take `--radius-section` (the phone's 24, item 2314), with no line
