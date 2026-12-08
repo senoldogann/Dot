@@ -63,6 +63,27 @@ final class SavedRoutesTests: XCTestCase {
         XCTAssertEqual(asked, [["q": "plan b"], ["page_id": first]])
     }
 
+    func testARestoreSendsTheRevisionAndTheOneSeenAsCurrentAndAStaleOneIsA409() async throws {
+        let daemon = FakeDaemon(version: "1")
+        let restored: String = #"{"output":\#(output(3, page: first)),"revisions":[\#(revision(3, page: "page_" + String(repeating: "c", count: 24), source: "restore")),\#(revision(2, page: second, source: "update")),\#(revision(1, page: first, source: "save"))]}"#
+        daemon.failNext("POST", path: "/api/saved/saved_1/restore", status: 200, body: restored)
+        daemon.failNext("POST", path: "/api/saved/saved_1/restore", status: 409, body: #"{"message":"The saved page changed.","context":{}}"#)
+        let api: DaemonAPI = daemon.api()
+
+        let done: SavedOutputDetail = try await api.restoreSaved("saved_1", revision: 1, expected: 2)
+        XCTAssertEqual(done.output.revision, 3)
+        XCTAssertEqual(done.revisions.count, 3, "no revision is removed")
+        let sent: [String: Int] = try JSONDecoder().decode([String: Int].self, from: try XCTUnwrap(daemon.bodies("POST", "/restore").first))
+        XCTAssertEqual(sent, ["revision": 1, "expected_revision": 2])
+
+        do throws(DaemonRequestError) {
+            _ = try await api.restoreSaved("saved_1", revision: 1, expected: 2)
+            XCTFail("a restore of a page that changed meanwhile is refused")
+        } catch {
+            XCTAssertEqual(error.statusCode, 409)
+        }
+    }
+
     func testADeleteGoesToTheOutputAndAPageIsNamedByAnIdOfThePagesShape() async throws {
         let daemon = FakeDaemon(version: "1")
         daemon.failNext("DELETE", path: "/api/saved/saved_1", status: 204, body: "")

@@ -13,13 +13,32 @@ func savedMeta(_ output: SavedOutput, locale: Locale) -> String {
     String(localized: "Revision \(output.revision), changed \(savedWhen(output.updatedAt, locale: locale))", comment: "Saved: the line under a saved page; the arguments are its current revision and when it changed")
 }
 
+/// A revision's name in the picker, by how it came to be: saved, updated by Dot (it showed the page again) or restored
+/// from an earlier one; the current one says so (pure).
+func savedRevisionWords(_ revision: SavedRevision, current: Int, locale: Locale) -> String {
+    let when: String = savedWhen(revision.createdAt, locale: locale)
+    let words: String
+    switch revision.source {
+    case "update": words = String(localized: "Revision \(revision.revision), updated by Dot \(when)", comment: "Saved: a revision Dot made by showing the page again; the arguments are its number and when")
+    case "restore": words = String(localized: "Revision \(revision.revision), restored \(when)", comment: "Saved: a revision made by restoring an earlier one; the arguments are its number and when")
+    default: words = String(localized: "Revision \(revision.revision), saved \(when)", comment: "Saved: the revision made when the owner saved the page; the arguments are its number and when")
+    }
+    return revision.revision == current ? String(localized: "\(words) (current)", comment: "Saved: marks the revision that is the page now; the argument is its name") : words
+}
+
+/// Whether Restore is offered: only for a revision that is not the current one (pure).
+func savedCanRestore(viewing: Int, current: Int) -> Bool { viewing != current }
+
+/// A restore answered 409: another change came between the owner's look and their tap, so nothing was written (pure).
+func savedRestoreWasStale(_ error: DaemonRequestError) -> Bool { error.statusCode == 409 }
+
 /// The saved outputs for a search: the daemon keeps the order, the pinned ones first, then the latest changed (pure).
 func savedQuery(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
 // MARK: The list
 
-/// Settings › Saved: the pages the owner saved from a chat, the pinned ones first, searched by title; a row opens the page.
-/// As the web's Saved list.
+/// Settings › Saved: the pages the owner saved from a chat, the pinned ones first, searched by title; a row opens the page
+/// with its revisions. As the web's Saved list.
 struct SavedPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @Environment(\.locale) private var locale: Locale
@@ -119,12 +138,25 @@ struct SavedPage: View {
 
 // MARK: One saved page
 
-/// A saved page: its current revision in the sandboxed viewer the chat's pages open in. (Its earlier revisions and Restore
-/// are the next item's.)
+/// What the viewer says after a restore.
+private enum SavedNote: Equatable {
+    case restored(Int)
+    case changedMeanwhile
+    case failed(SettingsFailure)
+}
+
+/// A saved page: the page in the sandboxed viewer the chat's pages open in, a picker of its revisions (the newest first,
+/// the current one marked) and Restore, which publishes an earlier revision as the new current one. The restore names the
+/// revision the owner saw as current; a change in between answers 409, nothing is written and the page is read again.
 struct SavedViewerPage: View {
     let id: String
     @Environment(AppModel.self) private var model: AppModel
+    @Environment(\.locale) private var locale: Locale
     @State private var state: Loadable<SavedOutputDetail> = .loading
+    /// The revision shown; `nil` while the current one is.
+    @State private var viewing: Int?
+    @State private var restoring: Bool = false
+    @State private var note: SavedNote?
 
     private var macPlace: String { String(localized: "Saved", comment: "Settings row and page: the pages the owner saved from a chat; also where on the Mac") }
 
@@ -136,9 +168,7 @@ struct SavedViewerPage: View {
             case .failed(let failure):
                 ScrollView { FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await load() } }).padding(Space.gutter) }
             case .loaded(let detail):
-                if let page = ShownPage(id: detail.output.pageId, title: detail.output.title), let host = model.pageHost {
-                    PageSurface(url: page.url(on: host), fittedHeight: nil) { EmptyView() }
-                }
+                viewer(detail)
             }
         }
         .background(Tone.ground)
@@ -147,7 +177,86 @@ struct SavedViewerPage: View {
         .task { await load() }
     }
 
+    @ViewBuilder
+    private func viewer(_ detail: SavedOutputDetail) -> some View {
+        let current: Int = detail.output.revision
+        let shown: SavedRevision? = detail.revisions.first { $0.revision == (viewing ?? current) } ?? detail.revisions.first
+        VStack(spacing: Space.s) {
+            if let shown {
+                HStack(spacing: Space.s) {
+                    Menu {
+                        Picker(String(localized: "Revision", comment: "Saved: the picker of a saved page's revisions"), selection: Binding(get: { shown.revision }, set: { viewing = $0 == current ? nil : $0 })) {
+                            ForEach(detail.revisions) { revision in
+                                Text(verbatim: savedRevisionWords(revision, current: current, locale: locale)).tag(revision.revision)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: Space.xs) {
+                            Text(verbatim: savedRevisionWords(shown, current: current, locale: locale)).textRole(.footnote).lineLimit(2).multilineTextAlignment(.leading)
+                            Image(systemName: "chevron.up.chevron.down").font(.caption2)
+                        }
+                        .frame(minHeight: Metric.hit)
+                    }
+                    .accessibilityIdentifier("saved.revisions")
+                    Spacer(minLength: 0)
+                    if savedCanRestore(viewing: shown.revision, current: current) {
+                        Button(String(localized: "Restore", comment: "Memory: brings a forgotten note back")) { Task { await restore(shown.revision, in: detail) } }
+                            .buttonStyle(SecondaryButtonStyle())
+                            .disabled(restoring)
+                            .accessibilityHint(String(localized: "Publishes this revision as the new current one; no revision is removed", comment: "Saved: VoiceOver hint of Restore"))
+                            .accessibilityIdentifier("saved.restore")
+                    }
+                }
+                .padding(.horizontal, Space.gutter)
+                if let note { Notice(tone: noteTone(note), message: noteWords(note), dismiss: { self.note = nil }).padding(.horizontal, Space.gutter) }
+                if let page = ShownPage(id: shown.pageId, title: detail.output.title), let host = model.pageHost {
+                    // The viewer admits one address: a revision is another page, so it is made again for each.
+                    PageSurface(url: page.url(on: host), fittedHeight: nil) { EmptyView() }.id(shown.pageId)
+                }
+            }
+        }
+    }
+
+    private func noteTone(_ note: SavedNote) -> NoticeTone {
+        switch note {
+        case .restored: .info
+        case .changedMeanwhile: .warn
+        case .failed: .failure
+        }
+    }
+
+    private func noteWords(_ note: SavedNote) -> String {
+        switch note {
+        case .restored(let number): String(localized: "Restored as revision \(number)", comment: "Saved: after a restore; the argument is the new current revision")
+        case .changedMeanwhile: String(localized: "This page changed since you opened it, so nothing was restored. It is shown as it is now; pick the revision again.", comment: "Saved: a restore was refused because the page changed meanwhile (409)")
+        case .failed(let failure): failureWords(failure, macPlace: macPlace)
+        }
+    }
+
     private func load() async {
         state = await model.read { api throws(DaemonRequestError) in try await api.savedDetail(id) }
+    }
+
+    private func restore(_ revision: Int, in detail: SavedOutputDetail) async {
+        guard let api: DaemonAPI = model.settingsAPI else {
+            note = .failed(.unreachable)
+            return
+        }
+        restoring = true
+        defer { restoring = false }
+        do throws(DaemonRequestError) {
+            let updated: SavedOutputDetail = try await api.restoreSaved(id, revision: revision, expected: detail.output.revision)
+            state = .loaded(updated)
+            viewing = nil
+            note = .restored(updated.output.revision)
+        } catch {
+            if savedRestoreWasStale(error) {
+                note = .changedMeanwhile
+                viewing = nil
+                await load()
+            } else {
+                note = .failed(settingsFailure(error))
+            }
+        }
     }
 }
