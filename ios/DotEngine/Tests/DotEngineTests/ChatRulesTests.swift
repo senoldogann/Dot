@@ -28,6 +28,34 @@ final class ChatRulesTests: XCTestCase {
         XCTAssertEqual(entries.map(\.ask.fromHelper), [false, false, true])
     }
 
+    func testTheLiveBannerNamesTheNewestAskThatWaitsOnTheOwner() {
+        let asks: [ApprovalRecord] = [
+            record("apr_a", at: 1, summary: "Run the tests"),
+            record("apr_b", at: 3, severity: "handoff", summary: "Solve the captcha\non the page"),
+            record("apr_c", at: 2, severity: "question", args: ["question": .string("Which account?")]),
+        ]
+        let entries: [DockEntry] = dockEntries(
+            asks: asks, chatRuns: ["run_a"], outbox: [], online: true, local: [:], shown: [], decided: [:], answeredHere: [])
+        XCTAssertEqual(liveBanner(entries: entries), LiveBanner(id: "apr_b", line: "Solve the captcha", more: 2), "the newest, its first line")
+        XCTAssertNil(liveBanner(entries: []), "nothing waits: no banner")
+        let answered: [DockEntry] = dockEntries(
+            asks: asks, chatRuns: ["run_a"], outbox: [], online: true, local: ["apr_b": .submitting], shown: [], decided: [:], answeredHere: [])
+        XCTAssertEqual(liveBanner(entries: answered)?.id, "apr_c", "an ask answered from here waits on nobody")
+        let ended: [DockEntry] = entries.map { DockEntry(ask: $0.ask, phase: .expired) }
+        XCTAssertNil(liveBanner(entries: ended), "asks that ended give no banner")
+    }
+
+    func testTheLiveBannersLineIsOneLineCutToABannersWidth() {
+        let long: String = String(repeating: "word ", count: 40)
+        let entries: [DockEntry] = dockEntries(
+            asks: [record("apr_a", at: 1, summary: "\n  " + long)], chatRuns: ["run_a"], outbox: [], online: true, local: [:], shown: [],
+            decided: [:], answeredHere: [])
+        let line: String = liveBanner(entries: entries)?.line ?? ""
+        XCTAssertEqual(line.count, 90)
+        XCTAssertTrue(line.hasSuffix("\u{2026}"))
+        XCTAssertTrue(line.hasPrefix("word word"))
+    }
+
     func testAnAskThatLeftWithoutAnAnswerFromHereSaysAnsweredElsewhereOrExpired() {
         let shown: [DockEntry] = dockEntries(
             asks: [record("apr_a", at: 1), record("apr_b", at: 2), record("apr_c", at: 3)], chatRuns: ["run_a"], outbox: [], online: true,
