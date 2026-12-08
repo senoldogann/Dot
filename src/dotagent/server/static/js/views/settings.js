@@ -1,9 +1,8 @@
 // The settings. In a Mac's window the sidebar is their nav (settingsnav.js, item 562: a search and the groups of rows, items
 // 999 and 1336) and the page is the open page alone: its place in the bar as a breadcrumb ("Settings / General"), a line
 // that says what it is for and what it holds, then its sections, each a name over a card of rows; on a phone, one sheet of
-// the same rows, a row a page that opens on its own (items 330 and 995). Each page is drawn by the module that owns it: the
-// first ones come with this module, the others (Scheduled tasks, Connectors, Plugins, Skills, Agents,
-// Diagnostics, Open source licences) are loaded when their page is asked for.
+// the same rows, a row a page that opens on its own (items 330 and 995). Each page is drawn by the module that owns it,
+// loaded when the page is asked for (item 2974).
 
 import { api, query } from "../api.js";
 import { el } from "../dom.js";
@@ -15,40 +14,42 @@ import { setStageTitle } from "../stage.js";
 import { findTheme, onSchemeChange, onThemeChange, shownScheme, themePicks } from "../theme.js";
 import { attempt } from "../ui.js";
 import { buildFirstSteps } from "../firststeps.js";
-import * as access from "./access.js";
-import * as appearance from "./appearance.js";
-import * as channels from "./channels.js";
-import * as keys from "./keys.js";
-import * as memory from "./memory.js";
-import * as phone from "./phone.js";
-import * as repair from "./repair.js";
-import * as rules from "./rules.js";
-import * as snapshots from "./snapshots.js";
-import * as websearch from "./websearch.js";
-import * as vault from "./vault.js";
-import { mountBrowser, mountGeneral, mountSystem } from "./system.js";
 import { t } from "../i18n.js";
 
-const MOUNTS = {
-  access: access.mount,
-  general: mountGeneral,
-  appearance: appearance.mount,
-  keys: keys.mount,
-  websearch: websearch.mount,
-  browser: mountBrowser,
-  vault: vault.mount,
-  rules: rules.mount,
-  memory: memory.mount,
-  repair: repair.mount,
-  phone: phone.mount,
-  channels: channels.mount,
-  snapshots: snapshots.mount,
-  system: mountSystem,
-};
-// The pages whose module is loaded when the page is asked for.
+// Each page's module is loaded when the page is asked for (item 2974): a page draws only its own, not the modules of
+// every other page of the settings, which a fresh window used to load before the first one it opened.
 // `params` is what the module reads of its address: `[page, id]` for those that take an id after the page, `[id]` for
-// the one that was a page of its own (`#/agents`).
+// the one that was a page of its own (`#/agents`). System's module holds three pages.
 const LOADED = {
+  access: { load: () => import("./access.js") },
+  general: {
+    load: async () => {
+      const { mountGeneral } = await import("./system.js");
+      return { mount: mountGeneral };
+    },
+  },
+  appearance: { load: () => import("./appearance.js") },
+  keys: { load: () => import("./keys.js") },
+  websearch: { load: () => import("./websearch.js") },
+  browser: {
+    load: async () => {
+      const { mountBrowser } = await import("./system.js");
+      return { mount: mountBrowser };
+    },
+  },
+  vault: { load: () => import("./vault.js") },
+  rules: { load: () => import("./rules.js") },
+  memory: { load: () => import("./memory.js") },
+  repair: { load: () => import("./repair.js") },
+  phone: { load: () => import("./phone.js") },
+  channels: { load: () => import("./channels.js") },
+  snapshots: { load: () => import("./snapshots.js") },
+  system: {
+    load: async () => {
+      const { mountSystem } = await import("./system.js");
+      return { mount: mountSystem };
+    },
+  },
   schedules: { load: () => import("./schedules.js") },
   connectors: { load: () => import("./connectors.js") },
   plugins: { load: () => import("./plugins.js") },
@@ -209,15 +210,7 @@ export function mount(root, ctx) {
   // In a wider window Settings opens on General: what a Dot that started afresh has to set up stands at its head, as at
   // the foot of the phone's sheet (the home is the composer alone since item 2733).
   const steps = tab.id === DEFAULT_TAB ? buildFirstSteps((card) => head.element.after(card)) : null;
-  const own = MOUNTS[tab.id];
-  if (own !== undefined) {
-    const disposeOwn = own(pane, pageCtx);
-    return () => {
-      steps?.dispose();
-      disposeOwn?.();
-    };
-  }
-  // A page loaded when asked for: its module draws into the pane once it is here, and the page it leaves stops it.
+  // The page's module draws into the pane once it is here, and the page it leaves stops it.
   let gone = false;
   let dispose = () => undefined;
   // A page that heads itself with `pageHead` has its title in the breadcrumb and its line under it.
