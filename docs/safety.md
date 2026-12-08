@@ -310,7 +310,9 @@ answer of their own (item 2140): in every approval mode and free mode, a run nob
 answers the question and no mode waives it (before item 2140 `auto` let the main model answer, and a `yolo` run paid
 unasked). The payments of a site are decided one at a time, each from what the ones before it spent, so two runs paying
 at once cannot both take what is left of the day. Over a cap, on a site not listed, or when the page does not show the
-amount, the money hand-off holds in every mode, `yolo` and free mode too: Dot never makes that payment. The caps are
+amount, the money hand-off holds in every mode, `yolo` and free mode too: Dot makes that payment only if you let it
+from the hand-off's card (below). The caps make a question only of a payment Dot can check right before the click (the
+lone click of a named button with its amount, below); a batch or a click at a pixel is handed off. The caps are
 plain numbers compared with the number on the page, whatever its currency, so list sites that bill in one currency.
 Empty by default.
 
@@ -329,13 +331,39 @@ payment's card only with a proof that you gave it yourself, judged in `ApprovalB
   offers no **Add a passkey** and says to open Dot at its Tailscale name, and a payment's Allow says to approve it in
   Dot Next (item 2379).
 
-A yes without a proof that holds is refused (403) and the card stays open; a no needs none, and so does a hand-off's
-yes, which says you paid yourself. No click in Dot's window, no tap WebDriverAgent makes, no "don't ask again", no
-phone's key and no token answers a payment. On the Mac that closes one path in particular: a click on the payment's
-card in Dot's own window, which the desktop tools let a yolo run make (Dot's window is refused in every mode but
-yolo), approves nothing without your Touch ID or Face ID. The terminal of a `dotx` command cannot give a proof, so a
-payment is approved in Dot Next or the web UI. The keys are kept in `payment_keys.json` of Dot's home, which the agent
-neither reads nor writes; removing a phone removes its key and the passkeys it confirmed.
+**Letting Dot make one payment click** (item 2965, your word of 2026-12-08). The hand-off card of a payment (the web and
+Dot Next both) says what is paid as far as Dot read it, the site, the button and the amount, and offers **Allow Dot to
+do this payment** beside **I did it**. The choice is a payment's yes: it needs your proof (Face ID or a passkey, over
+`dot-payment:<id>`, kept with the yes and judged again where it is used) and no note, and is refused unless the run
+still waits for that card in the daemon (a card kept for you, or of a run of another process, says you did it). It lets
+exactly one step through, once: the lone click of one named button of a `browser_act` call whose only flag is the
+payment, with an amount the page says, on a page it was asked on. Every yes that lets a payment through, this choice or
+the question below or the caps' question, makes one allowance bound to the run, the step (its button, page and amount),
+the page's address, the amount and its currency and two minutes; the click takes it once, so one yes makes one click at
+most, and a payment with no allowance is never clicked. A batch, a click at a pixel, a key, typing a card number (a
+`credential` step, or a card field) and a payment whose amount is not read get no choice, so card data stays yours.
+Right before the click, in every mode, `yolo` and free mode included, Dot reads the page again and refuses it, telling
+the run, when the yes lapsed (two minutes), the page is another address, the button's name changed, or the amount or its
+currency is no longer the one asked at (a page whose text is longer than what is read counts as none); a dialog the
+click raises is not accepted. The next payment, and the same one again, asks again. It is never waived: a rule of yours
+that hands payments off does not hide the choice, but no mode and no model gives it. A payment you let Dot make on a
+site with caps is not counted against the site's day (it is recorded as your yes in the card's own record).
+
+Your typed words are no proof, since the source of a message is the client's to declare and a task holding the
+installation's token could write one. A message you type in the chat while a payment's hand-off has been shown, whose
+whole text is one of a short fixed list ("allow the payment", "pay it", "ödemeye izin veriyorum"; read by no model),
+from the pages (source `ui`, the phone's too; not a spoken one, which the room or a video may say) and no note of Dot's,
+no other agent's message, no answer to a card, no reaction and nothing a page or a tool wrote, only makes the next try
+of that step, once, within ten minutes, the question whose yes needs your proof, not a hand-off again; that yes is bound
+and checked at the click as the card's. Any other sentence stays an instruction for Dot and is no yes.
+
+A yes without a proof that holds is refused (403) and the card stays open; a no needs none, and so does a hand-off's **I
+did it**, which says you paid yourself. No click in Dot's window, no tap WebDriverAgent makes, no "don't ask again", no
+phone's key and no token answers a payment. On the Mac that closes one path in particular: a click on the payment's card
+in Dot's own window, which the desktop tools let a yolo run make (Dot's window is refused in every mode but yolo),
+approves nothing without your Touch ID or Face ID. The terminal of a `dotx` command cannot give a proof, so a payment is
+approved in Dot Next or the web UI. The keys are kept in `payment_keys.json` of Dot's home, which the agent neither
+reads nor writes; removing a phone removes its key and the passkeys it confirmed.
 
 **Who adds a Face ID key, and what this does not bound** (item 2342, the independent security review of item 2339). The
 installation's token pairs a phone, so a phone's key is no proof of you. Only the first Face ID key ever is trusted on

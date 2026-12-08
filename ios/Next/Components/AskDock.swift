@@ -6,6 +6,8 @@ import UniformTypeIdentifiers
 struct AskDockActions {
     /// Answers an ask: allow or deny, with a note (a question's answer), and "always in this chat".
     let decide: (_ ask: Ask, _ approve: Bool, _ note: String, _ remember: Bool) -> Void
+    /// "Allow Dot to do this payment" on a hand-off's card (item 2965): Face ID, then Dot makes that one click.
+    let allowPayment: (_ ask: Ask) -> Void
     /// Sends a secret to its own route; the value is held only in the field.
     let giveSecret: (_ ask: Ask, _ value: String) -> Void
     /// Sends every field of a card of several secrets together (item 2040), in the card's order.
@@ -276,6 +278,7 @@ struct AskCard: View {
         case .handoff:
             Text(String(localized: "Do this step yourself on your Mac (Dot's window comes to the front and Dot waits), then tap I did it. Taking the browser over from the phone comes in a later version.", comment: "Ask dock: what a hand-off asks of the owner"))
                 .textRole(.footnote).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
+            if let pays = ask.allowablePayment { allowPaymentOffer(pays) }
             stacked(
                 primary: String(localized: "I did it", comment: "Ask dock: says a handed-over step is done"), approve: { actions.decide(ask, true, "", false) }, extra: nil,
                 deny: (String(localized: "Skip this step", comment: "Ask dock: skips a handed-over step"), { actions.decide(ask, false, "", false) }), primaryEnabled: true)
@@ -283,6 +286,22 @@ struct AskCard: View {
             question
         case .secret:
             if ask.secretFields.isEmpty { secretField } else { secretFieldsCard }
+        }
+    }
+
+    /// The hand-off of one payment click Dot may make itself (item 2965): what is paid as far as Dot read it, and the
+    /// choice, which asks Face ID and has Dot click that one button, once; the next payment asks again.
+    private func allowPaymentOffer(_ pays: AllowablePayment) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text(String(localized: "Pays \(pays.amount) on \(pays.host)", comment: "Ask dock: the amount and the site of a payment Dot may make, the arguments"))
+                .textRole(.footnote).fontWeight(.semibold)
+            Text(String(localized: "Button: \(pays.button)", comment: "Ask dock: the button of the payment Dot may click, the argument"))
+                .textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(2)
+            Button(String(localized: "Allow Dot to do this payment", comment: "Ask dock: lets Dot make one payment click after Face ID")) { actions.allowPayment(ask) }
+                .buttonStyle(PrimaryButtonStyle())
+                .accessibilityIdentifier("ask.allowPayment")
+            Text(String(localized: "You confirm with Face ID. Dot clicks this one button, once; the next payment asks you again.", comment: "Ask dock: what allowing a payment does"))
+                .textRole(.caption).foregroundStyle(Tone.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 

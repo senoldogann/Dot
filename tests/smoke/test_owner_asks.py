@@ -300,7 +300,8 @@ async def test_a_payment_within_its_pre_approved_cap_asks_the_owner_as_the_other
         taint_check=False,
         owners_chat=True,
     )
-    step: ActionInfo = PAYMENT.model_copy(update={"amount": Amount(value=19.9, currency="USD")})
+    # The lone click of a named button: the one kind of payment Dot makes on a yes (item 2965).
+    step: ActionInfo = PAYMENT.model_copy(update={"amount": Amount(value=19.9, currency="USD"), "lone_click": True})
     asked: asyncio.Task[Authorization] = asyncio.create_task(gate.authorize_recorded(step))
     question: ApprovalRecord = await _pending(room.store)
     assert question.severity != "handoff" and PAYMENT_REASON in question.summary, question
