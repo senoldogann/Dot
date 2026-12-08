@@ -18,6 +18,11 @@ _STALE_S: float = 120.0
 _KEPT_S: float = 86_400.0
 
 
+async def sent_target(store: Store, kind: SendingKind, key: str) -> str | None:
+    """The recorded result, if settled and still kept; this never takes an old claim over."""
+    return await store.settled_sent_target(f"{kind}:{key}", time.time() - _KEPT_S)
+
+
 async def send_once(store: Store, kind: SendingKind, key: str | None, send: Callable[[], Awaitable[str]]) -> str:
     """Do ``send`` for the message of ``key`` once and return what it came to: the id of the run it started or steered,
     or of the queued message it became, which ``send`` returns. The same key again returns what the first sending came

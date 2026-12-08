@@ -463,6 +463,12 @@ extension DaemonAPI {
         try await send("POST", "/api/runs", body: Self.json(message))
     }
 
+    func messageReceipt(kind: SendingKind, key: String, thread: String?) async throws(DaemonRequestError) -> MessageReceipt {
+        var query: [URLQueryItem] = [URLQueryItem(name: "kind", value: kind.rawValue), URLQueryItem(name: "key", value: key)]
+        if let thread { query.append(URLQueryItem(name: "thread_id", value: thread)) }
+        return try await get("/api/outbox/receipt", query: query)
+    }
+
     public func decide(approval: String, approve: Bool, note: String, remember: Bool) async throws(DaemonRequestError) -> ApprovalRecord {
         try await send(
             "POST", "/api/approvals/\(approval)/decision", body: Self.json(DecisionBody(approve: approve, note: note, remember: remember)))
@@ -644,5 +650,19 @@ private final class AttachmentProgressDelegate: NSObject, URLSessionTaskDelegate
     ) {
         guard totalBytesExpectedToSend > 0 else { return }
         report(min(100, Int(Double(totalBytesSent) / Double(totalBytesExpectedToSend) * 100)))
+    }
+}
+
+
+/// A read-only receipt for a send that the Mac said was already in progress.
+struct MessageReceipt: Decodable, Sendable {
+    let accepted: Bool
+    let queue: QueueView?
+    let run: RunRecord?
+    let steeredRunId: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case accepted, queue, run
+        case steeredRunId = "steered_run_id"
     }
 }

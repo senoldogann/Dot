@@ -7,8 +7,9 @@ then is."""
 import asyncio
 import time
 from contextlib import suppress
+from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
 from dotagent.agent.attachments import StoredAttachment, load_attachment, load_attachments
 from dotagent.agent.chat_choices import MessageChoices
@@ -17,10 +18,11 @@ from dotagent.agent.mode_words import resolve_mode_with_reason
 from dotagent.agent.question_cards import close_answered_cards
 from dotagent.core.errors import NotFoundError
 from dotagent.core.logs import get_logger
+from dotagent.core.types import FrozenModel
 from dotagent.llm.router import parse_model_ref
 from dotagent.server import UI_SOURCE
 from dotagent.server.context import ServerContext
-from dotagent.server.sending import send_once
+from dotagent.server.sending import SendingKind, send_once, sent_target
 from dotagent.server.views import (
     MoveRequest,
     QueuedFile,
@@ -98,12 +100,57 @@ async def queue_view(ctx: ServerContext, thread_id: str) -> QueueView:
     return QueueView(held=await store.queue_held(thread_id), messages=messages)
 
 
+async def queue_receipt(ctx: ServerContext, thread_id: str, target: str, started: RunRecord | None = None) -> QueueView:
+    """The same destination for the original send and a later read of its receipt."""
+    shown: QueueView = await queue_view(ctx, thread_id)
+    if target.startswith(_STEERED):
+        return shown.model_copy(update={"steered_run_id": target.removeprefix(_STEERED)})
+    run_id: str | None = target if target.startswith("run_") else None
+    if target.startswith(_ROUTED):
+        routed: RoutedMessage = RoutedMessage.model_validate_json(target.removeprefix(_ROUTED))
+        shown = shown.model_copy(update={"routed": routed})
+        # Only a new task is a start the answer says (beside_run_id), the first time and sent again.
+        if routed.kind == "new":
+            run_id = routed.run_id
+    if started is None and run_id is not None:
+        with suppress(NotFoundError):
+            started = await ctx.runtime.store.get_run(run_id)
+    if started is not None:
+        return shown.model_copy(update={"beside_run_id": started.id, "beside_thread_id": started.thread_id})
+    return shown
+
+
+class MessageReceipt(FrozenModel):
+    accepted: bool
+    queue: QueueView | None = None
+    run: RunRecord | None = None
+    steered_run_id: str | None = None
+
+
 def queue_router(ctx: ServerContext) -> APIRouter:
     router: APIRouter = APIRouter(prefix="/api")
     store: Store = ctx.runtime.store
 
     async def view(thread_id: str) -> QueueView:
         return await queue_view(ctx, thread_id)
+
+    @router.get("/outbox/receipt")
+    async def receipt(
+        kind: SendingKind, key: Annotated[str, Query(min_length=1, max_length=128)], thread_id: str | None = None
+    ) -> MessageReceipt:
+        """Check a keyed send without placing it again, including when its old claim could be retaken."""
+        target: str | None = await sent_target(store, kind, key)
+        if target is None:
+            return MessageReceipt(accepted=False)
+        if kind == "steer":
+            return MessageReceipt(accepted=True, steered_run_id=target)
+        # A confirmed message may have since been deleted; its receipt still proves the send happened.
+        with suppress(NotFoundError):
+            if kind == "run":
+                return MessageReceipt(accepted=True, run=await store.get_run(target))
+            if thread_id is not None:
+                return MessageReceipt(accepted=True, queue=await queue_receipt(ctx, thread_id, target))
+        return MessageReceipt(accepted=True)
 
     @router.get("/threads/{thread_id}/queue")
     async def get_queue(thread_id: str) -> QueueView:
@@ -132,6 +179,7 @@ def queue_router(ctx: ServerContext) -> APIRouter:
         # message sent again with its key placed nothing and answers nothing new (item 2697).
         sent_at: float = time.time()
         placed: bool = False
+        started: RunRecord | None = None
 
         async def queue() -> str:
             nonlocal placed
@@ -140,6 +188,7 @@ def queue_router(ctx: ServerContext) -> APIRouter:
             return target
 
         async def place() -> str:
+            nonlocal started
             # The pages name the agent of an agent's chat with each of its messages: the chat's own, not another's.
             own_agent: str | None = (await store.get_thread(thread_id)).agent_id
             plain: bool = request.agent_id in (None, own_agent) and request.once is None and not _picked(request)
@@ -178,7 +227,7 @@ def queue_router(ctx: ServerContext) -> APIRouter:
                     mode_audit=mode_audit,
                 )
                 if beside is not None:
-                    started.append(beside)
+                    started = beside
                     return beside.id
             # Steer (item 2441): what the router left here goes into the run at work, as a steer did before routing.
             if request.steer:
@@ -205,31 +254,13 @@ def queue_router(ctx: ServerContext) -> APIRouter:
             )
             return message.id
 
-        started: list[RunRecord] = []
         target: str = await send_once(store, "queue", request.key, queue)
         # The cards close outside the sending, so that a store that cannot write one never frees the key and makes a
         # retry queue the message twice (item 2697). Only a message delivered to its run answers now: one left in the
         # queue answers when it reaches a run, so deleting or moving it leaves its card open (item 2697).
         if placed:
             await close_answered_cards(ctx.manager, _answered_task(target, thread_id), request.text, sent_at, UI_SOURCE)
-        shown: QueueView = await view(thread_id)
-        if target.startswith(_ROUTED):
-            routed: RoutedMessage = RoutedMessage.model_validate_json(target.removeprefix(_ROUTED))
-            shown = shown.model_copy(update={"routed": routed})
-            # Only a new task is a start the answer says (``beside_run_id``), the first time and sent again.
-            if routed.kind == "new" and routed.run_id is not None:
-                with suppress(NotFoundError):
-                    started.append(await store.get_run(routed.run_id))
-        if target.startswith(_STEERED):
-            return shown.model_copy(update={"steered_run_id": target.removeprefix(_STEERED)})
-        # The same message sent again with its key (an answer that was lost) says the chat it started the first time,
-        # so that the page learns of it then too (the pre-push review): the target of such a sending is a run's id.
-        if not started and target.startswith("run_"):
-            with suppress(NotFoundError):
-                started.append(await store.get_run(target))
-        if started:
-            return shown.model_copy(update={"beside_run_id": started[0].id, "beside_thread_id": started[0].thread_id})
-        return shown
+        return await queue_receipt(ctx, thread_id, target, started)
 
     @router.patch("/queue/{message_id}")
     async def edit_queued(message_id: str, request: QueueEditRequest) -> QueueView:
