@@ -313,12 +313,11 @@ async def test_the_plus_makes_an_agent_and_a_phone_lists_its_chat_as_the_mac_doe
             await page.goto(ui_url("127.0.0.1", port, TOKEN))
             await page.get_by_role("button", name="Show sidebar").click()
             # Its conversation is a chat among the days as every chat is (item 1328: a phone's list is the Mac's): its
-            # agent's badge and name over its title and last words.
+            # agent's face and name over its title.
             await expect(page.locator(".side-runs .spinner")).to_have_count(0)
             row: Locator = page.locator(".side-runs .side-chat").filter(has_text="Draft a short note")
             await expect(row.locator(".side-agent")).to_have_text("Quill")
             await expect(row.locator(".side-run-goal")).to_have_text("Draft a short note")
-            await expect(row.locator(".side-chat-words")).to_have_text("Done.")
             home = (await client.get(f"/api/agents/{agent_id}")).json()["home"]
             link: Locator = row.locator("a.side-run")
             await expect(link).to_have_attribute("href", f"#/runs/{home['latest_run_id']}")

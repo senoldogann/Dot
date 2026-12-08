@@ -22,7 +22,6 @@ from dotagent.browser.extensions import (
     chrome_answer,
     copy_folder_name,
     find_record,
-    is_extension_id,
     keep_copy,
     loaded_from,
     place_copy,
@@ -57,12 +56,6 @@ def _extension(root: Path) -> Path:
     (folder / "content.js").write_text("document.title;")
     (folder / "icons" / "16.png").write_bytes(b"\x89PNG")
     return folder
-
-
-def test_an_extension_id_is_thirty_two_letters_from_a_to_p() -> None:
-    assert is_extension_id("jldddopigengbldchabacjhcdkcgjnml")
-    assert not is_extension_id("z" * 32)
-    assert not is_extension_id("a" * 31)
 
 
 def test_the_copy_of_a_folder_has_one_name_and_two_folders_of_one_name_have_two() -> None:

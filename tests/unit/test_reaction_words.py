@@ -4,6 +4,7 @@ follow-up (never a quote of Dot's text), what the follow-up reads under them, th
 does not give a step up for a note that asks nothing."""
 
 import asyncio
+import re
 
 import pytest
 
@@ -11,6 +12,7 @@ from dotagent.agent.attachments import RunInbox, UserInput, steer_event
 from dotagent.agent.reaction_words import (
     ANSWER,
     LABELS,
+    MESSAGE_PATTERN,
     REACTIONS,
     SYMBOLS,
     Told,
@@ -18,18 +20,18 @@ from dotagent.agent.reaction_words import (
     follow_up_context,
     follow_up_goal,
     hold_lapsed_text,
-    is_message,
     message_step,
     queued_reaction_note,
     quote_of,
     steer_note,
-    step_message,
 )
 from dotagent.agent.reactions import note_text
 from dotagent.agent.work_report import WorkReport
 from dotagent.store.models import ReactionName
 
 _LETTERS: str = "abcdefghijklmnopqrstuvwxyz"
+# What a request's message key must look like, as the route checks it.
+_KEY: re.Pattern[str] = re.compile(MESSAGE_PATTERN)
 
 
 def _told(reaction: ReactionName, quote: str = "«Done.»", message: str = "step-1", taken_back: bool = False) -> Told:
@@ -50,20 +52,21 @@ def test_the_palette_has_the_seven_reactions_with_their_signs_and_their_words() 
 
 
 def test_a_message_is_the_answer_or_a_step() -> None:
-    assert [is_message(key) for key in (ANSWER, "step-1", "step-10", "step-123456")] == [True] * 4
+    assert [_KEY.fullmatch(key) is not None for key in (ANSWER, "step-1", "step-10", "step-123456")] == [True] * 4
     assert [
-        is_message(key) for key in ("", "answers", "step-", "step-1234567", "step-x", "step--1", "Answer", "1")
+        _KEY.fullmatch(key) is not None
+        for key in ("", "answers", "step-", "step-1234567", "step-x", "step--1", "Answer", "1")
     ] == [False] * 8
-    assert (step_message(3), message_step("step-3"), message_step(ANSWER)) == ("step-3", 3, None)
+    assert (message_step("step-3"), message_step(ANSWER)) == (3, None)
 
 
 def test_a_message_has_one_key_the_one_a_step_is_written_with() -> None:
     """Item 612 (the final review): ``step-01`` and ``step-0001`` named the first step as ``step-1`` does, and each was
     a message of its own to the claim of a follow-up. Steps count from 1 and a key is written as its number is."""
-    assert [is_message(key) for key in ("step-0", "step-00", "step-01", "step-001", "step-0001", "step-010")] == [
-        False
-    ] * 6
-    assert [is_message(step_message(number)) for number in (1, 9, 10, 99, 100, 999_999)] == [True] * 6
+    assert [
+        _KEY.fullmatch(key) is not None for key in ("step-0", "step-00", "step-01", "step-001", "step-0001", "step-010")
+    ] == [False] * 6
+    assert [_KEY.fullmatch(f"step-{number}") is not None for number in (1, 9, 10, 99, 100, 999_999)] == [True] * 6
 
 
 def test_a_quote_is_one_line_of_plain_words_in_guillemets_cut_at_its_size() -> None:
