@@ -214,9 +214,6 @@
   --pad-card: var(--space-4);
   --pad-row: var(--space-3) var(--space-4);
   --pad-side: var(--space-2) var(--space-2);
-  /* The least height of a row of the sidebar's list (shell.css), a bot's, a group chat's and a chat's: a chat's two lines,
-     the first as tall as its 20 px face at least. */
-  --side-row-height: calc(max(20px, var(--leading-xs)) + var(--leading-sm) + 2 * var(--space-2));
   --gap-stack: var(--space-3);
   /* Motion (item 73): three durations and two easings for what changes, and the rhythms of what repeats; every
      transition and animation names one (tests/unit/test_css_tokens.py), and reduced motion keeps the fades. */
@@ -269,7 +266,7 @@
 
 /* The type scale (item 1324, one scale for the three areas of the owner's ask of 2026-12-07: the chat, the sidebar and the
    details panel). A role has one size wherever it is drawn: a message and the box it is typed in --message-size (16); the
-   interface and a row's first line --text-ui and --text-sm; a section's label, the lines under a row, an age and a
+   interface and a row's first line in the details panel --text-ui and --text-sm, a chat's title in the sidebar --text-lg; a section's label, the lines under a row, an age and a
    count --text-xs; the metadata --text-2xs and --text-3xs. The sidebar and the details panel declare the same tokens
    from their own --type-scale. */
 :root,

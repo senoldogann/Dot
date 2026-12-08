@@ -666,6 +666,39 @@ a.stage-name-link {
   gap: var(--space-half);
 }
 
+/* The rows of the list are settled cards (the owner's ask of 2026-12-08): 12 px above and below the words and 14 px at the
+   sides, a rounded corner, a bot's face of one size (--side-icon) in every row, and the same height for every row
+   (--side-row-height: a first line as tall as the face, and the title line under it). They read their lines from the
+   sidebar's own scale, so the Sidebar size of Settings › Appearance moves them too. */
+.sidebar {
+  --side-icon: 24px;
+  --side-row-pad-y: var(--space-3);
+  --side-row-pad-x: 14px;
+  --side-row-height: calc(max(var(--side-icon), var(--leading-xs)) + var(--space-half) + var(--leading-ui) + 2 * var(--side-row-pad-y));
+}
+
+.side-chat > .side-run,
+.side-run.side-pick {
+  padding: var(--side-row-pad-y) var(--side-row-pad-x);
+  border-radius: var(--radius);
+}
+
+/* The row that is open is a soft filled card, the look's own fill a step above the sidebar (--surface-3), with no border,
+   and its words keep their weight. Its quiet lines (the agent's name and the time) take the text-2 tier on it: the muted
+   ink is held to 3:1 by the palettes of Settings › Appearance, text-2 to 4.5:1 on every one of their surfaces. */
+.side-chat > .side-run[aria-current="page"],
+.side-bot[aria-current="page"] {
+  background: var(--surface-3);
+  color: var(--text);
+  font-weight: var(--weight-text);
+}
+
+.side-chat > .side-run[aria-current="page"] .side-chat-text:not([data-single]) > .side-chat-top,
+.side-run[aria-current="page"] .side-age,
+.side-bot[aria-current="page"] .side-age {
+  color: var(--text-2);
+}
+
 /* A chat's row (item 130): its link, and the button of its menu at its right, shown where the pointer rests or the
    focus is, over the age or the working time it hides; on a touch screen it always shows, beside them. */
 .side-chat {
@@ -863,17 +896,19 @@ a.stage-name-link {
   background: transparent;
 }
 
-/* A chat's title: one line, cut with an ellipsis where it ends, in the heavier weight, the first thing a row says. */
+/* A chat's title: one line, cut with an ellipsis where it ends, larger than the line over it and in the regular weight
+   (the owner's ask of 2026-12-08: 16 px), the first thing a row says. */
 .side-run-goal {
   display: block;
   min-width: 0;
+  margin-top: var(--space-half);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-  font-weight: var(--weight-label);
+  font-size: var(--text-lg);
+  line-height: var(--leading-ui);
+  font-weight: var(--weight-text);
 }
 
 /* The button that starts choosing chats to delete, at the right of the list's first label (item 855): the chats have no
@@ -966,7 +1001,8 @@ a.stage-name-link {
 }
 
 /* Every row of the list stands at least as tall as a chat's two lines (the owner's ask of 2026-12-08, item 2878): a bot's
-   or a group chat's row, one line of a name, is as tall as a chat's, with its face and name centred in it. */
+   or a group chat's row, one line of a name, is as tall as a chat's, with its face and name centred in it (a chat that is
+   its agent's own too). */
 .side-chat > .side-run,
 .side-run.side-pick,
 .side-bot {
@@ -980,11 +1016,12 @@ a.stage-name-link {
   flex-direction: column;
 }
 
-/* A chat's row, two lines (the owner's ask of 2026-12-08): its agent's face and name with the dot of an unread chat at the
-   right, and the chat's title. The list rests: nothing in it moves. */
+/* A chat's row, two lines (the owner's asks of 2026-12-08): its agent's face and name with its time and the dot of an
+   unread chat at the right, and the chat's title under them, larger and in the regular weight. A chat that is its agent's
+   own (`data-single`) shows the name once, on the title line. The list rests: nothing in it moves. */
 .side-chat > .side-run,
 .side-pick {
-  align-items: flex-start;
+  align-items: center;
   gap: var(--space-2);
 }
 
@@ -998,11 +1035,29 @@ a.stage-name-link {
 .side-chat-top {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: var(--space-2);
   min-width: 0;
+  min-height: var(--side-icon);
   color: var(--muted);
   font-size: var(--text-xs);
   line-height: var(--leading-xs);
+}
+
+.side-chat-text[data-single] > .side-chat-top {
+  color: var(--text);
+  font-size: var(--text-lg);
+  line-height: var(--leading-ui);
+  font-weight: var(--weight-text);
+}
+
+/* The time at a row's right, in figures of one width. */
+.side-age {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: var(--leading-xs);
+  font-weight: var(--weight-text);
+  font-variant-numeric: tabular-nums;
 }
 
 /* The agent's badge: two letters on a small square of the ink's tint, no colour, so that the rows are told apart by their
@@ -1165,13 +1220,13 @@ a.stage-name-link {
   display: grid;
   flex: none;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: var(--side-icon);
+  height: var(--side-icon);
 }
 
 .side-badge-face .avatar {
-  width: 20px;
-  height: 20px;
+  width: var(--side-icon);
+  height: var(--side-icon);
 }
 
 .side-agent {
@@ -1186,11 +1241,8 @@ a.stage-name-link {
   flex: none;
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   visibility: var(--side-chat-meta-visibility, inherit);
-}
-
-.side-run[aria-current="page"] .side-chat-text .side-run-goal {
-  font-weight: var(--weight-title);
 }
 
 /* An unread chat (item 131): the accent's dot at the right of its first line, large enough to see (item 2731). */
@@ -1323,14 +1375,15 @@ a.stage-name-link {
   /* A phone reads at the reading size (item 329: nothing under 13 px, nine characters in ten at 15 or more): the lines
      of a row, the labels of the groups and the dock say what they say in the size of the title, and the badge's two
      letters, a mark, stay small. */
-  :is(.side-title, .side-run-goal, .side-chat-top, .side-label, .side-note, .side-show-more) {
+  :is(.side-title, .side-chat-top, .side-label, .side-note, .side-show-more) {
     font-size: var(--text-md);
     line-height: var(--leading-ui);
   }
 
-  /* The least height of a row, at the reading size: its two lines (item 2878). */
+  /* The one height of a row at the reading size (items 2878 and 2905): its first line is as tall as the face or a line
+     of the reading size, whichever is taller, so a raised Sidebar size keeps a bot's row as tall as a chat's. */
   .sidebar {
-    --side-row-height: calc(max(20px, var(--leading-ui)) + var(--leading-ui) + 2 * var(--space-2));
+    --side-row-height: calc(max(var(--side-icon), var(--leading-ui)) + var(--space-half) + var(--leading-ui) + 2 * var(--side-row-pad-y));
   }
 
   .side-head {
@@ -1590,7 +1643,7 @@ a.stage-name-link {
 
 /* The bots and the group chats are rows of the one list (items 2256 and 2780), drawn as the phone's home draws them: each
    its drawn face (a group chat's bots overlapping), its name and the unread dot at its right (the owner's ask of
-   2026-12-08: nothing else). The rows have the chats' rhythm and their face is a chat's badge's size, 20 px (every icon in the list is one size). */
+   2026-12-08: nothing else). The rows have the chats' rhythm and their face is a chat's badge's size, --side-icon, 24 px (every icon in the list is one size). */
 /* A bot's or a group chat's row with the button of its menu (item 2326, sidebots.js `withMenu`), as a chat's row has it:
    shown where the pointer rests or the focus is, over the dot it hides. On a touch screen a hold opens the
    menu, as the phone's home does, and the button is left to a screen reader, out of sight. */
@@ -1660,9 +1713,9 @@ a.stage-name-link {
   gap: var(--space-2);
   min-width: 0;
   width: 100%;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--side-row-pad-y) var(--side-row-pad-x);
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-2);
   font: inherit;
@@ -1678,22 +1731,17 @@ a.stage-name-link {
   }
 }
 
-.side-bot[aria-current="page"] {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  color: var(--text);
-}
-
 .side-bot-face {
   display: grid;
   flex: none;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: var(--side-icon);
+  height: var(--side-icon);
 }
 
 .side-bot-face .avatar {
-  width: 20px;
-  height: 20px;
+  width: var(--side-icon);
+  height: var(--side-icon);
 }
 
 /* A group chat's faces: two of its bots in the square a bot's face takes, one up at the left and one down at the
@@ -1701,14 +1749,14 @@ a.stage-name-link {
 .side-team-faces {
   position: relative;
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: var(--side-icon);
+  height: var(--side-icon);
 }
 
 .side-team-faces .avatar {
   position: absolute;
-  width: 13px;
-  height: 13px;
+  width: calc(var(--side-icon) * 0.65);
+  height: calc(var(--side-icon) * 0.65);
 }
 
 .side-team-faces .avatar:first-child {
@@ -1727,7 +1775,7 @@ a.stage-name-link {
   height: 100%;
 }
 
-/* In a chat's row the square is the badge's: the same 20 px, drawn as a block. */
+/* In a chat's row the square is the badge's: the same size, drawn as a block. */
 .side-badge-face.side-team-faces {
   display: block;
 }
@@ -1744,15 +1792,16 @@ a.stage-name-link {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text);
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-  font-weight: var(--weight-label);
+  font-size: var(--text-lg);
+  line-height: var(--leading-ui);
+  font-weight: var(--weight-text);
 }
 
 .side-bot-meta {
   display: flex;
   flex: none;
   align-items: center;
+  gap: var(--space-2);
 }
 
 .side-bot-unread {
@@ -1765,7 +1814,7 @@ a.stage-name-link {
 /* A phone reads the bots' rows at the reading size, as the chats' rows (item 329): after their own sizes above, so that
    these win. */
 @media (max-width: 720px) {
-  :is(.side-bot-name, .side-bot-meta) {
+  .side-bot-meta {
     font-size: var(--text-md);
     line-height: var(--leading-ui);
   }
