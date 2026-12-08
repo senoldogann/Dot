@@ -8,12 +8,16 @@ public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
     case transport(path: String, underlying: URLError)
     /// The answer came but could not be read as the contract says.
     case undecodable(path: String, detail: String)
+    /// What answers at the saved address did not prove it holds this phone's key (`GET /api/proof`), so the key was
+    /// not sent: the address is not this owner's Dot, or no longer holds the key. Asking again will not change it.
+    case unproven(host: String)
 
     public var description: String {
         switch self {
         case .status(let path, let code, let body): "\(path) answered \(code): \(body.prefix(300))"
         case .transport(let path, let underlying): "\(path) failed: \(underlying.code.rawValue) \(underlying.localizedDescription)"
         case .undecodable(let path, let detail): "\(path) answered what the app cannot read: \(detail.prefix(300))"
+        case .unproven(let host): "This address is not your Dot: \(host) did not prove it holds this phone's key, so the key was not sent"
         }
     }
 
@@ -22,7 +26,7 @@ public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
         switch self {
         case .status(_, let code, _): code >= 500 || code == 408 || code == 429
         case .transport: true
-        case .undecodable: false
+        case .undecodable, .unproven: false
         }
     }
 
@@ -34,6 +38,7 @@ public enum DaemonRequestError: Error, CustomStringConvertible, Equatable {
     /// The daemon's own words of a refusal, at most 160 characters; empty when it gave none. Dot's errors carry
     /// `{"message": ..., "context": ...}` (`server/app.py`); FastAPI's own (an unknown route) carry `{"detail": ...}`.
     public var detail: String {
+        if case .unproven = self { return "This address is not your Dot" }
         guard case .status(_, _, let body) = self, let data: Data = body.data(using: .utf8),
             let answer: ErrorBody = try? JSONDecoder().decode(ErrorBody.self, from: data)
         else { return "" }

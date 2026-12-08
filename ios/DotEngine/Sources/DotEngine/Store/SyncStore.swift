@@ -12,6 +12,9 @@ public enum Transport: Sendable, Equatable {
     case keyRefused
     /// The daemon answers the sync calls 404: it is from before item 1686 ("Update Dot on your Mac").
     case daemonTooOld
+    /// What answers at the saved address did not prove it holds this phone's key, so the key was not sent
+    /// ("This address is not your Dot", item 2950).
+    case notYourDot
 }
 
 /// The chats a delete in the outbox is on its way for (pure): one waiting or being sent, not one the daemon refused.

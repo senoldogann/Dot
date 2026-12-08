@@ -598,7 +598,7 @@ final class SyncTests: XCTestCase {
         let retry: Double = reconnectWait(attempt: 1, jitter: 0)
         try await after.clock.waitForSleep(of: 5, count: 1, since: sleeps)
         try await after.clock.waitForSleep(of: retry, count: 1, since: sleeps)
-        XCTAssertEqual(reset.requests.map(\.path), ["/api/status"], "nothing is sent before the daemon is heard")
+        XCTAssertEqual(reset.requests.map(\.path), ["/api/proof", "/api/status"], "nothing with the key is sent before the daemon is heard and proved")
         after.clock.advance(retry)
         let live: EngineSnapshot = try await snapshot(of: after.store, "the reset daemon's list is live and the new chat sent") {
             $0.list.freshness == .live && $0.outbox.isEmpty && $0.reset != nil

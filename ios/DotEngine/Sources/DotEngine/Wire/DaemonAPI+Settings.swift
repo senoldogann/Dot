@@ -117,8 +117,18 @@ extension DaemonAPI {
         return await probe(built)
     }
 
-    /// `GET /api/status` with the key.
+    /// `GET /api/status` with the key, once the host has proved it holds it: `.notRun` when it did not, so the
+    /// status probe never sends the key to an unproven address either.
     public func probeStatus() async -> ProbeAnswer {
+        let started: Date = Date()
+        do {
+            try await proveDaemon()
+        } catch {
+            if case .transport(_, let underlying) = error {
+                return .transport(code: underlying.code.rawValue, millis: Int(Date().timeIntervalSince(started) * 1000))
+            }
+            return .notRun
+        }
         var built: URLRequest = request(method: "GET", path: "/api/status", query: [], body: nil)
         built.timeoutInterval = 8
         return await probe(built)
@@ -147,9 +157,37 @@ extension DaemonAPI {
         built.timeoutInterval = 8
         do {
             let answer: ProofAnswer = try decode(try await data(built, path: "/api/proof"), path: "/api/proof")
-            return answer.proof == expectedProof(key: key, nonce: nonce) ? .proven : .mismatch
+            guard answer.proof == expectedProof(key: key, nonce: nonce) else { return .mismatch }
+            await proofGate.markProven()
+            return .proven
         } catch {
             return error.statusCode == 404 ? .unsupported : .unanswered
+        }
+    }
+
+    /// The gate every request with the key waits at (item 2950): the host proves it holds the key, once per
+    /// connection, with a fresh nonce and no key sent, as the desktop shell asks. A phone's key names its id and
+    /// the proof is keyed with the key's hash; any other key is proved as the desktop proves the installation's.
+    /// An answer that is not the proof (another proof, a refusal, words that do not read) is `.unproven` and the
+    /// key is not sent; no answer at all stays a transport failure, which says nothing of whose address this is.
+    func proveDaemon() async throws(DaemonRequestError) {
+        try await proofGate.prove { [self] in
+            let nonce: String = proofNonce()
+            var query: [URLQueryItem] = [URLQueryItem(name: "nonce", value: nonce)]
+            if let phone: String = phoneKeyId(key) { query.append(URLQueryItem(name: "phone", value: phone)) }
+            var built: URLRequest = request(method: "GET", path: "/api/proof", query: query, body: nil)
+            built.setValue(nil, forHTTPHeaderField: "Authorization")
+            built.timeoutInterval = 8
+            let answer: ProofAnswer
+            do {
+                answer = try decode(try await data(built, path: "/api/proof"), path: "/api/proof")
+            } catch {
+                if case .transport = error { throw error }
+                throw DaemonRequestError.unproven(host: host.name)
+            }
+            guard answer.proof == expectedProof(key: key, nonce: nonce) else {
+                throw DaemonRequestError.unproven(host: host.name)
+            }
         }
     }
 }

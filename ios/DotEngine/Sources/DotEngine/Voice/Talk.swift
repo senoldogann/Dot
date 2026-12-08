@@ -397,7 +397,8 @@ extension DaemonAPI {
 
     /// The Talk socket, not resumed yet, with the phone's key on it (the guard lets a listed phone's key through on this
     /// path alone, with no `Origin`); `nil` when the daemon's address makes no socket address.
-    public func talkSocket(voice: String? = nil) -> URLSessionWebSocketTask? {
+    public func talkSocket(voice: String? = nil) async throws(DaemonRequestError) -> URLSessionWebSocketTask? {
+        try await proveDaemon()
         guard let url: URL = talkSocketURL(origin: host.origin, voice: voice) else { return nil }
         var request: URLRequest = URLRequest(url: url)
         request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")

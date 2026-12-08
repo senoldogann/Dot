@@ -34,6 +34,6 @@ public func deliveryVerdict(_ failure: DaemonRequestError, failures: Int) -> Del
     case .status(_, 507, _), .status(_, 413, _): .refuse
     case .status: failure.isRetryable && failures < mostAnsweredFailures ? .again : .refuse
     case .transport: failures < mostUnansweredFailures ? .again : .refuse
-    case .undecodable: .refuse
+    case .undecodable, .unproven: .refuse
     }
 }

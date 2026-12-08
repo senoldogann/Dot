@@ -1113,7 +1113,7 @@ struct ChatScreen: View {
     /// 2026-11-27).
     private var subtitleSaysTheLink: Bool {
         switch model.transport {
-        case .keyRefused, .daemonTooOld: true
+        case .keyRefused, .daemonTooOld, .notYourDot: true
         case .offline, .reconnecting, .connecting, .up: false
         }
     }

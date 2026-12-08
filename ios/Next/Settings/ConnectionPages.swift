@@ -13,9 +13,8 @@ struct DiagnosisRun: Sendable, Equatable {
 
 extension AppModel {
     /// Probes the way to the Mac hop by hop (research G2 #5): the link, `/api/health` without the key, `/api/proof`
-    /// (without the key), then `/api/status` with it, and only when the daemon proved it holds the key (or is a Dot from
-    /// before the proof, which the screen says). This is a check of the paired Mac, not a gate: the engine's own reads
-    /// and streams send the key from the first request.
+    /// (without the key), then `/api/status` with it, and only when the daemon proved it holds the key. The engine's
+    /// own reads and streams wait at the same proof before the key goes out (item 2950).
     func diagnoseConnection() async -> DiagnosisRun? {
         guard let api: DaemonAPI = settingsAPI else { return nil }
         let link: LinkState = engine?.link.state ?? .up
@@ -29,7 +28,7 @@ extension AppModel {
         var status: ProbeAnswer = .notRun
         if case .answered(let code, _) = health, (200..<300).contains(code) {
             proof = await api.proveKey(nonce: proofNonce())
-            if proof == .proven || proof == .unsupported { status = await api.probeStatus() }
+            if proof == .proven { status = await api.probeStatus() }
         }
         let probe: DiagnosisProbe = DiagnosisProbe(link: link, health: health, status: status, proof: proof)
         return DiagnosisRun(probe: probe, diagnosis: diagnose(probe), trace: trace, at: .now)

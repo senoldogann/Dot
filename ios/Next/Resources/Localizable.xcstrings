@@ -22006,6 +22006,17 @@
         }
       }
     },
+    "This address is not your Dot": {
+      "comment": "The saved address did not prove it holds this phone's key, so the key was not sent",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres sizin Dot'unuz değil"
+          }
+        }
+      }
+    },
     "This app": {
       "comment": "System section: DotNext itself",
       "localizations": {

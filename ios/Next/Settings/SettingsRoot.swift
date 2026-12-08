@@ -269,6 +269,7 @@ func transportWord(_ transport: Transport) -> String {
     case .offline: String(localized: "Offline", comment: "Chat subtitle: the phone has no link")
     case .keyRefused: String(localized: "Key refused", comment: "Settings: the Mac no longer takes this phone's key")
     case .daemonTooOld: String(localized: "Update Dot on your Mac", comment: "Chat subtitle: the Mac runs a Dot too old for this app")
+    case .notYourDot: String(localized: "This address is not your Dot", comment: "The saved address did not prove it holds this phone's key, so the key was not sent")
     }
 }
 

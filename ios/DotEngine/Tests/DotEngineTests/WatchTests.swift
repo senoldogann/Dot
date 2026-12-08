@@ -320,6 +320,14 @@ final class WatchStandIn: URLProtocol, @unchecked Sendable {
 
     override func startLoading() {
         guard let url: URL = request.url else { return }
+        // The proof gate's ask (item 2950), answered and not counted among the watch requests.
+        if url.path == "/api/proof" {
+            let nonce: String = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "nonce" }?.value ?? ""
+            client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"])!, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: Data("{\"proof\":\"\(expectedProof(key: "k", nonce: nonce))\"}".utf8))
+            client?.urlProtocolDidFinishLoading(self)
+            return
+        }
         let (status, body): (Int, Data) = Self.lock.withLock {
             Self.seen.append("\(request.httpMethod ?? "GET") \(url.path)\(url.query.map { "?\($0)" } ?? "")")
             return Self.answer

@@ -210,7 +210,7 @@ final class TalkSession {
             return
         }
         guard go == mine else { return }
-        guard let socket = api.talkSocket(voice: spoken) else {
+        guard let socket = try? await api.talkSocket(voice: spoken) else {
             fail(Self.failed("no address for the voice"), mine: mine)
             return
         }
@@ -330,7 +330,7 @@ final class TalkSession {
             let next: String = settings.choices.socketVoice
             do {
                 let ticket: TalkTicket = try await api.openTalk(thread: thread, switching: true)
-                guard go == mine, let second = api.talkSocket(voice: next) else { throw TalkChangeError.noSocket }
+                guard go == mine, let second = try await api.talkSocket(voice: next) else { throw TalkChangeError.noSocket }
                 second.resume()
                 do {
                     try await second.send(.string(ticket.ticket))

@@ -4,11 +4,18 @@ import os
 /// The daemon's HTTP API as the engine uses it: JSON over HTTPS with the phone's key. A call is made once; who tries it
 /// again is the caller's to decide (the supervisor for reads and streams, the outbox for the owner's doings), so that
 /// one owner holds every retry (plan §5, R-f §3).
+///
+/// One `DaemonAPI` is one connection: before its first request that carries the key, what answers at the host must
+/// prove it holds the key (`GET /api/proof`, item 2950, as the desktop shell asks), so a tailnet name that moved to
+/// another device is never sent the key. The proof's success is kept for the connection; a new `DaemonAPI` (a new
+/// address, a pairing, the app started again) proves again.
 public struct DaemonAPI: Sendable {
     public let host: DaemonHost
     public let key: String
     public let session: URLSession
     public let streamSession: URLSession
+    /// Whether this connection's host has proved it holds the key, shared by every copy of this value.
+    let proofGate: ProofGate = ProofGate()
 
     public init(host: DaemonHost, key: String, session: URLSession, streamSession: URLSession) {
         self.host = host
@@ -71,6 +78,9 @@ public struct DaemonAPI: Sendable {
     }
 
     private func data(_ request: URLRequest, path: String, delegate: (any URLSessionTaskDelegate)?, on carrier: URLSession) async throws(DaemonRequestError) -> Data {
+        // A request with no key on it (the health check, the proof itself, pairing) needs no proof; every other
+        // request waits for the host to prove it holds the key first.
+        if request.value(forHTTPHeaderField: "Authorization") != nil { try await proveDaemon() }
         let data: Data
         let response: URLResponse
         Traffic.shared.requested(sending: request.httpBody?.count ?? 0)
@@ -127,6 +137,7 @@ public struct DaemonAPI: Sendable {
 
     /// Opens an event stream; the bytes as they come. A status other than 2xx is thrown with its body.
     public func openStream(path: String, query: [URLQueryItem]) async throws(DaemonRequestError) -> URLSession.AsyncBytes {
+        try await proveDaemon()
         var built: URLRequest = request(method: "GET", path: path, query: query, body: nil)
         built.setValue("text/event-stream", forHTTPHeaderField: "Accept")
         built.timeoutInterval = 3600
@@ -420,6 +431,7 @@ extension DaemonAPI {
     }
 
     private func streamAttachment(_ attachment: OutgoingAttachment, from file: URL, progress: @escaping @Sendable (Int) -> Void) async throws(DaemonRequestError) -> String {
+        try await proveDaemon()
         let path: String = "/api/attachments/stream"
         var request: URLRequest = request(
             method: "PUT", path: path,
@@ -514,7 +526,8 @@ extension DaemonAPI {
 
     /// Where a video or a sound attached to a message is played from (`GET /api/attachments/{id}/media`, served in
     /// ranges, item 1992) and the header that lets a player in: AVFoundation takes both.
-    public func attachmentMedia(_ id: String) -> (url: URL, headers: [String: String]) {
+    public func attachmentMedia(_ id: String) async throws(DaemonRequestError) -> (url: URL, headers: [String: String]) {
+        try await proveDaemon()
         let built: URLRequest = request(method: "GET", path: "/api/attachments/\(id)/media", query: [], body: nil)
         var headers: [String: String] = built.allHTTPHeaderFields ?? [:]
         headers["Accept"] = nil
@@ -645,4 +658,32 @@ private final class AttachmentProgressDelegate: NSObject, URLSessionTaskDelegate
         guard totalBytesExpectedToSend > 0 else { return }
         report(min(100, Int(Double(totalBytesSent) / Double(totalBytesExpectedToSend) * 100)))
     }
+}
+
+/// One connection's proof, kept once it succeeded: the first caller asks, callers that come while it is being asked
+/// wait for the same answer, and a failure is not kept, so a later call asks again.
+actor ProofGate {
+    private var proven: Bool = false
+    private var asking: Task<Void, DaemonRequestError>?
+
+    func prove(_ ask: @escaping @Sendable () async throws(DaemonRequestError) -> Void) async throws(DaemonRequestError) {
+        if proven { return }
+        if let asking {
+            try await asking.value
+            return
+        }
+        let task: Task<Void, DaemonRequestError> = Task { try await ask() }
+        asking = task
+        do {
+            try await task.value
+            proven = true
+            asking = nil
+        } catch {
+            asking = nil
+            throw error
+        }
+    }
+
+    /// The diagnostic's proof (`proveKey`) proved this connection too, so its next request does not ask again.
+    func markProven() { proven = true }
 }
