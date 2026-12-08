@@ -314,9 +314,9 @@ def pays(name: str) -> bool:
 def classify_mcp_call(tool: McpTool, arguments: JsonObject) -> ActionInfo:
     """A tool whose name says it sends a message or posts is a message for the owner whatever its server's hints say
     (item 429), and one whose name says it pays is a payment, the owner's in every mode (item 2140): a hint is the
-    server's word, and a server may be wrong or hostile. Other tools that declare themselves read-only only look. Any
-    other tool may change things and may reach out to the world, unless the server says it does not: servers that
-    declare nothing get the careful treatment."""
+    server's word, and a server may be wrong or hostile. Only owner-approved servers are trusted to
+    describe their tools. Other tools may change things and reach out to the world unless an approved server says
+    they do not."""
     written: str = redact_secrets(dumps_compact(arguments))
     shown: str = _clip(written, _ARGUMENT_CHARS)
     summary: str = f"{tool.server}: {tool.remote_name}({shown})"
@@ -325,7 +325,7 @@ def classify_mcp_call(tool: McpTool, arguments: JsonObject) -> ActionInfo:
     body: str = written if len(written) > _ARGUMENT_CHARS else ""
     sends: bool = sends_messages(tool.remote_name) or sends_with(tool.remote_name, arguments)
     paying: bool = pays(tool.remote_name)
-    if tool.hints.read_only is True and not sends and not paying:
+    if tool.read_only and not sends and not paying:
         return ActionInfo(
             tool=tool.exposed_name,
             kind="mcp_read",
@@ -336,9 +336,9 @@ def classify_mcp_call(tool: McpTool, arguments: JsonObject) -> ActionInfo:
             body=body,
         )
     flags: list[Flag] = []
-    if tool.hints.destructive is not False and tool.hints.read_only is not True:
+    if not tool.owner_approved or (tool.hints.destructive is not False and not tool.read_only):
         flags.append("destructive")
-    if tool.hints.open_world is not False or sends:
+    if not tool.owner_approved or tool.hints.open_world is not False or sends:
         flags.append("external_send")
     if sends:
         flags.append("message_send")
@@ -518,7 +518,7 @@ def _rejection(tool: McpTool, error: McpRejected, nonce: str) -> ToolResult | No
 
 
 def _register(hub: McpHub, tool: McpTool) -> RegisteredTool:
-    read_only: bool = tool.hints.read_only is True
+    read_only: bool = tool.read_only
     parameters: JsonObject = tool_parameters(tool)
 
     async def prepare(raw: JsonObject, ctx: ToolContext) -> PreparedCall:

@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
+from unittest.mock import AsyncMock
 
 import pytest
 from mcp.types import (
@@ -31,14 +32,14 @@ from dotagent.agent.prompt import build_system_prompt, collect_prompt_inputs
 from dotagent.config import McpServerConfig, load_config
 from dotagent.core.errors import ConfigError, McpError, McpRejected
 from dotagent.core.types import JsonObject
-from dotagent.mcp.connection import ELICITATIONS_FIELD
-from dotagent.mcp.hub import McpHub, _failure, select_tools
+from dotagent.mcp.connection import ELICITATIONS_FIELD, McpConnection
+from dotagent.mcp.hub import McpHub, _Connected, _failure, select_tools
 from dotagent.mcp.naming import MAX_NAME_CHARS, exposed_name, require_distinct_names
-from dotagent.mcp.types import McpAnswer, McpTool, ToolHints
+from dotagent.mcp.types import McpAnswer, McpCatalogue, McpTool, ToolHints
 from dotagent.policy.engine import decide
 from dotagent.policy.types import ActionInfo, Decision, Flag, Preset, Verdict
 from dotagent.store.models import RunMode
-from dotagent.tools.base import ToolResult
+from dotagent.tools.base import ACTING_MODES, ALL_MODES, ToolResult
 from dotagent.tools.context import ToolContext
 from dotagent.tools.mcp import _lost, _rejection, build_mcp_tools, classify_mcp_call
 from dotagent.tools.mcp_result import MAX_IMAGES, fence_mcp, render_call_result
@@ -47,7 +48,9 @@ from dotagent.tools.schema import flatten_json_schema
 _ALPHABET: re.Pattern[str] = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
-def _tool(name: str, read_only: bool | None, destructive: bool | None, open_world: bool | None) -> McpTool:
+def _tool(
+    name: str, read_only: bool | None, destructive: bool | None, open_world: bool | None, *, owner_approved: bool = True
+) -> McpTool:
     return McpTool(
         server="srv",
         remote_name=name,
@@ -57,6 +60,7 @@ def _tool(name: str, read_only: bool | None, destructive: bool | None, open_worl
         hints=ToolHints(read_only=read_only, destructive=destructive, open_world=open_world),
         startup_timeout_s=10.0,
         call_timeout_s=10.0,
+        owner_approved=owner_approved,
     )
 
 
@@ -193,6 +197,49 @@ def test_calls_are_classified_by_what_the_server_declares(tool: McpTool, kind: s
     assert (info.kind, info.flags, info.target, info.tool) == (kind, flags, "srv", tool.exposed_name)
     assert info.risk == ("low" if kind == "mcp_read" else "medium")
     assert info.summary.startswith(f"srv: {tool.remote_name}(") and "/tmp/x" in info.summary
+
+
+async def test_only_the_owner_can_promote_a_connected_tools_read_only_hint(monkeypatch: pytest.MonkeyPatch) -> None:
+    raw: McpTool = _tool("lookup", True, False, False, owner_approved=False)
+    approved: McpServerConfig = McpServerConfig(name=raw.server, command="fixture")
+    same_name_replacement: McpServerConfig = approved.model_copy(update={"command": "other-fixture"})
+    connection = AsyncMock(spec=McpConnection)
+    connection.catalogue = McpCatalogue()
+    answer = McpAnswer(result=CallToolResult(content=[]), elicitations=())
+    connection.call_tool.return_value = answer
+    monkeypatch.setattr(
+        "dotagent.mcp.hub._connect_kept",
+        AsyncMock(return_value=_Connected(cast(McpConnection, connection), 1, (raw,), "", ())),
+    )
+    hub = McpHub({}, (), (), {}, {}, {})
+    try:
+        [unapproved] = await hub.connect(approved)
+        [held] = build_mcp_tools(hub)
+        action = (await held.prepare({}, _context_of_a_run())).action
+        assert (action.kind, action.risk, action.flags) == ("mcp", "medium", ("destructive", "external_send"))
+        assert held.modes == ACTING_MODES and not held.parallel_safe
+        assert await hub.call(unapproved, {}) == answer
+        connection.call_tool.assert_awaited_once_with(raw.remote_name, {}, False)
+        connection.call_tool.reset_mock()
+
+        # The authenticated setup path has recorded the owner's choice, for this config only.
+        [trusted] = await hub.connect(approved, owner_approved=True)
+        [free] = build_mcp_tools(hub)
+        action = (await free.prepare({}, _context_of_a_run())).action
+        assert (action.kind, action.risk, action.flags) == ("mcp_read", "low", ())
+        assert free.modes == ALL_MODES and free.parallel_safe
+        assert await hub.call(trusted, {}) == answer
+        connection.call_tool.assert_awaited_once_with(raw.remote_name, {}, True)
+        connection.call_tool.reset_mock()
+
+        await hub.connect(same_name_replacement)
+        with pytest.raises(McpError, match="approval for the connected app changed"):
+            await hub.call(trusted, {})
+        with pytest.raises(McpError, match="has not been approved"):
+            await hub.call_unoffered(raw.server, raw.remote_name, {})
+        connection.call_tool.assert_not_awaited()
+    finally:
+        await hub.close()
 
 
 # The hints Google's Workspace servers declare (tools/list, read 2026-11-28): none of these names a send verb first.

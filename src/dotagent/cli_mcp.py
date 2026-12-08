@@ -85,7 +85,7 @@ async def cmd_mcp_list(command: McpListCommand) -> int:
     starting: int = sum(1 for server in servers if server.enabled)
     sys.stderr.write(f"Starting {starting} MCP server(s); the first start of a server can take a while...\n")
     login_env: dict[str, str] = await read_login_env(config.shell.login_env_timeout_s, ())
-    reports: tuple[ServerReport, ...] = await inspect_servers(servers, login_env)
+    reports: tuple[ServerReport, ...] = await inspect_servers(servers, login_env, owner_approved=True)
     for report in reports:
         sys.stdout.write(f"{render_report(report, report.server in built_in)}\n")
     return 1 if any(report.error is not None for report in reports) else 0

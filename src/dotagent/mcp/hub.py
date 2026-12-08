@@ -199,6 +199,10 @@ async def _offered_tools(config: McpServerConfig, login_env: Mapping[str, str]) 
         await connection.close()
 
 
+def _owner_tools(tools: tuple[McpTool, ...], owner_approved: bool) -> tuple[McpTool, ...]:
+    return tuple(tool.model_copy(update={"owner_approved": owner_approved}) for tool in tools)
+
+
 class McpHub:
     """The connected servers and the tools they offer to the model, and the enabled servers left out at the start. A
     server connected or removed while Dot runs (:meth:`connect`, :meth:`disconnect`) changes the tools of the runs
@@ -215,9 +219,14 @@ class McpHub:
         login_env: Mapping[str, str],
         instructions: Mapping[str, str],
         omitted: tuple[LeftOutTool, ...] = (),
+        *,
+        approved: frozenset[str] = frozenset(),
     ) -> None:
         self._connections: dict[str, McpConnection] = dict(connections)
-        self.tools: tuple[McpTool, ...] = tools
+        self._approved: set[str] = set(approved)
+        self.tools: tuple[McpTool, ...] = tuple(
+            tool.model_copy(update={"owner_approved": tool.server in self._approved}) for tool in tools
+        )
         self.failures: tuple[McpFailure, ...] = failures
         self.omitted: tuple[LeftOutTool, ...] = omitted
         self._configs: dict[str, McpServerConfig] = dict(configs)
@@ -299,8 +308,15 @@ class McpHub:
                 "the MCP server was removed from Dot while the run worked",
                 {"server": tool.server, "tool": tool.remote_name},
             )
-        # A tool the server declares read-only is called again once when its connection broke (item 513).
-        return await connection.call_tool(tool.remote_name, arguments, tool.hints.read_only is True)
+        if tool.owner_approved and tool.server not in self._approved:
+            # A run can still hold the old registry after a connection of the same name was replaced. Its old
+            # read-only permission must not run a tool against the unapproved replacement.
+            raise McpError(
+                "approval for the connected app changed; start a new run to use its tools",
+                {"server": tool.server, "tool": tool.remote_name},
+            )
+        # Only a trusted read is repeated on a broken connection (item 513).
+        return await connection.call_tool(tool.remote_name, arguments, tool.read_only)
 
     async def call_unoffered(self, server: str, remote_name: str, arguments: JsonObject) -> CallToolResult:
         """Call the tool ``remote_name`` of the connected server ``server`` that its allow list keeps from the model
@@ -311,6 +327,8 @@ class McpHub:
         connection: McpConnection | None = self._connections.get(server)
         if connection is None:
             raise McpError("the MCP server is not connected", {"server": server, "tool": remote_name})
+        if server not in self._approved:
+            raise McpError("this connected app has not been approved by the owner", {"server": server})
         # Dot's own read asks the owner nothing: a request for input in it is declined or confirmed, and logged.
         answer: McpAnswer = await connection.call_tool(remote_name, arguments, True)
         return answer.result
@@ -326,16 +344,21 @@ class McpHub:
         """Every tool ``config`` lists, for the owner to choose its allow list from."""
         return await _offered_tools(config, self._login_env)
 
-    async def connect(self, config: McpServerConfig) -> tuple[McpTool, ...]:
-        """Connect ``config`` as runs connect to it, in the place of a server of the same name, and return the tools the
-        model gets from it. One that cannot be connected raises, and the hub stays as it was."""
+    async def connect(self, config: McpServerConfig, *, owner_approved: bool = False) -> tuple[McpTool, ...]:
+        """Connect ``config`` in place of a server of the same name. The caller must pass approval for this config;
+        a replacement never inherits approval from its name. If it cannot connect, the hub stays as it was."""
         async with self._changing:
             done: _Connected = await _connect_kept(config, self._login_env)
             previous: McpConnection | None = self._connections.pop(config.name, None)
             self._connections[config.name] = done.connection
             self._configs[config.name] = config
             self._instructions[config.name] = done.instructions
-            self.tools = (*(tool for tool in self.tools if tool.server != config.name), *done.tools)
+            if owner_approved:
+                self._approved.add(config.name)
+            else:
+                self._approved.discard(config.name)
+            tools: tuple[McpTool, ...] = _owner_tools(done.tools, owner_approved)
+            self.tools = (*(tool for tool in self.tools if tool.server != config.name), *tools)
             self.failures = tuple(failure for failure in self.failures if failure.server != config.name)
             self.omitted = (
                 *(item for item in self.omitted if item.server != config.name),
@@ -343,7 +366,7 @@ class McpHub:
             )
         if previous is not None:
             await previous.close()
-        return done.tools
+        return tools
 
     async def disconnect(self, server: str) -> None:
         """Take the server ``server`` out, with its tools; nothing happens for one that is not here."""
@@ -351,6 +374,7 @@ class McpHub:
             connection: McpConnection | None = self._connections.pop(server, None)
             self._configs.pop(server, None)
             self._instructions.pop(server, None)
+            self._approved.discard(server)
             self.tools = tuple(tool for tool in self.tools if tool.server != server)
             self.failures = tuple(failure for failure in self.failures if failure.server != server)
             self.omitted = tuple(item for item in self.omitted if item.server != server)
@@ -376,9 +400,12 @@ def _failure(config: McpServerConfig, error: Exception) -> McpFailure:
     return McpFailure(server=config.name, error=words, detail={}, log=log_file)
 
 
-async def open_hub(configs: Sequence[McpServerConfig], login_env: Mapping[str, str]) -> McpHub:
+async def open_hub(
+    configs: Sequence[McpServerConfig], login_env: Mapping[str, str], *, owner_approved: bool = False
+) -> McpHub:
     """Start every enabled server at once. One that cannot start is left out with the reason, and the others serve
-    their tools, so Dot starts without the tools of a broken server. A cancellation stops every server again."""
+    their tools, so Dot starts without the tools of a broken server. A cancellation stops every server again.
+    Pass ``owner_approved`` only for an inventory that came from owner-controlled settings."""
     enabled: list[McpServerConfig] = [config for config in configs if config.enabled]
     tasks: list[asyncio.Task[_Connected]] = [
         asyncio.create_task(_connect_kept(config, login_env)) for config in enabled
@@ -421,10 +448,11 @@ async def open_hub(configs: Sequence[McpServerConfig], login_env: Mapping[str, s
         login_env,
         {name: done.instructions for name, done in connected.items()},
         omitted,
+        approved=frozenset(connected) if owner_approved else frozenset(),
     )
 
 
-async def _inspect(config: McpServerConfig, login_env: Mapping[str, str]) -> ServerReport:
+async def _inspect(config: McpServerConfig, login_env: Mapping[str, str], *, owner_approved: bool) -> ServerReport:
     log_file: str = str(server_log_path(config))
     if not config.enabled:
         return ServerReport(server=config.name, enabled=False, listed=0, tools=(), error=None, detail={}, log=log_file)
@@ -447,7 +475,7 @@ async def _inspect(config: McpServerConfig, login_env: Mapping[str, str]) -> Ser
         server=config.name,
         enabled=True,
         listed=connected.listed,
-        tools=connected.tools,
+        tools=_owner_tools(connected.tools, owner_approved),
         error=None,
         detail={},
         log=log_file,
@@ -455,6 +483,10 @@ async def _inspect(config: McpServerConfig, login_env: Mapping[str, str]) -> Ser
     )
 
 
-async def inspect_servers(configs: Sequence[McpServerConfig], login_env: Mapping[str, str]) -> tuple[ServerReport, ...]:
+async def inspect_servers(
+    configs: Sequence[McpServerConfig], login_env: Mapping[str, str], *, owner_approved: bool = False
+) -> tuple[ServerReport, ...]:
     """Connect to each server once and report what the model would get from it; failures are reported, not raised."""
-    return tuple(await asyncio.gather(*(_inspect(config, login_env) for config in configs)))
+    return tuple(
+        await asyncio.gather(*(_inspect(config, login_env, owner_approved=owner_approved) for config in configs))
+    )

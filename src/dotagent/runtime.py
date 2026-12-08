@@ -655,7 +655,9 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         bundled: tuple[McpServerConfig, ...] = builtin_servers(
             config, frozenset(server.name for server in (*others, *connected))
         )
-        mcp: McpHub = await open_hub([*others, *connected, *bundled], login_env)
+        # Configured and installed servers, imports whose fingerprint still matches, connected-server records,
+        # and Dot's built-ins are the approved inventory. A discovery result alone never grants trust.
+        mcp: McpHub = await open_hub([*others, *connected, *bundled], login_env, owner_approved=True)
         cleanup.push_async_callback(mcp.close)
         memory: MemoryIndex = await open_memory_index(store, config)
         cleanup.push_async_callback(close_memory_index, memory)

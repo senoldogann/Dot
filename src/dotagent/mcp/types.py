@@ -25,6 +25,12 @@ class McpTool(FrozenModel):
     hints: ToolHints
     startup_timeout_s: float
     call_timeout_s: float
+    # Set by Dot from owner-approved configuration, never from a server's tool listing.
+    owner_approved: bool = False
+
+    @property
+    def read_only(self) -> bool:
+        return self.owner_approved and self.hints.read_only is True
 
 
 class McpAnswer(FrozenModel):

@@ -176,7 +176,7 @@ async def session(home: Path, environment: None) -> AsyncIterator[_Session]:
     bus: EventBus = EventBus(store)
     google: _Google = _Google()
     accounts: Accounts = Accounts(store, cast(Keychain, _MemoryKeychain()), httpx.MockTransport(google))
-    hub: McpHub = await open_hub(config.mcp, dict(os.environ))
+    hub: McpHub = await open_hub(config.mcp, dict(os.environ), owner_approved=True)
     tools: dict[str, RegisteredTool] = {tool.spec.name: tool for tool in build_mcp_tools(hub)}
     try:
         assert "mcp__gmail__send_message" in tools, hub.failures

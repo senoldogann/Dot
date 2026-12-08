@@ -676,7 +676,7 @@ asks has already passed Dot's own rules: you said yes to it, or the run's mode l
 all confirmations (a yes/no whose name says yes, such as `confirm`, or a choice with exactly one option that says yes,
 such as `send` of send/cancel); an optional field that is not one is left empty. Dot declines everything else and never
 makes up a value: a field you would type (a name, an amount), a choice with no plain yes, an address the server wants
-you to open (a sign-in or a payment page), a request during a call the server declares read-only, one that comes while
+you to open (a sign-in or a payment page), a request during a call Dot treats as read-only, one that comes while
 no call of Dot's is out to that server, and one that comes while several are and none of them is the one acting call
 (the protocol does not say which call a request is about). The call's step shows each request: Dot's line with what it
 answered and why, then the server's own words, fenced as data. A call the server refuses because the client did not
@@ -818,8 +818,8 @@ does not know ping is there), so that the calls that come go to a new session ra
 513). A call or a listing its server refuses as a request of no session it knows (`INVALID_REQUEST`, whatever the
 server's words: "Session not found", "Session has been terminated") is a connection that broke, and the next call
 connects again. A call
-whose connection broke is not repeated, as the tool may have done part of its work, unless the server declares the
-tool read-only (`readOnlyHint`): such a call is made once more on a new connection, with a warning in the log.
+whose connection broke is not repeated, as the tool may have done part of its work, unless an approved server declares
+the tool read-only (`readOnlyHint`): such a call is made once more on a new connection, with a warning in the log.
 Every Dot process that opens its own runtime (the daemon, a `dotx` command that is not handed to it) starts each enabled
 server as it starts, never lazily on a tool's first call: a run's tools, the gate's reading of each one (its
 annotations) and the server's line in the instructions come from the server's own listing (item 1724). A server you
@@ -878,10 +878,12 @@ An order is read on the side that asks: a payment order and a purchase order are
 `update_purchase_order`, `cancel_payment`) says it does not. Such a tool is handed to you in every mode, `yolo` and free mode included, and in
 every run (item 2140). `git_checkout`, a plain order, a trade, a swap and a booking are no payment by their names
 (`place_order`, `execute_trade`), and a payment a tool makes under another name is not read as one. Any other
-tool that its
-server declares read-only (`readOnlyHint`) is taken at its word and runs
-as a read, with no flag; any other counts as one that may change things (`destructive`) and send to the world
-(`external_send`), unless its server says it does not.
+tool that an approved server declares read-only (`readOnlyHint`) runs as a read, with no flag. Dot uses its own
+settings and records to know which servers you have added or enabled, including an import whose saved entry still
+matches. Before approval, a tool is treated as one that may change things and send to the world, runs alone, and is
+not offered in research. Adding the server through its normal setup records your approval once. A tool without a
+read-only hint from an approved server still counts as one that may change things and send to the world unless that
+server says it does not.
 
 ## Skills and plugins
 

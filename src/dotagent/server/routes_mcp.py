@@ -587,7 +587,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             kept: McpServerConfig = config.model_copy(update={"oauth": signs})
             if attempt.origin == "connected":
                 await asyncio.to_thread(keep_connected, connected_servers_path(), kept)
-            await hub.connect(kept)
+            await hub.connect(kept, owner_approved=True)
             refresh_mcp_tools(ctx.runtime.registry, hub)
             tries.pop(config.name, None)
             log.info("mcp_server_added", server=config.name, origin=attempt.origin, signs_in=signs)
@@ -747,7 +747,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
         kept: McpServerConfig = config.model_copy(update={"allow": chosen_tools(body.tools, offered)})
         # Connected first, kept after: a server that does not answer now leaves the choice unwritten, so the owner may
         # choose again, where a kept allow list would take the choice away from the page.
-        await hub.connect(kept)
+        await hub.connect(kept, owner_approved=True)
         await asyncio.to_thread(keep_connected, connected_servers_path(), kept)
         refresh_mcp_tools(ctx.runtime.registry, hub)
         # A try of the server that failed or is under way is over: the server is kept now, with its choice.
@@ -770,7 +770,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
             raise RunConflict("Dot is trying this server already", {"server": name})
         kept: McpServerConfig = with_read_only(config, body.on)
         # Connected first, kept after, as a choice of tools is: a server that does not answer leaves the switch.
-        await hub.connect(kept)
+        await hub.connect(kept, owner_approved=True)
         await asyncio.to_thread(keep_connected, connected_servers_path(), kept)
         refresh_mcp_tools(ctx.runtime.registry, hub)
         tries.pop(name, None)
@@ -800,7 +800,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
                 was_on: bool = name in hub.configs()
                 # Connected first and kept after: a server that cannot start leaves the file as it was, and a file that
                 # cannot be changed leaves the server as it was.
-                await hub.connect(builtin_now(name) or config.model_copy(update={"enabled": True}))
+                await hub.connect(builtin_now(name) or config.model_copy(update={"enabled": True}), owner_approved=True)
                 try:
                     await asyncio.to_thread(set_builtin_server, config_path(), switch, True)
                 except (ConfigError, OSError):
