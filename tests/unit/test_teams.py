@@ -249,13 +249,15 @@ def test_the_prompt_of_the_run_that_leads_a_team_opens_with_the_team_its_purpose
     assert "every message in this chat is for the team" in head
     assert "which you follow within the rules below: Researches a subject with sources, then edits the draft" in head
     assert "  - Research Desk: Finds the sources\n  - Copy Editor: Edits until it reads well" in head
-    # A group chat (item 831): the plan first, every agent named, a short answer last. The parts that can start go at
-    # once and a part that needs another's result goes with it (item 2263: copy was written before the research it
-    # rested on came back, and agents were sent only "stand by").
+    # A group chat (item 831): the plan first, every agent named, a short answer last. Every part goes at once, one that
+    # needs another's result too, with what to do now and whose result it waits for (item 2893; item 2263: agents were
+    # sent only "stand by"), and the lead's calls do not wait.
     assert "This chat is a group chat" in head and "naming each agent as @Name" in head
-    assert "message_agent, all at once, for each agent whose part can start now" in head
-    assert "a part that needs another agent's result goes when that result is back, with it" in head
+    assert "message_agent, all at once, for every agent that has a part" in head
+    assert "do not hold a part back for another agent's result" in head
+    assert "A part that needs another agent's result starts too" in head
     assert "never a message that only asks an agent to stand by or be ready" in head
+    assert "Your message_agent calls do not wait" in head and "do not use wait_until" in head
     assert "end with one short message to the owner" in head
     assert "Answer yourself only what no agent's role covers." in head
     # A prompt of a run that leads no team says nothing of one.

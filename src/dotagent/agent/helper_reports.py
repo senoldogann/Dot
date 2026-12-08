@@ -14,7 +14,7 @@ helper's end and its telling loses nothing.
 """
 
 import secrets
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 
 from pydantic import JsonValue, TypeAdapter, ValidationError
 
@@ -105,7 +105,22 @@ def reports_as_agent(run: RunRecord) -> bool:
     return run.agent_id is not None and run.source == TEAM_SOURCE
 
 
-def late_report_note(outcome: DelegateOutcome, entry: DetachedHelper, bot: AgentRecord | None) -> str:
+def still_working_line(names: Sequence[str]) -> str:
+    """The line the note of an agent's reply ends with (item 2893), said by Dot from what it holds and not left to the
+    lead to count: the agents of the chat still at work, so the lead does not write its message to the owner while
+    some are, or that none is."""
+    if names:
+        return (
+            f"Still working in this chat: {', '.join(names)}. Do not write your final message to the owner yet: say "
+            "in one line who is back and what is still open, and send an agent that waits on this result what it needs "
+            "from it."
+        )
+    return "No other agent works in this chat now: put the answers together and end with your one message to the owner."
+
+
+def late_report_note(
+    outcome: DelegateOutcome, entry: DetachedHelper, bot: AgentRecord | None, still_working: Sequence[str] | None = None
+) -> str:
     """The note of Dot's that tells a run its helper ended: the report as the delegate tool reads it back (fenced as
     third-party content when the helper read some, with its Verification note), and that it came late, so that no plan
     step was marked by it: the run checks the report and marks the step itself. The helper of a message to an agent of
@@ -134,9 +149,10 @@ def late_report_note(outcome: DelegateOutcome, entry: DetachedHelper, bot: Agent
             "the report is the resumed helper's, which went on from where the first one stopped."
         )
     )
+    open_line: str = "" if bot is None or still_working is None else f"\n{still_working_line(still_working)}"
     return (
         f"{opening} Its report reached you as this note, not as the result of a call, so no plan step was marked by "
-        f"it.{resumed}\n{report}{step}"
+        f"it.{resumed}\n{report}{step}{open_line}"
     )
 
 
