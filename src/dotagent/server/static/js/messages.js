@@ -119,7 +119,7 @@ function branchChatButton(branch) {
   const button = el(
     "button",
     {
-      class: "btn ghost sm icon-only",
+      class: "btn ghost sm icon-only branch-chat",
       type: "button",
       title: t("messages.newChatFromHere"),
       "aria-label": t("messages.newChatFromHere"),

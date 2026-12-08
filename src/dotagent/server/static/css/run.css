@@ -177,6 +177,11 @@
   text-decoration: none;
 }
 
+/* A task of a chat (a lane, item 1984) starts no chat: the daemon refuses it, so its page shows no New chat from here. */
+.run-thread[data-task] .branch-chat {
+  display: none;
+}
+
 @media (hover: hover) {
   .branch-origin:hover {
     color: var(--text);

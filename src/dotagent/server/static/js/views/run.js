@@ -868,6 +868,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The tasks of a chat with several (item 2013): their rows over the composer and a capsule's segment on a phone.
   /** @type {import("../taskwords.js").ChatTasks | null} */
   let tasksNow = null;
+  // The conversation, once drawn: a task's page hides New chat from here in it (item 2862), as the daemon refuses it there.
+  /** @type {HTMLElement | null} */
+  let drawnThread = null;
   // The chat's ⋯ menu (item 2744), made with the stage's tools below: a task's page has **Send to the chat** in it.
   /** @type {HTMLElement | null} */
   let chatMore = null;
@@ -877,6 +880,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     threadId: run.thread_id,
     onChange: (info) => {
       tasksNow = info;
+      drawnThread?.toggleAttribute("data-task", isTask());
       paintCapsule();
       paintChatMore?.();
     },
@@ -1384,6 +1388,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // failure makes one chat.
   const branching = branchKeys();
   async function newChatFrom(past) {
+    if (isTask()) {
+      return;
+    }
     await attempt(async () => {
       const made = await api.post(`/threads/${encodeURIComponent(run.thread_id)}/branch`, { run_id: past.id, key: branching.of(past.id) });
       branching.done(past.id);
@@ -2398,8 +2405,11 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     pendingPlace,
   );
   paintWorking();
+  drawnThread = thread;
+  thread.toggleAttribute("data-task", isTask());
   // A chat started from an answer says where it came from, a link at its top that opens the source (item 2862); a chat that
-  // was not has no line, and a read that fails leaves it out: the line is only a way back.
+  // was not has no line. A read that fails is logged and leaves the line out (the page itself stands); leaving the page
+  // cancels it.
   api
     .get(`/threads/${encodeURIComponent(run.thread_id)}/branched-from`, { signal })
     .then((origin) => {
@@ -2407,7 +2417,11 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
         thread.prepend(el("a", { class: "branch-origin", href: originHref(origin) }, icon("branch"), el("span", null, t("messages.fromChat", { title: origin.title }))));
       }
     })
-    .catch(() => undefined);
+    .catch((error) => {
+      if (!signal.aborted) {
+        console.warn("where the chat was started from could not be read", error);
+      }
+    });
   const main = el("div", { class: "run-main" }, thread, dock);
   // On a phone the dock floats over the conversation's foot (item 374), a pane of glass with the messages going by
   // under it: its height is kept on the column that holds them both, where the conversation's padding reads it. The
