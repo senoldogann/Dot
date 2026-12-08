@@ -1325,8 +1325,11 @@ cards natively where they were shown, live and after a cold reopen (Swift Charts
 breaks the daemon's bounds is left out), in the app's card look: its title a step over the conversation, its ticks and
 labels in the app's quiet ink at the UI's text size, and a legend of the app's type, a pie naming each slice's value
 and share (item 2681). The products cards and the post cards are sideways rows (Use this draft, in
-a draft's menu, puts the words in the composer after any draft there); it does not draw the other cards (tables, choices, image galleries),
-and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
+a draft's menu, puts the words in the composer after any draft there). It draws an action card (item 2942) as the web does, from the phone's own lists: the
+app's mark, name and line and one button that opens the Connect apps sheet at the app, where Connect takes the daemon's own step and the daemon says what a
+phone may start (an app only the Mac can connect says so there), or the settings page; the card reads where the app stands as it appears, when the sheet closes
+and when the app comes to the front, and again every five seconds while Dot connects the app, so it says Connected when the owner is done. It does not draw
+the other cards (tables, choices, image galleries), and the channels draw none. The system prompt does not ask for cards, and the run's answer must not depend on one.
 
 A post card shows a draft or a posted post and nothing more: no button of it posts, and the daemon keeps no share of a card (item
 2732 removed the Share, the accounts it posted from and the run that did it). Asked to prepare, draft or suggest posts or

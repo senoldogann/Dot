@@ -691,6 +691,8 @@ struct ChatScreen: View {
                     await model.send(text, thread: thread, steerInto: nil, files: [], picks: .none) != nil
                 })
             }
+        case .action(_, let action):
+            ShownActionCard(action: action)
         case .posts(_, let posts):
             ShownPostsCard(
                 posts: posts, use: toComposer,
