@@ -14,7 +14,7 @@ import { noteCopy } from "../linkfacts.js";
 import { loadOutbox, viaOutbox } from "../outbox.js";
 import { createOutboxRows } from "../outboxrows.js";
 import { GAP_EVENTS, longGap, TAIL_EVENTS, tailToAdd } from "../retryrules.js";
-import { AUTO_COMPUTER, settingValue } from "../appearance/settings.js";
+import { AUTO_COMPUTER, settingValue, WORK_TIME } from "../appearance/settings.js";
 import { approvalCard, fromRecord, LEFT_IN_RUN } from "../approvals.js";
 import { isChoiceQuestion } from "../choicecard.js";
 import { createAsksDock } from "../asksdock.js";
@@ -2257,6 +2257,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     queued: status === "queued",
     face: actorFace(agent !== null ? agent.id : run.parent_run_id === null ? "dot" : run.id, "working", null),
     startedAt: run.created_at,
+    showTime: () => settingValue(WORK_TIME) === "shown",
     // "Messages only" shows no step (item 2128): the line opens the chat's panel, whose Show steps shows them.
     onOpen: () => inspector.openSection("messages"),
     // The waiting line's Details (item 1909, as the phone's WaitingLine opens the run's own): the panel's Outcome.

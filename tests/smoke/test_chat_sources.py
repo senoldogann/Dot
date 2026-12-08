@@ -104,6 +104,8 @@ async def test_an_answer_keeps_the_pages_its_turn_read_in_the_work_log(login_env
                     )
                     context = await (webkit if phone else chromium).new_context(**options)
                     page = await context.new_page()
+                    # The line that opens the log is "Worked for …", which stands only with Show working time on.
+                    await page.add_init_script("localStorage.setItem('dot.workTime', 'shown')")
                     errors: list[str] = []
                     page.on("pageerror", lambda error, seen=errors: seen.append(str(error)))
                     await page.goto(ui_url(host, port, TOKEN))
