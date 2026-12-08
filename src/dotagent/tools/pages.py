@@ -247,6 +247,9 @@ def _show_page_tool() -> RegisteredTool:
                 {"remote": list(remote)},
             )
         page: ShownPage = await ctx.runtime.store.add_shown_page(ctx.run_id, args.title, html)
+        # A page shown again under the title of an output the owner saved from this chat is that output's next
+        # revision (item 2858); the owner can restore any earlier one.
+        await ctx.runtime.store.revise_saved_output(page)
         await ctx.runtime.bus.emit(ctx.run_id, PAGE_EVENT, {"page_id": page.id, "title": page.title}, True)
         server = ctx.runtime.config.server
         return ok(shown_words(page, page_address(server.host, server.port, page.id), files))
