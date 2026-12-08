@@ -34,6 +34,7 @@ import { CHAT_BOX_PX, composerFrame, keepDraft, modeCommands, moveDraft, NEW_CHA
 import { createContextMeter } from "../contextmeter.js";
 import { createContextPanel } from "../contextpanelview.js";
 import { goalCheckNote, messageWords } from "../answerwords.js";
+import { helperReportFrom } from "../helperreport.js";
 import { reportNote } from "../reportnote.js";
 import { clip, debounce, duration, el, modelName, OPEN_FILE_EVENT, setText, showFrom } from "../dom.js";
 import { levelLabel } from "../efforts.js";
@@ -2060,7 +2061,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       : run.source === BACKGROUND_SOURCE
         ? backgroundNote(run.goal)
         : run.source === HELPER_REPORT_SOURCE
-          ? reportNote(run.goal)
+          ? reportNote(helperReportFrom({}, run.goal))
           : run.source === WORK_ORDER_SOURCE
             ? workOrderNote(run.goal)
             : ROUTINE_SOURCES.has(run.source)

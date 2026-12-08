@@ -264,6 +264,8 @@ TR: dict[str, str] = {
     "Sent to the team instead: %@": "Bunun yerine takıma gönderildi: %@",
     # Item 2329: a helper's report folded.
     "A helper reported back": "Bir yardımcı raporunu getirdi",
+    # Item 2899: a bot's late reply, folded under the bot's name.
+    "%@ reported back": "%@ raporunu getirdi",
     # Item 2328: drafts in a sliding row.
     "Drafts": "Taslaklar",
     # Item 2317: a run whose model could not answer says so where Dot switched.

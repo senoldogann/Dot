@@ -714,6 +714,7 @@ export const EN_APP = {
   "history.whatThisTaskDidCould": "What this task did could not be shown: {message}",
   "history.openTask": "Open task",
   "history.helperReported": "A helper reported back",
+  "history.nameReported": "{name} reported back",
   "history.thisTaskIsStillGoing": "This task is still going.",
   "history.continuedWhereTheTaskAbove": "Continued where the task above was cut off",
   "history.earlierInThisConversation": "Earlier in this conversation",

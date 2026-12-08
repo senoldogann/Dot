@@ -9,17 +9,16 @@ import { prose } from "./prose.js";
 import { workReportHead } from "./workreport.js";
 
 /**
- * What opens a run a helper's report started (item 2329): one folded line, "A helper reported back", that opens to the
- * report as the helper wrote it, without the note's words to the model around it. Before, the note stood as the
+ * A helper's report in the conversation (item 2329, with its author from item 2899): one folded line, "A helper reported
+ * back" (or "Scout reported back" when a bot's reply is the report), that opens to the report as the helper wrote it,
+ * drawn with the chat's Markdown, without the note's words to the model around it. Before item 2329 the note stood as the
  * owner's own message.
+ * @param {import("./helperreport.js").HelperReport} reported
  */
-export function reportNote(goal) {
-  const open = goal.indexOf("<delegate_content");
-  const start = open === -1 ? -1 : goal.indexOf(">", open);
-  const end = start === -1 ? -1 : goal.indexOf("</delegate_content", start);
-  const words = (end === -1 ? goal : goal.slice(start + 1, end)).trim();
-  const head = el("summary", { class: "report-note-head" }, icon("users"), el("span", null, t("history.helperReported")), el("span", { class: "chev" }, icon("chevron")));
-  return el("details", { class: "note background-note report-note" }, head, el("div", { class: "report-note-body" }, prose(words)));
+export function reportNote(reported) {
+  const title = reported.agentName === null ? t("history.helperReported") : t("history.nameReported", { name: reported.agentName });
+  const head = el("summary", { class: "report-note-head" }, icon("users"), el("span", null, title), el("span", { class: "chev" }, icon("chevron")));
+  return el("details", { class: "note background-note report-note" }, head, el("div", { class: "report-note-body" }, prose(reported.report)));
 }
 
 /**

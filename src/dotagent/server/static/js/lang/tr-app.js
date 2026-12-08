@@ -715,6 +715,7 @@ export const TR_APP = {
   "history.whatThisTaskDidCould": "Bu görevin yaptıkları gösterilemedi: {message}",
   "history.openTask": "Görevi aç",
   "history.helperReported": "Bir yardımcı raporunu getirdi",
+  "history.nameReported": "{name} raporunu getirdi",
   "history.thisTaskIsStillGoing": "Bu görev hâlâ sürüyor.",
   "history.continuedWhereTheTaskAbove": "Yukarıdaki görevin kesildiği yerden devam edildi",
   "history.earlierInThisConversation": "Bu sohbetin öncesi",
