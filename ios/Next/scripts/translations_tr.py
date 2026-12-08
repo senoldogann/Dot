@@ -20,6 +20,15 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2871: a saved page's revisions, the picker and Restore.
+    "Revision %lld, updated by Dot %@": "Sürüm %lld, Dot'un güncellemesi, %@",
+    "Revision %lld, restored %@": "Sürüm %lld, %@ geri yüklendi",
+    "Revision %lld, saved %@": "Sürüm %lld, %@ kaydedildi",
+    "%@ (current)": "%@ (güncel)",
+    "Revision": "Sürüm",
+    "Publishes this revision as the new current one; no revision is removed": "Bu sürümü yeni güncel sürüm olarak yayımlar; hiçbir sürüm silinmez",
+    "Restored as revision %lld": "Sürüm %lld olarak geri yüklendi",
+    "This page changed since you opened it, so nothing was restored. It is shown as it is now; pick the revision again.": "Bu sayfa siz açtıktan sonra değişti, bu yüzden hiçbir şey geri yüklenmedi. Şu anki hâliyle gösteriliyor; sürümü yeniden seçin.",
     # Item 2870: Settings › Saved and the Save button of a shown page, with each page's revisions and Restore.
     "Revision %lld, changed %@": "Sürüm %lld, %@ değişti",
     "Saved": "Kaydedilenler",

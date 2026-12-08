@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ (current)": {
+      "comment": "Saved: marks the revision that is the page now; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (güncel)"
+          }
+        }
+      }
+    },
     "%@ M": {
       "comment": "Speed › Day by day: millions; the argument is the figure",
       "localizations": {
@@ -15933,6 +15944,17 @@
         }
       }
     },
+    "Publishes this revision as the new current one; no revision is removed": {
+      "comment": "Saved: VoiceOver hint of Restore",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sürümü yeni güncel sürüm olarak yayımlar; hiçbir sürüm silinmez"
+          }
+        }
+      }
+    },
     "Pull": {
       "comment": "Model picker: pulls a model into the Mac's Ollama",
       "localizations": {
@@ -17000,6 +17022,17 @@
         }
       }
     },
+    "Restored as revision %lld": {
+      "comment": "Saved: after a restore; the argument is the new current revision",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm %lld olarak geri yüklendi"
+          }
+        }
+      }
+    },
     "Resume %@": {
       "comment": "VoiceOver: a standing order's switch while paused; the argument is its name",
       "localizations": {
@@ -17121,6 +17154,17 @@
         }
       }
     },
+    "Revision": {
+      "comment": "Saved: the picker of a saved page's revisions",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm"
+          }
+        }
+      }
+    },
     "Revision %lld, changed %@": {
       "comment": "Saved: the line under a saved page; the arguments are its current revision and when it changed",
       "localizations": {
@@ -17128,6 +17172,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sürüm %lld, %@ değişti"
+          }
+        }
+      }
+    },
+    "Revision %lld, restored %@": {
+      "comment": "Saved: a revision made by restoring an earlier one; the arguments are its number and when",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm %lld, %@ geri yüklendi"
+          }
+        }
+      }
+    },
+    "Revision %lld, saved %@": {
+      "comment": "Saved: the revision made when the owner saved the page; the arguments are its number and when",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm %lld, %@ kaydedildi"
+          }
+        }
+      }
+    },
+    "Revision %lld, updated by Dot %@": {
+      "comment": "Saved: a revision Dot made by showing the page again; the arguments are its number and when",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm %lld, Dot'un güncellemesi, %@"
           }
         }
       }
@@ -21881,6 +21958,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu numara doğru görünmüyor: rakamlarını kontrol edin."
+          }
+        }
+      }
+    },
+    "This page changed since you opened it, so nothing was restored. It is shown as it is now; pick the revision again.": {
+      "comment": "Saved: a restore was refused because the page changed meanwhile (409)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sayfa siz açtıktan sonra değişti, bu yüzden hiçbir şey geri yüklenmedi. Şu anki hâliyle gösteriliyor; sürümü yeniden seçin."
           }
         }
       }

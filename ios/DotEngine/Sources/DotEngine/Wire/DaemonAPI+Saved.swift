@@ -10,6 +10,15 @@ private struct SaveBody: Encodable {
 
 private struct PinBody: Encodable { let pinned: Bool }
 
+private struct RestoreBody: Encodable {
+    let revision: Int
+    let expectedRevision: Int
+    enum CodingKeys: String, CodingKey {
+        case revision
+        case expectedRevision = "expected_revision"
+    }
+}
+
 extension DaemonAPI {
     /// The saved outputs, the pinned ones first, then the most lately changed; `query` keeps those whose title holds it.
     public func savedOutputs(matching query: String = "") async throws(DaemonRequestError) -> [SavedOutput] {
@@ -34,6 +43,12 @@ extension DaemonAPI {
     /// Pins a saved output (first among the pinned) or unpins it.
     public func pinSaved(_ id: String, pinned: Bool) async throws(DaemonRequestError) -> SavedOutput {
         try await send("PATCH", "/api/saved/\(id)", body: Self.json(PinBody(pinned: pinned)))
+    }
+
+    /// Publishes revision `revision` as the new current one. `expected` is the revision the owner saw as current: another
+    /// change since answers 409 and nothing is written.
+    public func restoreSaved(_ id: String, revision: Int, expected: Int) async throws(DaemonRequestError) -> SavedOutputDetail {
+        try await send("POST", "/api/saved/\(id)/restore", body: Self.json(RestoreBody(revision: revision, expectedRevision: expected)))
     }
 
     /// Removes a saved output with its revisions; the chat and the page stay.
