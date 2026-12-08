@@ -1783,9 +1783,11 @@ async def _hold_for_answers(agent: AgentRun) -> None:
     context. Only a run the owner watches and can answer while it works holds: a yolo run, a delegated run and a run
     nobody watches (a schedule's firing) end and are carried on by their answers, as before. The time it waited does not
     count in its limits."""
+    if not await _asked_while_working(agent):
+        return
     run: RunRecord = agent.run
     can_answer: bool = can_ask_user(run.source, run.parent_run_id, run.approvals, agent.runtime.approvals.free)
-    if not can_answer or agent.inbox.asks() or not await _watched_top(agent) or not await _asked_while_working(agent):
+    if not can_answer or agent.inbox.asks() or not await _watched_top(agent):
         return
     store = agent.runtime.store
     waited: float = time.monotonic()
