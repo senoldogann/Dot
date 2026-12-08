@@ -4942,8 +4942,9 @@ class BrowserSession:
             lines: tuple[SnapshotLine, ...] = await page_lines(tab.page, _ms(self._config.action_timeout_s))
         except BrowserError as error:
             raise BrowserError(
-                "a script stays off a page Dot could not read in time to tell whether it can pay: use browser_act on "
-                "the button you mean, so that a payment is asked of the owner",
+                "a script stays off a page Dot could not read in time to tell whether it can pay: wait for the page "
+                "to settle and try again, or use browser_act on the button you mean, so that a payment is asked of "
+                "the owner",
                 {**error.context, "url": tab.page.url},
             ) from error
         # The controls' names are the page's words, which an error does not carry as untrusted: only their count.

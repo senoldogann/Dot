@@ -400,7 +400,9 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    payment is read from a control of a page or an application (below) and from the name of an MCP tool ([Extending
    Dot](extending.md)); a command that pays through a service's API (`curl` to it), an MCP tool whose name does not say
    it pays (a plain order, a trade), a page's script that presses a pay button (`browser_eval`, or JavaScript sent to a
-   browser through AppleScript) and the tools of an outside coding agent Dot hands work to are not read as one. A
+   browser through AppleScript) and the tools of an outside coding agent Dot hands work to are not read as one; so
+   `browser_eval` is refused outright, in every mode, on a page that shows a control that pays (item 2976), while a
+   script that calls a page's payment API on a page with no such control is still not read as a payment. A
    payment under the caps of its site (above) is a question to you instead of a hand-off, unless one of your rules
    hands that step to you (item 385); over them it is a hand-off. A
    click is about money when its control's label asks for it: at the start of the label or of a sentence in it, after a

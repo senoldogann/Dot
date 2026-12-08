@@ -155,6 +155,9 @@ or free run deny something it allowed is a regression too.
 - A step of a yolo run that read outside content whose words would send a secret Dot holds out of the Mac is refused;
   free mode records it instead (item 1097).
 - The desktop tools stay away from password managers and Keychain Access in every mode.
+- A page script (`browser_eval`) is refused in every mode, a read too, on a page with a control that pays as
+  `browser_act` judges a click, or one it cannot read in time to tell (item 2976): a script's click passes no
+  payment's ask, so the button is pressed with `browser_act`, where the payment asks as everywhere.
 - The phone tools stay away from password managers, Wallet, authenticators, Shortcuts, Settings and Dot's own app and
   web UI in every mode (item 2334, [Dot and your iPhone](phone-control.md); the owner's yes of 2026-12-01).
 - While the phone tools are on (`[phone] enabled`), Dot's browser loads no extension in every mode, and the
