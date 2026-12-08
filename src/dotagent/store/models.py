@@ -119,11 +119,12 @@ class ThreadRecord(FrozenModel):
 
 
 class BranchedChat(FrozenModel):
-    """A chat started from a finished answer of another (item 2864): the new chat, the chat and the answer it was
-    started from, how many turns of the source it holds, and whether this call made it (``False`` when the same key
-    had made it already)."""
+    """A chat started from a finished answer of another (item 2864): the new chat and its newest run (the copy of the
+    answer, which the pages open it by), the chat and the answer it was started from, how many turns of the source it
+    holds, and whether this call made it (``False`` when the same key had made it already)."""
 
     thread_id: str
+    run_id: str
     title: str
     source_thread_id: str
     source_run_id: str

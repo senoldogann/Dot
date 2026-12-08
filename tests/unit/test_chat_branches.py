@@ -61,6 +61,7 @@ async def test_the_chat_up_to_the_answer_is_copied_and_the_source_is_left_alone(
         made: BranchedChat = await store.branch_thread(source.id, runs[1].id, _KEY, "ui")
         assert made.created and made.runs == 2 and made.thread_id != source.id and made.title == source.title
         copies: list[RunRecord] = list(reversed(await store.list_runs(100, made.thread_id)))
+        assert made.run_id == copies[-1].id != runs[1].id
         assert [(run.goal, run.result, run.status) for run in copies] == [
             ("In shade?", "Ferns.", "done"),
             ("In clay?", "Daylilies.", "done"),
@@ -99,6 +100,7 @@ async def test_the_same_key_makes_one_chat_through_the_route(tmp_path: Path) -> 
         assert (first.status_code, again.status_code, other.status_code, short.status_code) == (201, 200, 201, 422)
         assert first.json()["created"] is True and again.json()["created"] is False and again.json()["runs"] == 1
         assert first.json()["thread_id"] == again.json()["thread_id"] != other.json()["thread_id"]
+        assert first.json()["run_id"] == again.json()["run_id"]
         chats: set[str] = {thread.id for thread in await store.list_threads(100)}
         assert chats == {source.id, first.json()["thread_id"], other.json()["thread_id"]}
         # A call that finds the chat it made deleted makes it anew.

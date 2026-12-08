@@ -59,8 +59,14 @@ async def made_before(db: aiosqlite.Connection, thread_id: str, run_id: str, key
     if chat is None:
         return None
     count: aiosqlite.Row | None = await _row(db, "SELECT COUNT(*) AS n FROM runs WHERE thread_id = ?", (chat["id"],))
+    newest: aiosqlite.Row | None = await _row(
+        db, "SELECT id FROM runs WHERE thread_id = ? ORDER BY created_at DESC, rowid DESC", (chat["id"],)
+    )
+    if newest is None:
+        return None
     return BranchedChat(
         thread_id=str(chat["id"]),
+        run_id=str(newest["id"]),
         title=str(chat["title"]),
         source_thread_id=thread_id,
         source_run_id=run_id,
@@ -258,6 +264,7 @@ async def branch(
     )
     return BranchedChat(
         thread_id=fresh,
+        run_id=made[-1][0],
         title=str(thread["title"]),
         source_thread_id=thread_id,
         source_run_id=run_id,
