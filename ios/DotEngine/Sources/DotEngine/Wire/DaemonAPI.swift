@@ -696,6 +696,8 @@ struct MessageReceipt: Decodable, Sendable {
 actor ProofGate {
     private var proven: Bool = false
     private var asking: Task<Result<Void, DaemonRequestError>, Never>?
+    /// How many times the connection failed: a proof asked before a failure and answered after it is not kept.
+    private var failures: Int = 0
 
     func prove(_ ask: @escaping @Sendable () async throws(DaemonRequestError) -> Void) async throws(DaemonRequestError) {
         if proven { return }
@@ -712,11 +714,12 @@ actor ProofGate {
             }
         }
         asking = task
+        let failuresBefore: Int = failures
         let outcome: Result<Void, DaemonRequestError> = await task.value
         asking = nil
         switch outcome {
         case .success:
-            proven = true
+            proven = failures == failuresBefore
         case .failure(let error):
             throw error
         }
@@ -725,6 +728,9 @@ actor ProofGate {
     /// The diagnostic's proof (`proveKey`) proved this connection too, so its next request does not ask again.
     func markProven() { proven = true }
 
-    /// The connection failed: the next request proves the host again.
-    func forget() { proven = false }
+    /// The connection failed: the next request proves the host again, and a proof under way is not kept.
+    func forget() {
+        proven = false
+        failures += 1
+    }
 }

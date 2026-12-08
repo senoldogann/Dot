@@ -6983,7 +6983,7 @@
       }
     },
     "Dot needs you": {
-      "comment": "Live viewer: banner over the picture while Dot waits on the owner's answer (web watch.dotNeedsYou)\nPush kind: an approval or a question waits",
+      "comment": "Push kind: an approval or a question waits",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7425,7 +7425,7 @@
       }
     },
     "Dot's own work": {
-      "comment": "Chat list section: the chats of Dot's schedules, initiative and code reviews",
+      "comment": "Chat list section: the chats of Dot's schedules, initiative and code reviews\nModels section: the model that decides Dot's own work",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11958,7 +11958,7 @@
       }
     },
     "Model": {
-      "comment": "Bot profile: the bot's model\nInspector cost row: the seconds the model took\nInspector row: the model and reasoning level of this chat\nNew schedule: the model its runs use",
+      "comment": "Inspector cost row: the seconds the model took\nInspector row: the model and reasoning level of this chat\nNew schedule: the model its runs use\nSchedule create: the model",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16869,7 +16869,7 @@
       }
     },
     "Remove %@": {
-      "comment": "VoiceOver: removes an attachment from the message",
+      "comment": "VoiceOver: removes a fallback model; the argument is its name\nVoiceOver: removes an attachment from the message",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -25287,7 +25287,7 @@
       }
     },
     "Your lines are kept as you write them.": {
-      "comment": "Memory: how Dot's and the owner's lines differ",
+      "comment": "Memory: how the owner's lines are kept",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -25643,6 +25643,7 @@
     },
     "helper.role": {
       "comment": "Helper row: who works on a helper that is no bot of the owner's",
+      "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
           "stringUnit": {
