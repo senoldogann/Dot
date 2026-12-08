@@ -45,7 +45,8 @@ async def install(runtime: Runtime, state: UpdatesState, idle: Callable[[], Awai
         title, text = told_words(outcome)
         await tell_owner(runtime.bus, title, text, _HOME_ROUTE, "system", outcome.program)
 
-    return await install_due(state, runtime.config, runtime.shell_env, _kept_dir(), idle, tell, _save)
+    async with registry_client() as client:
+        return await install_due(state, runtime.config, client, runtime.shell_env, _kept_dir(), idle, tell, _save)
 
 
 async def check_and_install(

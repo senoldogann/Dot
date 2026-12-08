@@ -18,6 +18,8 @@ from dotagent.updates.plan import (
     back_argv,
     decide,
     install_of,
+    npm_postinstall_argv,
+    unexpected_install_scripts,
     update_argv,
 )
 
@@ -101,6 +103,7 @@ def test_each_install_is_updated_and_put_back_with_its_own_command() -> None:
         "/opt/homebrew",
         "--no-audit",
         "--no-fund",
+        "--ignore-scripts",
         "@anthropic-ai/claude-code@2.1.340",
     )
     assert back_argv(CLAUDE_CODE, NPM, "/opt/homebrew/bin/claude", "npm", "2.1.332")[-2:] == (
@@ -136,3 +139,32 @@ def test_each_install_is_updated_and_put_back_with_its_own_command() -> None:
         back_argv(FIRECRAWL_LOCAL, cargo, "/u/.cargo/bin/firecrawl-local", "cargo", "0.1.0")
     with pytest.raises(ValueError, match="not updated by Dot"):
         update_argv(OPENCODE, UnknownInstall(kind="unknown", why="brew"), "/p", "npm", "1.19.6")
+
+
+@pytest.mark.parametrize("program", [CLAUDE_CODE, OPENCODE])
+def test_npm_updates_and_rollbacks_only_run_the_named_postinstall(program: Program) -> None:
+    assert program.scripts_allowed == ("postinstall",)
+    assert "--ignore-scripts" in update_argv(program, NPM, "/p", "npm", "1.0.0")
+    assert "--ignore-scripts" in back_argv(program, NPM, "/p", "npm", "1.0.0")
+    assert npm_postinstall_argv(program, NPM, "npm") == (
+        "npm",
+        "--prefix",
+        f"{NPM.prefix}/lib/node_modules/{program.package}",
+        "--ignore-scripts",
+        "--if-present",
+        "--workspaces=false",
+        "run",
+        "postinstall",
+    )
+    keys: frozenset[str] = frozenset({"preinstall", "postinstall", "prepare", "test"})
+    expected: tuple[str, ...] = ("preinstall",) if program == CLAUDE_CODE else ("preinstall", "prepare")
+    assert unexpected_install_scripts(program, keys) == expected
+
+
+def test_a_package_without_an_allowed_install_script_only_installs() -> None:
+    plain: Program = OPENCODE.model_copy(update={"scripts_allowed": (), "package": "plain"})
+    assert "--ignore-scripts" in update_argv(plain, NPM, "/p", "npm", "1.0.0")
+    assert "--ignore-scripts" in back_argv(plain, NPM, "/p", "npm", "1.0.0")
+    assert npm_postinstall_argv(plain, NPM, "npm") == ()
+    assert unexpected_install_scripts(plain, frozenset({"test"})) == ()
+    assert unexpected_install_scripts(plain, frozenset({"postinstall"})) == ("postinstall",)
