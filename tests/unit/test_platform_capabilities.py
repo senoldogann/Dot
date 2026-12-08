@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 import asyncio
+import sys
+from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from dotagent.agent.manager import RunManager
@@ -18,7 +21,9 @@ from dotagent.platform.capabilities import (
 )
 from dotagent.runtime import close_runtime, open_runtime
 from dotagent.server.app import ServerContext, create_app
+from dotagent.server.guard import LocalGuard
 from dotagent.server.phones import PairedPhones
+from dotagent.server.routes_system import capabilities_router
 from dotagent.tools.groups import _PURPOSES, CORE_GROUP, SAFARI_GROUP
 
 
@@ -54,9 +59,32 @@ def test_detect_capabilities_for_macos_linux_and_windows() -> None:
         assert not ({"desktop", SAFARI_GROUP, "phone", "codes"} & groups)
 
 
-async def test_capabilities_endpoint_requires_auth_and_returns_typed_capabilities(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_capabilities_router_behind_local_guard_on_any_platform(tmp_path: Path) -> None:
+    """Portable across macOS and Linux: exercises capabilities_router behind the daemon's real LocalGuard."""
+    token = "test-daemon-token-2933"
+    app = FastAPI()
+    app.include_router(capabilities_router())
+    app.add_middleware(
+        LocalGuard,
+        token=token,
+        port=8765,
+        reach=frozenset(),
+        hook_hosts=frozenset(),
+        phones=PairedPhones.load(tmp_path / "phones.json"),
+    )
+
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        unauth = client.get("/api/capabilities")
+        assert unauth.status_code == 401
+
+        auth = client.get("/api/capabilities", headers={"Authorization": f"Bearer {token}"})
+        assert auth.status_code == 200
+        parsed = HostCapabilities.model_validate(auth.json())
+        assert parsed == detect_capabilities()
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="open_runtime uses macOS-only os.O_EVTONLY")
+async def test_capabilities_endpoint_requires_auth_and_returns_typed_capabilities() -> None:
     token = "test-daemon-token-2933"
     with scratch_home() as home, eval_environment(home, {}):
         config = eval_config(load_default_config())
