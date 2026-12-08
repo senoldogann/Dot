@@ -197,7 +197,7 @@ async def test_the_chats_of_a_channel_stand_at_the_foot_with_a_count_and_not_amo
         row: Locator = _section(page).locator(".side-chat")
         await expect(row).to_have_count(1)
         await expect(row.locator("a.side-run .side-run-goal")).to_have_text("iMessage")
-        await expect(row.locator("a.side-run .side-chat-words")).to_have_text("Done.")
+        await expect(row.locator("a.side-run .side-chat-words")).to_have_count(0)
         await expect(row.get_by_role("button", name="More for iMessage")).to_have_count(1)
         # At the foot: below the last of the list.
         below: object = await page.evaluate(
@@ -288,8 +288,8 @@ async def test_a_chat_at_work_stands_under_working_as_every_chat_does_and_comes_
                 has=page.locator(f"a.side-run[href='#/runs/{run.id}']")
             )
             await expect(chat).to_have_count(1)
-            await expect(chat.locator(".side-live")).to_have_count(1)
-            await expect(chat.locator(".side-chat-working")).to_have_text("Working…")
+            await expect(chat.locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
+            await expect(chat.locator(".side-live, .side-chat-working")).to_have_count(0)
             await expect(chat.locator("a.side-run .side-run-goal")).to_have_text("iMessage")
             # It stands once: its section holds no chat while its run works, and so is not there.
             await expect(_section(page)).to_have_count(0)
@@ -298,11 +298,10 @@ async def test_a_chat_at_work_stands_under_working_as_every_chat_does_and_comes_
             async with asyncio.timeout(_RUN_WAIT_S):
                 assert (await manager.wait(run.id)).status == "done"
             replies.gate = None
-            # Once it rests it is back in its section, with its age, and Working is gone.
+            # Once it rests it is back in its section, and Working is gone.
             await expect(working).to_have_count(0)
             await expect(_section(page).locator("> .side-label")).to_have_text("iMessage 1")
-            await expect(_section(page).locator(".side-age")).to_have_count(1)
-            await expect(_section(page).locator(".side-live")).to_have_count(0)
+            await expect(_section(page).locator(".side-badge-face .avatar[data-living]")).to_have_count(0)
             await page.context.close()
         finally:
             if replies.gate is not None:
