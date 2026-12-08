@@ -773,6 +773,7 @@ export const TR_APP = {
   "main.handoffs": "Devirler",
   "main.team": "Ekip",
   "main.watch": "İzle",
+  "main.saved": "Kaydedilenler",
   "main.settings": "Ayarlar",
   "main.controls": "Denetimler",
   "main.thisPageTriesAgainBy": "Bu sayfa kendiliğinden yeniden dener.",
@@ -967,6 +968,9 @@ export const TR_APP = {
   "pageframe.thePageLoadedAnotherPage": "Sayfa yerine başka bir sayfa yükledi; bu yüzden Dot onu kapattı.",
   "pageframe.fullScreen": "Tam ekran",
   "pageframe.openInYourBrowser": "Tarayıcınızda açın",
+  "pageframe.save": "Kaydet",
+  "pageframe.saved": "Kaydedildi. Kaydedilenler listesini aç",
+  "pageframe.savedToast": "Kaydedildi. Dot bu sayfayı güncellediğinde yeni bir sürüm olur.",
   // panels.js
   "panels.savingTheEnd": "sonu kaydediliyor",
   "panels.aboutTitle": "{title} hakkında",

@@ -809,10 +809,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     icon("squarePen"),
   );
   const top = el("div", { class: "side-top" }, searchBox, el("div", { class: "side-tools" }, agentsButton, newBot, composeButton));
-  // The foot: three small icon buttons (the reference app's), the settings with the owner's name for a screen reader, Connect apps
-  // (items 492 and 545, the way to Settings › Connectors) and the Mac's screen live (item 1264).
+  // The foot: small icon buttons (the reference app's), the settings with the owner's name for a screen reader, Connect apps
+  // (items 492 and 545, the way to Settings › Connectors), what the owner saved (item 2867) and the Mac's screen live (item 1264).
   const settingsLink = pageTool("#/settings", t("sidebar.settings"), "settings", "side-settings");
   const watchLink = pageTool("#/watch", t("sidebar.watch"), "monitor");
+  const savedLink = pageTool("#/saved", t("sidebar.saved"), "bookmark");
   const connectButton = el(
     "button",
     {
@@ -826,7 +827,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     },
     icon("plug"),
   );
-  const foot = el("div", { class: "side-foot" }, settingsLink, connectButton, watchLink);
+  const foot = el("div", { class: "side-foot" }, settingsLink, connectButton, savedLink, watchLink);
   const homes = new Map();
   // The owner's agents as `GET /agents` last gave them, Dot first and the others the conversation that moved last first.
   let agentList = [];
@@ -2306,6 +2307,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       paintMode();
       markAgents();
       mark(watchLink, tab === "watch");
+      mark(savedLink, tab === "saved");
       mark(settingsLink, tab === "settings");
       // Settings › Connectors is reached from Connect apps (item 545), which stands for it while it is open. The address
       // says it: Connectors is a page of the settings route since item 1336, no route of its own.
