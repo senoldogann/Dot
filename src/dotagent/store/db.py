@@ -4595,6 +4595,13 @@ class Store:
         )
         await self._db.commit()
 
+    async def settled_sent_target(self, key: str, kept_after: float) -> str | None:
+        """Read a settled receipt without claiming, refreshing or re-sending a message."""
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT target FROM sent_messages WHERE key = ? AND sent_at >= ?", (key, kept_after)
+        )
+        return None if row is None or row["target"] is None else str(row["target"])
+
     async def claim_sent(self, key: str, now: float, stale_before: float, forget_before: float) -> SentMessage | None:
         """Take the key of a message the pages send for this sending, in one write: ``None`` when it is taken, else
         the message of the key, sent before or under way. A key whose sending began before ``stale_before`` and came to

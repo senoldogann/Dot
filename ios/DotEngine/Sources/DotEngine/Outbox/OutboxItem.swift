@@ -78,6 +78,8 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
         case macDiskFull
         /// No answer came, try after try, while the link read as up (item 2108).
         case noAnswer
+        /// The Mac said a send was under way, but the phone never received a receipt.
+        case deliveryUnconfirmed
     }
 
     /// The item's id; for a keyed message, the key the daemon starts it once by.
@@ -97,9 +99,11 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
     /// steer kept by a build before routing, which still goes straight to its run, so that a steer whose answer was lost
     /// is never sent again under another of the daemon's kinds of key (plan §11). Fixed when the item is made.
     public let routesSteer: Bool?
+    /// A separate, durable budget starts on the first 'being sent already' reply.
+    var receiptDeadline: Double?
 
     private enum CodingKeys: String, CodingKey {
-        case id, action, kind, createdAt, attempts, phase, failure, routesSteer
+        case id, action, kind, createdAt, attempts, phase, failure, routesSteer, receiptDeadline
     }
 
     public init(id: String, action: Action, createdAt: Double) {
@@ -185,6 +189,7 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
         copy.phase = phase
         copy.failure = failure
         copy.failures = failures
+        copy.receiptDeadline = receiptDeadline
         return copy
     }
 
@@ -203,6 +208,7 @@ public struct OutboxItem: Codable, Sendable, Equatable, Identifiable {
         copy.phase = phase
         copy.failure = failure
         copy.failures = failures
+        copy.receiptDeadline = receiptDeadline
         return copy
     }
 }

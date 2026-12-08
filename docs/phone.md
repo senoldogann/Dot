@@ -370,7 +370,10 @@ check from the simulator with no Google key. The same by hand:
    **On a bad link**, the app opens from its local cache and catches up with the daemon when it can reach it again.
    The chat capsule and chat list say *Mac asleep or unreachable since HH:MM* after five seconds without contact,
    using the time of the last successful contact. Messages and supported queue changes go into a durable outbox and
-   send in order when the link returns. A message keeps the same idempotency key across retries. See
+   send in order when the link returns. A message keeps the same idempotency key across retries. If the Mac says it is
+   already sending a message, the phone checks for a receipt instead of posting it again. Stops and answers to cards
+   can pass that message; other messages stay in order. If there is still no receipt after two minutes, the phone
+   makes a final check when connected and offers **Try again** if it cannot confirm delivery. See
    [the engine](https://github.com/senoldogann/Dot/blob/main/ios/Next/README.md#the-engine-iosdotengine) for the cache and outbox, and
    [push and Live Activities](#dotnext-push-and-live-activities) for notifications.
 
