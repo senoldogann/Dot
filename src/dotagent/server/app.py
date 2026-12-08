@@ -100,7 +100,13 @@ from dotagent.server.routes_repair import repair_router
 from dotagent.server.routes_runs import runs_router
 from dotagent.server.routes_saved import saved_router
 from dotagent.server.routes_snapshots import snapshots_router
-from dotagent.server.routes_system import awake_state, health_router, proof_router, system_router
+from dotagent.server.routes_system import (
+    awake_state,
+    capabilities_router,
+    health_router,
+    proof_router,
+    system_router,
+)
 from dotagent.server.routes_talk import talk_router
 from dotagent.server.routes_teach import teach_router
 from dotagent.server.routes_teams import team_hiding_router, teams_router
@@ -261,6 +267,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     phones: PairedPhones = ctx.phones if ctx.phones is not None else PairedPhones.load(phones_path())
     app.include_router(proof_router(ctx.token, phones))
     app.include_router(system_router(ctx, pages.build, phones))
+    app.include_router(capabilities_router())
     app.include_router(about_router(ctx))
     app.include_router(mac_stats_router())
     app.include_router(desktop_app_router(ctx))
