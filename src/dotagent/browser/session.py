@@ -1298,8 +1298,10 @@ class BrowserSession:
         # whose recorder's binding and script are already there (a page keeps them across the documents it loads).
         self._teaching: Recording | None = None
         self._teach_armed: set[Page] = set()
-        # The browser context the payment guard of page scripts is in (item 2976), and how many presses on a control
-        # that pays it stopped in each page: a script's call fails when its pages stopped one while it ran.
+        # The browser contexts the payment guard of page scripts reports through and is an init script of (item
+        # 2976), each marked once done, and how many presses on a control that pays it stopped in each page: a
+        # script's call fails when its pages stopped one while it ran.
+        self._guard_bound: BrowserContext | None = None
         self._guarded_context: BrowserContext | None = None
         self._stopped_presses: dict[Page, int] = {}
         self._teach_lock: asyncio.Lock = asyncio.Lock()
@@ -4945,11 +4947,14 @@ class BrowserSession:
         document loaded after (a frame, a window a script opens, the next page) has it from its start, and each keeps
         it for its life, against a timer or a listener a script leaves behind."""
         context: BrowserContext = await self._ensure_context()
-        if self._guarded_context is not context:
+        # Each is marked once it is in: a second binding would be refused, and an init script that failed to go in is
+        # tried again by the next call, which fails until it is in.
+        if self._guard_bound is not context:
             await context.expose_binding(PAYMENT_GUARD_BINDING, self._press_stopped)
-            # Marked before the script goes in: the binding is in the context now, and a second one would be refused.
-            self._guarded_context = context
+            self._guard_bound = context
+        if self._guarded_context is not context:
             await context.add_init_script(PAYMENT_GUARD_SCRIPT)
+            self._guarded_context = context
         await put_in_every_frame([tab.page for tab in thread.tabs], PAYMENT_GUARD_SCRIPT, self._config.action_timeout_s)
 
     def _press_stopped(self, source: dict[str, object], payload: str) -> None:
