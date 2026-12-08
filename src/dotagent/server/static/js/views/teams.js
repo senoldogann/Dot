@@ -8,7 +8,7 @@
 // agent left says so and takes no message.
 
 import { actorFace, rememberLook, setActorState, teamDuo, teamFaces } from "../actors.js";
-import { api } from "../api.js";
+import { api, TEAMS_CHANGED_EVENT } from "../api.js";
 import { el } from "../dom.js";
 import { icon } from "../icons.js";
 import { touchFirst, trackHeight } from "../layout.js";
@@ -230,9 +230,14 @@ function mountPage(root, ctx, teamId) {
   // The team's lists and faces are read again each time the stream is live: a run that started while this page was
   // connecting sent no event it saw.
   const stopLive = onLiveRead(() => attempt(refresh));
+  // Start fresh in the sidebar's menu leaves the main chat while this page is open: its box goes on in the team's new one
+  // from then on, not in the chat just left (item 2650).
+  const onTeamChanged = () => attempt(refresh);
+  window.addEventListener(TEAMS_CHANGED_EVENT, onTeamChanged);
   attempt(reload);
   return () => {
     disposed = true;
+    window.removeEventListener(TEAMS_CHANGED_EVENT, onTeamChanged);
     stopCentring();
     stopLifecycle();
     stopLive();
