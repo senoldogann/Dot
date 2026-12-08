@@ -63,6 +63,9 @@ public enum SettingsFailure: Sendable, Equatable {
     case unreadable(path: String)
     /// The address did not prove it holds this phone's key, so the key was not sent (item 2957).
     case notYourDot
+    /// Something at the address answered the proof with neither a proof nor a refusal (a proxy's 403, a sign-in page):
+    /// the key was not sent, and it is asked again (item 2957).
+    case notDotsAnswer
     /// Anything else, with the daemon's words or the code.
     case other(String)
 }
@@ -73,8 +76,7 @@ public func settingsFailure(_ error: DaemonRequestError) -> SettingsFailure {
     case .transport: return .unreachable
     case .unproven: return .notYourDot
     case .daemonTooOld: return .daemonTooOld
-    // It answered, with neither a proof nor a refusal (a proxy's 403, a captive portal's page): not unreachable.
-    case .proofUnanswered: return .unreadable(path: "/api/proof")
+    case .proofUnanswered: return .notDotsAnswer
     case .undecodable(let path, _): return .unreadable(path: path)
     case .status(_, let code, _):
         if code == 401 { return .keyRefused }

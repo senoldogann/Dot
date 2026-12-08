@@ -315,7 +315,7 @@ final class SyncTests: XCTestCase {
         _ = try await snapshot(of: rig.store, "too old") { $0.transport == .daemonTooOld }
     }
 
-    func testAnAddressThatProvesAnotherKeyIsSentNoKeyAndAsksToPairAgain() async throws {
+    func testAnAddressThatProvesAnotherKeyIsSentNoKeyAndSaysItDidNotProve() async throws {
         // A phone removed on the Mac gets a proof under a random secret, as an address that moved does (item 2957).
         daemon.provedKey = "phone.ffffffffffff." + String(repeating: "R", count: 43)
         await rig.supervisor.start()

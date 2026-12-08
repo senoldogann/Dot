@@ -129,6 +129,10 @@ func failureWords(_ failure: SettingsFailure, macPlace: String) -> String {
         String(localized: "Update Dot on your Mac: this page needs a newer Dot.", comment: "Settings: the Mac's Dot lacks this page's route")
     case .notYourDot:
         String(localized: "This address did not prove it holds this phone's key. Pair again if this phone was removed.", comment: "The saved address did not prove it holds this phone's key: it moved, or the Mac removed this phone")
+    case .notDotsAnswer:
+        String(
+            localized: "Something answered at your Mac's address, but not as Dot does: a proxy or a sign-in page may be in the way.",
+            comment: "Settings: the address answered the key's proof with neither a proof nor a refusal")
     case .unreadable(let path):
         String(
             localized: "Your Mac answered with what this app cannot read (\(path)). Update Dot on the Mac or this app.",
@@ -164,7 +168,7 @@ struct FailureBanner: View {
             Notice(tone: .failure, message: failureWords(failure, macPlace: macPlace), dismiss: nil)
             HStack(spacing: Space.s) {
                 switch failure {
-                case .unreachable:
+                case .unreachable, .notDotsAnswer:
                     NavigationLink(value: SettingsPage.mac) {
                         Text(String(localized: "Diagnose", comment: "Settings: opens the connection's diagnosis"))
                     }

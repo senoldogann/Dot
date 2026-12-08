@@ -30,8 +30,12 @@ struct WebSettingsPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var loading: Bool = true
     @State private var problem: String?
-    @State private var reloads: Int = 0
-    /// Whether the address proved it holds the key: the web view, which is handed the key, is made only then.
+    /// How many times the address was asked to prove itself (the page opened, Try again, the page's process died).
+    @State private var proofs: Int = 0
+    /// How many times the page was loaded after a proof: the web view loads only on a proof that passed.
+    @State private var loads: Int = 0
+    /// Whether the address proved it holds the key at its latest ask: the web view, which is handed the key, lives only
+    /// while it has, and is torn down when a later proof fails.
     @State private var proven: Bool = false
 
     var body: some View {
@@ -39,7 +43,8 @@ struct WebSettingsPage: View {
             if let api = model.settingsAPI {
                 ZStack {
                     if proven {
-                        DaemonWebView(api: api, route: target.route, reloads: reloads, loading: $loading, problem: $problem)
+                        DaemonWebView(
+                            api: api, route: target.route, reloads: loads, loading: $loading, problem: $problem, reprove: { proofs += 1 })
                             .opacity(problem == nil ? 1 : 0)
                     }
                     if let problem {
@@ -48,13 +53,13 @@ struct WebSettingsPage: View {
                             detail: problem, actionTitle: String(localized: "Try again", comment: "Settings: repeats a read or write that failed")
                         ) {
                             self.problem = nil
-                            reloads += 1
+                            proofs += 1
                         }
                     } else if loading {
                         ProgressView().controlSize(.large).tint(Tone.secondary)
                     }
                 }
-                .task(id: reloads) { await prove(api) }
+                .task(id: proofs) { await prove(api) }
             } else {
                 EmptyState(
                     title: String(localized: "Not paired with a Mac", comment: "A call that needs the Mac when this phone is not paired"), systemImage: "desktopcomputer",
@@ -69,13 +74,16 @@ struct WebSettingsPage: View {
         }
     }
 
-    /// The address proves it holds the key before the page, which is handed the key, is made (item 2957).
+    /// The address proves it holds the key before the page, which is handed the key, is made or loaded again (item
+    /// 2957); a proof that fails tears the page down, so no reload hands the key to what answers there now.
     private func prove(_ api: DaemonAPI) async {
-        if !proven { loading = true }
+        loading = true
         do throws(DaemonRequestError) {
             try await api.proveDaemon()
             proven = true
+            loads += 1
         } catch {
+            proven = false
             loading = false
             problem = failureWords(settingsFailure(error), macPlace: target.title)
         }
@@ -125,8 +133,12 @@ struct DaemonWebView: UIViewRepresentable {
     let reloads: Int
     @Binding var loading: Bool
     @Binding var problem: String?
+    /// Asks the address to prove itself again, which loads the page again once it has: never a reload without a proof.
+    let reprove: @MainActor () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(origin: api.host.origin, route: route, loading: $loading, problem: $problem) }
+    func makeCoordinator() -> Coordinator {
+        Coordinator(origin: api.host.origin, route: route, loading: $loading, problem: $problem, reprove: reprove)
+    }
 
     func makeUIView(context: Context) -> WKWebView {
         let configuration: WKWebViewConfiguration = WKWebViewConfiguration()
@@ -160,12 +172,14 @@ struct DaemonWebView: UIViewRepresentable {
         let route: String
         @Binding var loading: Bool
         @Binding var problem: String?
+        let reprove: @MainActor () -> Void
         var lastReloads: Int = 0
         private let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "web")
 
-        init(origin: URL, route: String, loading: Binding<Bool>, problem: Binding<String?>) {
+        init(origin: URL, route: String, loading: Binding<Bool>, problem: Binding<String?>, reprove: @escaping @MainActor () -> Void) {
             self.origin = origin
             self.route = route
+            self.reprove = reprove
             _loading = loading
             _problem = problem
         }
@@ -190,7 +204,8 @@ struct DaemonWebView: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) { report(error) }
         func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) { report(error) }
 
-        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+        /// The page's process died: the page is loaded again only after the address proved itself again (item 2957).
+        func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { reprove() }
 
         func webView(
             _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures

@@ -38,6 +38,7 @@ TR: dict[str, str] = {
     "This address did not prove it holds this iPhone's key. Dot Next sends this once it does.": "Bu adres bu iPhone'un anahtarını tuttuğunu kanıtlamadı. Dot Next bunu, adres kanıtladığında gönderecek.",
     "Update Dot on your Mac. Dot Next sends this once it is updated.": "Mac'indeki Dot'u güncelle. Dot Next bunu, Dot güncellendiğinde gönderecek.",
     "The file did not open": "Dosya açılmadı",
+    "Something answered at your Mac's address, but not as Dot does: a proxy or a sign-in page may be in the way.": "Mac'inin adresinde bir şey yanıt verdi ama Dot gibi değil: araya bir proxy ya da giriş sayfası girmiş olabilir.",
     # Item 2936: the banner over the live picture while Dot waits on the owner.
     "+%lld more": "+%lld tane daha",
     "Opens the question over the live picture.": "Soruyu canlı görüntünün üstünde açar.",

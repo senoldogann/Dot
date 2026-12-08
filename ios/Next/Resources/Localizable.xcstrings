@@ -19595,6 +19595,17 @@
         }
       }
     },
+    "Something answered at your Mac's address, but not as Dot does: a proxy or a sign-in page may be in the way.": {
+      "comment": "Settings: the address answered the key's proof with neither a proof nor a refusal",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inin adresinde bir şey yanıt verdi ama Dot gibi değil: araya bir proxy ya da giriş sayfası girmiş olabilir."
+          }
+        }
+      }
+    },
     "Sound": {
       "comment": "Snapshots: the sound of a capture",
       "localizations": {

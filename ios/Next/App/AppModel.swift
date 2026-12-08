@@ -80,6 +80,9 @@ final class AppModel {
     private(set) var transport: Transport = .connecting
     private(set) var visibleLink: LinkLine?
     @ObservationIgnored private var linkDelay: Task<Void, Never>?
+    /// The app went to the background since it was last on the screen: an `.inactive` blip (Control Center, a banner)
+    /// does not set it, so only a real return proves the address again before the key goes out (item 2957).
+    @ObservationIgnored private var cameFromBackground: Bool = false
     @ObservationIgnored private var currentLink: LinkLine?
     private(set) var online: Bool = true
     private(set) var savedAt: [String: Double] = [:]
@@ -598,10 +601,12 @@ final class AppModel {
             PhaseMeter.resume()
             perf.appeared()
             adoptShares(engine)
+            let returning: Bool = cameFromBackground
+            cameFromBackground = false
             Task {
                 // Whatever answers at the address proves again that it holds the key before anything of the return
                 // sends it (item 2957): the name may lead elsewhere after a suspend.
-                await engine.api.connectionBroke()
+                if returning { await engine.api.connectionBroke() }
                 push?.foreground()
                 push?.show(list)
                 Task { await asks?.start() }
@@ -612,6 +617,7 @@ final class AppModel {
                 await perf.send(with: engine.api)
             }
         case .background:
+            cameFromBackground = true
             PhaseMeter.enter("background")
             perf.disappeared()
             Task { await engine.supervisor.enterBackground() }
