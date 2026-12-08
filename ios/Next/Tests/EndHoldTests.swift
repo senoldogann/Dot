@@ -48,6 +48,10 @@ final class EndHoldTests: XCTestCase {
         XCTAssertFalse(hold.take(pinned: false, ownerScrolls: false, atEnd: false))
         XCTAssertFalse(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: true), "a finger on the transcript is the owner's")
         XCTAssertFalse(hold.take(pinned: true, ownerScrolls: true, atEnd: false))
+        XCTAssertTrue(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: false), "armed before the finger came")
+        XCTAssertFalse(hold.take(pinned: true, ownerScrolls: true, atEnd: false), "a finger that came during the wait keeps the pass away")
+        XCTAssertTrue(hold.moved(endWasInSight: true, pinned: true, ownerScrolls: false))
+        XCTAssertFalse(hold.take(pinned: false, ownerScrolls: false, atEnd: false), "an owner who went up during the wait is left there")
         XCTAssertEqual(hold.passes, 0)
     }
 
