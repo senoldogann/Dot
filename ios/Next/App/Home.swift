@@ -21,6 +21,8 @@ struct HomeShell: View {
     /// The run a push or a link named that the Mac could not be asked for, and the toast that offers to try again.
     @State private var openFailed: String?
     @State private var toast: ToastMessage?
+    /// Dot's welcome streamed once for an empty Dot (item 2185): forgotten once a chat exists, so an empty Dot again streams it again.
+    @AppStorage(PrefKey.welcomeStreamed) private var welcomeStreamed: Bool = false
 
     var body: some View {
         if let settings {
@@ -72,6 +74,9 @@ struct HomeShell: View {
                 }, close: { showsNewBot = false })
         }
         .sheet(isPresented: $showsApps) { ConnectAppsSheet(opensDetail: nil) }
+        .onChange(of: model.list.ordered.isEmpty, initial: true) { _, empty in
+            if !empty && welcomeStreamed { welcomeStreamed = false }
+        }
         .sheet(isPresented: $showsNewTeam) {
             NewTeamSheet(
                 made: { team in

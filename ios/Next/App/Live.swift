@@ -683,10 +683,10 @@ struct ChatRow: View {
     }
 }
 
-/// A new chat on the chat screen's own ground, with just the centred composer and its model chip.
-/// The chat's settings are chosen before the first message
+/// A new chat (PLAN §24) on the chat screen's own ground: the bot's face and name (its role, or for Dot a line of what to
+/// ask) centred above the composer, which carries the model chip. The chat's settings are chosen before the first message
 /// (model, level, fast mode, approvals, plan first) and go with it (`POST /runs`); once sent, the chat opens at once under
-/// the outbox's key (item 1849). The body holds only the centred composer. The one view of a bot's empty chat: a bot with no chat yet shows it in place, and every
+/// the outbox's key (item 1849). The one view of a bot's empty chat: a bot with no chat yet shows it in place, and every
 /// New chat (the bot's ⋯ menu, its profile, its chat list) pushes it as a chat (`PushedNewChat`, item 1916).
 struct BotNewChat: View {
     /// The bot the chat is with (`dotAgentId` for Dot).
@@ -705,7 +705,17 @@ struct BotNewChat: View {
     @State private var choosing: Bool = false
     /// The words could not be kept in the outbox (the disk): said above the composer, the words stay.
     @State private var notKept: Bool = false
+    /// Whether Google is ready for Dot, for the welcome's starters (item 2185); nil until read, or when it cannot be.
+    @State private var google: Bool?
+    @State private var connectionsRead: Bool = false
+    @State private var showsApps: Bool = false
+
     private var bot: Bot? { model.bots.first { $0.id == botId } }
+
+    /// Dot's welcome stands while Dot has no chat at all (item 2185): the list is read and empty.
+    private var welcomes: Bool {
+        team == nil && botId == dotAgentId && model.list.freshness == .live && model.list.ordered.isEmpty && model.pendingChats.isEmpty
+    }
 
     /// The agent the chat is with (`nil`: Dot, who also leads a team).
     private var agent: String? { botId == dotAgentId ? nil : botId }
@@ -743,6 +753,11 @@ struct BotNewChat: View {
                     .padding(.horizontal, Space.gutter)
             }
             Spacer(minLength: 0)
+            if let team { teamGreeting(team) } else if let bot { greeting(bot) }
+            Spacer(minLength: 0)
+            if welcomes && connectionsRead && text.isEmpty && attachments.isEmpty {
+                starters
+            }
             if notKept {
                 Notice(
                     tone: .failure, message: messageStorageFailure(),
@@ -756,16 +771,13 @@ struct BotNewChat: View {
                     ?? String(localized: "Message Dot", comment: "Placeholder of the composer"),
                 buttons: composerButtons(
                     hasContent: !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty, runActive: false, followUp: .queue, editing: false),
-                perform: { _ in send() }, model: chip, openSettings: { choosing = true }, suggestions: starterSuggestions, newChat: true)
+                perform: { _ in send() }, model: chip, openSettings: { choosing = true }, suggestions: starterSuggestions)
             .disabled(keepingMessage)
             .padding(.horizontal, Space.s)
-            .frame(maxWidth: 520)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("newChat.composer")
-            Spacer(minLength: 0)
+            .padding(.bottom, Space.xs)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        // A container: its own name for the tests and the composer's kept (an identifier on a plain
+        // A container: its own name for the tests, and the composer's and the greeting's kept (an identifier on a plain
         // stack is handed down to every element in it, so the composer's field read as "botNewChat").
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("botNewChat")
@@ -775,6 +787,12 @@ struct BotNewChat: View {
         .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil, call: nil, sendResult: nil) } }
         .task { await model.loadModels() }
         .task { await model.loadPalette() }
+        .task(id: welcomes) {
+            guard welcomes else { return }
+            google = await model.googleReady()
+            connectionsRead = true
+        }
+        .sheet(isPresented: $showsApps, onDismiss: { Task { google = await model.googleReady() } }) { ConnectAppsSheet(opensDetail: nil) }
         // The new chat keeps its half-written words like a chat does (and holds those a reset left unsent).
         .onAppear { text = model.draft(of: draftKey) }
         .onChange(of: text) { _, words in model.keep(draft: words, of: draftKey) }
@@ -787,6 +805,64 @@ struct BotNewChat: View {
                     choosing = false
                 }, cancel: { choosing = false })
         }
+    }
+
+    /// The bot's face and name, with its role under them, centred.
+    private func greeting(_ bot: Bot) -> some View {
+        VStack(spacing: Space.s) {
+            BotFace(id: bot.id, look: bot.record.look, size: 72)
+            Text(bot.record.name).textRole(.title).foregroundStyle(Tone.text).multilineTextAlignment(.center)
+            if !bot.record.role.isEmpty {
+                Text(shownRole(bot.record)).textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
+            } else if bot.isDot && welcomes {
+                WelcomeMessage(text: welcomeWords(name: bot.record.name))
+            } else if bot.isDot {
+                Text(String(localized: "Ask Dot for anything: a task, a lesson, an errand on the Mac.", comment: "Dot's empty chat (and the component gallery): what to ask Dot"))
+                    .textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
+            }
+        }
+        .padding(.horizontal, Space.gutter)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("newChat.greeting")
+    }
+
+    /// The team's bots' faces side by side, its name and what it is for, centred: Dot hands each bot its part.
+    private func teamGreeting(_ team: TeamDetail) -> some View {
+        VStack(spacing: Space.s) {
+            HStack(spacing: -Space.s) {
+                ForEach(team.members.prefix(5)) { member in BotFace(id: member.id, look: member.look, size: 48) }
+            }
+            Text(team.record.name).textRole(.title).foregroundStyle(Tone.text).multilineTextAlignment(.center)
+            Text(team.record.purpose.isEmpty
+                 ? String(localized: "Dot leads the team: it hands each bot its part and puts their answers together.", comment: "Group chat: how a team's chat works")
+                 : team.record.purpose)
+                .textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, Space.gutter)
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("newChat.greeting")
+    }
+
+    /// The welcome's starters over the composer, once the connections are read (none while they are on their way).
+    private var starters: some View {
+        VStack(spacing: Space.xs) {
+            ForEach(welcomeStarters(googleReady: google), id: \.self) { starter in
+                WelcomeStarterRow(starter: starter) {
+                    if let prompt = welcomePrompt(starter) {
+                        text = prompt
+                    } else {
+                        showsApps = true
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, Space.gutter)
+        .padding(.bottom, Space.s)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(String(localized: "Ways to start", comment: "Welcome of an empty Dot: the group of starters over the composer"))
+        .accessibilityIdentifier("welcome.starters")
     }
 
     private func send() {

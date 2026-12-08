@@ -116,9 +116,9 @@ enum Radius {
     static let bubble: CGFloat = 20
     /// A grouped section, a card.
     static let section: CGFloat = 24
-    /// The composer, and the ask card and the product sheet's box that stand with it: the small corner of an input,
-    /// never a pill (item 2782). The web's `--radius-composer` is `--radius-control`, the same 8 pt.
-    static let composer: CGFloat = 8
+    /// The composer, and the ask card and the product sheet's box that stand with it. The phone keeps its round
+    /// composer; only the desktop's composer has the small corner of an input (the owner, 2026-12-08).
+    static let composer: CGFloat = 27
 }
 
 /// Sizes that are a contract: the 44 pt hit floor and the visual pitches of the reference's density (review S4).
