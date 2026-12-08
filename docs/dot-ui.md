@@ -200,6 +200,20 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   system face at the outer text size (item 2838); the web's sidebar and details panel take a font and a size of 12 to 20 px (item 2778). On the web the
   message box, until it is given a size, is the answers' effective size (kept or following the interface's), and moving a size that
   others follow repaints every control that follows it at once (item 2836).
+- **The chat's rows** (item 2940, the owner's ask of 2026-12-08: a clear hierarchy in which everything at one level is
+  equal): the rows of the conversation (a command, a step group, a thought, a file's chip, a helper's report and row,
+  the line of the work, an attention block) draw from one small scale in `css/app.css`, and every size of it but the
+  answer's face follows Settings › Appearance's interface size (`--type-scale`). Icons: `--icon-row` 16 px is the mark that leads a row (the
+  tool's icon, the report's, the attention block's), `--icon-meta` 14 px the mark inside a line of words (the chevron at
+  a row's end, a file chip's mark), and the face of Dot or of a bot in a row is `--face-row`, the same box as the mark
+  beside it; only the face that starts a speaker's words in a group chat is larger (`--face-answer`, a fixed 28 px lane, which the interface size does not move). Words: a
+  row's words `--row-size` 13 px over `--row-leading` 18, its metadata (a time, a state, what a helper does now, an
+  attention block's title) `--meta-size` 12 over `--meta-leading` 16 (13 on a phone, which draws no text under 13 px),
+  a message's words `--message-size` and an answer's headings `--answer-heading`. Weights: `--weight-text` for words,
+  `--weight-label` for a row's name and an attention's title, `--weight-title` for a heading alone. One interface
+  family (`--font`) for every row and one monospace (`--mono`) for code and commands. A unit test
+  (`tests/unit/test_css_tokens.py`) keeps the rows on these tokens and `tests/smoke/test_chat_row_scale.py` measures
+  them in Chrome.
 - **Controls**: height `--control-h` 32 px (`--control-h-sm` 28, `--control-h-lg` 36) on a Mac; on a phone what is tapped
   takes `--touch-target` (36 px) and an icon button a ring that makes the 44 a finger hits. Buttons: `.btn` (a hairline
   on a tint of the ink), `.btn.primary` (the accent), `.btn.ghost` (no frame, no fill), `.btn.danger` (red outline,
