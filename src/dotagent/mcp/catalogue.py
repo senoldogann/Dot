@@ -74,7 +74,9 @@ from either address. Left out on 2026-12-02: Gamma (it refuses both addresses), 
 above), Figma's own server (its registration answers 403), ElevenLabs (no registration: it takes client id metadata
 documents, which Dot does not publish), Slack, Asana, Box, HubSpot's own server, Zoom, Render, PagerDuty's and
 Microsoft's (no registration), Square (as above), Firecrawl's hosted sign-in (no metadata at its address) and
-TubeAlfred (its server answered with an error)."""
+TubeAlfred (its server answered with an error). Item 2929 later normalized root trailing slashes on PRM discovery in
+``DotOAuthClientProvider`` and added optional ``client_metadata_url`` (CIMD) support on ``[[mcp]]`` servers; Semgrep
+and Replicate still await live verification in Settings › Connectors before joining the catalogue."""
 
 import re
 import sys

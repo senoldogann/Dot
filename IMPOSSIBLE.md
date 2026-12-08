@@ -132,16 +132,14 @@ An entry that a later change makes possible is taken out by that change.
 - **Evidence:** left out on 2026-10-19, "it refused the resource Dot asks for" (item 413, commit `a89f5aae9`), and on
   2026-10-22, "their authorization servers name themselves with a slash their address lacks, which the MCP library
   refuses" (item 535, commit `bb379fddd`, `src/dotagent/mcp/catalogue.py`'s docstring); still left out on 2026-12-02
-  (`roadmap/2461.md`, PR #1643). On 2026-12-05, the deprecated `https://mcp.semgrep.ai/mcp` metadata still
-  reported the issuer mismatch and advertised client ID metadata documents. Semgrep's current endpoint is
-  `https://semgrep.dev/api/mcp`, but its discovery was not verified (`roadmap/2656.md`).
-- **Why it failed:** On the deprecated endpoint, protected-resource metadata named
-  `https://login.semgrep.dev/`, while that server's authorization metadata named `https://login.semgrep.dev`; the
-  pinned MCP SDK rejects this mismatch. The current documented endpoint's discovery has not been verified, so this
-  failure is not established for that endpoint.
-- **Would make it possible:** Verify discovery on Semgrep's current endpoint and address any first blocker it shows.
-  For the deprecated endpoint, Semgrep could align the two issuer strings; its advertised client ID metadata support
-  does not bypass issuer validation.
+  (`roadmap/2461.md`, PR #1643). Item 2929 (`roadmap/2929.md`) normalized root trailing slashes on PRM discovery and
+  added optional `client_metadata_url` (CIMD) config, lifting the root-slash issuer rejection; live sign-in on
+  `https://semgrep.dev/api/mcp` remains unverified.
+- **Why it failed:** Historically blocked by the root trailing-slash issuer mismatch on the deprecated endpoint and by
+  requiring a client ID metadata document; the root-slash mismatch is now normalized by `DotOAuthClientProvider`, while
+  discovery and live sign-in on Semgrep's current endpoint (`https://semgrep.dev/api/mcp`) have not yet been verified.
+- **Would make it possible:** Re-run discovery on `https://semgrep.dev/api/mcp` and complete a live sign-in in Settings
+  › Connectors (using a hosted `client_metadata_url` if Semgrep still requires CIMD).
 - **Re-run:** `dotx impossible check --id mcp-semgrep`
 - **Check:** `mcp-sign-in https://semgrep.dev/api/mcp`
 
@@ -150,11 +148,13 @@ An entry that a later change makes possible is taken out by that change.
 - **Asked:** connect Replicate's MCP server (`https://mcp.replicate.com/mcp`), signed in with Dot's own client.
 - **Evidence:** left out on 2026-10-22 for the issuer's slash (item 535, commit `bb379fddd`,
   `src/dotagent/mcp/catalogue.py`'s docstring, `roadmap/535.md`); still left out on 2026-12-02 (`roadmap/2461.md`,
-  PR #1643).
-- **Why it failed:** as Semgrep's: the authorization server its protected resource metadata names and the issuer its
-  own metadata gives differ by a trailing slash, and the MCP library stops the sign-in.
-- **Would make it possible:** Replicate naming its authorization server the same way in both places, or the MCP library
-  taking the two as one.
+  PR #1643). Item 2929 (`roadmap/2929.md`) normalized root trailing slashes in `DotOAuthClientProvider`, lifting that
+  issuer mismatch; live end-to-end sign-in in Settings › Connectors has not yet been verified.
+- **Why it failed:** Previously stopped by the root trailing-slash difference between protected-resource metadata and
+  authorization-server metadata; item 2929 normalizes root slashes, and the entry remains until a live sign-in on
+  Replicate succeeds.
+- **Would make it possible:** Re-running `dotx impossible check --id mcp-replicate` and verifying a live sign-in in
+  Settings › Connectors.
 - **Re-run:** `dotx impossible check --id mcp-replicate`
 - **Check:** `mcp-sign-in https://mcp.replicate.com/mcp`
 
