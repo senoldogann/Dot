@@ -417,7 +417,7 @@
 
 /* The line of a step that waits on something (item 1909, Dot Next's WaitingLine): the terminal's mark, "Waiting · <on
    what>" and Details, one quiet row where the work line stands, which stands aside while it shows (`data-waiting`).
-   Stop is the composer's alone on both. */
+   The run's Stop stands beside either (`.work-stop`, item 2950). */
 .work-waiting {
   display: none;
   align-items: center;
@@ -461,6 +461,60 @@
 
 .work-waiting .tool-end-wait[hidden] {
   display: none;
+}
+
+/* The run's Stop (item 2950, the owner's decision of 2026-12-08: the composer's send stays Send while the run works): a
+   small button in the danger colour at the right end of the live status line, which it stands on whenever the line or the
+   waiting line shows (the line keeps room for it), and on a line of its own where the line stands aside (words streaming,
+   an ask, "Every step"). It is a sibling of the line, which is a button itself. */
+.work-stop {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: fit-content;
+  margin-inline-start: auto;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3);
+  min-height: 28px;
+  border: 1px solid var(--bad-border);
+  border-radius: var(--radius-pill);
+  background: var(--bad-weak);
+  color: var(--bad);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.work-stop[hidden] {
+  display: none;
+}
+
+.work-stop .icon {
+  width: 12px;
+  height: 12px;
+  fill: currentcolor;
+  stroke: none;
+}
+
+@media (hover: hover) {
+  .work-stop:hover {
+    border-color: var(--bad);
+  }
+}
+
+/* On the line: one row with the words, over its right end, which keeps the room. */
+:root:is([data-work="status"], [data-work="messages"]) .work-status[data-state="working"]:not([data-waiting]) ~ .work-stop,
+:root:is([data-work="status"], [data-work="messages"]) .work-waiting[data-shown] + .work-stop {
+  /* The Stop's own 28 px and the hairline under it: it stands on the line's row, not under it. */
+  margin-top: calc(-28px - var(--space-half));
+  margin-bottom: var(--space-half);
+  position: relative;
+}
+
+:root:is([data-work="status"], [data-work="messages"]) .work-status[data-state="working"][data-stoppable="true"] {
+  box-sizing: border-box;
+  width: 100%;
+  padding-inline-end: 84px;
 }
 
 .typing-dots > span {

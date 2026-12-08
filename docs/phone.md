@@ -501,7 +501,7 @@ capsule of glass (a blurred translucent surface with a solid one where the brows
 by hairlines and each at least 44 px tall, in the middle of the dock, with the way down a round button beside it and
 never a layer over it. Its segments are the run's status while it is more than work (**Waiting for you**,
 **Waiting for 2 helpers** while the run has stopped for them, or **Chat updates interrupted** if only the chat stream
-drops; a run that simply works has none, and the capsule no Stop, item 2105: the composer's send is the Stop), its
+drops; a run that simply works has none, and the capsule no Stop, item 2105: the run's Stop is on its live status line, item 2950; the composer's send stays Send), its
 plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), **1 queued**,
 **1 running** and, for a bot with another chat, **Chats** (item 2722: the number of its other chats that work, wait for you or
 are unread), each there only while it has something to say, and with none the capsule is not drawn at all. A

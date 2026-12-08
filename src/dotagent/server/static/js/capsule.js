@@ -4,7 +4,7 @@
 // in the queue. Each part is the way to where it is told of. It says neither what the run does now, which the
 // conversation shows, nor how many commands run in the chat, which stand right under it (item 360). The line shows on
 // every width while one of its parts has something to say, and goes once none has; a part comes and goes as what it
-// tells does. The run is stopped from the composer's send alone, a Stop while the box is empty (item 120); once it is
+// tells does. The run is stopped from the Stop on its live status line (item 2950; item 120 had it as the composer's send); once it is
 // pressed the line says it stops until the run ends.
 
 import { el, setText } from "./dom.js";
@@ -78,7 +78,7 @@ export function createCapsule({ onWork, onHelpers, onQueued }) {
     );
     // How the helpers stand, and whether the run waits on them or they work on in the background, in the helpers' part's
     // name (item 2251): the line that said it over the composer, with the first helper's goal, Details and a second Stop,
-    // is gone (the owner, 2026-11-30: "it looks ugly"); the part opens the Lineage, the composer's send is the Stop.
+    // is gone (the owner, 2026-11-30: "it looks ugly"); the part opens the Lineage, the Stop is on the run's live status line.
     const told = waitsNow ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : letGo > 0 ? (team ? tCount(letGo, "capsule.membersOne", "capsule.membersMany") : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany")) : "";
     const flock = flockState(statuses);
     helpers.setAttribute("aria-label", told === "" ? flock : `${flock}. ${told}`);
