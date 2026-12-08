@@ -1,11 +1,12 @@
 """Stop in the send button's place (item 120): while a run works and the box is empty, the run page's send is a Stop in
-the danger colour; a typed word brings the send back, as Queue (item 148), and pressed, the Stop cancels the run, after
-which the send follows up. The top bar keeps the face, the name (on a phone the chat's title) and the panel's switch;
-there is no emergency stop in the bar. A scripted run waits in a shell command, served by a real server, wide and on
-a phone, light and dark."""
+the danger colour; a typed word brings the send back, as the steer into the running task (item 2772; Queue, item 148,
+only for a run another process drives), and pressed, the Stop cancels the run, after which the send follows up. The top
+bar keeps the face, the name (on a phone the chat's title) and the panel's switch; there is no emergency stop in the
+bar. A scripted run waits in a shell command, served by a real server, wide and on a phone, light and dark."""
 
-# Test-change: The send names its press as Dot Next's does (item 2664): "Queue: starts after this task" over a run at
-# work, and "Send" once it is over.
+# Test-change: The send names its press as Dot Next's does (item 2664): "Send now into the running task" over a run at
+# work, which a typed message steers (item 2772; "Queue: starts after this task" is kept for a run another process
+# drives), and "Send" once it is over.
 
 import asyncio
 import time
@@ -144,10 +145,10 @@ async def test_the_send_is_the_runs_stop_while_the_box_is_empty_and_the_top_bar_
                 await page.wait_for_timeout(_SETTLE_MS)
                 await page.screenshot(path=str(tmp_path / f"stop-{width}-{scheme}.png"))
                 await box.fill("Look at the other file too")
-                await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
+                await expect(send).to_have_attribute("aria-label", "Send now into the running task")
                 await expect(page.locator(".dock .composer[data-stop]")).to_have_count(0)
-                # The box shows no choice of where a message goes: the send's name says it, and
-                # a queued message can still be sent into the task.
+                # The box shows no choice of where a message goes: a message to a run at work steers it, and
+                # the send's name says so.
                 await expect(page.get_by_role("radiogroup", name="What your message does")).to_have_count(0)
                 await page.wait_for_timeout(_SETTLE_MS)
                 await page.screenshot(path=str(tmp_path / f"queue-{width}-{scheme}.png"))

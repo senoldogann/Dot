@@ -53,9 +53,9 @@ PIN_EVENT: str = "prompt_pin"
 REPIN_CHARS: int = 6_000
 
 # Why a run's instructions are the chat's kept ones ("kept") or were written again: the chat's first run, rules that
-# differ, kept instructions that hold a value Dot holds as a secret now, a history written anew, differences grown
-# long.
-PinReason = Literal["kept", "first", "rules", "secret", "history", "size"]
+# differ, kept instructions that hold a value Dot holds as a secret now, a line removed from what Dot knows of the
+# owner ("memory", item 2927), a history written anew, differences grown long.
+PinReason = Literal["kept", "first", "rules", "secret", "memory", "history", "size"]
 
 
 class PromptPin(FrozenModel):
@@ -141,6 +141,17 @@ def holds_secret(pin: PromptPin, held: Sequence[str]) -> bool:
     return any(mask_known(text, held) != text for text in pin.pinned.values())
 
 
+def _memory_removed(pin: PromptPin, now: Mapping[str, str]) -> bool:
+    """Whether any line of the owner's ``memory`` section that ``pin`` kept is no longer present in ``now`` (item
+    2927): keeping the pin would keep sending deleted profile lines to the provider and repeat them verbatim under
+    ``No longer:`` in chat history."""
+    was: list[str] = _listed(pin.pinned.get("memory", ""))
+    if not was:
+        return False
+    standing: set[str] = set(_listed(now.get("memory", "")))
+    return any(line not in standing for line in was)
+
+
 def pin_prompt(
     sections: Sequence[PromptSection],
     rules: str,
@@ -163,6 +174,8 @@ def pin_prompt(
         if pin.rules != rules
         else "secret"
         if holds_secret(pin, held)
+        else "memory"
+        if _memory_removed(pin, now)
         else "history"
         if pin.version != version
         else "size"

@@ -401,7 +401,8 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    mailer of the command line; an MCP tool that invites, shares, answers an invitation or asks a person for access too,
    item 2440: Google Calendar's `respond_to_event`, `create_event` with attendees and `update_event` adding some,
    Drive's `request_access`, a tool named `invite_…`, `share_…`, `add_permission` or `request_reviewers`) and a post
-   in your name (`public_post`) wait for a yes in every mode that asks, whatever your rules say: yours in `supervised`
+   in your name (`public_post`, including code-host posts such as `gh pr comment`, `gh pr create`, `gh issue create`,
+   `gh release create` and `gh gist create`, item 2927) wait for a yes in every mode that asks, whatever your rules say: yours in `supervised`
    and `ask`, the main model's in `auto`, where it answers the policy's questions; only a rule that hands the step to
    you is stricter. A rule that allows it does not answer for you. A login
    filled from your 1Password (`vault_fill`, item 493, below) is guarded the same way, except that in `auto` you answer
