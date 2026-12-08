@@ -8,6 +8,7 @@ import { noteRefused } from "./linkfacts.js";
 import { loadOwnThemes } from "./appearance/own.js";
 import { loadAssistant } from "./assistant.js";
 import { applyStoredSettings } from "./appearance/settings.js";
+import { applyStoredAppIcon, currentAppIcon, onAppIconChange } from "./appicon.js";
 import { forgetSentPictures } from "./attachments.js";
 import { reportDismissed, setPageTitle, watchAttention } from "./attention.js";
 import { createLeaveGuard } from "./leaveguard.js";
@@ -896,11 +897,19 @@ applyStoredScheme();
 applyStoredDensity();
 applyStoredWork();
 applyStoredSettings();
+applyStoredAppIcon();
 followBarColour();
+/** Register the service worker at an address that names the language and the app icon its pushes wear. */
+function registerWorker() {
+  navigator.serviceWorker
+    .register(`sw.js?lang=${uiLanguage()}&icon=${currentAppIcon()}`)
+    .catch((error) => console.warn("the service worker could not be registered", error));
+}
 // The service worker keeps the shell files for when the Mac is out of reach and shows the pushes of the daemon; a
-// browser that has none (or an insecure address) simply has neither.
+// browser that has none (or an insecure address) simply has neither. Another app icon registers it again (item 2970).
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register(`sw.js?lang=${uiLanguage()}`).catch((error) => console.warn("the service worker could not be registered", error));
+  registerWorker();
+  onAppIconChange(registerWorker);
   // A tap on a notification brings this window to the front and tells it the route to open (sw.js, item 1070): the
   // chat that asks, or the page the notification is about. Only Dot's own worker, of this origin, says so.
   navigator.serviceWorker.addEventListener("message", (event) => {

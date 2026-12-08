@@ -26,6 +26,12 @@ TR: dict[str, str] = {
     "Tasks Dot starts by itself": "Dot'un kendiliğinden başlattığı görevler",
     "The apps and services Dot works with": "Dot'un çalıştığı uygulamalar ve hizmetler",
     "The keys of the AI services": "Yapay zekâ hizmetlerinin anahtarları",
+    # Item 2970: Settings › Appearance › App icon.
+    "App icon": "Uygulama simgesi",
+    "appIcon.minimal": "Sade",
+    "Plush": "Pelüş",
+    "The icon of Dot Next on this iPhone's Home Screen.": "Dot Next'in bu iPhone'un ana ekranındaki simgesi.",
+    "The icon could not be changed: %@": "Simge değiştirilemedi: %@",
     # Item 2936: the banner over the live picture while Dot waits on the owner.
     "+%lld more": "+%lld tane daha",
     "Opens the question over the live picture.": "Soruyu canlı görüntünün üstünde açar.",

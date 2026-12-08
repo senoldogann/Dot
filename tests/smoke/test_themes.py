@@ -1,11 +1,13 @@
 """Themes (item 126): Settings › Appearance holds the colour scheme as three miniatures and the themes as a gallery of
 cards with a light and a dark orb; every theme, Dot's two looks and six palettes, holds Dot's contrast rule in both
 schemes as the browser paints it; a theme for light and another for dark ride on the page element and are there before
-the first paint after a reload; ⌥⌘A opens the tab and ⇧⌥⌘A steps through the schemes."""
+the first paint after a reload; ⌥⌘A opens the tab and ⇧⌥⌘A steps through the schemes. The app icon chosen there (item
+2970) is the tab's and the home screen's, and the service worker's pushes wear it."""
 
 # Test-change: The default grouping follows the iPhone across themes and the reset uses layout defaults.
 
 import asyncio
+import base64
 import re
 import time
 from collections.abc import AsyncIterator
@@ -21,7 +23,7 @@ from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.runtime import Runtime, build_runtime, close_runtime
-from dotagent.server.app import create_app
+from dotagent.server.app import STATIC_DIR, create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
@@ -370,4 +372,55 @@ async def test_the_gallery_opens_on_the_theme_in_use_in_line_with_the_card(
     assert abs(shown[0]["left"] - gallery["hint"]) <= 1, (shown[0], gallery["hint"])
     assert any(card["left"] < gallery["right"] < card["right"] for card in gallery["cards"]), gallery
     assert gallery["bar"] == 0, gallery
+    await page.close()
+
+
+# The address of the tab's icon, and of the script of the service worker this page registered.
+_TAB_ICON: str = "document.querySelector('link[rel=\"icon\"]').href"
+_WORKER: str = """async () => {
+  const registration = await navigator.serviceWorker.getRegistration();
+  const worker = registration?.installing ?? registration?.waiting ?? registration?.active;
+  return worker?.scriptURL ?? "";
+}"""
+
+
+async def _wears(page: Page, script: str, part: str) -> None:
+    """Wait until what ``script`` reads holds ``part``; ``wait_for_function`` errors under Dot's policy."""
+    deadline: float = time.monotonic() + 10
+    seen: str = await page.evaluate(script)
+    while part not in seen and time.monotonic() < deadline:
+        await asyncio.sleep(0.1)
+        seen = await page.evaluate(script)
+    assert part in seen, f"{script} reads {seen[:120]}, not {part[:40]}"
+
+
+async def test_the_app_icon_chosen_here_is_the_tabs_the_home_screens_and_the_pushes(
+    browser: Browser, client: httpx.AsyncClient, tmp_path: Path
+) -> None:
+    page: Page = await _appearance(browser, client)
+    minimal = page.locator('.app-icon-card[data-app-icon="minimal"]')
+    plush = page.locator('.app-icon-card[data-app-icon="plush"]')
+    await expect(minimal).to_have_attribute("aria-pressed", "true")
+    await expect(plush).to_have_attribute("aria-pressed", "false")
+    await minimal.scroll_into_view_if_needed()
+    await page.screenshot(path=str(tmp_path / "app-icon-minimal.png"))
+    await plush.click()
+    await expect(plush).to_have_attribute("aria-pressed", "true")
+    await expect(minimal).to_have_attribute("aria-pressed", "false")
+    await page.mouse.move(0, 0)
+    await page.locator(".app-icon-cards").evaluate("(cards) => cards.scrollIntoView({ block: 'center' })")
+    await page.evaluate("Promise.all(document.getAnimations().map((animation) => animation.finished))")
+    await page.screenshot(path=str(tmp_path / "app-icon-plush.png"))
+    touch = page.locator('link[rel="apple-touch-icon"][sizes="180x180"]')
+    await expect(touch).to_have_attribute("href", "/icons/plush/touch-icon-180.png")
+    picture: str = base64.b64encode((STATIC_DIR / "icons" / "plush" / "favicon-64.png").read_bytes()).decode("ascii")
+    # The tab's icon is an SVG document with the picture inside it, its characters escaped as an address escapes them.
+    await _wears(page, f"decodeURIComponent({_TAB_ICON})", picture)
+    await _wears(page, _WORKER, "icon=plush")
+    # The choice is this browser's: it holds after a reload.
+    await page.reload()
+    await expect(page.locator('.app-icon-card[data-app-icon="plush"]')).to_have_attribute("aria-pressed", "true")
+    await expect(touch).to_have_attribute("href", "/icons/plush/touch-icon-180.png")
+    await page.locator('.app-icon-card[data-app-icon="minimal"]').click()
+    await expect(touch).to_have_attribute("href", "/icons/touch-icon-180.png")
     await page.close()
