@@ -73,10 +73,12 @@ message the line is not there. A step that waits on something is said on a quiet
 (item 1909, as Dot Next's `WaitingLine` draws it): the terminal's mark, “Waiting · pull request #554 is merged” and
 **Details**, which opens the run's Outcome in the side panel, while the work line stands aside; Stop is the composer's
 alone on both surfaces. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
-over and took a step of its own, the line stays as the fold of that work: “Worked for 2m 14s”, how long it took, with a
+over and took a step of its own, the line can stay as the fold of that work: “Worked for 2m 14s”, how long it took, with a
 chevron that points down once the steps are open (item 2662, as Dot Next folds a finished stretch of work; item 1904:
-the reading is how long, the steps a tap away), pressed to show the steps and again to fold them back; a run that took
-no step of its own leaves no line. **Show steps** also stands in the answer's foot, beside the copy, the speaker
+the reading is how long, the steps a tap away), pressed to show the steps and again to fold them back. On the Mac it is
+there only with Settings › General › Chat › **Show working time** on, which is off until turned on (item 2861: the
+owner's ask, kept in this browser as `dot.workTime`; Dot Next's line is as it was); a run that took no step of its own
+leaves no line either way. **Show steps** also stands in the answer's foot, beside the copy, the speaker
 and the time, where the pointer rests (item 842; on a touch screen it is a row of the sheet a hold of the answer opens, item 1064),
 and turns to *Hide steps* once
 pressed. Approvals, questions, notes and the messages stay in sight either way; the changes of the memory stand with the

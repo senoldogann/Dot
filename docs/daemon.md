@@ -1068,7 +1068,8 @@ left it, once the run has ended.
 **Settings** (`#/settings`) is one page with tabs: **General** (Dot's name and yours, Dot's own look, desktop
 notifications, the **Messages** card's keys, the Chat card's "Show what ran without asking", which is off until turned on: off, a
 chat leaves out the lines of the decisions the reviewer made, while a refusal still shows; a step yolo let through
-draws no line either way (items 346, 362 and 500, kept in this browser), and **Sign out of this browser**),
+draws no line either way (items 346, 362 and 500, kept in this browser), and its "Show working time", off until turned
+on: the line "Worked for 2m 14s" under a finished run's answer (item 2861, kept in this browser as `dot.workTime`), and **Sign out of this browser**),
 **Appearance** (the look
 of this browser, below), **AI services** (the AI services Dot signs in to, one card: each on its tile with the tail of its key and a dot
 that says whether it is signed in, and the one chosen with its key, the page where it is made and the models it brings
