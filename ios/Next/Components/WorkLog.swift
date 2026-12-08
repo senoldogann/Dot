@@ -528,6 +528,32 @@ struct WorkReportRow: View {
     }
 }
 
+/// A member's late reply in a group chat (item 2912) as its own message, where a grey folded line stood: the member's
+/// face and name over its words, in the chat's bubble and Markdown (`AnswerBody`, which makes the files it names chips),
+/// as a bot's answer in its own chat is drawn.
+struct MemberMessageRow: View {
+    let report: HelperReport
+    let look: AgentLook?
+
+    var body: some View {
+        let name: String = report.agentName ?? ""
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            HStack(spacing: Space.xs) {
+                BotFace(id: report.agentId ?? "", look: look, size: 20)
+                Text(name).textRole(.label).fontWeight(.semibold).foregroundStyle(Tone.secondary)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(name)
+            .accessibilityAddTraits(.isHeader)
+            DotBubble(blank: report.report.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
+                AnswerBody(markdown: report.report, writing: false)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityIdentifier("memberMessage")
+    }
+}
+
 /// The folded line of a helper's report (item 2899), the web's `reportNote` title: the bot's name when a bot's reply is
 /// the report, else "A helper".
 func helperReportHead(_ report: HelperReport) -> String {
