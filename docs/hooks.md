@@ -102,6 +102,14 @@ template, the fields and the calls a minute. The address and the secret are show
 secret then, nothing shows it again. **Rotate secret** gives a new one, shown once; calls signed with the old one are
 refused from then on. A hook can be switched off (its calls are refused, and listed) and deleted.
 
+**Test with a sample** (in the New hook dialog) shows what a run would be given before you make the hook. Dot builds a
+sample call from the fields you named, a made-up value at each dotted path (a secret's form for a name such as `token`
+or `password`, so the masking shows), and lists each field as **Kept**, **Masked** (a secret in it is hidden, as for a
+real call) or **Missing**, then the words the run would read first. Everything else a call carries is left out. It is
+only a sample: it starts no work and saves nothing, and it asks the same of the API as the other hook routes do
+(`POST /api/hooks/preview`, the installation's token alone). Dot Next has no hook setup, since only the Mac changes
+hooks, so it has no preview either.
+
 The same from the terminal:
 
 ```bash

@@ -875,62 +875,6 @@ a.stage-name-link {
   font-weight: var(--weight-label);
 }
 
-/* A chat's last activity at the right of its first line, in figures of one width (item 121). */
-.side-age {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-/* What a row whose run works shows at its right, where its age sits at rest (item 122), as DotNext's rows do (item
-   1920, `LiveMark`): three 4 px dots 4 px apart in the muted ink that brighten in turn over --motion-dots, all at 60 % under reduced
-   motion. The row's last line says Working…; what waits for the owner keeps its age. */
-.side-live {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-1);
-  min-width: 20px;
-  height: var(--leading-xs);
-}
-
-.side-live > span {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--muted);
-  opacity: 0.3;
-  animation: side-live-lit var(--motion-dots) steps(1, end) infinite;
-  animation-play-state: var(--endless);
-}
-
-.side-live > span:nth-child(2) {
-  animation-delay: calc(var(--motion-dots) / 3);
-}
-
-.side-live > span:nth-child(3) {
-  animation-delay: calc(var(--motion-dots) * 2 / 3);
-}
-
-@keyframes side-live-lit {
-  0% {
-    opacity: 1;
-  }
-  33.333% {
-    opacity: 0.3;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .side-live > span {
-    animation: none;
-    opacity: 0.6;
-  }
-}
-
 /* The button that starts choosing chats to delete, at the right of the list's first label (item 855): the chats have no
    heading of their own. Over the chats, which have no label (item 2763), it has a line the height of a label's. */
 .side-recent {
@@ -1065,9 +1009,8 @@ a.stage-name-link {
   flex-direction: column;
 }
 
-/* A chat's row, three quiet lines as the reference app's: its agent's badge and name with the run's age or state at the right; the
-   chat's title; and a last line of marks (a loop), the team, what it delegated, its last words and the dot of
-   a chat that is unread. The list rests: nothing in it moves. */
+/* A chat's row, two lines (the owner's ask of 2026-12-08): its agent's face and name with the dot of an unread chat at the
+   right, and the chat's title. The list rests: nothing in it moves. */
 .side-chat > .side-run,
 .side-pick {
   align-items: flex-start;
@@ -1279,67 +1222,7 @@ a.stage-name-link {
   font-weight: var(--weight-title);
 }
 
-/* The chat's last line, one line whatever it holds (item 510): the marks, the words cut with an ellipsis and, at the end,
-   the dot of an unread chat. */
-.side-chat-last {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-}
-
-.side-chat-words {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* A row whose run waits on its helpers (item 2010) says so in its last line, shimmering as the line of the work does;
-   one that rests while something works for it in the background says it quietly. */
-.side-chat-words.side-chat-live {
-  background: linear-gradient(90deg, var(--muted) 30%, var(--text) 50%, var(--muted) 70%);
-  background-size: 200% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: shimmer var(--motion-shimmer) linear infinite;
-  animation-play-state: var(--endless);
-}
-
-/* A row that waits for you (item 836) says "Needs you" in its last line, in the text's ink and the label's weight, as
-   DotNext's rows do (item 1920). */
-.side-chat-last.side-chat-waits {
-  color: var(--text);
-  font-weight: var(--weight-label);
-}
-
-/* The team a chat is with (item 610), ahead of its last words: its name keeps a share of the line and gives way to the
-   words past half of it. */
-.side-chat-team {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 50%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--text-2);
-  font-weight: var(--weight-label);
-}
-
-.side-chat-team:not(:last-child)::after {
-  content: " ·";
-  color: var(--faint);
-  font-weight: var(--weight-text);
-}
-
-/* An unread chat (item 131): the accent's dot at the end of its last line, large enough to see (item 2731). */
+/* An unread chat (item 131): the accent's dot at the right of its first line, large enough to see (item 2731). */
 .side-unread {
   flex: none;
   width: 10px;
@@ -1347,18 +1230,6 @@ a.stage-name-link {
   margin-left: auto;
   border-radius: var(--radius-pill);
   background: var(--accent);
-}
-
-/* An unread chat whose work ended (item 2731): Done, in the accent, before its last words. */
-.side-done {
-  flex: none;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-  font-weight: var(--weight-label);
 }
 
 /* The chip under the search that narrows the list to the unread chats (item 2731), and the count beside the way back that
@@ -1398,42 +1269,6 @@ a.stage-name-link {
 
 .side-opener-count {
   min-width: 32px;
-}
-
-/* The mark of a chat that asks again by itself (item 580): a small line icon in the muted ink, before the last words;
-   the row's name says it to a screen reader. */
-.side-loop,
-.side-unverified {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  color: var(--muted);
-}
-
-/* A chat unread whose latest run ended not verified (item 2264): the amber of what waits on the owner's look, as the
-   phone's status. */
-.side-unverified {
-  color: var(--warn);
-}
-
-.side-loop .icon,
-.side-unverified .icon {
-  width: 12px;
-  height: 12px;
-}
-
-/* What a row delegated (item 507), one count: the users mark and how many, the ink of a row's words. */
-.side-helpers {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-
-.side-helpers .icon {
-  width: 12px;
-  height: 12px;
 }
 
 /* Inside the desktop shell (item 88) the system draws the traffic lights over the top left of the page, where the
@@ -1517,7 +1352,7 @@ a.stage-name-link {
   /* A phone reads at the reading size (item 329: nothing under 13 px, nine characters in ten at 15 or more): the lines
      of a row, the labels of the groups and the dock say what they say in the size of the title, and the badge's two
      letters, a mark, stay small. */
-  :is(.side-title, .side-run-goal, .side-chat-top, .side-chat-last, .side-age, .side-label, .side-note, .side-show-more) {
+  :is(.side-title, .side-run-goal, .side-chat-top, .side-label, .side-note, .side-show-more) {
     font-size: var(--text-md);
     line-height: var(--leading-ui);
   }
@@ -1778,10 +1613,10 @@ a.stage-name-link {
 }
 
 /* The bots and the group chats are rows of the one list (items 2256 and 2780), drawn as the phone's home draws them: each
-   its drawn face (a group chat's bots overlapping), its name over one line of where it stands, the age and the unread
-   dot at its right. The rows have the chats' rhythm, a face of 28 px where a chat's badge is 20. */
+   its drawn face (a group chat's bots overlapping), its name and the unread dot at its right (the owner's ask of
+   2026-12-08: nothing else). The rows have the chats' rhythm and their face is a chat's badge's size, 20 px (every icon in the list is one size). */
 /* A bot's or a group chat's row with the button of its menu (item 2326, sidebots.js `withMenu`), as a chat's row has it:
-   shown where the pointer rests or the focus is, over the age and the dot it hides. On a touch screen a hold opens the
+   shown where the pointer rests or the focus is, over the dot it hides. On a touch screen a hold opens the
    menu, as the phone's home does, and the button is left to a screen reader, out of sight. */
 .side-bot-row {
   position: relative;
@@ -1876,13 +1711,13 @@ a.stage-name-link {
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
 .side-bot-face .avatar {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
 /* A group chat's faces: two of its bots in the square a bot's face takes, one up at the left and one down at the
@@ -1890,14 +1725,14 @@ a.stage-name-link {
 .side-team-faces {
   position: relative;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
 .side-team-faces .avatar {
   position: absolute;
-  width: 18px;
-  height: 18px;
+  width: 13px;
+  height: 13px;
 }
 
 .side-team-faces .avatar:first-child {
@@ -1916,16 +1751,9 @@ a.stage-name-link {
   height: 100%;
 }
 
-/* In a chat's row the square is the badge's, 20 px, and the two faces 13 px. */
+/* In a chat's row the square is the badge's: the same 20 px, drawn as a block. */
 .side-badge-face.side-team-faces {
   display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.side-badge-face.side-team-faces .avatar {
-  width: 13px;
-  height: 13px;
 }
 
 .side-bot-words {
@@ -1935,46 +1763,20 @@ a.stage-name-link {
   min-width: 0;
 }
 
-.side-bot-name,
-.side-bot-line {
+.side-bot-name {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.side-bot-name {
   color: var(--text);
   font-size: var(--text-sm);
   line-height: var(--leading-sm);
   font-weight: var(--weight-label);
 }
 
-.side-bot-line {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-}
-
-.side-bot[data-state="needs"] .side-bot-line {
-  color: var(--text);
-  font-weight: var(--weight-label);
-}
-
 .side-bot-meta {
   display: flex;
   flex: none;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-}
-
-.side-bot-meta > span[aria-label] svg {
-  display: block;
-  width: 12px;
-  height: 12px;
+  align-items: center;
 }
 
 .side-bot-unread {
@@ -1987,7 +1789,7 @@ a.stage-name-link {
 /* A phone reads the bots' rows at the reading size, as the chats' rows (item 329): after their own sizes above, so that
    these win. */
 @media (max-width: 720px) {
-  :is(.side-bot-name, .side-bot-line, .side-bot-meta) {
+  :is(.side-bot-name, .side-bot-meta) {
     font-size: var(--text-md);
     line-height: var(--leading-ui);
   }
