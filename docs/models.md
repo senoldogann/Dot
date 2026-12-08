@@ -86,15 +86,16 @@ can use actions may be one, your Claude plan's included; the efforts are `effort
 the riskiest changes, `high_risk` (item 2617, [Command line](command-line.md#code-review-before-a-push)), is set the
 same way.
 
-**Context** (items 2729 and 2823). Dot normally uses a budget of 400,000 tokens. For a local Ollama model, it uses
+**Context** (items 2729, 2823 and 2925). Dot normally uses a budget of 400,000 tokens. For a local Ollama model, it uses
 the smaller of that budget and the window it requests via `num_ctx`; a cloud model, Ollama's too, keeps the 400,000
 (`num_ctx_cloud` is only what Dot asks the server for). Dot shortens older tool output at 60% of that budget and
 summarises older messages at 85%. A summary must leave the prompt smaller: Dot keeps as many of the newest messages as
 the window leaves room for, shortens their largest tool results if the latest exchange alone is too big, and stops the
 run with an error that names `num_ctx` when even that does not fit, instead of summarising again. If another provider
-rejects the prompt because it is too long, Dot shortens the history and retries the same step once if it can make the
-prompt smaller. Dot does not discard the latest exchange to make it fit. [Tools](runs.md#tools) explains what Dot keeps
-when it summarises.
+rejects the prompt because it is too long, Dot shortens the history (trying a gentler target if halving would not leave
+room for the fixed prompt and tools), remembers a provider-stated smaller ceiling for that model for the rest of the
+run, and retries the same step once if it can make the prompt smaller. Dot does not discard the latest exchange to make
+it fit. [Tools](runs.md#tools) explains what Dot keeps when it summarises.
 
 The web **Chat size** ring and the iPhone's **Chat space used** still show the usual 400,000-token budget. Older
 settings for a custom context (`[agent] context_tokens`, `[agent] context_most_tokens`, `[models.context]`,
