@@ -51,6 +51,54 @@ _filled: frozenset[str] = frozenset()
 _filled_lock: threading.Lock = threading.Lock()
 
 
+# Stat-keyed cache for ``<home>/.env`` (item 2926): avoids re-reading and re-parsing the file on every tool call while
+# staying exact across atomic replacements (new inode), cross-device symlink swaps (dev), permission/metadata edits
+# (mode, ctime_ns), content edits (mtime_ns, size) and ``DOT_HOME`` switches.
+_env_cache_lock: threading.Lock = threading.Lock()
+_env_cache_key: tuple[str, int, int, int, int, int, int] | None = None
+_env_cache_values: dict[str, str] = {}
+
+
+def _env_stat_key(path: Path, stat: os.stat_result) -> tuple[str, int, int, int, int, int, int]:
+    return (str(path), stat.st_dev, stat.st_ino, stat.st_mode, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
+
+
+def _read_env_file_cached(path: Path) -> dict[str, str]:
+    """Parse ``path`` as a dotenv file, reusing the last parsed dict when the path's stat signature is unchanged.
+    Returns ``{}`` only when the file does not exist (clearing any cached values); permission or I/O errors propagate so
+    masking never fails open."""
+    global _env_cache_key, _env_cache_values
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        _invalidate_env_cache()
+        return {}
+    key = _env_stat_key(path, stat)
+    with _env_cache_lock:
+        if _env_cache_key == key:
+            return dict(_env_cache_values)
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            fstat = os.fstat(handle.fileno())
+            text: str = handle.read()
+    except FileNotFoundError:
+        _invalidate_env_cache()
+        return {}
+    parsed: dict[str, str] = parse_env_file(text)
+    fstat_key = _env_stat_key(path, fstat)
+    with _env_cache_lock:
+        _env_cache_key = fstat_key
+        _env_cache_values = parsed
+    return dict(parsed)
+
+
+def _invalidate_env_cache() -> None:
+    global _env_cache_key, _env_cache_values
+    with _env_cache_lock:
+        _env_cache_key = None
+        _env_cache_values = {}
+
+
 class SecretState(FrozenModel):
     """A secret described without its value: ``source`` is where the value :func:`resolve_secret` returns comes from
     (``None``: no source has one), ``saved`` whether ``<home>/.env`` holds a value, and ``tail`` the last characters of
@@ -128,6 +176,7 @@ def _write_env_file(path: Path, text: str) -> None:
         with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
             handle.write(text)
         os.replace(temporary, target)
+        _invalidate_env_cache()
     except OSError:
         Path(temporary).unlink(missing_ok=True)
         raise
@@ -152,9 +201,7 @@ def remove_env_value(path: Path, name: str) -> bool:
 
 
 def _from_env_file(path: Path, name: str) -> str | None:
-    if not path.exists():
-        return None
-    return parse_env_file(path.read_text(encoding="utf-8")).get(name)
+    return _read_env_file_cached(path).get(name)
 
 
 def _from_keychain(name: str) -> str | None:
@@ -255,8 +302,7 @@ def known_secrets(*, filled: bool) -> tuple[str, ...]:
     an outcome that differs by whether a guess is the value tells the run the value (the checks of items 525 and 621).
     A caller that does both refuses by false and then stores or shows the text with every value masked
     (:func:`mask_filled`, or true)."""
-    path: Path = env_file_path()
-    saved: dict[str, str] = parse_env_file(path.read_text(encoding="utf-8")) if path.exists() else {}
+    saved: dict[str, str] = _read_env_file_cached(env_file_path())
     held: frozenset[str] = _filled if filled else frozenset()
     values: set[str] = {value for value in (*_resolved, *held, *saved.values()) if len(value) >= KNOWN_SECRET_MIN_CHARS}
     return tuple(sorted(values, key=len, reverse=True))

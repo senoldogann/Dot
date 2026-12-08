@@ -2244,6 +2244,11 @@ class Store:
         # What the events of each model's newest finished runs counted (item 1918), by model and run, with how many
         # events the run held: reading every run's events took a second and more at every run's start.
         self._run_counts: dict[str, dict[str, tuple[int, RunEventCounts]]] = {}
+        # Cached policy rules (item 2926): ``list_rules`` runs on every tool call; guarded by ``PRAGMA data_version``
+        # for cross-process commits on shared ``dot.sqlite3`` and invalidated around local mutations.
+        self._rules_cache: tuple[RuleRecord, ...] | None = None
+        self._rules_data_version: int | None = None
+        self._rules_gen: int = 0
 
     @classmethod
     async def open(cls, path: Path, image_dir: Path) -> "Store":
@@ -6402,40 +6407,65 @@ class Store:
 
     # ----- rules -----------------------------------------------------------------------------
 
+    async def _data_version(self) -> int:
+        row = await self._one("PRAGMA data_version", ())
+        return int(row[0]) if row is not None else -1
+
+    def _invalidate_rules_cache(self) -> None:
+        self._rules_gen += 1
+        self._rules_cache = None
+        self._rules_data_version = None
+
     async def list_rules(self) -> list[RuleRecord]:
-        rows = await self._all("SELECT * FROM rules ORDER BY position, created_at", ())
-        return [_rule(row) for row in rows]
+        version: int = await self._data_version()
+        if self._rules_cache is not None and self._rules_data_version == version:
+            return list(self._rules_cache)
+        async with self._write_lock:
+            version = await self._data_version()
+            if self._rules_cache is not None and self._rules_data_version == version:
+                return list(self._rules_cache)
+            generation: int = self._rules_gen
+            rows = await self._all("SELECT * FROM rules ORDER BY position, created_at", ())
+            loaded: tuple[RuleRecord, ...] = tuple(_rule(row) for row in rows)
+            if self._rules_gen == generation:
+                self._rules_cache = loaded
+                self._rules_data_version = version
+            return list(loaded)
 
     @_writing
     async def add_rule(self, behavior: Behavior, tool_glob: str, match_regex: str, description: str) -> RuleRecord:
-        row = await self._one("SELECT COALESCE(MAX(position), 0) AS top FROM rules", ())
-        position: int = (0 if row is None else int(row["top"])) + 1
-        record: RuleRecord = RuleRecord(
-            id=new_id("rul"),
-            position=position,
-            enabled=True,
-            behavior=behavior,
-            tool_glob=tool_glob,
-            match_regex=match_regex,
-            description=description,
-            created_at=time.time(),
-        )
-        await self._db.execute(
-            "INSERT INTO rules(id, position, enabled, behavior, tool_glob, match_regex, description, created_at)"
-            " VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                record.id,
-                record.position,
-                1,
-                record.behavior,
-                record.tool_glob,
-                record.match_regex,
-                record.description,
-                record.created_at,
-            ),
-        )
-        await self._db.commit()
-        return record
+        self._invalidate_rules_cache()
+        try:
+            row = await self._one("SELECT COALESCE(MAX(position), 0) AS top FROM rules", ())
+            position: int = (0 if row is None else int(row["top"])) + 1
+            record: RuleRecord = RuleRecord(
+                id=new_id("rul"),
+                position=position,
+                enabled=True,
+                behavior=behavior,
+                tool_glob=tool_glob,
+                match_regex=match_regex,
+                description=description,
+                created_at=time.time(),
+            )
+            await self._db.execute(
+                "INSERT INTO rules(id, position, enabled, behavior, tool_glob, match_regex, description, created_at)"
+                " VALUES(?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    record.id,
+                    record.position,
+                    1,
+                    record.behavior,
+                    record.tool_glob,
+                    record.match_regex,
+                    record.description,
+                    record.created_at,
+                ),
+            )
+            await self._db.commit()
+            return record
+        finally:
+            self._invalidate_rules_cache()
 
     @_writing
     async def move_rule(self, rule_id: str, places: int) -> None:
@@ -6454,20 +6484,33 @@ class Store:
             )
         order.remove(rule_id)
         order.insert(index, rule_id)
-        await self._db.executemany(
-            "UPDATE rules SET position = ? WHERE id = ?", [(position, moved) for position, moved in enumerate(order, 1)]
-        )
-        await self._db.commit()
+        self._invalidate_rules_cache()
+        try:
+            await self._db.executemany(
+                "UPDATE rules SET position = ? WHERE id = ?",
+                [(position, moved) for position, moved in enumerate(order, 1)],
+            )
+            await self._db.commit()
+        finally:
+            self._invalidate_rules_cache()
 
     @_writing
     async def set_rule_enabled(self, rule_id: str, enabled: bool) -> None:
-        await self._db.execute("UPDATE rules SET enabled = ? WHERE id = ?", (1 if enabled else 0, rule_id))
-        await self._db.commit()
+        self._invalidate_rules_cache()
+        try:
+            await self._db.execute("UPDATE rules SET enabled = ? WHERE id = ?", (1 if enabled else 0, rule_id))
+            await self._db.commit()
+        finally:
+            self._invalidate_rules_cache()
 
     @_writing
     async def delete_rule(self, rule_id: str) -> None:
-        await self._db.execute("DELETE FROM rules WHERE id = ?", (rule_id,))
-        await self._db.commit()
+        self._invalidate_rules_cache()
+        try:
+            await self._db.execute("DELETE FROM rules WHERE id = ?", (rule_id,))
+            await self._db.commit()
+        finally:
+            self._invalidate_rules_cache()
 
     # ----- vault items ---------------------------------------------------------------------------
 
