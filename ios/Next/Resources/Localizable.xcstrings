@@ -273,6 +273,17 @@
         }
       }
     },
+    "%@ is hidden. Its chats keep running.": {
+      "comment": "Toast: a group chat was hidden; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ gizlendi. Sohbetleri çalışmaya devam eder."
+          }
+        }
+      }
+    },
     "%@ is hidden. Its schedules and watchers keep running.": {
       "comment": "Toast: a bot was hidden; the argument is its name",
       "localizations": {

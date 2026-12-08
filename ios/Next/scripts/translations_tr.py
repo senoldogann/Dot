@@ -2725,6 +2725,7 @@ TR.update(
         "Hidden": "Gizli",
         "Hidden (%lld)": "Gizli (%lld)",
         "Chat hidden. It is under Hidden at the end of the list.": "Sohbet gizlendi. Listenin sonundaki Gizli bölümünde.",
+        "%@ is hidden. Its chats keep running.": "%@ gizlendi. Sohbetleri çalışmaya devam eder.",
         "%@ is hidden. Its schedules and watchers keep running.": "%@ gizlendi. Zamanlanmış işleri ve izleyicileri çalışmaya devam eder.",
         "Hidden chats stay on your Mac. Their questions and notifications still reach you.": "Gizli sohbetler Mac'inde kalır. Soruları ve bildirimleri sana ulaşmaya devam eder.",
         "Hidden bots keep working: their schedules and watchers run, and their questions reach you.": "Gizli botlar çalışmaya devam eder: zamanlanmış işleri ve izleyicileri çalışır, soruları sana ulaşır.",
