@@ -18,6 +18,9 @@ enum SettingsPage: Hashable, Sendable {
     case standingOrders
     /// What Dot keeps for the owner with no trigger, and who wrote it, read-only (item 2851).
     case unscheduled
+    /// The pages the owner saved from a chat, and one of them with its revisions by the saved output's id (item 2870).
+    case saved
+    case savedOutput(String)
     case rules
     case memory
     case memoryTrash

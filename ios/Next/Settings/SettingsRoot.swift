@@ -89,6 +89,7 @@ struct SettingsSheet: View {
                     detail: toCheck == 0 ? nil : String(localized: "\(toCheck) to check", comment: "Settings: notes about the owner saved from a page that wait for them (item 2297)"))
                     .accessibilityIdentifier("settings.access")
                 PageRow(page: .usage, systemImage: "chart.bar", title: String(localized: "Usage", comment: "Settings row: the tokens of the last days"), description: nil, detail: nil)
+                PageRow(page: .saved, systemImage: "bookmark", title: String(localized: "Saved", comment: "Settings row and page: the pages the owner saved from a chat; also where on the Mac"), description: nil, detail: nil)
             }
             GroupedSection(header: nil, footer: nil) {
                 Button { connectApps = .list } label: {
@@ -211,6 +212,8 @@ struct SettingsDestination: View {
         case .schedules: SchedulesPage(editsFirst: start.editsFirstSchedule, scope: .all)
         case .standingOrders: StandingOrdersPage()
         case .unscheduled: UnscheduledPage()
+        case .saved: SavedPage()
+        case .savedOutput(let id): SavedViewerPage(id: id)
         case .rules: RulesPage()
         case .memory: MemoryPage()
         case .memoryTrash: MemoryTrashPage()
