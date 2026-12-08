@@ -542,7 +542,7 @@ on the pages that scroll (the chats, Settings, Memory) the window alone scrolls,
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour
 behind it, and the conversation scrolls under the dock, its last line kept clear of the bar however tall the composer grows.
 
-In Dot Next, Hide all and Zen hide failed steps while the task works. The live line says what the task is doing.
+In Dot Next, Hide all and Zen hide failed steps while the task works. The live line says what the task is doing and carries the task's **Stop** at its right end (item 2946: the composer's button stays the Send while a task works, its box says "Message Dot", and a message sent then steers the task).
 Hide successful keeps failed steps visible. Once a task ended, Hide all draws no "Worked for" line either (item 2572):
 the task keeps what it showed while it worked, its words and its answer; Show all and Hide successful fold its steps
 under that line, drawn open when one failed. If the task itself fails, its end line still says so.
