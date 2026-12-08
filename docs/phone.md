@@ -385,6 +385,15 @@ check from the simulator with no Google key. The same by hand:
    newest items again every time it opens; pull down to refresh it while it is open.
    Settings › **Saved** opens the same collection as the web.
 
+   **The chat look** (item 2997, the owner's ask of 2026-12-09): in Graphite (the default) and Neutral, a chat is drawn on
+   white in light and the page's near black in dark (`Palette.chatGround`: the card's tone in light, the ground's in
+   dark), with the owner's message in a solid bubble of the ink itself and the ground's colour for words
+   (`Tone.ownerBubble`, `Tone.onOwnerBubble`), Dot's in a grey bubble (`Tone.chatCard`: the grey the pages stand on in
+   light, the card's tone in dark) and the cards of a chat (an ask, a choice, a shown card, the picker) on the same grey.
+   At the top of a chat with one speaker its face is centred, round, with its name under it (`ChatHero`); a group chat
+   has none. The toolbar's and composer's symbols are semibold. The other themes keep their ground and bubbles
+   (`AppTheme.hasChatLook`). The web draws the same in its default theme (`docs/dot-ui.md`).
+
    **Its look** (items 2282 and 2283): by default one neutral graphite family taken from the web app's Graphite theme,
    in two looks that follow the system. Settings › Appearance › Theme offers the web's fifteen themes by the web's names
    in one sideways slider of cards (item 2325), the cards of Color scheme above it: a small phone in the theme, in the

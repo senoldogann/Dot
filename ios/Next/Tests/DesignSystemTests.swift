@@ -45,6 +45,38 @@ final class PaletteContrastTests: XCTestCase {
         }
     }
 
+    /// The chat look (item 2997): a chat is on the lightest tone in light (white in Graphite) and on the page's own tone
+    /// in dark, Dot's bubble and the cards are the one step off it, the owner's bubble is the ink with the ground for words;
+    /// and every ink reads on them in every theme. They are made of the palette's own colours, so the audit's pairs of the
+    /// ground and the card measure them.
+    func testTheChatLookIsWhiteInLightNearBlackInDarkAndReadsInEveryTheme() {
+        for theme in AppTheme.allCases {
+            for variant in PaletteVariant.allCases {
+                let palette: Palette = Palette.of(theme, variant)
+                let light: Bool = variant == .light || variant == .lightIncreased
+                XCTAssertEqual(palette.isDark, !light, "\(theme) \(variant)")
+                if light {
+                    XCTAssertGreaterThan(Contrast.luminance(palette.chatGround), Contrast.luminance(palette.chatCard), "\(theme) \(variant)")
+                } else {
+                    XCTAssertLessThan(Contrast.luminance(palette.chatGround), Contrast.luminance(palette.chatCard), "\(theme) \(variant)")
+                }
+                XCTAssertEqual(palette.ownerBubble, palette.text, "\(theme) \(variant)")
+                XCTAssertGreaterThanOrEqual(Contrast.ratio(palette.onOwnerBubble, palette.ownerBubble), 4.5, "\(theme) \(variant)")
+                for ink in [palette.text, palette.secondary, palette.tertiary] {
+                    XCTAssertGreaterThanOrEqual(Contrast.ratio(ink, palette.chatCard), 4.5, "\(theme) \(variant)")
+                    XCTAssertGreaterThanOrEqual(Contrast.ratio(ink, palette.chatGround), 4.5, "\(theme) \(variant)")
+                }
+            }
+        }
+        XCTAssertEqual(AppTheme.allCases.filter(\.hasChatLook), [.neutral, .graphite])
+        XCTAssertEqual(Palette.of(.graphite, .light).chatGround, RGB(hex: 0xFFFFFF))
+        XCTAssertEqual(Palette.of(.graphite, .light).ownerBubble, RGB(hex: 0x0D0D0D))
+        XCTAssertEqual(Palette.of(.graphite, .light).chatCard, RGB(hex: 0xF2F2F2))
+        XCTAssertEqual(Palette.of(.graphite, .dark).chatGround, RGB(hex: 0x121212))
+        XCTAssertEqual(Palette.of(.graphite, .dark).ownerBubble, RGB(hex: 0xF5F5F5))
+        XCTAssertEqual(Palette.of(.graphite, .dark).chatCard, RGB(hex: 0x1F1F1F))
+    }
+
     func testTheSurfacesStepUpwardInTheDarkLooks() {
         for theme in AppTheme.allCases {
             for variant in [PaletteVariant.dark, .darkIncreased] {

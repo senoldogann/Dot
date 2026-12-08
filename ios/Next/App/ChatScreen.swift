@@ -307,7 +307,7 @@ struct ChatScreen: View {
         if OpenMeter.shared.measuring { OpenMeter.shared.rendered(rows: (finding == nil ? window : .all).drawn(drawn.blocks).count) }
         return content(drawn)
             .textArea(.chat)
-            .background(Tone.ground)
+            .background(Tone.chatGround)
             .navigationTitle(view?.thread.title ?? model.list.rows.first { $0.summary.id == thread }?.summary.title ?? model.firstWords(of: thread) ?? model.startingChats[thread] ?? "")
             .navigationSubtitle(botChat == nil ? subtitle : "")
             .navigationBarTitleDisplayMode(.inline)
@@ -454,6 +454,13 @@ struct ChatScreen: View {
                     // that was first stays where it stood.
                     LoadEarlierPill(state: hidden ? .idle : earlierLoad) { showEarlier(keeping: first) }
                         .onAppear { if ownerScrolls, hidden || earlierLoad == .idle { showEarlier(keeping: first) } }
+                }
+                // The face of whom the chat is with, centred, its name under it (item 2997): at the very top, once the earliest
+                // block is the first one drawn; a group chat's faces stand beside its messages.
+                if !hidden, chat?.hasEarlier != true, botChat?.team == nil {
+                    ChatHero(
+                        id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look,
+                        name: botChat?.record.name ?? String(localized: "Dot", comment: "The assistant's name in a chat's subtitle"))
                 }
                 // A chat started from an answer says where from, at its very top (item 2864).
                 if !hidden, chat?.hasEarlier != true, let origin = view?.branchedFrom {
