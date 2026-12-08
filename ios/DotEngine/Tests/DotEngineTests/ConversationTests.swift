@@ -320,6 +320,34 @@ final class ConversationTests: XCTestCase {
         XCTAssertNil(HelperReport(steer: ["source": .string("helper_report"), "text": .string("[system note] x")]))
     }
 
+    /// A member's late reply in a group chat (item 2912): its steer says `group`, and only a named bot with an id is drawn as
+    /// the member's own message; the same reply outside a group, and a plain helper's report, stay a folded line.
+    func testAMembersLateReplyInAGroupChatIsItsOwnMessage() {
+        let fields: [String: JSONValue] = [
+            "source": .string("helper_report"), "report": .string("@Dot: done."), "agent_id": .string("agt_radar"), "agent_name": .string("X Radar"),
+        ]
+        let member: HelperReport? = HelperReport(steer: fields.merging(["group": .bool(true)]) { $1 })
+        XCTAssertEqual(member, HelperReport(report: "@Dot: done.", agentId: "agt_radar", agentName: "X Radar", group: true))
+        XCTAssertEqual(member?.isMemberMessage, true)
+        // Outside a group, written before the field, a plain helper's and an unnamed one's: the folded line.
+        XCTAssertEqual(HelperReport(steer: fields)?.isMemberMessage, false)
+        XCTAssertEqual(HelperReport(steer: fields.merging(["group": .bool(false)]) { $1 })?.isMemberMessage, false)
+        XCTAssertFalse(HelperReport(report: "x", agentId: nil, agentName: nil, group: true).isMemberMessage)
+        XCTAssertFalse(HelperReport(report: "x", agentId: "agt_1", agentName: nil, group: true).isMemberMessage)
+        XCTAssertFalse(HelperReport(note: "[system note] x\nDelegated run run_h on m ended as done after 1 steps.\nOk.").isMemberMessage)
+        // The transcript carries it on the row, in the place the note stood.
+        let read: EventRecord = event(
+            11, "steer", fields.merging(["group": .bool(true), "of_dot": .bool(true), "reaction": .string("note"), "text": .string("[system note] x")]) { $1 })
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Looking.", []), read,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Done.")]),
+        ], pageEvents: nil)
+        let items: [TranscriptItem] = conversation(of: live, pending: [], streaming: true, context: .none)
+        XCTAssertTrue(
+            items.contains(.helperReport(id: "n:11", report: HelperReport(report: "@Dot: done.", agentId: "agt_radar", agentName: "X Radar", group: true))),
+            "\(items.map(\.id))")
+    }
+
     /// The answer to a question the run left (item 2332) is drawn once, on the question's line, not again as the owner's
     /// message: its steer names the question.
     func testAnAnswerToAQuestionIsNotDrawnAgainAsTheOwnersMessage() {
