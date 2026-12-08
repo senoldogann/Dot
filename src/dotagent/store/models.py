@@ -118,6 +118,29 @@ class ThreadRecord(FrozenModel):
     lane_of: str | None = None
 
 
+class BranchedChat(FrozenModel):
+    """A chat started from a finished answer of another (item 2864): the new chat and its newest run (the copy of the
+    answer, which the pages open it by), the chat and the answer it was started from, how many turns of the source it
+    holds, and whether this call made it (``False`` when the same key had made it already)."""
+
+    thread_id: str
+    run_id: str
+    title: str
+    source_thread_id: str
+    source_run_id: str
+    runs: int
+    created: bool
+
+
+class BranchOrigin(FrozenModel):
+    """Where a chat that was started from an answer came from (item 2864): the chat it was started from, by its
+    current name, and the answer's run, which opens the source at that turn."""
+
+    thread_id: str
+    title: str
+    run_id: str
+
+
 class ModeAudit(FrozenModel):
     """What the owner chose and why it resolved as it did (item 2579); it never selects or authorizes a mode."""
 
@@ -726,6 +749,48 @@ class ShownPage(FrozenModel):
     title: str
     html: str
     created_at: float
+
+
+# What a saved output is (item 2858). A run shows pages only, so far.
+SavedKind = Literal["page"]
+# How a revision of a saved output came to be: the owner saved the page, Dot showed the page again under the output's
+# title in its chat, or the owner restored an earlier revision as the current one.
+SavedSource = Literal["save", "update", "restore"]
+
+
+class SavedRevision(FrozenModel):
+    """One version of a saved output: the page as it stood then. ``page_id`` is the id the page viewers load (served at
+    ``/pages/<page_id>``, as any shown page is), so an earlier revision opens in the same sandboxed viewer; ``run_id``
+    is the run that showed it, ``None`` for a restored one."""
+
+    output_id: str
+    revision: int
+    page_id: str
+    run_id: str | None
+    source: SavedSource
+    created_at: float
+
+
+class SavedOutput(FrozenModel):
+    """A page the owner saved (item 2858): it has an identity of its own, its title, its kind and the chat it came from,
+    and one revision after another. ``revision`` is the current one, whose page is ``page_id``."""
+
+    id: str
+    thread_id: str
+    title: str
+    kind: SavedKind
+    pinned_at: float | None
+    created_at: float
+    updated_at: float
+    revision: int
+    page_id: str
+
+
+class SavedOutputDetail(FrozenModel):
+    """A saved output with all its revisions, the newest first."""
+
+    output: SavedOutput
+    revisions: tuple[SavedRevision, ...]
 
 
 # What an item of Dot's own vault is (item 621).

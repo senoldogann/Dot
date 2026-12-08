@@ -308,6 +308,7 @@ const CORE = {
   "sidebar.cancelSelection": "Cancel selection",
   "sidebar.schedules": "Routines",
   "sidebar.watch": "Watch the Mac",
+  "sidebar.saved": "Saved",
   "watch.title": "Watch",
   "watch.about": "The Mac's screen, live, whether a task works or not. Nothing is captured while this page is closed or out of sight; macOS shows its screen recording mark while it is open.",
   "watch.screen": "The Mac's screen, live",

@@ -12,6 +12,17 @@
         }
       }
     },
+    "%@ (current)": {
+      "comment": "Saved: marks the revision that is the page now; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (güncel)"
+          }
+        }
+      }
+    },
     "%@ M": {
       "comment": "Speed › Day by day: millions; the argument is the figure",
       "localizations": {
@@ -8938,6 +8949,17 @@
         }
       }
     },
+    "From %@": {
+      "comment": "Top of a chat that was started from an answer of another: the line that opens that chat; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sohbetinden"
+          }
+        }
+      }
+    },
     "From %lld tasks. The figure on the right is the median.": {
       "comment": "Speed: footnote; the argument is how many tasks were read",
       "localizations": {
@@ -10366,6 +10388,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Listesi"
+          }
+        }
+      }
+    },
+    "Its revisions are removed. The chat it came from stays.": {
+      "comment": "Saved: what removing a saved page does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürümleri kaldırılır. Geldiği sohbet kalır."
           }
         }
       }
@@ -12331,6 +12364,39 @@
         }
       }
     },
+    "New chat from here": {
+      "comment": "Answer menu: starts a chat of its own from this answer, with the chat before it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buradan yeni sohbet"
+          }
+        }
+      }
+    },
+    "New chat from here did not work": {
+      "comment": "Alert title: starting a chat from an answer failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buradan yeni sohbet olmadı"
+          }
+        }
+      }
+    },
+    "New chat made. It is among the bot's chats.": {
+      "comment": "Toast after New chat from here where the new chat cannot be opened in place",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni sohbet açıldı. Botun sohbetlerinin arasında."
+          }
+        }
+      }
+    },
     "New chat with %@": {
       "comment": "Share sheet: start a new chat with one of the owner's agents; the name is the agent's",
       "localizations": {
@@ -12928,6 +12994,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz kural yok"
+          }
+        }
+      }
+    },
+    "No saved pages yet": {
+      "comment": "Saved: empty",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz kaydedilen sayfa yok"
           }
         }
       }
@@ -14671,6 +14748,17 @@
         }
       }
     },
+    "Opens the chat this one was started from": {
+      "comment": "VoiceOver hint of the line at the top of a chat started from an answer",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sohbetin başlatıldığı sohbeti açar"
+          }
+        }
+      }
+    },
     "Opens the chat's settings": {
       "comment": "VoiceOver hint of the composer's model chip",
       "localizations": {
@@ -15382,6 +15470,17 @@
         }
       }
     },
+    "Pin to the top": {
+      "comment": "Saved: context action that keeps a saved page at the top",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En üste sabitle"
+          }
+        }
+      }
+    },
     "Pin: Dot keeps a note of it": {
       "comment": "Reaction menu: what 📌 does",
       "localizations": {
@@ -15896,6 +15995,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önerilen değişiklikler"
+          }
+        }
+      }
+    },
+    "Publishes this revision as the new current one; no revision is removed": {
+      "comment": "Saved: VoiceOver hint of Restore",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sürümü yeni güncel sürüm olarak yayımlar; hiçbir sürüm silinmez"
           }
         }
       }
@@ -16659,6 +16769,17 @@
         }
       }
     },
+    "Remove from Saved": {
+      "comment": "Saved: removes the saved page and its revisions",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedilenler'den kaldır"
+          }
+        }
+      }
+    },
     "Remove key": {
       "comment": "AI services: deletes the key saved in Dot",
       "localizations": {
@@ -16721,6 +16842,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu anahtar kaldırılsın mı?"
+          }
+        }
+      }
+    },
+    "Remove “%@” from Saved?": {
+      "comment": "Saved: confirms removing a saved page; the argument is its title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” Kaydedilenler'den kaldırılsın mı?"
           }
         }
       }
@@ -16945,6 +17077,17 @@
         }
       }
     },
+    "Restored as revision %lld": {
+      "comment": "Saved: after a restore; the argument is the new current revision",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm %lld olarak geri yüklendi"
+          }
+        }
+      }
+    },
     "Resume %@": {
       "comment": "VoiceOver: a standing order's switch while paused; the argument is its name",
       "localizations": {
@@ -17062,6 +17205,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "İnceleniyor…"
+          }
+        }
+      }
+    },
+    "Revision": {
+      "comment": "Saved: the picker of a saved page's revisions",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm"
+          }
+        }
+      }
+    },
+    "Revision %lld, changed %@": {
+      "comment": "Saved: the line under a saved page; the arguments are its current revision and when it changed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm %lld, %@ değişti"
+          }
+        }
+      }
+    },
+    "Revision %lld, restored %@": {
+      "comment": "Saved: a revision made by restoring an earlier one; the arguments are its number and when",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm %lld, %@ geri yüklendi"
+          }
+        }
+      }
+    },
+    "Revision %lld, saved %@": {
+      "comment": "Saved: the revision made when the owner saved the page; the arguments are its number and when",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm %lld, %@ kaydedildi"
+          }
+        }
+      }
+    },
+    "Revision %lld, updated by Dot %@": {
+      "comment": "Saved: a revision Dot made by showing the page again; the arguments are its number and when",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm %lld, Dot'un güncellemesi, %@"
           }
         }
       }
@@ -17352,6 +17550,17 @@
         }
       }
     },
+    "Save a page Dot shows in a chat, and it is kept here with its earlier revisions.": {
+      "comment": "Saved: empty",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un bir sohbette gösterdiği bir sayfayı kaydedin; önceki sürümleriyle burada saklanır."
+          }
+        }
+      }
+    },
     "Save note": {
       "comment": "Tool row of Dot's own tool: a note saved",
       "localizations": {
@@ -17385,6 +17594,17 @@
         }
       }
     },
+    "Save this page": {
+      "comment": "Shown page: VoiceOver on the bookmark that puts the page on the Saved list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sayfayı kaydet"
+          }
+        }
+      }
+    },
     "Save to Files": {
       "comment": "File preview: saves a copy in the Files app",
       "localizations": {
@@ -17392,6 +17612,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyalar'a kaydet"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "comment": "Settings row and page: the pages the owner saved from a chat; also where on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedilenler"
           }
         }
       }
@@ -17634,6 +17865,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eklenti ara"
+          }
+        }
+      }
+    },
+    "Search saved pages": {
+      "comment": "Saved: the search of the saved pages by title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kayıtlı sayfalarda ara"
           }
         }
       }
@@ -21203,6 +21445,17 @@
         }
       }
     },
+    "The page was not saved": {
+      "comment": "Shown page: saving the page to Saved failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayfa kaydedilmedi"
+          }
+        }
+      }
+    },
     "The phone cannot draw this image.": {
       "comment": "File preview: an image of a kind iOS does not draw",
       "localizations": {
@@ -21760,6 +22013,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu numara doğru görünmüyor: rakamlarını kontrol edin."
+          }
+        }
+      }
+    },
+    "This page changed since you opened it, so nothing was restored. It is shown as it is now; pick the revision again.": {
+      "comment": "Saved: a restore was refused because the page changed meanwhile (409)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sayfa siz açtıktan sonra değişti, bu yüzden hiçbir şey geri yüklenmedi. Şu anki hâliyle gösteriliyor; sürümü yeniden seçin."
+          }
+        }
+      }
+    },
+    "This page is pinned": {
+      "comment": "Saved: VoiceOver on the pin of a pinned saved page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sayfa sabitlendi"
+          }
+        }
+      }
+    },
+    "This page is saved": {
+      "comment": "Shown page: VoiceOver on the filled bookmark of a page that is on the Saved list",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sayfa kaydedildi"
           }
         }
       }
@@ -22404,6 +22690,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sabitlemeyi kaldır"
+          }
+        }
+      }
+    },
+    "Unpin from the top": {
+      "comment": "Saved: context action that takes the pin off a saved page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Üstten sabitlemeyi kaldır"
           }
         }
       }
@@ -23720,6 +24017,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un ne zaman önce sorduğu"
+          }
+        }
+      }
+    },
+    "When Dot shows a saved page again in its chat, the new page becomes a new revision. Open one to look at an earlier revision or to restore it.": {
+      "comment": "Saved: what the list is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot kaydedilmiş bir sayfayı sohbetinde yeniden gösterdiğinde yeni sayfa yeni bir sürüm olur. Önceki bir sürüme bakmak ya da onu geri yüklemek için birini açın."
           }
         }
       }

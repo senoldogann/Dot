@@ -29,7 +29,7 @@ from zoneinfo import ZoneInfo
 import aiosqlite
 from pydantic import TypeAdapter, ValidationError
 
-from dotagent.core.errors import InvalidValueError, NotFoundError, RunConflict, StoreError
+from dotagent.core.errors import InvalidValueError, NotFoundError, RunConflict, SavedOutputConflict, StoreError
 from dotagent.core.ids import new_id
 from dotagent.core.jsonutil import dumps_compact, parse_json_object, parse_json_value
 from dotagent.core.logs import get_logger
@@ -48,6 +48,7 @@ from dotagent.notify.tells import (
 )
 from dotagent.policy.types import ApprovalMode, PaceClass
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
+from dotagent.store.branching import KEY_PREFIX, ORIGIN_PREFIX, branch
 from dotagent.store.costs import uses_by_day, uses_of_runs, uses_of_schedules
 from dotagent.store.daily import DailyMetric, read_day
 from dotagent.store.endings import RESULT_RESTARTED, Ending, classify_ending
@@ -79,6 +80,8 @@ from dotagent.store.models import (
     AwayRule,
     Behavior,
     BotLoadRow,
+    BranchedChat,
+    BranchOrigin,
     ChatChoices,
     ChatHit,
     ChatMessage,
@@ -121,6 +124,9 @@ from dotagent.store.models import (
     RunPicks,
     RunRecord,
     RunStatus,
+    SavedOutput,
+    SavedRevision,
+    SavedSource,
     ScheduleCommand,
     ScheduleFiring,
     ScheduleOptions,
@@ -243,6 +249,15 @@ CREATE TABLE IF NOT EXISTS shown_pages (
     id TEXT PRIMARY KEY, run_id TEXT NOT NULL, title TEXT NOT NULL, html TEXT NOT NULL, created_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS shown_pages_run ON shown_pages(run_id);
+CREATE TABLE IF NOT EXISTS saved_outputs (
+    id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL, pinned_at REAL,
+    created_at REAL NOT NULL, updated_at REAL NOT NULL, revision INTEGER NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS saved_outputs_title ON saved_outputs(thread_id, title);
+CREATE TABLE IF NOT EXISTS saved_output_revisions (
+    output_id TEXT NOT NULL, revision INTEGER NOT NULL, page_id TEXT NOT NULL UNIQUE, run_id TEXT NOT NULL,
+    html TEXT NOT NULL, source TEXT NOT NULL, created_at REAL NOT NULL, PRIMARY KEY (output_id, revision)
+);
 CREATE TABLE IF NOT EXISTS reactions (
     run_id TEXT NOT NULL, message TEXT NOT NULL, reaction TEXT NOT NULL, thread_id TEXT NOT NULL,
     created_at REAL NOT NULL, removed_at REAL, follow_up_at REAL, follow_up_run_id TEXT, note_id TEXT,
@@ -410,6 +425,11 @@ _SUPERSEDED_EVENTS_PER_WRITE: int = 128
 # The random bytes of a shown page's id. The id is all that serves the page (``GET /pages/<id>``), so it is too
 # long to guess, as the API's token is.
 _PAGE_ID_BYTES: int = 18
+# A saved output with the page of its current revision (item 2858).
+_SAVED_OUTPUT_SQL: str = (
+    "SELECT o.*, r.page_id FROM saved_outputs AS o"
+    " JOIN saved_output_revisions AS r ON r.output_id = o.id AND r.revision = o.revision"
+)
 # A chat's last line in the sidebar (item 277): how many characters it keeps, and how many of the latest run's message
 # and answer are read for it (a fence or a heading at the start of an answer takes some of them).
 _LAST_MESSAGE_CHARS: int = 160
@@ -716,6 +736,31 @@ def _family_of(seed: str) -> str:
     return (
         f"WITH RECURSIVE family(id) AS ({seed}"
         " UNION SELECT runs.id FROM runs JOIN family ON runs.parent_run_id = family.id)"
+    )
+
+
+def _saved_output(row: aiosqlite.Row) -> SavedOutput:
+    return SavedOutput(
+        id=row["id"],
+        thread_id=row["thread_id"],
+        title=row["title"],
+        kind="page",
+        pinned_at=row["pinned_at"],
+        created_at=row["created_at"],
+        updated_at=row["updated_at"],
+        revision=row["revision"],
+        page_id=row["page_id"],
+    )
+
+
+def _saved_revision(row: aiosqlite.Row) -> SavedRevision:
+    return SavedRevision(
+        output_id=row["output_id"],
+        revision=row["revision"],
+        page_id=row["page_id"],
+        run_id=row["run_id"],
+        source=cast(SavedSource, row["source"]),
+        created_at=row["created_at"],
     )
 
 
@@ -2586,6 +2631,32 @@ class Store:
         )
         return [_approval(row) for row in rows]
 
+    @_writing
+    async def branch_thread(self, thread_id: str, run_id: str, key: str, source: str) -> BranchedChat:
+        """Start a chat from the finished answer ``run_id`` of the chat ``thread_id`` (item 2864,
+        :mod:`dotagent.store.branching`), in one transaction: the chat the same ``key`` made before, else a new chat
+        holding the turns up to that answer; the source is only read. ``source`` is the new chat's source."""
+        await self._db.execute("BEGIN IMMEDIATE")
+        made: BranchedChat = await branch(
+            self._db, lambda message: encode_message(message, self._image_dir), thread_id, run_id, key, source
+        )
+        await self._db.commit()
+        return made
+
+    async def branch_origin(self, thread_id: str) -> BranchOrigin | None:
+        """The chat the chat ``thread_id`` was started from, by its name now, and the answer (item 2864); ``None`` for a
+        chat that was not started from an answer, and for one whose source is deleted."""
+        kept: str | None = await self.kv_get(f"{ORIGIN_PREFIX}{thread_id}")
+        if kept is None:
+            return None
+        origin: JsonObject = parse_json_object(kept, "branch origin")
+        source: aiosqlite.Row | None = await self._one("SELECT title FROM threads WHERE id = ?", (origin["thread_id"],))
+        if source is None:
+            return None
+        return BranchOrigin(
+            thread_id=str(origin["thread_id"]), title=str(source["title"]), run_id=str(origin["run_id"])
+        )
+
     async def lanes_of(self, chat_id: str) -> list[str]:
         """The lanes of the chat ``chat_id`` (item 1984), oldest first."""
         rows: list[aiosqlite.Row] = await self._all(
@@ -3181,6 +3252,14 @@ class Store:
         await self._db.execute(f"DELETE FROM chat_permits WHERE thread_id IN ({marks})", named)
         await self._db.execute(f"DELETE FROM threads WHERE id IN ({marks})", named)
         await self._db.execute(f"DELETE FROM thread_taints WHERE thread_id IN ({marks})", named)
+        # What a chat started from an answer kept of its source, and what a call's key kept of the chat (item 2864).
+        await self._db.executemany(
+            "DELETE FROM kv WHERE key = ? OR substr(key, 1, ?) = ?",
+            [(f"{ORIGIN_PREFIX}{chat}", len(f"{KEY_PREFIX}{chat}:"), f"{KEY_PREFIX}{chat}:") for chat in named],
+        )
+        await self._db.execute(
+            f"DELETE FROM kv WHERE substr(key, 1, {len(KEY_PREFIX)}) = '{KEY_PREFIX}' AND value IN ({marks})", named
+        )
         if delegated:
             host_marks: str = ",".join("?" * len(delegated))
             await self._db.execute(
@@ -3204,6 +3283,8 @@ class Store:
                 " AND NOT EXISTS (SELECT 1 FROM threads WHERE threads.id = thread_taints.thread_id)",
                 delegated,
             )
+        # What was saved from a chat that is gone goes with it (item 2858), the chats named and the helpers' alike.
+        await self._delete_saved_of_gone_chats((*named, *delegated))
         # What a chat that is gone kept of its instructions (item 2268), the chats named and the helpers' alike.
         await self._db.execute(
             "DELETE FROM kv WHERE substr(key, 1, ?) = ? AND substr(key, ?) NOT IN (SELECT id FROM threads)",
@@ -6114,12 +6195,187 @@ class Store:
         return frozenset(str(row["id"]) for row in rows)
 
     async def get_shown_page(self, page_id: str) -> ShownPage:
+        """The page ``page_id`` names: one a run showed, or, once the store has let that one go, the revision of a saved
+        output that kept it (item 2858), which is served under the id of its own."""
         row = await self._one("SELECT * FROM shown_pages WHERE id = ?", (page_id,))
+        if row is None:
+            row = await self._one(
+                "SELECT r.page_id AS id, r.run_id, o.title, r.html, r.created_at FROM saved_output_revisions AS r"
+                " JOIN saved_outputs AS o ON o.id = r.output_id WHERE r.page_id = ?",
+                (page_id,),
+            )
         if row is None:
             raise NotFoundError("page not found", {"page_id": page_id})
         return ShownPage(
             id=row["id"], run_id=row["run_id"], title=row["title"], html=row["html"], created_at=row["created_at"]
         )
+
+    # ----- saved outputs (item 2858) ---------------------------------------------------------
+
+    async def list_saved_outputs(self, query: str = "", page_id: str | None = None) -> list[SavedOutput]:
+        """The saved outputs, the pinned ones first (the last pinned on top), then the most lately changed. ``query``
+        keeps those whose title holds it, whatever the case; ``page_id`` those that have a revision of that page."""
+        rows: list[aiosqlite.Row] = await self._all(
+            f"{_SAVED_OUTPUT_SQL} WHERE (? IS NULL OR EXISTS (SELECT 1 FROM saved_output_revisions AS x"
+            " WHERE x.output_id = o.id AND x.page_id = ?))"
+            " ORDER BY o.pinned_at IS NULL, o.pinned_at DESC, o.updated_at DESC, o.id",
+            (page_id, page_id),
+        )
+        wanted: str = query.strip().casefold()
+        return [_saved_output(row) for row in rows if wanted in str(row["title"]).casefold()]
+
+    async def get_saved_output(self, output_id: str) -> SavedOutput:
+        row: aiosqlite.Row | None = await self._one(f"{_SAVED_OUTPUT_SQL} WHERE o.id = ?", (output_id,))
+        if row is None:
+            raise NotFoundError("saved output not found", {"output_id": output_id})
+        return _saved_output(row)
+
+    async def list_saved_revisions(self, output_id: str) -> list[SavedRevision]:
+        """The revisions of a saved output, the newest first; 404 for no such output."""
+        await self.get_saved_output(output_id)
+        rows = await self._all(
+            "SELECT * FROM saved_output_revisions WHERE output_id = ? ORDER BY revision DESC", (output_id,)
+        )
+        return [_saved_revision(row) for row in rows]
+
+    @_writing
+    async def save_page(self, page_id: str) -> SavedOutput:
+        """Save the page ``page_id`` (a run showed it, or a saved output keeps it): a saved output of the chat of the
+        run that showed it, under the page's title, with the page as its first revision. A page already kept returns
+        its output as it is; a page with the title of an output the chat has already becomes that output's next
+        revision, which is also what Dot's showing a page again under that title does (:meth:`revise_saved_output`)."""
+        kept: aiosqlite.Row | None = await self._one(
+            "SELECT output_id FROM saved_output_revisions WHERE page_id = ?", (page_id,)
+        )
+        if kept is not None:
+            return await self.get_saved_output(str(kept["output_id"]))
+        page: ShownPage = await self.get_shown_page(page_id)
+        run: aiosqlite.Row | None = await self._one("SELECT thread_id FROM runs WHERE id = ?", (page.run_id,))
+        if run is None:
+            raise NotFoundError("the chat that showed the page is gone", {"page_id": page_id})
+        thread_id: str = str(run["thread_id"])
+        found: aiosqlite.Row | None = await self._one(
+            "SELECT id FROM saved_outputs WHERE thread_id = ? AND title = ?", (thread_id, page.title)
+        )
+        now: float = time.time()
+        if found is not None:
+            output_id: str = str(found["id"])
+        else:
+            output_id = f"saved_{secrets.token_urlsafe(_PAGE_ID_BYTES)}"
+            await self._db.execute(
+                "INSERT INTO saved_outputs(id, thread_id, title, kind, pinned_at, created_at, updated_at, revision)"
+                " VALUES(?, ?, ?, 'page', NULL, ?, ?, 0)",
+                (output_id, thread_id, page.title, now, now),
+            )
+        await self._push_saved_revision(output_id, page.id, page.run_id, page.html, "save", now)
+        await self._db.commit()
+        return await self.get_saved_output(output_id)
+
+    @_writing
+    async def revise_saved_output(self, page: ShownPage) -> SavedRevision | None:
+        """Dot showed ``page`` again: when the chat of its run has a saved output of its title, the page becomes that
+        output's next revision (``None`` when it has none, which is nearly always, or when the page is the current
+        revision's as it stands: nothing changed)."""
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT o.id, c.html FROM saved_outputs AS o JOIN runs AS r ON r.thread_id = o.thread_id"
+            " JOIN saved_output_revisions AS c ON c.output_id = o.id AND c.revision = o.revision"
+            " WHERE r.id = ? AND o.title = ?",
+            (page.run_id, page.title),
+        )
+        if row is None or row["html"] == page.html:
+            return None
+        revision: SavedRevision = await self._push_saved_revision(
+            str(row["id"]), page.id, page.run_id, page.html, "update", time.time()
+        )
+        await self._db.commit()
+        return revision
+
+    @_writing
+    async def restore_saved_revision(self, output_id: str, revision: int, expected: int) -> SavedOutput:
+        """Publish revision ``revision`` of a saved output as its new current one: its page is copied under an id of its
+        own, and no revision is removed, so what it replaces can be restored in turn. ``expected`` is the revision the
+        caller saw as current; when another change came in between, ``SavedOutputConflict`` says so and nothing is
+        written. Restoring the current revision changes nothing."""
+        current: SavedOutput = await self.get_saved_output(output_id)
+        if current.revision != expected:
+            raise SavedOutputConflict(
+                "the saved output changed since it was read", {"expected": expected, "current": current.revision}
+            )
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT * FROM saved_output_revisions WHERE output_id = ? AND revision = ?", (output_id, revision)
+        )
+        if row is None:
+            raise NotFoundError("revision not found", {"output_id": output_id, "revision": revision})
+        if revision == current.revision:
+            return current
+        await self._push_saved_revision(
+            output_id,
+            f"page_{secrets.token_urlsafe(_PAGE_ID_BYTES)}",
+            str(row["run_id"]),
+            str(row["html"]),
+            "restore",
+            time.time(),
+        )
+        await self._db.commit()
+        return await self.get_saved_output(output_id)
+
+    @_writing
+    async def pin_saved_output(self, output_id: str, pinned: bool) -> SavedOutput:
+        """Pin the saved output now, which puts it first among the pinned, or unpin it."""
+        cursor: aiosqlite.Cursor = await self._db.execute(
+            "UPDATE saved_outputs SET pinned_at = ? WHERE id = ?", (time.time() if pinned else None, output_id)
+        )
+        await self._db.commit()
+        if cursor.rowcount == 0:
+            raise NotFoundError("saved output not found", {"output_id": output_id})
+        return await self.get_saved_output(output_id)
+
+    @_writing
+    async def delete_saved_output(self, output_id: str) -> None:
+        """Remove a saved output with all its revisions."""
+        await self._db.execute("DELETE FROM saved_output_revisions WHERE output_id = ?", (output_id,))
+        cursor: aiosqlite.Cursor = await self._db.execute("DELETE FROM saved_outputs WHERE id = ?", (output_id,))
+        await self._db.commit()
+        if cursor.rowcount == 0:
+            raise NotFoundError("saved output not found", {"output_id": output_id})
+
+    async def _push_saved_revision(
+        self, output_id: str, page_id: str, run_id: str, html: str, source: SavedSource, now: float
+    ) -> SavedRevision:
+        """Add the page as the next revision of the output and make it the current one, in the transaction of the
+        caller; a page that is a revision already adds none."""
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT * FROM saved_output_revisions WHERE page_id = ? AND output_id = ?", (page_id, output_id)
+        )
+        if row is not None:
+            return _saved_revision(row)
+        top: aiosqlite.Row | None = await self._one("SELECT revision FROM saved_outputs WHERE id = ?", (output_id,))
+        if top is None:
+            raise NotFoundError("saved output not found", {"output_id": output_id})
+        number: int = int(top["revision"]) + 1
+        await self._db.execute(
+            "INSERT INTO saved_output_revisions(output_id, revision, page_id, run_id, html, source, created_at)"
+            " VALUES(?, ?, ?, ?, ?, ?, ?)",
+            (output_id, number, page_id, run_id, html, source, now),
+        )
+        await self._db.execute(
+            "UPDATE saved_outputs SET revision = ?, updated_at = ? WHERE id = ?", (number, now, output_id)
+        )
+        return SavedRevision(
+            output_id=output_id, revision=number, page_id=page_id, run_id=run_id, source=source, created_at=now
+        )
+
+    async def _delete_saved_of_gone_chats(self, threads: tuple[str, ...]) -> None:
+        """Delete the saved outputs, with their revisions, of those of ``threads`` that no longer exist, in the
+        transaction of the caller: deleting a chat deletes what was saved from it."""
+        if not threads:
+            return
+        gone: str = (
+            f"SELECT id FROM saved_outputs WHERE thread_id IN ({','.join('?' * len(threads))})"
+            " AND thread_id NOT IN (SELECT id FROM threads)"
+        )
+        await self._db.execute(f"DELETE FROM saved_output_revisions WHERE output_id IN ({gone})", threads)
+        await self._db.execute(f"DELETE FROM saved_outputs WHERE id IN ({gone})", threads)
 
     # ----- rules -----------------------------------------------------------------------------
 

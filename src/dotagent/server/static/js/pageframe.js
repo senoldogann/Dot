@@ -15,7 +15,9 @@
 import { el } from "./dom.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
+import { isSaved, savePage } from "./savedstate.js";
 import { shownScheme } from "./theme.js";
+import { attempt, toast } from "./ui.js";
 import { ZOOM_EVENT, openViewer } from "./viewer.js";
 
 const MIN_HEIGHT = 80;
@@ -309,6 +311,9 @@ function watch() {
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", resend);
 }
 
+/** Where the daemon serves the page `pageId` (a shown page, or a revision of a saved output). */
+const pagePath = (pageId) => `/pages/${encodeURIComponent(pageId)}`;
+
 /** The address of the page at `address` in the theme on screen. */
 function themed(address) {
   return `${address}#dot-theme=${encodeURIComponent(JSON.stringify(context()))}`;
@@ -340,12 +345,63 @@ function pageFrame(pageId, address, title, onLeft, full = false) {
   return frame;
 }
 
-/** The page full screen (items 651 and 1056), in the viewer, which covers the screen and zooms: Escape or its Close
- * closes it, and a page that loads another in its place closes it too. */
-function showFull(pageId, address, title, opener) {
+/**
+ * The page full screen (items 651 and 1056), in the viewer, which covers the screen and zooms: Escape or its Close
+ * closes it, and a page that loads another in its place closes it too. `makeTools(show)`, when given, makes what stands
+ * in the viewer's head (a saved output's revisions, item 2868), where `show(pageId)` shows another page in the same
+ * frame, which the frame loading is no page leaving.
+ */
+export function showFull(pageId, title, opener, makeTools = null) {
   let dialog = null;
-  const frame = pageFrame(pageId, address, title, () => dialog?.close(), true);
-  dialog = openViewer({ title, content: frame, page: true, onClose: () => opener.focus() });
+  let switching = false;
+  const frame = pageFrame(
+    pageId,
+    pagePath(pageId),
+    title,
+    () => {
+      if (switching) {
+        switching = false;
+        return;
+      }
+      dialog?.close();
+    },
+    true,
+  );
+  const show = (next) => {
+    switching = true;
+    frame.src = themed(pagePath(next));
+  };
+  dialog = openViewer({ title, content: frame, page: true, tools: makeTools === null ? null : makeTools(show), onClose: () => opener.focus() });
+  return dialog;
+}
+
+/**
+ * Save over the corner of a page (item 2867): keeps it in Saved, where Dot's later updates of it become revisions; once
+ * saved it leads to the list. A page already saved shows so as the list says it.
+ */
+function saveTool(pageId) {
+  const button = el("button", { class: "shown-page-tool shown-page-save", type: "button" }, icon("bookmark"));
+  const paint = (saved) => {
+    const label = saved ? t("pageframe.saved") : t("pageframe.save");
+    button.dataset.saved = String(saved);
+    button.setAttribute("aria-pressed", String(saved));
+    button.setAttribute("aria-label", label);
+    button.title = label;
+  };
+  paint(false);
+  void isSaved(pageId).then(paint);
+  button.addEventListener("click", () => {
+    if (button.dataset.saved === "true") {
+      location.hash = "#/saved";
+      return;
+    }
+    void attempt(async () => {
+      await savePage(pageId);
+      paint(true);
+      toast("ok", t("pageframe.savedToast"));
+    });
+  });
+  return button;
 }
 
 /**
@@ -356,7 +412,7 @@ export function pageCard(pageId, title) {
   if (!watching) {
     watch();
   }
-  const address = `/pages/${encodeURIComponent(pageId)}`;
+  const address = pagePath(pageId);
   const show = () => {
     const frame = pageFrame(pageId, address, title, (shown) => {
       const again = el("button", { class: "btn sm ghost", type: "button" }, t("pageframe.showItAgain"));
@@ -374,7 +430,7 @@ export function pageCard(pageId, title) {
     return frame;
   };
   const full = el("button", { class: "shown-page-tool", type: "button", "aria-label": t("pageframe.fullScreen"), title: t("pageframe.fullScreen") }, icon("maximize"));
-  full.addEventListener("click", () => showFull(pageId, address, title, full));
+  full.addEventListener("click", () => showFull(pageId, title, full));
   const open = el(
     "a",
     { class: "shown-page-tool shown-page-open", href: address, target: "_blank", rel: "noopener noreferrer", "aria-label": t("pageframe.openInYourBrowser"), title: t("pageframe.openInYourBrowser") },
@@ -383,6 +439,6 @@ export function pageCard(pageId, title) {
   open.addEventListener("click", () => {
     open.href = themed(address);
   });
-  const card = el("figure", { class: "shown-page", "aria-label": title }, show(), el("div", { class: "shown-page-tools" }, full, open));
+  const card = el("figure", { class: "shown-page", "aria-label": title }, show(), el("div", { class: "shown-page-tools" }, saveTool(pageId), full, open));
   return card;
 }

@@ -31,10 +31,11 @@ const SWIPE_CLOSE_PX = 110;
 
 /**
  * Open the viewer over everything. `content` is what it shows: an `img`, or the frame of a page (`page: true`), which
- * fills the stage. `onClose()` runs once it has closed (the focus goes back to what opened it).
- * @param {{ title: string, content: HTMLElement, page: boolean, onClose: () => void }} options
+ * fills the stage. `onClose()` runs once it has closed (the focus goes back to what opened it). `tools`, when given,
+ * stands in the head before the zoom (a saved output's revisions, item 2868).
+ * @param {{ title: string, content: HTMLElement, page: boolean, onClose: () => void, tools?: HTMLElement | null }} options
  */
-export function openViewer({ title, content, page, onClose }) {
+export function openViewer({ title, content, page, onClose, tools = null }) {
   const level = el("span", { class: "viewer-level", "aria-live": "polite" }, "100%");
   const out = el("button", { class: "viewer-tool", type: "button", "aria-label": t("viewer.zoomOut"), title: t("viewer.zoomOut") }, icon("minus"));
   const into = el("button", { class: "viewer-tool", type: "button", "aria-label": t("viewer.zoomIn"), title: t("viewer.zoomIn") }, icon("plus"));
@@ -48,7 +49,7 @@ export function openViewer({ title, content, page, onClose }) {
   const dialog = el(
     "dialog",
     { class: page ? "viewer viewer-page" : "viewer viewer-picture", "aria-label": title },
-    el("div", { class: "viewer-head" }, el("span", { class: "viewer-title" }, title), el("div", { class: "viewer-tools" }, out, level, into, fit, close)),
+    el("div", { class: tools === null ? "viewer-head" : "viewer-head viewer-head-extra" }, el("span", { class: "viewer-title" }, title), el("div", { class: "viewer-tools" }, tools, out, level, into, fit, close)),
     stage,
   );
 

@@ -684,10 +684,14 @@ public struct ThreadView: Codable, Sendable, Hashable {
     public var schedules: [ChatSchedule]? = nil
     /// The tasks of the chat this thread is, or is a lane of (item 2013); `nil` from a daemon before tasks.
     public var tasks: TasksView? = nil
+    /// Where the chat came from when it was started from a finished answer (item 2864); `nil` for any other chat, and
+    /// from a daemon before it.
+    public var branchedFrom: BranchOrigin? = nil
 
     enum CodingKeys: String, CodingKey {
         case revision, thread, summary, runs, older, newest, queue, asks, helpers, background, reactions, drafts
         case schedules, tasks
+        case branchedFrom = "branched_from"
         case newestEvents = "newest_events"
         case newestEventsCut = "newest_events_cut"
         case shownEvents = "shown_events"
@@ -701,6 +705,7 @@ public struct ThreadView: Codable, Sendable, Hashable {
             background: background, reactions: reactions, drafts: drafts, shownEvents: shownEvents)
         view.schedules = schedules
         view.tasks = tasks
+        view.branchedFrom = branchedFrom
         return view
     }
 
@@ -712,6 +717,7 @@ public struct ThreadView: Codable, Sendable, Hashable {
             background: background, reactions: reactions, drafts: drafts, shownEvents: shownEvents)
         view.schedules = schedules
         view.tasks = tasks
+        view.branchedFrom = branchedFrom
         return view
     }
 
@@ -736,6 +742,41 @@ public struct ThreadView: Codable, Sendable, Hashable {
         self.background = background
         self.reactions = reactions
         self.drafts = drafts
+    }
+}
+
+/// Where a chat that was started from a finished answer came from (item 2864): the chat it was started from, by its
+/// current name, and the answer's run, which opens the source at that turn.
+public struct BranchOrigin: Codable, Sendable, Hashable {
+    public let threadId: String
+    public let title: String
+    public let runId: String
+
+    enum CodingKeys: String, CodingKey {
+        case title
+        case threadId = "thread_id"
+        case runId = "run_id"
+    }
+}
+
+/// `POST /api/threads/{id}/branch`: the chat a finished answer started (item 2864): its newest run (the copy of the
+/// answer), the chat and the answer it came from, how many turns of the source it holds, and whether this call made it
+/// (`false` when the same key had made it already).
+public struct BranchedChat: Codable, Sendable, Hashable {
+    public let threadId: String
+    public let runId: String
+    public let title: String
+    public let sourceThreadId: String
+    public let sourceRunId: String
+    public let runs: Int
+    public let created: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case title, runs, created
+        case threadId = "thread_id"
+        case runId = "run_id"
+        case sourceThreadId = "source_thread_id"
+        case sourceRunId = "source_run_id"
     }
 }
 

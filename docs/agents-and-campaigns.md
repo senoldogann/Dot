@@ -45,7 +45,7 @@ in `GET /api/agents` and `GET /api/agents/{id}`, not one a routine, a watcher, D
 or the bots' work among themselves started, nor a team's), its row in the
 bots' menu of the sidebar opens that chat, and its page's box goes on in it
 (item 898): to the run at work while there is one, as a steer (item 2772; a run a `dotx` command drives takes none, and the message waits in its chat's queue), and the
-chat opens. Under the box, **Open your chat with Scout** leads back into it. **Start fresh** in the page's "…" (item
+chat opens. Nothing stands under the box (item 2856: the link **Open your chat with Scout** and the Routines section are gone; the chat is in the sidebar). **Start fresh** in the page's "…" (item
 2609; it read New chat until then) is the one way to leave the conversation, on the web and the phone alike (a bot has
 one chat, so nothing says New chat): the daemon's pointer moves (below), the way back hides, and the next message
 starts the bot's new main chat.
@@ -159,10 +159,10 @@ routine; you switch it on in Settings › Scheduled tasks after reading its goal
 routine of it with the template's time (in your time zone) and its goal, the whole goal of one run, which the bot's
 instructions then guide; the routine is added switched off, so nothing runs before you have read what it will do, and a
 routine that could not be added leaves the bot made and says why. The switch is for that one Use, not a setting: the
-card is drawn with it off again. A bot's page lists the routines its runs run as under **Routines**, each with its
-goal in full, when it runs and its switch, and **Edit** in Settings › Scheduled tasks; a bot with the name of a template that
-suggests a routine, and without that routine (made before, kept by Use team, or its routine deleted), is offered it
-there, **Suggested by its template** with **Add it**, which adds it switched off (item 722). A bot's page has
+card is drawn with it off again. A bot's page (an empty chat's screen) lists no routines: they are in Settings › Scheduled tasks, each with its goal in
+full, when it runs and its switch (item 2856). A bot with the name of a template that suggests a routine, and without
+that routine (made before, kept by Use team, or its routine deleted), is offered it in the page's **…**, **Add its
+suggested routine**, which adds it switched off (item 722). A bot's page has
 **Export** in its **…**: a file `<name>.dot-agent.json` with the bot's name, role, instructions, what it never does,
 reasoning level, approvals, tools and look (`"format": "dot-agent"`, `"version": 1`), never its id, memory, skills or chats (a file from before item 2734 may name a model: it is read, and the model ignored). An
 bot whose name, role or instructions hold a secret is not exported, and the page says to take it out first: a value
@@ -271,18 +271,17 @@ bots of yours in an order, which holds nothing else: removing a team keeps its b
 is deleted leaves the teams that had it. Use team makes one from a ready team, **New team** under the Bots page's
 "…" puts bots of yours together (at least one, each once; Dot is no bot to put in a team), **Select** at the head of
 the combined list turns only the bot cards into boxes to tick (item 867), and the bar under them counts the picked ones and opens that
-form with them ticked, first, in the order picked (**Make a team**; Cancel leaves the cards as links), and **Edit** in
-the bar of a
-team's page changes its name, purpose and bots (the bots it has first, in its order, then the others; Save writes
-the ticked ones in that order); **Remove** takes the team away and nothing it names. A team is a card with its bots'
+form with them ticked, first, in the order picked (**Make a team**; Cancel leaves the cards as links), and **Group settings** in the group's
+menu in the sidebar (`#/teams/<id>/edit`, the team's page with its editor open, item 2856) changes its name, purpose and
+bots (the bots it has first, in its order, then the others; Save writes the ticked ones in that order); **Remove…**
+in the same menu takes the team away and nothing it names. A team is a card with its bots'
 faces over one another (four, the rest counted), its name and purpose, how many bots it has and its newest chat with
 how long ago it was busy; the card opens the team's page, `#/teams/<id>`: the bots' faces over the team's name and
 what it is for, its bots by name, each a link to its page, a box for a message to the team ("Message Content team",
 which starts as a bot's box does, on Auto, with Dot's model and approvals); the page lists none of the team's chats
 (item 2730). A team has one main
-chat, as a bot has (item 2650, after items 2608 and 2609): the box goes on in it, **Open your chat with Content team**
-under the box leads back into it, and **Start fresh** in the page's bar leaves it for an empty chat, whose first message
-starts the team's new main chat; the old chat stays among the team's chats. A team that has no
+chat, as a bot has (item 2650, after items 2608 and 2609): the box goes on in it, and **Start fresh** in the group's menu in the sidebar leaves it for an empty chat, whose first
+message starts the team's new main chat (the page's bar has no button and nothing stands under its box, item 2856); the old chat stays among the team's chats. A team that has no
 bot left says so on its page and its card, and takes no message: its box is not there, and the daemon refuses a new
 chat with it (422) until you give it a bot.
 

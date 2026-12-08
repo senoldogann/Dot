@@ -247,6 +247,9 @@
   --ease-fall: cubic-bezier(0.55, 0, 1, 0.45);
   /* The reading width of the home and the conversation. */
   --lane-w: 768px;
+  /* How far the conversation's column stands right of the middle of the room (the owner's ask of 2026-12-08): the gap
+     at its left is this much larger than the gap at its right, on a wide window with no panel beside it. */
+  --lane-shift: 96px;
 }
 
 :root[data-away] {
@@ -15180,5 +15183,110 @@ dialog.product-sheet::backdrop {
 
   .call-screen[data-dark][data-state="speaking"] .call-ring {
     background: var(--call-ata-state-speaking-call-ring-bg);
+  }
+}
+
+/* ---------- Saved pages (item 2867) ---------- */
+
+/* Save over a page's corner: kept, it is filled. */
+.shown-page-save[data-saved="true"] {
+  color: var(--text);
+}
+
+.shown-page-save[data-saved="true"] .icon path {
+  fill: currentcolor;
+}
+
+.saved-bar {
+  margin-bottom: var(--space-3);
+}
+
+.saved-search {
+  width: 100%;
+}
+
+.saved-card {
+  padding: 0;
+}
+
+.saved-card > .saved-row {
+  align-items: center;
+}
+
+.saved-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .saved-open:hover .row-title {
+    text-decoration: underline;
+  }
+}
+
+.saved-chat {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+/* A pinned row is told apart by its pin button being pressed. */
+.saved-row[data-pinned="true"] .row-actions .icon-btn[aria-pressed="true"] {
+  color: var(--text);
+}
+
+/* The viewer's head: the revisions' picker and Restore, before the zoom. */
+.saved-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.saved-picker {
+  max-width: min(46vw, 320px);
+  height: 36px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.saved-restore {
+  border: 1px solid var(--border);
+}
+
+.saved-restore[hidden] {
+  display: none;
+}
+
+/* A viewer head with extra tools (viewer-head-extra): a phone's has no room for the picker beside the zoom and Close: it takes a row of its own under them. */
+@media (max-width: 720px) {
+  .viewer-head-extra {
+    flex-wrap: wrap;
+  }
+
+  .viewer-head-extra .viewer-tools {
+    display: contents;
+  }
+
+  .viewer-head-extra .saved-tools {
+    order: 2;
+    flex: 1 0 100%;
+  }
+
+  .saved-picker {
+    flex: 1 1 auto;
+    max-width: none;
+    min-width: 0;
   }
 }

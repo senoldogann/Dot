@@ -48,7 +48,7 @@ import { onLifecycle, onLiveRead, readFailed } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
 import { isHiddenBot, isHiddenChat } from "./hiding.js";
 import { swipeToAct } from "./rowswipe.js";
-import { startFreshWith } from "./fresh.js";
+import { startFreshWith, startFreshWithTeam } from "./fresh.js";
 
 // The chats listed at first, the step by which "Show older chats" lists more, and the most the API lists at once.
 const LIST_LIMIT = 200;
@@ -809,10 +809,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     icon("squarePen"),
   );
   const top = el("div", { class: "side-top" }, searchBox, el("div", { class: "side-tools" }, agentsButton, newBot, composeButton));
-  // The foot: three small icon buttons (the reference app's), the settings with the owner's name for a screen reader, Connect apps
-  // (items 492 and 545, the way to Settings › Connectors) and the Mac's screen live (item 1264).
+  // The foot: small icon buttons (the reference app's), the settings with the owner's name for a screen reader, Connect apps
+  // (items 492 and 545, the way to Settings › Connectors), what the owner saved (item 2867) and the Mac's screen live (item 1264).
   const settingsLink = pageTool("#/settings", t("sidebar.settings"), "settings", "side-settings");
   const watchLink = pageTool("#/watch", t("sidebar.watch"), "monitor");
+  const savedLink = pageTool("#/saved", t("sidebar.saved"), "bookmark");
   const connectButton = el(
     "button",
     {
@@ -826,7 +827,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     },
     icon("plug"),
   );
-  const foot = el("div", { class: "side-foot" }, settingsLink, connectButton, watchLink);
+  const foot = el("div", { class: "side-foot" }, settingsLink, connectButton, savedLink, watchLink);
   const homes = new Map();
   // The owner's agents as `GET /agents` last gave them, Dot first and the others the conversation that moved last first.
   let agentList = [];
@@ -1103,7 +1104,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     return [
       ...(entry.unread ? [{ label: t("sidebar.markRead"), icon: "eye", run: () => attempt(() => markAllRead(listedAndHome(teamChats(entry.id, chats ?? []), teamList.find(({ record }) => record.id === entry.id)?.home))) }] : []),
       pinAction(entry.id),
-      { label: t("sidebar.groupSettings"), icon: "settings", run: () => openPage(`#/teams/${entry.id}`) },
+      { label: t("sidebar.groupSettings"), icon: "settings", run: () => openPage(`#/teams/${entry.id}/edit`) },
+      // Start fresh (item 2650) was in the group's page bar until that bar went bare (the owner's ask for an empty chat's
+      // screen); it stays here, while the group has a main chat to leave.
+      ...(teamList.find(({ record }) => record.id === entry.id)?.home == null
+        ? []
+        : [{ label: t("fresh.startFresh"), icon: "squarePen", title: t("fresh.startFreshTitle"), run: () => attempt(() => startFreshTeam(entry)) }]),
       "separator",
       {
         label: t("sidebar.removeAsk"),
@@ -1754,6 +1760,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     rowNodes.get(chat.id)?.focus({ preventScroll: true });
   }
 
+  async function startFreshTeam(entry) {
+    await startFreshWithTeam(entry.id);
+    await load();
+    toast("ok", t("fresh.yourNextMessageStartsA", { name: entry.name }));
+  }
+
   // Start fresh with the bot whose main chat this is (item 2609): the chat stays in the list as it is, and the bot's
   // next message starts its new main chat. The chat open, the bot's empty chat opens in its place: the home for Dot,
   // with the cursor in its box, the bot's page for an agent.
@@ -2295,6 +2307,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       paintMode();
       markAgents();
       mark(watchLink, tab === "watch");
+      mark(savedLink, tab === "saved");
       mark(settingsLink, tab === "settings");
       // Settings › Connectors is reached from Connect apps (item 545), which stands for it while it is open. The address
       // says it: Connectors is a page of the settings route since item 1336, no route of its own.

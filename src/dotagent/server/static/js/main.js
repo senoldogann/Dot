@@ -106,7 +106,7 @@ const ROUTES = [
   },
   { tab: "agents", layout: "page", title: t("main.handoffs"), pattern: /^\/team$/, load: () => import("./views/team.js"), parent: () => "/agents" },
   // A team of the owner's (item 610): its agents' faces, a box for a message to it, its routines and chats.
-  { tab: "agents", layout: "page", title: t("main.team"), pattern: /^\/teams\/([A-Za-z0-9_-]+)$/, load: () => import("./views/teams.js"), parent: () => "/agents" },
+  { tab: "agents", layout: "page", title: t("main.team"), pattern: /^\/teams\/([A-Za-z0-9_-]+)(?:\/(edit))?$/, load: () => import("./views/teams.js"), parent: () => "/agents" },
   // The Mac's screen, live (item 1264).
   { tab: "watch", layout: "watch", title: t("main.watch"), pattern: /^\/watch$/, load: () => import("./views/watch.js"), parent: () => null },
   {
@@ -120,6 +120,8 @@ const ROUTES = [
     parent: ([tab, id]) =>
       tab === undefined || !PHONE.matches ? null : id !== undefined ? `/settings/${tab}` : listedAs(tab) === tab ? "/settings" : `/settings/${listedAs(tab)}`,
   },
+  // What the owner saved from a chat, with its revisions (item 2867).
+  { tab: "saved", layout: "page", title: t("main.saved"), pattern: /^\/saved$/, load: () => import("./views/saved.js"), parent: () => null },
   // Every control of the interface on one page, for checking a look; not linked from the sidebar.
   { tab: "settings", layout: "page", title: t("main.controls"), pattern: /^\/controls$/, load: () => import("./views/controls.js"), parent: () => null },
 ];

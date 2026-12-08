@@ -12,7 +12,7 @@ import pytest
 from dotagent.agent.pages import PAGE_MAX_CHARS
 from dotagent.core.errors import ToolExecutionError, ToolInputError
 from dotagent.core.types import JsonObject
-from dotagent.store.models import ShownPage
+from dotagent.store.models import SavedRevision, ShownPage
 from dotagent.tools.base import PreparedCall, RegisteredTool, ToolResult
 from dotagent.tools.pages import SHOW_PAGE_TOOL, build_page_tools
 from dotagent.tools.third_party import CRAWL_FOLDER
@@ -34,6 +34,10 @@ class _Store:
     async def add_shown_page(self, run_id: str, title: str, html: str) -> ShownPage:
         self.kept[title] = html
         return ShownPage(id="page_x", run_id=run_id, title=title, html=html, created_at=0.0)
+
+    async def revise_saved_output(self, page: ShownPage) -> SavedRevision | None:
+        """No saved output of the chat has the page's title: showing it revises none (item 2858)."""
+        return None
 
 
 class _Bus:

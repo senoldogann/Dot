@@ -528,6 +528,34 @@ class DeleteThreadsRequest(FrozenModel):
     ids: list[str] = Field(min_length=1, max_length=500)
 
 
+class SaveRequest(FrozenModel):
+    """The shown page the owner saves (item 2858), by its id."""
+
+    page_id: Annotated[str, StringConstraints(min_length=1, max_length=200)]
+
+
+class SavedChange(FrozenModel):
+    """What the owner changes on a saved output: its pin."""
+
+    pinned: StrictBool
+
+
+class SavedRestore(FrozenModel):
+    """Restore revision ``revision`` of a saved output as its new current one; ``expected_revision`` is the one the
+    caller saw as current, which a restore overwrites only while it still is."""
+
+    revision: Annotated[int, Field(strict=True, ge=1)]
+    expected_revision: Annotated[int, Field(strict=True, ge=1)]
+
+
+class BranchRequest(FrozenModel):
+    """Start a chat from a finished answer (item 2864): ``run_id`` is the answer's run, ``key`` the caller's own (as
+    ``POST /runs`` takes), which makes the same call safe to send again."""
+
+    run_id: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    key: MessageKey
+
+
 class ThreadChange(FrozenModel):
     """What the owner changes on a chat: from its menu (item 130), its name, its pin, whether it is seen (item 131) or
     hidden from the lists (item 2465); from its composer, the choices its next follow-up starts with (item 199). One of

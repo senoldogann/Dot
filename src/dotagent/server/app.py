@@ -38,6 +38,7 @@ from dotagent.core.errors import (
     PreviewError,
     ProviderError,
     RunConflict,
+    SavedOutputConflict,
     SignInError,
     SkillError,
     TalkError,
@@ -68,8 +69,10 @@ from dotagent.server.phones import PairedPhones
 from dotagent.server.routes_about import about_router
 from dotagent.server.routes_access import access_router
 from dotagent.server.routes_accounts import accounts_router
+from dotagent.server.routes_agenda import agenda_router
 from dotagent.server.routes_agents import agents_router
 from dotagent.server.routes_assistant import assistant_router
+from dotagent.server.routes_branch import branch_router
 from dotagent.server.routes_browser import browser_router
 from dotagent.server.routes_channels import channels_router
 from dotagent.server.routes_connections import connections_router
@@ -95,6 +98,7 @@ from dotagent.server.routes_queue import queue_router
 from dotagent.server.routes_reactions import reactions_router
 from dotagent.server.routes_repair import repair_router
 from dotagent.server.routes_runs import runs_router
+from dotagent.server.routes_saved import saved_router
 from dotagent.server.routes_snapshots import snapshots_router
 from dotagent.server.routes_system import awake_state, health_router, proof_router, system_router
 from dotagent.server.routes_talk import talk_router
@@ -132,6 +136,7 @@ _STATUS_BY_ERROR: tuple[tuple[type[DotError], int], ...] = (
     (TooManyRequests, 429),
     (NotFoundError, 404),
     (RunConflict, 409),
+    (SavedOutputConflict, 409),
     (UndoError, 409),
     (ElsewhereError, 409),
     (GalleryError, 409),
@@ -264,6 +269,8 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(reactions_router(ctx))
     app.include_router(tells_router(ctx))
     app.include_router(unscheduled_router(ctx))
+    app.include_router(branch_router(ctx))
+    app.include_router(agenda_router(ctx))
     app.include_router(iphone_router(ctx))
     app.include_router(phone_asks_router(ctx))
     app.include_router(access_router(ctx, phones, AccessReports.load(phone_access_path())))
@@ -288,6 +295,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(websearch_router(ctx))
     app.include_router(themes_router())
     app.include_router(pages_router(ctx))
+    app.include_router(saved_router(ctx))
     looks: QuickLook = open_quick_look(looks_dir())
     app.include_router(files_router(ctx, looks))
     app.include_router(looks_router(looks))

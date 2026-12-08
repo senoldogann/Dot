@@ -1068,7 +1068,8 @@ left it, once the run has ended.
 **Settings** (`#/settings`) is one page with tabs: **General** (Dot's name and yours, Dot's own look, desktop
 notifications, the **Messages** card's keys, the Chat card's "Show what ran without asking", which is off until turned on: off, a
 chat leaves out the lines of the decisions the reviewer made, while a refusal still shows; a step yolo let through
-draws no line either way (items 346, 362 and 500, kept in this browser), and **Sign out of this browser**),
+draws no line either way (items 346, 362 and 500, kept in this browser), and its "Show working time", off until turned
+on: the line "Worked for 2m 14s" under a finished run's answer (item 2861, kept in this browser as `dot.workTime`), and **Sign out of this browser**),
 **Appearance** (the look
 of this browser, below), **AI services** (the AI services Dot signs in to, one card: each on its tile with the tail of its key and a dot
 that says whether it is signed in, and the one chosen with its key, the page where it is made and the models it brings
@@ -1290,7 +1291,10 @@ If the daemon or the browser cannot read a theme, the gallery lists the file and
 usual. A colour a theme leaves out is Rose's. **Interface**: **Contrast**, 50 to 200 % (100, the
 theme's own, by default): under 100 the text tiers and the lines fade toward the page, over it they move toward black in
 light and white in dark, the lines a quarter as far; **Chat width**, how wide the home and a conversation read
-(Comfortable, 768 px, the default; Wide, 1152 px; Full); **Dot's messages** (item 2283), In a bubble (the default) or
+(Comfortable, 768 px, the default; Wide, 1152 px; Full). On a window 1200 px wide or more, with no panel beside it, a
+conversation's column stands right of the middle (item 2860): its left gap is `--lane-shift` (96 px, in `app.css`) larger
+than its right, never more than the room the column leaves; a narrower window or a panel beside it keeps it in the
+middle, and a window narrower than the column gives it its full width. **Dot's messages** (item 2283), In a bubble (the default) or
 Plain, on the chat's own ground (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
 (comfortable or compact); **Fold steps**, which starts groups collapsed by default; and the side panel, which follows
 the theme picked for light until you set it yourself. **Motion**: **Panel animation**, how long the sidebar and
@@ -1693,6 +1697,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `GET /attachments/{id}/media`                                                  | a video or a sound kept for a message, served in ranges (`Range` → 206) as the type its name says, for the phone's chat to play it (item 1992); 422 for any other kind of file |
 | `GET /threads?limit=N`, `DELETE /threads` (`{"ids": […]}`)                      | the chats, the pinned first, then newest activity first, each with the face it wears (`actor_id`), the team it is with (`team`, item 610), its last line (`last_message`, `last_role`) and its loop (`loop_cron`, `loop_next_at`, item 580); delete some with their runs (409 with the ids while one has a run under way) |
 | `PATCH /threads/{id}` (`{"title": …, "pinned": …, "seen": …, "hidden": …, "choices": …}`)   | name a chat, pin it, mark it seen or unseen, hide it from the lists or bring it back (item 2465: `hidden_at` in the list, its revision moved; nothing else of it changes), or keep the choices its next follow-up starts with (`mode`, `model`, `effort`, `approvals`, `goal_mode`; `GET /runs/{id}` has them as `choices`); one at least (204; 404 for no chat); a chat's `unread` is in the list |
+| `POST /threads/{id}/branch` (`{"run_id": …, "key": …}`)                        | **New chat from here** (item 2864): a chat of its own with the same bot or team and composer choices, seeded with this chat's turns up to and including the finished answer `run_id` (their words, files and the messages the owner sent into them, at no cost, and the history the model reads up to there). No step, page, ask, queued message, draft or reaction is copied, a provider's session starts afresh, and what the copied turns read from content third parties can author marks the new chat as a lane's is marked. The source is only read. 201 with `{"thread_id", "run_id" (the new chat's newest run, which the pages open it by), "title", "source_thread_id", "source_run_id", "runs", "created"}`; the same `key` (as `POST /runs`) for the same answer answers 200 with the chat it made; 404 for no chat or answer, 409 for an answer still being written, 422 for a lane or an unfinished answer. `GET /threads/{id}/view` names where such a chat came from in `branched_from` (`{"thread_id", "title", "run_id"}`), and `GET /threads/{id}/branched-from` answers the same alone (`null` for any other chat; 404 for no chat) |
 | `GET /threads/{id}/helpers?limit=N`                                            | the runs a chat's runs delegated, newest first (the side panel's Lineage; 404 for no chat) |
 | `GET /threads/view`, `GET /threads/{id}/view?tail=&before=`, `GET /threads/stream`, `GET /threads/{id}/stream?cursors=` | the chats and one chat at their revisions, and their event streams, for the phone (item 1686; the contract is in [Dot on the phone](phone.md#a-chat-kept-in-sync-views-revisions-and-streams-item-1686)) |
 | `GET /threads/{id}/terminals`                                                  | the chat's terminal sessions: command, background or not, start, end and exit status (404 for no chat) |

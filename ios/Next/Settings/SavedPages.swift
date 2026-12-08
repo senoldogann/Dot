@@ -1,0 +1,262 @@
+import DotEngine
+import SwiftUI
+
+// MARK: Saved (item 2870)
+
+/// When a saved output or revision changed, in words (pure): "yesterday", "3 days ago".
+func savedWhen(_ time: Double, locale: Locale) -> String {
+    Date(timeIntervalSince1970: time).formatted(.relative(presentation: .named).locale(locale))
+}
+
+/// The line under a saved page's title in the list: its current revision and when it changed (pure).
+func savedMeta(_ output: SavedOutput, locale: Locale) -> String {
+    String(localized: "Revision \(output.revision), changed \(savedWhen(output.updatedAt, locale: locale))", comment: "Saved: the line under a saved page; the arguments are its current revision and when it changed")
+}
+
+/// A revision's name in the picker, by how it came to be: saved, updated by Dot (it showed the page again) or restored
+/// from an earlier one; the current one says so (pure).
+func savedRevisionWords(_ revision: SavedRevision, current: Int, locale: Locale) -> String {
+    let when: String = savedWhen(revision.createdAt, locale: locale)
+    let words: String
+    switch revision.source {
+    case "update": words = String(localized: "Revision \(revision.revision), updated by Dot \(when)", comment: "Saved: a revision Dot made by showing the page again; the arguments are its number and when")
+    case "restore": words = String(localized: "Revision \(revision.revision), restored \(when)", comment: "Saved: a revision made by restoring an earlier one; the arguments are its number and when")
+    default: words = String(localized: "Revision \(revision.revision), saved \(when)", comment: "Saved: the revision made when the owner saved the page; the arguments are its number and when")
+    }
+    return revision.revision == current ? String(localized: "\(words) (current)", comment: "Saved: marks the revision that is the page now; the argument is its name") : words
+}
+
+/// Whether Restore is offered: only for a revision that is not the current one (pure).
+func savedCanRestore(viewing: Int, current: Int) -> Bool { viewing != current }
+
+/// A restore answered 409: another change came between the owner's look and their tap, so nothing was written (pure).
+func savedRestoreWasStale(_ error: DaemonRequestError) -> Bool { error.statusCode == 409 }
+
+/// The saved outputs for a search: the daemon keeps the order, the pinned ones first, then the latest changed (pure).
+func savedQuery(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+// MARK: The list
+
+/// Settings › Saved: the pages the owner saved from a chat, the pinned ones first, searched by title; a row opens the page
+/// with its revisions. As the web's Saved list.
+struct SavedPage: View {
+    @Environment(AppModel.self) private var model: AppModel
+    @Environment(\.locale) private var locale: Locale
+    @State private var state: Loadable<[SavedOutput]> = .loading
+    @State private var search: String = ""
+    @State private var removing: SavedOutput?
+    @State private var problem: SettingsFailure?
+
+    private var macPlace: String { String(localized: "Saved", comment: "Settings row and page: the pages the owner saved from a chat; also where on the Mac") }
+
+    var body: some View {
+        SettingsScroll(title: macPlace) {
+            if let problem { FailureBanner(failure: problem, macPlace: macPlace, retry: nil) }
+            LoadedPage(state: state, macPlace: macPlace, retry: { Task { await load() } }) { outputs in
+                if outputs.isEmpty && savedQuery(search).isEmpty {
+                    EmptyState(
+                        title: String(localized: "No saved pages yet", comment: "Saved: empty"), systemImage: "bookmark",
+                        detail: String(localized: "Save a page Dot shows in a chat, and it is kept here with its earlier revisions.", comment: "Saved: empty"), actionTitle: nil, action: {}
+                    ).fillsScrollPage()
+                } else if outputs.isEmpty {
+                    SearchEmptyState(query: savedQuery(search)).fillsScrollPage()
+                } else {
+                    GroupedSection(header: nil, footer: String(localized: "When Dot shows a saved page again in its chat, the new page becomes a new revision. Open one to look at an earlier revision or to restore it.", comment: "Saved: what the list is")) {
+                        ForEach(outputs) { output in row(output) }
+                    }
+                }
+            }
+        }
+        .searchable(text: $search, prompt: String(localized: "Search saved pages", comment: "Saved: the search of the saved pages by title"))
+        .task(id: savedQuery(search)) {
+            // A pause after the last key, as the web's search.
+            if !search.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
+            if !Task.isCancelled { await load() }
+        }
+        .refreshable { await load() }
+        .confirmationDialog(
+            removing.map { String(localized: "Remove “\($0.title)” from Saved?", comment: "Saved: confirms removing a saved page; the argument is its title") } ?? "",
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible
+        ) {
+            Button(String(localized: "Remove from Saved", comment: "Saved: removes the saved page and its revisions"), role: .destructive) {
+                if let output = removing { Task { await remove(output) } }
+            }
+        } message: {
+            Text(String(localized: "Its revisions are removed. The chat it came from stays.", comment: "Saved: what removing a saved page does"))
+        }
+    }
+
+    private func row(_ output: SavedOutput) -> some View {
+        NavigationLink(value: SettingsPage.savedOutput(output.id)) {
+            HStack(spacing: Space.s) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(verbatim: output.title).textRole(.body).foregroundStyle(Tone.text).multilineTextAlignment(.leading)
+                    Text(verbatim: savedMeta(output, locale: locale)).textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.leading)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if output.pinned {
+                    Image(systemName: "pin.fill").font(.footnote).foregroundStyle(Tone.secondary)
+                        .accessibilityLabel(String(localized: "This page is pinned", comment: "Saved: VoiceOver on the pin of a pinned saved page"))
+                }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Tone.tertiary).accessibilityHidden(true)
+            }
+            .padding(.leading, Space.groupedGutter).padding(.trailing, Space.s).padding(.vertical, Space.s)
+            .frame(minHeight: Metric.rowWithDescription)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RowPressStyle())
+        .contextMenu {
+            Button(output.pinned ? String(localized: "Unpin from the top", comment: "Saved: context action that takes the pin off a saved page") : String(localized: "Pin to the top", comment: "Saved: context action that keeps a saved page at the top"), systemImage: output.pinned ? "pin.slash" : "pin") {
+                Task { await pin(output) }
+            }
+            Button(String(localized: "Remove from Saved", comment: "Saved: removes the saved page and its revisions"), systemImage: "trash", role: .destructive) { removing = output }
+        }
+    }
+
+    private func load() async {
+        let text: String = savedQuery(search)
+        state = await model.read { api throws(DaemonRequestError) in try await api.savedOutputs(matching: text) }
+    }
+
+    private func pin(_ output: SavedOutput) async {
+        switch await model.write({ api throws(DaemonRequestError) in try await api.pinSaved(output.id, pinned: !output.pinned) }) {
+        case .success: problem = nil
+        case .failure(let box): problem = box.failure
+        }
+        await load()
+    }
+
+    private func remove(_ output: SavedOutput) async {
+        switch await model.write({ api throws(DaemonRequestError) in try await api.deleteSaved(output.id) }) {
+        case .success: problem = nil
+        case .failure(let box): problem = box.failure
+        }
+        removing = nil
+        await load()
+    }
+}
+
+// MARK: One saved page
+
+/// What the viewer says after a restore.
+private enum SavedNote: Equatable {
+    case restored(Int)
+    case changedMeanwhile
+    case failed(SettingsFailure)
+}
+
+/// A saved page: the page in the sandboxed viewer the chat's pages open in, a picker of its revisions (the newest first,
+/// the current one marked) and Restore, which publishes an earlier revision as the new current one. The restore names the
+/// revision the owner saw as current; a change in between answers 409, nothing is written and the page is read again.
+struct SavedViewerPage: View {
+    let id: String
+    @Environment(AppModel.self) private var model: AppModel
+    @Environment(\.locale) private var locale: Locale
+    @State private var state: Loadable<SavedOutputDetail> = .loading
+    /// The revision shown; `nil` while the current one is.
+    @State private var viewing: Int?
+    @State private var restoring: Bool = false
+    @State private var note: SavedNote?
+
+    private var macPlace: String { String(localized: "Saved", comment: "Settings row and page: the pages the owner saved from a chat; also where on the Mac") }
+
+    var body: some View {
+        Group {
+            switch state {
+            case .loading:
+                LoadingState(message: String(localized: "Reading your Mac…", comment: "Settings: a page waits for its first read"))
+            case .failed(let failure):
+                ScrollView { FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await load() } }).padding(Space.gutter) }
+            case .loaded(let detail):
+                viewer(detail)
+            }
+        }
+        .background(Tone.ground)
+        .navigationTitle(state.value?.output.title ?? macPlace)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+    }
+
+    @ViewBuilder
+    private func viewer(_ detail: SavedOutputDetail) -> some View {
+        let current: Int = detail.output.revision
+        let shown: SavedRevision? = detail.revisions.first { $0.revision == (viewing ?? current) } ?? detail.revisions.first
+        VStack(spacing: Space.s) {
+            if let shown {
+                HStack(spacing: Space.s) {
+                    Menu {
+                        Picker(String(localized: "Revision", comment: "Saved: the picker of a saved page's revisions"), selection: Binding(get: { shown.revision }, set: { viewing = $0 == current ? nil : $0 })) {
+                            ForEach(detail.revisions) { revision in
+                                Text(verbatim: savedRevisionWords(revision, current: current, locale: locale)).tag(revision.revision)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: Space.xs) {
+                            Text(verbatim: savedRevisionWords(shown, current: current, locale: locale)).textRole(.footnote).lineLimit(2).multilineTextAlignment(.leading)
+                            Image(systemName: "chevron.up.chevron.down").font(.caption2)
+                        }
+                        .frame(minHeight: Metric.hit)
+                    }
+                    .accessibilityIdentifier("saved.revisions")
+                    Spacer(minLength: 0)
+                    if savedCanRestore(viewing: shown.revision, current: current) {
+                        Button(String(localized: "Restore", comment: "Memory: brings a forgotten note back")) { Task { await restore(shown.revision, in: detail) } }
+                            .buttonStyle(SecondaryButtonStyle())
+                            .disabled(restoring)
+                            .accessibilityHint(String(localized: "Publishes this revision as the new current one; no revision is removed", comment: "Saved: VoiceOver hint of Restore"))
+                            .accessibilityIdentifier("saved.restore")
+                    }
+                }
+                .padding(.horizontal, Space.gutter)
+                if let note { Notice(tone: noteTone(note), message: noteWords(note), dismiss: { self.note = nil }).padding(.horizontal, Space.gutter) }
+                if let page = ShownPage(id: shown.pageId, title: detail.output.title), let host = model.pageHost {
+                    // The viewer admits one address: a revision is another page, so it is made again for each.
+                    PageSurface(url: page.url(on: host), fittedHeight: nil) { EmptyView() }.id(shown.pageId)
+                }
+            }
+        }
+    }
+
+    private func noteTone(_ note: SavedNote) -> NoticeTone {
+        switch note {
+        case .restored: .info
+        case .changedMeanwhile: .warn
+        case .failed: .failure
+        }
+    }
+
+    private func noteWords(_ note: SavedNote) -> String {
+        switch note {
+        case .restored(let number): String(localized: "Restored as revision \(number)", comment: "Saved: after a restore; the argument is the new current revision")
+        case .changedMeanwhile: String(localized: "This page changed since you opened it, so nothing was restored. It is shown as it is now; pick the revision again.", comment: "Saved: a restore was refused because the page changed meanwhile (409)")
+        case .failed(let failure): failureWords(failure, macPlace: macPlace)
+        }
+    }
+
+    private func load() async {
+        state = await model.read { api throws(DaemonRequestError) in try await api.savedDetail(id) }
+    }
+
+    private func restore(_ revision: Int, in detail: SavedOutputDetail) async {
+        guard let api: DaemonAPI = model.settingsAPI else {
+            note = .failed(.unreachable)
+            return
+        }
+        restoring = true
+        defer { restoring = false }
+        do throws(DaemonRequestError) {
+            let updated: SavedOutputDetail = try await api.restoreSaved(id, revision: revision, expected: detail.output.revision)
+            state = .loaded(updated)
+            viewing = nil
+            note = .restored(updated.output.revision)
+        } catch {
+            if savedRestoreWasStale(error) {
+                note = .changedMeanwhile
+                viewing = nil
+                await load()
+            } else {
+                note = .failed(settingsFailure(error))
+            }
+        }
+    }
+}

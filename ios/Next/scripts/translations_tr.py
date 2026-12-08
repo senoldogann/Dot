@@ -20,6 +20,31 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    # Item 2871: a saved page's revisions, the picker and Restore.
+    "Revision %lld, updated by Dot %@": "Sürüm %lld, Dot'un güncellemesi, %@",
+    "Revision %lld, restored %@": "Sürüm %lld, %@ geri yüklendi",
+    "Revision %lld, saved %@": "Sürüm %lld, %@ kaydedildi",
+    "%@ (current)": "%@ (güncel)",
+    "Revision": "Sürüm",
+    "Publishes this revision as the new current one; no revision is removed": "Bu sürümü yeni güncel sürüm olarak yayımlar; hiçbir sürüm silinmez",
+    "Restored as revision %lld": "Sürüm %lld olarak geri yüklendi",
+    "This page changed since you opened it, so nothing was restored. It is shown as it is now; pick the revision again.": "Bu sayfa siz açtıktan sonra değişti, bu yüzden hiçbir şey geri yüklenmedi. Şu anki hâliyle gösteriliyor; sürümü yeniden seçin.",
+    # Item 2870: Settings › Saved and the Save button of a shown page, with each page's revisions and Restore.
+    "Revision %lld, changed %@": "Sürüm %lld, %@ değişti",
+    "Saved": "Kaydedilenler",
+    "No saved pages yet": "Henüz kaydedilen sayfa yok",
+    "Save a page Dot shows in a chat, and it is kept here with its earlier revisions.": "Dot'un bir sohbette gösterdiği bir sayfayı kaydedin; önceki sürümleriyle burada saklanır.",
+    "When Dot shows a saved page again in its chat, the new page becomes a new revision. Open one to look at an earlier revision or to restore it.": "Dot kaydedilmiş bir sayfayı sohbetinde yeniden gösterdiğinde yeni sayfa yeni bir sürüm olur. Önceki bir sürüme bakmak ya da onu geri yüklemek için birini açın.",
+    "Search saved pages": "Kayıtlı sayfalarda ara",
+    "Remove “%@” from Saved?": "“%@” Kaydedilenler'den kaldırılsın mı?",
+    "Remove from Saved": "Kaydedilenler'den kaldır",
+    "Its revisions are removed. The chat it came from stays.": "Sürümleri kaldırılır. Geldiği sohbet kalır.",
+    "This page is pinned": "Bu sayfa sabitlendi",
+    "Unpin from the top": "Üstten sabitlemeyi kaldır",
+    "Pin to the top": "En üste sabitle",
+    "This page is saved": "Bu sayfa kaydedildi",
+    "Save this page": "Bu sayfayı kaydet",
+    "The page was not saved": "Sayfa kaydedilmedi",
     # Item 2854: the two strings the code used that the catalog lacked.
     "%lld open": "%lld açık",
     "A bot that is gone": "Silinmiş bir bot",
@@ -2814,5 +2839,10 @@ TR.update(
         "Sending the photo to your Mac…": "Fotoğraf Mac’ine gönderiliyor…",
         "Show Dot": "Dot’a Göster",
         "Show Dot a photo with the camera": "Dot’a kamerayla bir fotoğraf göster",
+        "New chat from here": "Buradan yeni sohbet",
+        "New chat from here did not work": "Buradan yeni sohbet olmadı",
+        "New chat made. It is among the bot's chats.": "Yeni sohbet açıldı. Botun sohbetlerinin arasında.",
+        "From %@": "%@ sohbetinden",
+        "Opens the chat this one was started from": "Bu sohbetin başlatıldığı sohbeti açar",
     }
 )
