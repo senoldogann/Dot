@@ -157,7 +157,13 @@ def test_what_other_sites_send_a_browser_to_by_design_is_served_to_a_foreign_nav
 
 @pytest.mark.parametrize(
     "path",
-    ["/icons/../index.html", "/favicon.svg/../js/api.js", "/pages/../index.html", "/looks/a/../../index.html", "/./"],
+    [
+        "/icons/../index.html",
+        "/icons/favicon-64.png/../js/api.js",
+        "/pages/../index.html",
+        "/looks/a/../../index.html",
+        "/./",
+    ],
 )
 def test_a_path_with_a_dot_segment_is_refused_before_anything_else(path: str) -> None:
     """The review of item 410: a launcher's prefix, a run's page or a preview followed by ``..`` (``..%2F`` as a browser
@@ -215,7 +221,8 @@ def test_a_name_of_reach_with_https_s_own_port_written_out_is_served_too() -> No
         "/icons/icon-192.png",
         "/icons/touch-icon-180.png",
         "/manifest.webmanifest",
-        "/favicon.svg",
+        "/icons/favicon-64.png",
+        "/icons/plush/touch-icon-180.png",
     ],
 )
 def test_the_files_a_launcher_draws_an_added_app_with_may_be_read_from_any_origin(path: str) -> None:

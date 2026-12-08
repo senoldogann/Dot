@@ -45,6 +45,7 @@ import {
   setValue,
   settingValue,
 } from "../appearance/settings.js";
+import { APP_ICONS, appIconFile, chooseAppIcon, currentAppIcon, onAppIconChange } from "../appicon.js";
 import { el } from "../dom.js";
 import { icon } from "../icons.js";
 import {
@@ -130,6 +131,36 @@ function schemeCards() {
   const group = { class: "scheme-cards", role: "group", "aria-label": t("views.appearance.colourScheme") };
   const element = el("div", group, ...buttons.values());
   return { element, dispose: onSchemeChange(paint) };
+}
+
+// The names of the app icons (item 2970), by their ids in appicon.js.
+const APP_ICON_NAMES = { minimal: t("views.appearance.appIconMinimal"), plush: t("views.appearance.appIconPlush") };
+
+/** The app icon of this browser (item 2970): a card for each, its picture over its name; the one chosen is pressed. */
+function appIconCards() {
+  const buttons = new Map();
+  for (const { id } of APP_ICONS) {
+    const button = el(
+      "button",
+      { class: "scheme-card app-icon-card", type: "button", onclick: () => chooseAppIcon(id), dataset: { appIcon: id } },
+      el("img", { class: "app-icon-picture", src: appIconFile(id, "touch-icon-120.png"), alt: "", width: "60", height: "60" }),
+      el("span", { class: "scheme-card-label" }, APP_ICON_NAMES[id]),
+    );
+    buttons.set(id, button);
+  }
+  function paint() {
+    for (const [id, button] of buttons) {
+      button.setAttribute("aria-pressed", String(id === currentAppIcon()));
+    }
+  }
+  paint();
+  const element = el(
+    "div",
+    { class: "card-pad stack" },
+    el("div", { class: "app-icon-cards", role: "group", "aria-label": t("views.appearance.appIcon") }, ...buttons.values()),
+    el("div", { class: "hint" }, t("views.appearance.appIconHint")),
+  );
+  return { element, dispose: onAppIconChange(paint) };
 }
 
 // Take a theme for every scheme it has: both, or the one it was made for.
@@ -947,10 +978,12 @@ function typeCard() {
 /** Draw the Appearance tab into `root`. Returns the function that stops its listeners. */
 export function mount(root, ctx) {
   const schemes = schemeCards();
+  const appIcons = appIconCards();
   const look = interfaceCard();
   const motion = motionCard();
   const others = [
     section(t("views.appearance.colourScheme"), el("div", { class: "card-pad" }, schemes.element)),
+    section(t("views.appearance.appIcon"), appIcons.element),
     typeCard().element,
     look.element,
     motion.element,
@@ -968,6 +1001,7 @@ export function mount(root, ctx) {
   );
   return () => {
     schemes.dispose();
+    appIcons.dispose();
     themes.dispose();
     look.dispose();
     motion.dispose();

@@ -221,6 +221,9 @@ function pushed(event) {
 }
 
 const pushInTurkish = new URL(worker.location.href).searchParams.get("lang") === "tr";
+// The app icon a push wears: the one the page chose (appicon.js names it in this worker's address, item 2970).
+const PUSH_ICONS = { minimal: "icons/icon-192.png", plush: "icons/plush/icon-192.png" };
+const pushIcon = PUSH_ICONS[new URL(worker.location.href).searchParams.get("icon") ?? "minimal"] ?? PUSH_ICONS.minimal;
 
 worker.addEventListener("push", (event) => {
   const message = pushed(event);
@@ -232,8 +235,8 @@ worker.addEventListener("push", (event) => {
   event.waitUntil(
     worker.registration.showNotification(title || "Dot has news", {
       body,
-      icon: "icons/icon-192.png",
-      badge: "icons/icon-192.png",
+      icon: pushIcon,
+      badge: pushIcon,
       tag: message.route,
       data: { route: message.route },
     }),

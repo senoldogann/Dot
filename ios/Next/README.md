@@ -361,5 +361,9 @@ waits for that file before each capture.
 
 ## The icon
 
-`swift ios/Next/scripts/make_icon.swift ios/Next/Resources/Assets.xcassets/AppIcon.appiconset`: a flat graphite tile
-with a light disc and two dark eyes (owner's decision D12), in the default, dark and tinted looks.
+`Resources/Assets.xcassets/AppIcon.appiconset` holds the default icon (item 2970): a cream hexagon face on graphite, one
+1024 px picture that iOS draws in every look. `AppIcon-Plush.appiconset` holds the second, a plush face on brown,
+compiled as an alternate icon (`ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` in `project.yml`); Settings › Appearance
+› App icon switches between them with `setAlternateIconName`, as the web's Appearance does for a browser. The two
+1024 px pictures are the masters of every size of the icon: `uv run python desktop/icons/render.py` draws the web's, the
+desktop app's and the `AppIconPreview-*` pictures the Settings cards show.

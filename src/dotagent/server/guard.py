@@ -74,7 +74,7 @@ log = get_logger(__name__)
 
 # The files a launcher asks for outside any page of the UI, to draw the app it adds to a home screen or a dock (item
 # 410): a phone's own process fetches them, and reads them only when their headers let another origin do so.
-LAUNCHER_PATHS: tuple[str, ...] = ("/apple-touch-icon", "/icons/", "/favicon.svg", "/manifest.webmanifest")
+LAUNCHER_PATHS: tuple[str, ...] = ("/apple-touch-icon", "/icons/", "/manifest.webmanifest")
 # The pages of the UI load only their own scripts and styles, frame only pages of the server itself (the pages runs
 # showed), and nothing can frame them.
 SECURITY_HEADERS: tuple[tuple[str, str], ...] = (

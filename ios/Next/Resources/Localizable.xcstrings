@@ -3051,6 +3051,17 @@
         }
       }
     },
+    "App icon": {
+      "comment": "Appearance section: which icon Dot Next wears on the Home Screen",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama simgesi"
+          }
+        }
+      }
+    },
     "Appearance": {
       "comment": "Bot edit page: the section of how the bot looks\nComponent gallery (debug builds): a heading or sample text\nSettings row",
       "localizations": {
@@ -6972,7 +6983,7 @@
       }
     },
     "Dot needs you": {
-      "comment": "Push kind: an approval or a question waits",
+      "comment": "Live viewer: banner over the picture while Dot waits on the owner's answer (web watch.dotNeedsYou)\nPush kind: an approval or a question waits",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7414,7 +7425,7 @@
       }
     },
     "Dot's own work": {
-      "comment": "Chat list section: the chats of Dot's schedules, initiative and code reviews\nModels section: the model that decides Dot's own work",
+      "comment": "Chat list section: the chats of Dot's schedules, initiative and code reviews",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -11947,7 +11958,7 @@
       }
     },
     "Model": {
-      "comment": "Inspector cost row: the seconds the model took\nInspector row: the model and reasoning level of this chat\nNew schedule: the model its runs use\nSchedule create: the model",
+      "comment": "Bot profile: the bot's model\nInspector cost row: the seconds the model took\nInspector row: the model and reasoning level of this chat\nNew schedule: the model its runs use",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15778,6 +15789,17 @@
         }
       }
     },
+    "Plush": {
+      "comment": "App icon choice: a soft, furry cream face on brown",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pelüş"
+          }
+        }
+      }
+    },
     "Point the camera at the code in Dot › Settings › Phone on your Mac.": {
       "comment": "QR scan: what to point at",
       "localizations": {
@@ -16847,7 +16869,7 @@
       }
     },
     "Remove %@": {
-      "comment": "VoiceOver: removes a fallback model; the argument is its name\nVoiceOver: removes an attachment from the message",
+      "comment": "VoiceOver: removes an attachment from the message",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -21346,6 +21368,28 @@
         }
       }
     },
+    "The icon could not be changed: %@": {
+      "comment": "Appearance: the app icon change failed; the system's reason follows",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simge değiştirilemedi: %@"
+          }
+        }
+      }
+    },
+    "The icon of Dot Next on this iPhone's Home Screen.": {
+      "comment": "Appearance: footer of the app icon choice",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Next'in bu iPhone'un ana ekranındaki simgesi."
+          }
+        }
+      }
+    },
     "The image could not be read.": {
       "comment": "Composer attachment error",
       "localizations": {
@@ -25221,7 +25265,7 @@
       }
     },
     "Your lines are kept as you write them.": {
-      "comment": "Memory: how the owner's lines are kept",
+      "comment": "Memory: how Dot's and the owner's lines differ",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -25337,6 +25381,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "bir hedef"
+          }
+        }
+      }
+    },
+    "appIcon.minimal": {
+      "comment": "App icon choice: the default icon, a cream hexagon face on dark grey",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimal"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sade"
           }
         }
       }
@@ -25559,7 +25621,6 @@
     },
     "helper.role": {
       "comment": "Helper row: who works on a helper that is no bot of the owner's",
-      "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
           "stringUnit": {

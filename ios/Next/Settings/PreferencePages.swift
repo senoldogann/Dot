@@ -130,7 +130,7 @@ struct GeneralPage: View {
 // MARK: Appearance
 
 /// Settings › Appearance (the owner's reference shots): the look as three previews, the theme (item 2282, a slider of
-/// the same cards since item 2325) and how Dot's
+/// the same cards since item 2325), the app icon (item 2970) and how Dot's
 /// messages stand (item 2283), the text size with a live preview, a font and a size for the chat, the chat list and the
 /// details (item 2779), the tool calls in chat (four modes, D9), response
 /// streaming, the reading width on a wide screen.
@@ -162,6 +162,7 @@ struct AppearancePage: View {
                 sectionLabel(String(localized: "Theme", comment: "Appearance section: the app's colour theme"))
                 ThemeSlider(themeRaw: $themeRaw, variant: shownVariant)
             }
+            AppIconSection()
             GroupedSection(
                 header: String(localized: "Dot's messages", comment: "Appearance section: whether Dot's messages stand in a bubble"),
                 footer: String(localized: "Plain puts Dot's words on the page at the full width, with no bubble.", comment: "Appearance: footer of Dot's messages")

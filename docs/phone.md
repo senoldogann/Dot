@@ -706,7 +706,9 @@ siblings), which the page names at absolute paths, so that a path or a cache of 
 letter iOS draws for an address that has none. A web clip added before an icon changed keeps the icon it first drew
 until it is removed and added again; iOS keeps that drawing of the app itself. The 180 px files at the root
 (`/apple-touch-icon.png`, its `-precomposed` twin and the `180x180` names) stay for the names iOS tries by itself when a
-page names none. A phone's own process fetches the icon outside the page, so those files, the manifest, the favicon and
+page names none. The icon chosen in Settings › Appearance › App icon (item 2970, kept per browser) is the one the page
+names next, so a phone that adds Dot after choosing the plush face gets it (`/icons/plush/`); the manifest names the
+default. A phone's own process fetches the icon outside the page, so those files, the manifest and
 the icons folder are served with a resource policy that lets another origin read them, and a name of `[server] reach`
 written with HTTPS's own port (`:443`) names this server too. A request the daemon turns away is logged
 (`request_refused`, with its path, status, reason, Host and Origin, never the token), so that an icon that does not come
