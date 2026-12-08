@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { agentsReadOnLive, botChats, botEntries, orderedChatEntries, ownersKey, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
+import { agentsReadOnLive, botChats, botEntries, openOwnerKey, orderedChatEntries, ownersKey, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
 
 const agents = [
   { record: { id: "dot", name: "Dot", role: "", look: null }, home: { latest_run_id: "run_d" } },
@@ -33,13 +33,15 @@ test("each bot says whether it needs the owner, works, or its newest chat's last
     chat("thr_team", "team_jobs", "running", 40, { team: { id: "team_jobs" } }),
   ];
   const [dot, scout, tailor] = botEntries(agents, chats, new Set(), "Dotty");
-  assert.deepEqual([dot.name, dot.state, dot.line, dot.at, dot.unread], ["Dotty", "rest", "thr_dot said", 30, true]);
-  assert.deepEqual([scout.state, scout.line, scout.at, scout.unread], ["working", "Working…", 20, false]);
+  assert.deepEqual([dot.name, dot.state, dot.orderAt, dot.unread], ["Dotty", "rest", 30, true]);
+  assert.deepEqual([scout.state, scout.orderAt, scout.unread], ["working", 20, false]);
   assert.deepEqual(scout.look, { shape: "square" });
-  // A bot with no chat in the list says its role and no age.
-  assert.deepEqual([tailor.state, tailor.line, tailor.at], ["rest", "Writes CVs", null]);
+  // A bot with no chat in the list rests, and stands where it was made.
+  assert.equal(tailor.state, "rest");
+  // A row shows its name and its face alone (the owner's ask of 2026-12-08): it has no line of last words and no age.
+  assert.deepEqual(Object.keys(dot).sort(), ["hidden", "home", "id", "look", "name", "orderAt", "state", "unread"]);
   const waiting = botEntries(agents, chats, new Set(["thr_scout_old"]), "Dotty")[1];
-  assert.deepEqual([waiting.state, waiting.line], ["needs", "Needs you"]);
+  assert.equal(waiting.state, "needs");
 });
 
 test("a bot the owner hid says so, and Dot is never hidden (item 2465)", () => {
@@ -79,12 +81,24 @@ test("a group chat shows two of its bots' faces and what it is for, else who is 
       { id: "agt_tailor", look: null },
     ],
     state: "rest",
-    line: "Apply for jobs",
-    at: 50,
     orderAt: 50,
     unread: false,
+    hidden: false,
   });
-  assert.deepEqual([plain.state, plain.line, plain.at], ["rest", "A, B", null]);
+  assert.equal(plain.state, "rest");
+});
+
+test("a group chat the owner hid says so, and one with no flag is in sight (item 2880)", () => {
+  const [hidden, shown, old] = teamEntries(
+    [
+      { record: { id: "team_a", name: "A", hidden_at: 1_700_000_000 }, members: [] },
+      { record: { id: "team_b", name: "B", hidden_at: null }, members: [] },
+      { record: { id: "team_c", name: "C" }, members: [] },
+    ],
+    [],
+    new Set(),
+  );
+  assert.deepEqual([hidden.hidden, shown.hidden, old.hidden], [true, false, false]);
 });
 
 test("a group chat says where the chats it leads stand, as a bot does", () => {
@@ -101,13 +115,13 @@ test("a group chat says where the chats it leads stand, as a bot does", () => {
     chat("thr_dot", null, "blocked", 70, {}),
   ];
   const [jobs, other] = teamEntries(teams, chats, new Set());
-  assert.deepEqual([jobs.state, jobs.line, jobs.at, jobs.unread], ["working", "Working…", 40, true]);
-  assert.deepEqual([other.state, other.line, other.at, other.unread], ["rest", "Other work", null, false]);
+  assert.deepEqual([jobs.state, jobs.unread], ["working", true]);
+  assert.deepEqual([other.state, other.unread], ["rest", false]);
   const asked = teamEntries(teams, chats, new Set(["thr_old"]))[0];
-  assert.deepEqual([asked.state, asked.line], ["needs", "Needs you"]);
-  // At rest it says its newest chat's last words.
+  assert.equal(asked.state, "needs");
+  // At rest it is where its newest chat is.
   const rested = teamEntries(teams, [led("thr_done", "team_jobs", "done", 80, {})], new Set())[0];
-  assert.deepEqual([rested.state, rested.line, rested.at], ["rest", "thr_done said", 80]);
+  assert.deepEqual([rested.state, rested.orderAt], ["rest", 80]);
 });
 
 test("a row's Mark read reads its own chats: Dot's are those of no agent, and a team's those it leads (item 2326)", () => {
@@ -197,4 +211,13 @@ test("the sidebar builds the owners' projection once a paint and keys from it (i
   assert.match(body, /ownersShown = ownersKey\(owners, pins\);/);
   assert.doesNotMatch(source, /function ownersKey\b/);
   assert.doesNotMatch(source, /ownersKey\(\)/);
+});
+
+test("an open chat marks no owner's row, a group chat's own page marks its row (item 2879)", () => {
+  // A chat of a bot, of Dot, or of a group stands in the list by its own row; the owner's row is not marked with it.
+  assert.equal(openOwnerKey("runs", "#/runs/run_1"), null);
+  assert.equal(openOwnerKey("agents", "#/agents/agt_scout"), null);
+  assert.equal(openOwnerKey("teams", "#/teams/team_ops"), "group:team_ops");
+  assert.equal(openOwnerKey("teams", "#/teams/team_ops/edit"), "group:team_ops");
+  assert.equal(openOwnerKey("teams", "#/teams"), null);
 });

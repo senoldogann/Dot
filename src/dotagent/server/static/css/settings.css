@@ -134,6 +134,19 @@
   gap: 32px;
 }
 
+/* The agenda's days (item 2859): a heading over the card of that day's runs. */
+.set-days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.set-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 .set-row {
   padding: var(--space-3) var(--space-4);
 }
@@ -5246,10 +5259,6 @@
   height: 100%;
   border-radius: var(--radius-xs);
   background: var(--accent);
-}
-
-.usage-card .set-row-lead {
-  font-variant-numeric: tabular-nums;
 }
 
 /* Settings › Maintenance › Speed (item 2003): the window switch with its refresh, and the tables of the stages, their

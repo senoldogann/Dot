@@ -273,21 +273,22 @@ async def test_a_run_with_no_goal_check_that_left_the_owner_questions_ends_waiti
         thread: ThreadRecord = await store.create_thread("Site", "ui")
         chat: _Firing = await _firing(store, thread, "ui")
         silent: RunOutcome = ENDED.model_copy(update={"needs": ""})
-        assert await asked_owner_end(chat, silent) is silent, "nothing left open: it failed"
+        assert await asked_owner_end(chat, silent, True) is silent, "nothing left open: it failed"
         await store.create_left_approval(
             chat.run.id, "ask_user", "Which domain?", "question", {"question": "Which domain?"}
         )
-        waits: RunOutcome = await asked_owner_end(chat, silent)
+        waits: RunOutcome = await asked_owner_end(chat, silent, True)
         assert waits.status == "done" and classify_ending(waits.status, waits.result) == "owner_wait"
         assert waits.result.startswith(silent.result)
         done: RunOutcome = silent.model_copy(update={"status": "done"})
         # Item 2720: a run that reached its goal is no run done while a question of its task is still open.
-        reached: RunOutcome = await asked_owner_end(chat, done)
+        reached: RunOutcome = await asked_owner_end(chat, done, True)
         assert reached.status == "done" and classify_ending(reached.status, reached.result) == "owner_wait"
         assert reached.pending_questions == 1
         (card,) = await store.list_left_questions(chat.run.id)
         await store.decide_approval(card.id, "denied", "ui", "")
-        assert await asked_owner_end(chat, done) is done, "nothing left open: a run that reached its goal keeps its end"
+        kept: RunOutcome = await asked_owner_end(chat, done, True)
+        assert kept is done, "nothing left open: a run that reached its goal keeps its end"
         await store.create_left_approval(
             chat.run.id, "ask_user", "Which domain?", "question", {"question": "Which domain?"}
         )
@@ -297,6 +298,6 @@ async def test_a_run_with_no_goal_check_that_left_the_owner_questions_ends_waiti
             await _firing(store, thread, "ui", parent=chat.run.id),
         ):
             await store.create_left_approval(other.run.id, "ask_user", "Which?", "question", {"question": "Which?"})
-            assert await asked_owner_end(other, silent) is silent
+            assert await asked_owner_end(other, silent, True) is silent
     finally:
         await store.close()

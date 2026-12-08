@@ -305,11 +305,6 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     /// failed" and "<bot> was stopped"): `status` is `failed` or `cancelled`. The helper's row is no line of the chat,
     /// and such a run has no answer of its own to show.
     case agentEnded(id: String, agentName: String, status: String)
-    /// The run's Claude Code session was renewed (a `claude_code_session_renewed` event, item 2474): it had grown long
-    /// and the run goes on in a new one, told a note of the chat. `step` is the step the move came at (item 2634), nil
-    /// for a renewal as a run starts and for every event written before `at_step` existed; the web's `timeline.js` says
-    /// it too (issue 1864).
-    case sessionRenewed(id: String, step: Int?)
     /// A schedule's recorded browser steps replayed before the run's model took its first step (a `job_replay` event,
     /// item 2742, the web's `timeline.jobReplayed…`): how many went through in how many seconds, or, when it stopped
     /// (`stoppedAt` set), the step it stopped before and why (`reason`: `not_found`, `refused`, `flagged`, `failed`),
@@ -356,7 +351,7 @@ public indirect enum TranscriptItem: Sendable, Equatable, Identifiable {
     public var id: String {
         switch self {
         case .owner(let id, _, _, _), .note(let id, _), .helperReport(let id, _), .workReport(let id, _), .taskResult(let id, _), .answer(let id, _, _, _), .thought(let id, _, _), .plan(let id, _), .ended(let id, _, _),
-            .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .sessionRenewed(let id, _), .jobReplay(let id, _, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
+            .limit(let id, _), .modelSwitched(let id, _, _, _), .agentEnded(let id, _, _), .jobReplay(let id, _, _, _, _), .automation(let id, _, _), .page(let id, _), .chart(let id, _), .products(let id, _), .posts(let id, _), .firstWords(let id, _), .scopeAdded(let id, _),
             .images(let id, _):
             id
         case .tool(let entry): entry.id
@@ -722,7 +717,7 @@ private func runItems(
         ? .helperReport(id: "u:\(run.id)", text: helperReportWords(run.goal))
         : routineSources.contains(run.source)
             ? .automation(id: "u:\(run.id)", title: routineTitle(goal: run.goal, schedules: schedules), prompt: run.goal)
-            : .owner(id: "u:\(run.id)", text: run.goal, delivery: nil, files: [])
+            : .owner(id: "u:\(run.id)", text: messageWords(run.goal), delivery: nil, files: [])
     // A run that follows the owner's reaction (item 844) draws no message of the owner's: the reaction stands on its message.
     // Nor does an agent's first meeting (item 993, source `welcome`): its goal is Dot's words to the agent, and the agent
     // speaks first (item 1881).
@@ -840,14 +835,6 @@ private func runItems(
                 Built(
                     item: .modelSwitched(id: "ms:\(event.id)", from: from, to: to, reason: event.data["reason"]?.string ?? ""), category: .note,
                     start: event.ts, end: event.ts))
-        case "claude_code_session_renewed":
-            // The run's Claude Code session grew long and it goes on in a new one, told a note of the chat (item 2474):
-            // one row, saying the step the move came at when the event has one (item 2634). A renewal as a run starts
-            // writes `at_step: null`, and an event written before `at_step` existed has none (issue 1864).
-            items.append(
-                Built(
-                    item: .sessionRenewed(id: "renew:\(event.id)", step: event.data["at_step"]?.int),
-                    category: .note, start: event.ts, end: event.ts))
         case "job_replay":
             guard let steps: Int = event.data["steps"]?.int else { continue }
             let stoppedAt: Int? = event.data["done"]?.bool == true ? nil : event.data["stopped_at"]?.int
@@ -945,7 +932,7 @@ private func runItems(
             let restated: Set<Int> = Set((event.data["restated"]?.array ?? []).compactMap(\.int))
             items = items.filter { built in
                 guard case .answer(let id, let text, _, _) = built.item else { return true }
-                return text != result && !(stepOf[id].map(restated.contains) ?? false)
+                return !sameWords(text, result) && !(stepOf[id].map(restated.contains) ?? false)
             }
             let error: [String: JSONValue]? = event.data["error"]?.object
             if status != "done", error?["kind"]?.string == "plan_limit" {
@@ -1090,6 +1077,17 @@ private func foldable(_ category: Category) -> Bool {
 
 /// The tool that ends a run with its answer.
 let finishTool: String = "finish"
+
+/// Whether two texts say the same words, as the web compares a reply with the answer (`repeatsAnswer`, dom.js): the
+/// marks of markdown and the spacing do not count, nor the case. The goal check's note is not in the answer it is
+/// given (`answerWords`). Pure.
+func sameWords(_ one: String, _ other: String) -> Bool {
+    func words(_ text: String) -> [Substring] {
+        text.lowercased().replacingOccurrences(of: "[*_`#>\\[\\]()|]", with: " ", options: .regularExpression)
+            .split(whereSeparator: \.isWhitespace)
+    }
+    return words(one) == words(other)
+}
 
 /// The tools whose calls the transcript shows as their own rows instead (an ask's anchor, the plan's card).
 let silentTools: Set<String> = ["ask_user", "ask_secret", "update_plan", "mark_plan_step"]

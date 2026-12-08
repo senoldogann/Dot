@@ -197,7 +197,7 @@ async def test_the_chats_of_a_channel_stand_at_the_foot_with_a_count_and_not_amo
         row: Locator = _section(page).locator(".side-chat")
         await expect(row).to_have_count(1)
         await expect(row.locator("a.side-run .side-run-goal")).to_have_text("iMessage")
-        await expect(row.locator("a.side-run .side-chat-words")).to_have_text("Done.")
+        await expect(row.locator("a.side-run .side-chat-words")).to_have_count(0)
         await expect(row.get_by_role("button", name="More for iMessage")).to_have_count(1)
         # At the foot: below the last of the list.
         below: object = await page.evaluate(
@@ -288,8 +288,8 @@ async def test_a_chat_at_work_stands_under_working_as_every_chat_does_and_comes_
                 has=page.locator(f"a.side-run[href='#/runs/{run.id}']")
             )
             await expect(chat).to_have_count(1)
-            await expect(chat.locator(".side-live")).to_have_count(1)
-            await expect(chat.locator(".side-chat-working")).to_have_text("Working…")
+            await expect(chat.locator(".side-badge-face .avatar[data-living]")).to_have_count(1)
+            await expect(chat.locator(".side-live, .side-chat-working")).to_have_count(0)
             await expect(chat.locator("a.side-run .side-run-goal")).to_have_text("iMessage")
             # It stands once: its section holds no chat while its run works, and so is not there.
             await expect(_section(page)).to_have_count(0)
@@ -298,11 +298,10 @@ async def test_a_chat_at_work_stands_under_working_as_every_chat_does_and_comes_
             async with asyncio.timeout(_RUN_WAIT_S):
                 assert (await manager.wait(run.id)).status == "done"
             replies.gate = None
-            # Once it rests it is back in its section, with its age, and Working is gone.
+            # Once it rests it is back in its section, and Working is gone.
             await expect(working).to_have_count(0)
             await expect(_section(page).locator("> .side-label")).to_have_text("iMessage 1")
-            await expect(_section(page).locator(".side-age")).to_have_count(1)
-            await expect(_section(page).locator(".side-live")).to_have_count(0)
+            await expect(_section(page).locator(".side-badge-face .avatar[data-living]")).to_have_count(0)
             await page.context.close()
         finally:
             if replies.gate is not None:
@@ -621,6 +620,27 @@ async def test_bots_and_group_chats_stand_in_the_one_list_with_their_faces_and_h
             await page.get_by_role("menuitem", name="Unhide", exact=True).click()
             await expect(hidden).to_have_count(0)
             await expect(sidebar.locator(f".side-runs .side-bot[data-bot='{scribe.id}']")).to_have_count(1)
+            # Item 2880: a group chat hides the same way, stays hidden after a reload and comes back with Unhide.
+            await group.click(button="right")
+            await page.get_by_role("menuitem", name="Hide", exact=True).click()
+            await expect(group).to_have_count(0)
+            await expect(hidden.locator("> .side-label")).to_have_text("Hidden 1")
+            assert (await runtime.store.get_team(team.id)).hidden_at is not None
+            await _reopen(page, width)
+            await expect(sidebar.locator(".side-runs .side-bot[data-bot='dot']")).to_have_count(1)
+            await expect(group).to_have_count(0)
+            await expect(hidden.locator("> .side-label")).to_have_text("Hidden 1")
+            if await hidden.locator(f".side-bot[data-team='{team.id}']").count() == 0:
+                await hidden.locator("> .side-label .side-fold").click()
+            await expect(hidden.locator(f".side-bot[data-team='{team.id}'] .side-team-faces .avatar")).to_have_count(1)
+            await _fits(page, f"{width} with the group chat under Hidden")
+            await hidden.locator(f".side-bot[data-team='{team.id}']").click(button="right")
+            await page.get_by_role("menuitem", name="Unhide", exact=True).click()
+            await expect(hidden).to_have_count(0)
+            while await more.count():
+                await more.first.click()
+            await expect(group).to_have_count(1)
+            assert (await runtime.store.get_team(team.id)).hidden_at is None
             await page.context.close()
     finally:
         await runtime.store.delete_team(team.id)

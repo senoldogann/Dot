@@ -26,6 +26,7 @@ from dotagent.server.context import ServerContext
 from dotagent.server.guard import PHONE_STATE
 from dotagent.server.views import TalkOpen, TalkReport, TalkSwitch, TalkTicketView, TalkView
 from dotagent.voice.talk_bridge import TalkBridge
+from dotagent.voice.talk_chat import TalkChat
 from dotagent.voice.talk_choice import TalkChoice, parse_choice
 from dotagent.voice.talk_session import (
     ControlReader,
@@ -142,8 +143,16 @@ def talk_router(
             return
 
         def bridge_for(thread_id: str) -> TalkBridge:
+            chat: TalkChat = TalkChat(ctx.manager, ctx.runtime.store, ctx.runtime.bus, thread_id)
             return TalkBridge(
-                ctx.manager, ctx.runtime.store, ctx.runtime.bus, thread_id, words, SPOKEN_CHARS, ctx.runtime.workspace
+                ctx.manager,
+                ctx.runtime.store,
+                ctx.runtime.bus,
+                thread_id,
+                words,
+                SPOKEN_CHARS,
+                ctx.runtime.workspace,
+                chat,
             )
 
         # The call screen's voice and pace ride on the socket's address (item 2767); only listed names get through.

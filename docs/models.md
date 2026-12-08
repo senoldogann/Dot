@@ -86,17 +86,19 @@ can use actions may be one, your Claude plan's included; the efforts are `effort
 the riskiest changes, `high_risk` (item 2617, [Command line](command-line.md#code-review-before-a-push)), is set the
 same way.
 
-**Context** (item 2729). Every model has the same context of 400 000 tokens, whatever its provider says of its own
-window: there is no size to choose, none measured from a model's runs, and a model's window cuts no budget. A run sends
-its older part to the main model for a summary once a step's prompt passes 340 000 tokens (`[agent]
-context_summarise_share`, 0.85 of the context), and shortens older tool output past 240 000 (`context_elide_share`,
-0.6); [Tools](runs.md#tools) tells how a compaction goes. The ring beside a run's send (**Chat size**) shows how much of
-the context the run's last step filled and where the run summarises; a run's detail (`GET /runs/{id}`, the newest run
-of a chat's view) carries the context as `context_tokens`, which the iPhone's **Chat space used** reads. A `[agent]
-context_tokens`, `[agent] context_most_tokens`, `[models.context]`, `[memory] inject_share` or a `context` of a custom
-provider's model that an older Dot wrote in `config.toml` is ignored. For Ollama, `num_ctx` and `num_ctx_cloud` are
-what Dot asks the server for and are not tied to the context: one below 340 000 lets Ollama cut a long prompt before
-Dot would summarise it.
+**Context** (items 2729 and 2823). Dot normally uses a budget of 400,000 tokens. For a local Ollama model, it uses
+the smaller of that budget and the window it requests via `num_ctx`; a cloud model, Ollama's too, keeps the 400,000
+(`num_ctx_cloud` is only what Dot asks the server for). Dot shortens older tool output at 60% of that budget and
+summarises older messages at 85%. A summary must leave the prompt smaller: Dot keeps as many of the newest messages as
+the window leaves room for, shortens their largest tool results if the latest exchange alone is too big, and stops the
+run with an error that names `num_ctx` when even that does not fit, instead of summarising again. If another provider
+rejects the prompt because it is too long, Dot shortens the history and retries the same step once if it can make the
+prompt smaller. Dot does not discard the latest exchange to make it fit. [Tools](runs.md#tools) explains what Dot keeps
+when it summarises.
+
+The web **Chat size** ring and the iPhone's **Chat space used** still show the usual 400,000-token budget. Older
+settings for a custom context (`[agent] context_tokens`, `[agent] context_most_tokens`, `[models.context]`,
+`[memory] inject_share` and a custom model's `context`) are still ignored.
 
 **A model that declines the task** (items 1889 and 2201). A final answer that opens by declining the task ("I can't
 help with that", "bu konuda yardımcı olamam"; `agent/refusal.py` reads the opening only, so an answer that names a limit
@@ -564,7 +566,7 @@ answer keeps its words, Ollama's too.
   6,000; the older ones counted, not paraphrased) and the newest messages whole, a call with its results, within
   `seed_tail_tokens` (25,000): about 80,000 tokens with Claude Code's own part, against the 774,000 a session reached
   on 2026-12-03. The note is written again only once the messages after it pass `summary_rewrite_tokens` (40,000), so a
-  renewal until then begins as the last one did; the run's page has a `claude_code_session_renewed` event. A note
+  renewal until then begins as the last one did; Dot writes a `claude_code_session_renewed` event. A note
   that cannot be written after three tries fails the run's start, saying why, and the session stays for the next
   message: neither the long session nor one with less of the chat stands in for it. The note keeps the mark of what it
   read: a renewed session that holds the words of a tainted run, or of any run of the chat that read such content,
@@ -575,11 +577,12 @@ answer keeps its words, Ollama's too.
   so far), your own words, the newest messages, the run's plan, the acts no call has shown held yet and the run's first
   message whole. The dropped step's input counts to the run's tokens. The run's plan, its record of calls (what its
   finish is checked against) and its trust stay the run's own: a move neither marks it untrusted nor clears a mark,
-  and the note keeps the mark as above. The run's page has a `claude_code_session_renewed` event with `at_step`. A
+  and the note keeps the mark as above. Dot writes a `claude_code_session_renewed` event with `at_step`. A
   session whose first message alone is past the ceiling does not move again. A note that cannot be written after
   three tries fails the run, saying why, and the chat keeps the session at the size it reached, as a stopped run's,
-  so your next message starts it anew from a note. `run_ceiling_tokens = 0` turns this off. The run's page has a row for
-  each renewal, saying the step when the move came within the run. A run another run handed its work to (a
+  so your next message starts it anew from a note. `run_ceiling_tokens = 0` turns this off. The chat draws no line for
+  a renewal, on the web or on Dot Next (the owner's ask of 2026-12-08): it is Dot's own housekeeping, and the event stays
+  in the run's record. A run another run handed its work to (a
   helper, the work an agent is given) works in a Claude Code session of its own, told the chat's
   newest messages with its first message, and leaves the chat's kept session as it was (item 2475); a lane of a chat
   with several tasks is a chat of its own and has its own session. A run whose

@@ -81,9 +81,15 @@ class _HeldModel(ScriptedProvider):
 
 
 @asynccontextmanager
-async def _session(login_env: dict[str, str], model: ScriptedProvider) -> AsyncIterator[tuple[Runtime, RunManager]]:
-    """A runtime in a throw-away home whose model is ``model``, with ``NOTES`` in its workspace, and its runs."""
+async def _session(
+    login_env: dict[str, str], model: ScriptedProvider, hold_s: float | None = None
+) -> AsyncIterator[tuple[Runtime, RunManager]]:
+    """A runtime in a throw-away home whose model is ``model``, with ``NOTES`` in its workspace, and its runs. A run
+    the owner watches waits for the answers to its questions ``hold_s`` seconds at most (the configuration's time when
+    None; item 2888)."""
     config: AppConfig = eval_config(load_default_config())
+    if hold_s is not None:
+        config = config.model_copy(update={"policy": config.policy.model_copy(update={"approval_timeout_s": hold_s})})
     with scratch_home() as home, eval_environment(home, {}):
         runtime: Runtime = await open_runtime(config, login_env)
         try:
@@ -446,13 +452,14 @@ async def test_the_run_an_answer_starts_once_the_run_that_asked_ended_tainted_is
     login_env: dict[str, str], approvals: ApprovalMode, tainted: bool
 ) -> None:
     """Item 508: the answer to a question a run the owner watches left vouches for nothing, so the run it starts once
-    that run has ended starts as untrusted as that run ended; the answer to one a yolo run left restores trust."""
+    that run has ended starts as untrusted as that run ended; the answer to one a yolo run left restores trust. The run
+    the owner watches is let end by the time it waits for the answer (item 2888): otherwise the answer goes on in it."""
     turns: list[ScriptedTurn] = [
         ASK,
         _finish("I need the port.", False, NEEDS),
         _finish("port.txt holds 8431.", True, ""),
     ]
-    async with _session(login_env, ScriptedProvider(_PROVIDER, turns)) as (runtime, manager):
+    async with _session(login_env, ScriptedProvider(_PROVIDER, turns), hold_s=0.2) as (runtime, manager):
         asked: RunRecord = await _ended(manager, await _start(manager, UI_SOURCE, approvals))
         # It ended having read content others can author.
         await runtime.bus.emit(asked.id, "tool_result", {"tool": "web_fetch", "text": "", "tainted": True}, True)
@@ -512,7 +519,8 @@ async def test_a_run_that_only_leaves_questions_between_text_replies_still_ends(
 ) -> None:
     # A left question changes nothing until someone answers it, so it does not start the count of text replies again:
     # in a run nobody answers (yolo), nor where the run chooses and asks without wait (item 508). The run ends all the
-    # same, and waits for the owner while the questions are open (item 2720).
+    # same, and waits for the owner while the questions are open (item 2720). Where the owner watches (ask) the run
+    # first holds for the answers, as long as the configuration's time (item 2888), here a fifth of a second.
     nudges: int = load_default_config().agent.finish_nudges
     waiting: ScriptedTurn = ScriptedTurn(text="I need the port to go on.", calls=())
     turns: list[ScriptedTurn] = [
@@ -523,7 +531,7 @@ async def test_a_run_that_only_leaves_questions_between_text_replies_still_ends(
             waiting,
         )
     ]
-    async with _session(login_env, ScriptedProvider(_PROVIDER, turns)) as (_, manager):
+    async with _session(login_env, ScriptedProvider(_PROVIDER, turns), hold_s=0.2) as (_, manager):
         ended: RunRecord = await _ended(manager, await _start(manager, UI_SOURCE, approvals))
     assert (ended.status, ended.steps) == ("done", len(turns))
     assert ended.result.startswith(waiting.text)

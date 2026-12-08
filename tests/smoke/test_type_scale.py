@@ -52,10 +52,14 @@ async def test_the_same_role_is_the_same_size_in_the_chat_the_sidebar_and_the_de
     runtime: Runtime, address: str
 ) -> None:
     run = await seed(runtime)
+    # The sidebar draws a section's label only over what is pinned, what works and a channel's chats (item 2763): the
+    # chat is pinned, so that the label this test reads is there.
+    await runtime.store.pin_thread(run.thread_id, True)
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(headless=True)
         try:
             page: Page = await open_page(browser, address, run.id, 1440, 900, "light", False)
+            await expect(page.locator(".side-label", has_text="Pinned")).to_be_visible()
             await page.get_by_role("button", name="Task details").click()
             await expect(page.locator(".inspector")).to_be_visible()
             for part in (".lineage-title", ".lineage-age", ".automation-title", ".automation-line"):
@@ -69,7 +73,7 @@ async def test_the_same_role_is_the_same_size_in_the_chat_the_sidebar_and_the_de
                 ".inspector .automation-title",
                 ".side-label",
                 ".inspector .panel-section-title",
-                ".side-age",
+                ".side-agent",
                 ".inspector .lineage-age",
                 ".inspector .automation-line",
             )
@@ -80,12 +84,12 @@ async def test_the_same_role_is_the_same_size_in_the_chat_the_sidebar_and_the_de
             assert seen[".side-run-goal"] == "13px", seen
             assert seen[".inspector .lineage-title"] == seen[".side-run-goal"], seen
             assert seen[".inspector .automation-title"] == seen[".side-run-goal"], seen
-            # A section's label, and the lines under a row and its age: --text-xs.
+            # A section's label, and a row's agent name and the lines of the panel: --text-xs.
             assert seen[".side-label"] == "12px", seen
             assert seen[".inspector .panel-section-title"] == seen[".side-label"], seen
-            assert seen[".side-age"] == "12px", seen
-            assert seen[".inspector .lineage-age"] == seen[".side-age"], seen
-            assert seen[".inspector .automation-line"] == seen[".side-age"], seen
+            assert seen[".side-agent"] == "12px", seen
+            assert seen[".inspector .lineage-age"] == seen[".side-agent"], seen
+            assert seen[".inspector .automation-line"] == seen[".side-agent"], seen
         finally:
             await browser.close()
 

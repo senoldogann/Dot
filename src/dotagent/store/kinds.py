@@ -23,7 +23,6 @@ type MemoryKind = NoteKind | Literal["lesson"]
 type KindBy = Literal["rule", "model", "run", "owner"]
 
 NOTE_KINDS: tuple[NoteKind, ...] = ("profile", "people", "workflow", "rule", "fact")
-KIND_BYS: tuple[KindBy, ...] = ("rule", "model", "run", "owner")
 
 # The tag the reflection gave a day's journal (``dotagent.memory.service.JOURNAL_TAG``), written out here because the
 # store sits below that module.

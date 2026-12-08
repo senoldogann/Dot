@@ -19,12 +19,12 @@ export function isHiddenChat(chat) {
 }
 
 /**
- * Whether a bot's row stands under Hidden: the owner hid it and none of its chats waits for them (`state` "needs":
- * its row stays in sight while it asks). Dot is never hidden.
+ * Whether a bot's or a group chat's row stands under Hidden: the owner hid it and none of its chats waits for them
+ * (`state` "needs": its row stays in sight while it asks). Dot is never hidden.
  * @param {{ hidden: boolean, state: string }} entry
  * @returns {boolean}
  */
-export function isHiddenBot(entry) {
+export function isHiddenOwner(entry) {
   return entry.hidden && entry.state !== "needs";
 }
 

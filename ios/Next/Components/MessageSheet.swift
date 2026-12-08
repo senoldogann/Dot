@@ -173,15 +173,34 @@ func readAloudAction(text: String, item: String, speaker: ReadAloud) -> FocusAct
 
 /// Dot's answer's actions (web `messagesheet.js`, item 2449): held, the answer stands sharp over the dimmed chat
 /// (`MessageFocus`) with the reactions over it, when the daemon takes one on it (item 586: its run and its message key),
-/// and its menu under it: Quote, Copy, Select text and Read aloud.
+/// and its menu under it: Quote, Copy, Select text, Read aloud and, on a run's finished answer, New chat from here (web
+/// `messagesheet.js`, item 2864): a chat of its own with the same bot, that holds this chat up to and including the
+/// answer, opened in place; this chat stays as it was. The tap's key is kept until the call went through, so a tap sent
+/// again after a failure makes one chat.
 struct AnswerMessageActions: ViewModifier {
     let item: String
     let text: String
+    let thread: String
     let reactions: FocusReactions?
     let quote: (String) -> Void
     let tell: (ToastMessage) -> Void
+    /// Opens the chat the answer started.
+    let openChat: (String) -> Void
+    @Environment(AppModel.self) private var model: AppModel
     @State private var selecting: Bool = false
+    @State private var keys: BranchKeys = BranchKeys()
+    @State private var starting: Bool = false
+    @State private var failure: String?
     private let speaker: ReadAloud = ReadAloud.shared
+
+    private var view: ThreadView? { model.chat(thread)?.view }
+    /// The run whose final answer this is, when a chat can be started from it.
+    private var branchRun: RunRecord? {
+        guard let id: String = runOfFinalAnswer(item), let view, let run: RunRecord = view.runs.first(where: { $0.id == id }),
+            canStartChat(from: run, in: view.thread)
+        else { return nil }
+        return run
+    }
 
     func body(content: Content) -> some View {
         content
@@ -192,16 +211,47 @@ struct AnswerMessageActions: ViewModifier {
                 }
             )
             .sheet(isPresented: $selecting) {
-                ScrollView {
-                    Text(text).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(Space.gutter)
-                }
+                SelectableAnswer(markdown: text)
                 .inspectorSheet(title: String(localized: "Select text", comment: "Owner's message menu: opens the message's words to select a part"), close: { selecting = false })
+            }
+            .alert(
+                String(localized: "New chat from here did not work", comment: "Alert title: starting a chat from an answer failed"),
+                isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }), presenting: failure
+            ) { _ in
+                Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), role: .cancel) { failure = nil }
+            } message: { words in
+                Text(verbatim: words)
             }
     }
 
     private var actions: [FocusAction] {
+        var rows: [FocusAction] = baseActions
+        if let run: RunRecord = branchRun {
+            rows.append(
+                FocusAction(
+                    title: String(localized: "New chat from here", comment: "Answer menu: starts a chat of its own from this answer, with the chat before it"),
+                    systemImage: "arrow.triangle.branch", enabled: !starting, note: nil, run: { startChat(from: run.id) }))
+        }
+        return rows
+    }
+
+    private func startChat(from run: String) {
+        starting = true
+        let key: String = keys.key(for: run)
+        Task {
+            let outcome: Result<BranchedChat, SettingsFailureBox> = await model.newChatFromHere(thread: thread, run: run, key: key)
+            starting = false
+            switch outcome {
+            case .success(let made):
+                keys.done(run)
+                openChat(made.threadId)
+            case .failure(let box):
+                failure = failureWords(box.failure, macPlace: String(localized: "the chat on the web", comment: "Where on the Mac a chat's action is done"))
+            }
+        }
+    }
+
+    private var baseActions: [FocusAction] {
         [
             FocusAction(
                 title: String(localized: "Quote", comment: "Message menu and VoiceOver action: puts the message in the composer as a quote"),

@@ -281,13 +281,13 @@ async def test_the_side_menu_shows_every_agent_of_a_run_on_the_chats_row(
                 page: Page = await _open_sidebar(browser, address, width, scheme)
                 section: Locator = page.locator("#sidebar [data-section=working]")
                 # Working holds the run's chat (item 202); while its run waits on the one helper still at work the
-                # row says so in place of the count of every run it delegated (item 2010), and nothing hangs under it.
+                # row's name says so in place of the count of every run it delegated (item 2010), and nothing hangs
+                # under it.
                 await expect(section.locator(".side-chat")).to_have_count(1)
                 row: Locator = section.locator(".side-chat > .side-run")
-                await expect(row.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…")
-                await expect(row.locator(".side-helpers")).to_have_count(0)
+                await expect(row.locator(".side-helpers, .side-chat-live")).to_have_count(0)
                 await expect(section.locator(".side-children")).to_have_count(0)
-                assert "Waiting for 1 helper…" in (await row.get_attribute("aria-label") or "")
+                await expect(row).to_have_attribute("aria-label", re.compile("Waiting for 1 helper…"))
                 await page.screenshot(path=str(tmp_path / f"agents-{width}-{scheme}.png"))
                 await page.close()
         finally:
@@ -324,7 +324,8 @@ async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
                     page: Page = await _open_sidebar(browser, address, width, scheme)
                     row: Locator = page.locator(f".side-team[data-team='{team.id}']")
                     await expect(row).to_have_attribute("data-state", "working")
-                    await expect(row.locator(".side-bot-line")).to_have_text("Working…")
+                    await expect(row).to_have_attribute("aria-label", "Desk (Working…)")
+                    await expect(row.locator(".side-bot-line")).to_have_count(0)
                     # The chat is the team's: Dot's row does not say Working for it.
                     await expect(page.locator(".side-bot[data-bot='dot']")).to_have_attribute("data-state", "rest")
                     # A pinned bot stands under Pinned, in the one list's head; unpinned, it stands by its recency.
@@ -346,7 +347,8 @@ async def test_a_group_chats_row_says_where_the_chats_its_team_leads_stand(
                 page = await _open_sidebar(browser, address, 1280, "light")
                 row = page.locator(f".side-team[data-team='{team.id}']")
                 await expect(row).to_have_attribute("data-state", "rest")
-                await expect(row.locator(".side-bot-line")).to_have_text("The launch plan is in plan.md.")
+                await expect(row).to_have_attribute("aria-label", "Desk (unread)")
+                await expect(row.locator(".side-bot-line")).to_have_count(0)
                 await expect(row.locator(".side-bot-unread")).to_have_count(1)
                 await page.screenshot(path=str(tmp_path / "team-rest-1280-light.png"))
                 await page.close()
@@ -364,8 +366,9 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
 ) -> None:
     """Item 2326: holding a group chat's row showed nothing, and a bot's row had no menu either. A right-click, the
     context-menu key and the row's "…" open it: a group chat's Mark read while one of its chats is unread, Group
-    settings to its page and Remove… with its page's confirmation; a bot's Delete… with its page's; Dot with nothing
-    unread has none. Wide and on a phone, light and dark."""
+    settings to its page, Start fresh (item 2650: the group has a main chat to leave) and Remove… with its page's
+    confirmation; a bot's Delete… with its page's; Dot with nothing unread has none. Wide and on a phone, light and
+    dark."""
     _, address = served
     scribe: AgentRecord = await runtime.store.create_agent(
         "Scribe", "Writes the weekly note", "", None, None, (), None, None
@@ -391,7 +394,7 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                     await row.click(button="right")
                     menu: Locator = page.get_by_role("menu", name="Desk")
                     await expect(menu.get_by_role("menuitem")).to_have_text(
-                        ["Mark read", "Pin", "Group settings", "Remove…"]
+                        ["Mark read", "Pin", "Hide", "Group settings", "Start fresh", "Remove…"]
                     )
                     await page.screenshot(path=str(tmp_path / f"team-menu-{width}-{scheme}.png"))
                     await expect(menu.get_by_role("menuitem").first).to_be_focused()
@@ -408,9 +411,11 @@ async def test_a_bots_and_a_group_chats_row_have_their_menu(
                 # The context-menu key opens it from the focused row, with nothing unread now.
                 await row.focus()
                 await page.keyboard.press("ContextMenu")
-                await expect(menu.get_by_role("menuitem")).to_have_text(["Pin", "Group settings", "Remove…"])
+                await expect(menu.get_by_role("menuitem")).to_have_text(
+                    ["Pin", "Hide", "Group settings", "Start fresh", "Remove…"]
+                )
                 await menu.get_by_role("menuitem", name="Group settings").click()
-                await expect(page).to_have_url(f"{address}/#/teams/{team.id}")
+                await expect(page).to_have_url(f"{address}/#/teams/{team.id}/edit")
                 # Dot with nothing unread has no menu.
                 await page.locator(".side-bot[data-bot='dot']").click(button="right")
                 await expect(page.get_by_role("menu")).to_have_count(0)

@@ -367,6 +367,10 @@ struct ChatScreen: View {
                     LoadEarlierPill(state: hidden ? .idle : earlierLoad) { showEarlier(keeping: first) }
                         .onAppear { if ownerScrolls, hidden || earlierLoad == .idle { showEarlier(keeping: first) } }
                 }
+                // A chat started from an answer says where from, at its very top (item 2864).
+                if !hidden, chat?.hasEarlier != true, let origin = view?.branchedFrom {
+                    BranchOriginLink(origin: origin) { openChat($0.threadId, elsewhere: nil) }
+                }
                 ForEach(blocks) { block in
                     // The open check counts the row views a lazy stack makes (debug builds, item 2633).
                     let _ = OpenMeter.shared.rowMade()
@@ -619,8 +623,6 @@ struct ChatScreen: View {
             DotNoteRow(text: modelSwitchWords(from: from, to: to, reason: reason))
         case .agentEnded(_, let name, let status):
             DotNoteRow(text: agentEndedWords(name: name, status: status))
-        case .sessionRenewed(_, let step):
-            DotNoteRow(text: sessionRenewedWords(step: step))
         case .jobReplay(_, let steps, let seconds, let stoppedAt, let reason):
             DotNoteRow(text: jobReplayWords(steps: steps, seconds: seconds, stoppedAt: stoppedAt, reason: reason))
         case .automation(_, let title, let prompt):
@@ -630,7 +632,7 @@ struct ChatScreen: View {
                 DotBubble(blank: text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                     AnswerBody(markdown: text, writing: writing)
                 }
-                .modifier(AnswerMessageActions(item: id, text: text, reactions: writing ? nil : focusReactions(of: id), quote: quoteMessage, tell: { toast = $0 }))
+                .modifier(AnswerMessageActions(item: id, text: text, thread: thread, reactions: writing ? nil : focusReactions(of: id), quote: quoteMessage, tell: { toast = $0 }, openChat: { openChat($0, elsewhere: String(localized: "New chat made. It is among the bot's chats.", comment: "Toast after New chat from here where the new chat cannot be opened in place")) }))
                 // The reactions that stand on the final answer, once the run ended (plan §24, item 2571): its copy,
                 // its reactions and its time are a long press and a drag away, not a row under it.
                 if endedAt != nil, let target = chat.flatMap({ reactionTarget(of: id, in: $0) }) {
@@ -936,6 +938,17 @@ struct ChatScreen: View {
         return FocusReactions(
             on: Set((view?.reactions ?? []).filter { $0.runId == target.run && $0.message == target.message }.map(\.reaction)),
             toggle: { reaction in react(reaction, target: target) })
+    }
+
+    /// Opens a sibling chat of this one in place (the chat New chat from here made, or the one this chat was started from,
+    /// item 2864), as a chat of the bot's is chosen from its Chats button; where this chat has no such switch (a helper's
+    /// sheet, a task) it says `elsewhere`, when there is a line to say.
+    private func openChat(_ other: String, elsewhere: String?) {
+        if let chatSwitch, chatSwitch.open == thread {
+            chatSwitch.select(other)
+        } else if let elsewhere {
+            toast = ToastMessage(id: UUID(), text: elsewhere, systemImage: "checkmark", actionTitle: nil)
+        }
     }
 
     private func react(_ reaction: ReactionKind, target: (run: String, message: String)) {

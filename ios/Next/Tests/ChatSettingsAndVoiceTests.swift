@@ -192,9 +192,9 @@ final class ChatSettingsAndVoiceTests: XCTestCase {
         XCTAssertEqual(micLevel(rms: 0.001), 0, accuracy: 0.05, "-60 dB is silence")
     }
 
-    private func run(_ id: String, parent: String?, model: String) -> RunRecord {
+    private func run(_ id: String, parent: String?, model: String, mode: String = "task") -> RunRecord {
         RunRecord(
-            id: id, threadId: "thr_\(id)", goal: "g", mode: "task", model: model, status: "running", createdAt: 1, finishedAt: nil,
+            id: id, threadId: "thr_\(id)", goal: "g", mode: mode, model: model, status: "running", createdAt: 1, finishedAt: nil,
             result: "", parentRunId: parent, source: "ui", effort: "medium", inputTokens: nil, outputTokens: nil, approvals: nil,
             followsReaction: nil)
     }
@@ -210,6 +210,25 @@ final class ChatSettingsAndVoiceTests: XCTestCase {
             "the parent's chat follows its own run, not a helper's")
         let kept: ChatChoices = ChatChoices.daemons.with(model: "openai:gpt-6.2-sol", effort: nil)
         XCTAssertEqual(followUpChoices(kept: kept, runs: [main], helperRunIds: []).model, "openai:gpt-6.2-sol", "what is kept for the chat wins")
+    }
+
+    /// Item 2881: a chat starts on Auto. The mode its run ran in is what its words settled (research for "just look"), or a
+    /// notice's Chat, no pick of the owner's, so a chat that keeps no choices follows up on Auto; a new chat starts on Auto;
+    /// a mode the owner picked for the chat, which the daemon keeps, stays.
+    func testAChatStartsOnAutoUnlessTheOwnerPickedAModeForIt() {
+        for ran in ["task", "research", "chat"] {
+            let past: RunRecord = run("run_a", parent: nil, model: "anthropic:claude-sonnet-5-5", mode: ran)
+            XCTAssertEqual(
+                ChatModeChoice.of(followUpChoices(kept: nil, runs: [past], helperRunIds: [])), .auto, "no choices kept, the run ran in \(ran)")
+        }
+        XCTAssertEqual(ChatModeChoice.of(ChatChoices.daemons), .auto, "a new chat")
+        let main: RunRecord = run("run_main", parent: nil, model: "anthropic:claude-sonnet-5-5")
+        for picked in [ChatModeChoice.chat, .research, .task] {
+            let kept: ChatChoices = ChatChoices.daemons.with(mode: picked.rawValue)
+            XCTAssertEqual(
+                ChatModeChoice.of(followUpChoices(kept: kept, runs: [main], helperRunIds: [])), picked, "\(picked.rawValue) picked by hand is kept")
+        }
+        XCTAssertEqual(ChatModeChoice.of(followUpChoices(kept: ChatChoices.daemons, runs: [main], helperRunIds: [])), .auto, "Auto kept")
     }
 
     func testTheWordsHeardGoAfterWhatWasTyped() {

@@ -113,6 +113,29 @@ function editFromHereButton(editFromHere) {
   return button;
 }
 
+// "New chat from here" (item 2862): `branch()` makes a chat of its own from this answer and opens it, and resolves once
+// that is done or failed; the button waits meanwhile.
+function branchChatButton(branch) {
+  const button = el(
+    "button",
+    {
+      class: "btn ghost sm icon-only branch-chat",
+      type: "button",
+      title: t("messages.newChatFromHere"),
+      "aria-label": t("messages.newChatFromHere"),
+      dataset: { testid: "new-chat-from-here" },
+      onclick: () => {
+        button.disabled = true;
+        branch().finally(() => {
+          button.disabled = false;
+        });
+      },
+    },
+    icon("branch"),
+  );
+  return button;
+}
+
 // How long after it was sent a message still rises into its place as it is drawn (item 1205): the one just sent
 // does, and a chat opened later draws its messages still.
 const JUST_SENT_S = 5;
@@ -150,6 +173,9 @@ function quotedBubble(text) {
  * reads as markdown, as an answer does (item 206). Quote, then Copy the text, then Edit from here: the phone's menu.
  */
 export function userMessage({ text, sentAt, files, editFromHere, id = null }) {
+  // The words of the message as they stand now: a spoken one grows while the owner talks (`showHeardWords`), and its
+  // Copy and Quote take the words it has when they are pressed.
+  const words = () => heardWords.get(message) ?? text;
   const message = el(
     "div",
     {
@@ -163,13 +189,32 @@ export function userMessage({ text, sentAt, files, editFromHere, id = null }) {
       "div",
       { class: "message-foot" },
       stamp(sentAt, dateTimeFull(sentAt)),
-      quoteButton(text),
-      copyButton(text, t("messages.copyMessage")),
+      quoteButton(words),
+      copyButton(words, t("messages.copyMessage")),
       editFromHere === null ? null : editFromHereButton(editFromHere),
     ),
   );
   markJoins(message);
   return message;
+}
+
+// The words a spoken message has heard so far (item 2887), by its element.
+const heardWords = new WeakMap();
+
+/**
+ * The owner's words in a call, as they are heard (item 2887): the bubble of the message `message` (a `userMessage`) reads
+ * `text`, the whole line so far, as a typed message does, and its Copy and Quote take it. A line that settles says the
+ * same again with its last words.
+ * @param {Element} message
+ * @param {string} text
+ */
+export function showHeardWords(message, text) {
+  const bubble = message.querySelector(".bubble.user");
+  if (bubble === null || text.trim() === "" || heardWords.get(message) === text) {
+    return;
+  }
+  heardWords.set(message, text);
+  bubble.querySelector(".prose")?.replaceWith(prose(text));
 }
 
 /**
@@ -407,9 +452,10 @@ export function showMessagePicks(message, picks) {
  * `errored` says the run's end carried an error of the daemon's, whose words then stand under Details (true), or did not (false);
  * null, the default, when the page does not know (a run read again), and the shape of the words tells (`runFailure`).
  * `needs` is what the run asks of the owner, "" for nothing: a run not verified that asks leaves its status to the block
- * after the answer (`needsAside`), which says both (item 2837).
+ * after the answer (`needsAside`), which says both (item 2837). `branch` is what starts a new chat from this answer (item
+ * 2862), null where it cannot (a run that did not finish, a helper's): its button stands after the speaker.
  */
-export function answerMessage({ actorId, status, text, endedAt, startedAt, href, readNow = false, reactions = null, runId = null, stoppedWords = "", errored = null, id = null, needs = "" }) {
+export function answerMessage({ actorId, status, text, endedAt, startedAt, href, readNow = false, reactions = null, runId = null, stoppedWords = "", errored = null, id = null, needs = "", branch = null }) {
   const outcome = OUTCOMES[status] ?? null;
   // A run the owner stopped has the harness's own words for a result ("The run was stopped."): they say nothing the note
   // under the words it had streamed does not, so those words stay and the note says it (item 23 of the 2026-11-26 review).
@@ -453,6 +499,7 @@ export function answerMessage({ actorId, status, text, endedAt, startedAt, href,
       written ? quoteButton(words) : null,
       written ? copyButton(words, t("outcome.copy")) : null,
       written ? readAloudButton(words, readNow && status === "done") : null,
+      written && branch !== null ? branchChatButton(branch) : null,
       written && reactions !== null && runId !== null ? reactions.controls(runId, "answer") : null,
       el("span", { class: "answer-facts meta-facts" }, ...facts),
       href === null ? null : el("a", { class: "small", href }, t("outcome.openTask")),

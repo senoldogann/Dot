@@ -45,6 +45,22 @@ TR: dict[str, str] = {
     "This page is saved": "Bu sayfa kaydedildi",
     "Save this page": "Bu sayfayı kaydet",
     "The page was not saved": "Sayfa kaydedilmedi",
+    # Item 2875: Settings › Next 7 days, the coming week's runs of the schedules (the web's agenda, item 2859).
+    "Next 7 days": "Önümüzdeki 7 gün",
+    "No run in the next 7 days": "Önümüzdeki 7 günde çalışma yok",
+    "No schedule is switched on to run in the next 7 days.": "Önümüzdeki 7 günde çalışacak açık bir zamanlama yok.",
+    "May not start: watched sources": "Başlamayabilir: izlenen kaynaklar",
+    "May not start: your check": "Başlamayabilir: denetiminiz",
+    "May not start: Mac asleep": "Başlamayabilir: Mac uykuda",
+    "as %@": "%@ olarak",
+    "Scheduled": "Zamanlandı",
+    "Overlaps %@": "%@ ile çakışıyor",
+    "More runs of %@ are not listed: it fires very often.": "%@ için daha fazla çalışma listelenmedi: çok sık çalışıyor.",
+    "Dot keeps the Mac awake around its work, but a Mac that is already asleep, or has its lid closed, stays asleep: a run due then starts late when it wakes, within %@, or not at all.": "Dot, işi sırasında Mac'i uyanık tutar ama zaten uykudaki ya da kapağı kapalı bir Mac uykuda kalır: o sırada gelen çalışma Mac uyanınca %@ içinde geç başlar ya da hiç başlamaz.",
+    "Dot is set not to keep the Mac awake. A run due while it sleeps starts late when it wakes, within %@, or not at all.": "Dot'un Mac'i uyanık tutmaması ayarlı. Mac uykudayken gelen çalışma, uyanınca %@ içinde geç başlar ya da hiç başlamaz.",
+    # Item 2865: Try on a skill in Connect apps' search, the example as a draft in the new chat.
+    "Try": "Dene",
+    "Try %@": "%@ becerisini dene",
     # Item 2854: the two strings the code used that the catalog lacked.
     "%lld open": "%lld açık",
     "A bot that is gone": "Silinmiş bir bot",
@@ -2765,14 +2781,6 @@ EN_PLURALS.update(
         ),
     }
 )
-# Item 2715: a Claude Code session renewal has its row (issue 1864).
-TR.update(
-    {
-        "Claude Code's session was renewed; the task goes on in a new one": "Claude Code oturumu yenilendi; görev yeni bir oturumda sürüyor.",
-        "Claude Code's session was renewed at step %@; the task goes on in a new one": "Claude Code oturumu %@. adımda yenilendi; görev yeni bir oturumda sürüyor.",
-    }
-)
-
 # Item 2767: the call screen's own settings and living backgrounds (the web's talk.* words).
 TR.update(
     {
@@ -2840,5 +2848,10 @@ TR.update(
         "Sending the photo to your Mac…": "Fotoğraf Mac’ine gönderiliyor…",
         "Show Dot": "Dot’a Göster",
         "Show Dot a photo with the camera": "Dot’a kamerayla bir fotoğraf göster",
+        "New chat from here": "Buradan yeni sohbet",
+        "New chat from here did not work": "Buradan yeni sohbet olmadı",
+        "New chat made. It is among the bot's chats.": "Yeni sohbet açıldı. Botun sohbetlerinin arasında.",
+        "From %@": "%@ sohbetinden",
+        "Opens the chat this one was started from": "Bu sohbetin başlatıldığı sohbeti açar",
     }
 )
