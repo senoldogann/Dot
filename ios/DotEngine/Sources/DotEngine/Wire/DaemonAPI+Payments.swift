@@ -14,9 +14,12 @@ extension DaemonAPI {
 
     /// The yes to the payment card `approval`, with this phone's signature after Face ID. Never through the outbox:
     /// the signature answers this card alone, and is sent while the owner looks.
-    public func approvePayment(approval: String, proof: PaymentProofBody) async throws(DaemonRequestError) -> ApprovalRecord {
+    /// With `allowing`, the choice "Allow Dot to do this payment" of a hand-off's card (item 2965): the daemon takes it
+    /// only with the same proof, and has Dot make that one click.
+    public func approvePayment(approval: String, proof: PaymentProofBody, allowing: Bool = false) async throws(DaemonRequestError) -> ApprovalRecord {
         try await send(
-            "POST", "/api/approvals/\(approval)/decision", body: Self.json(ProvenDecisionBody(approve: true, note: "", proof: proof)))
+            "POST", "/api/approvals/\(approval)/decision",
+            body: Self.json(ProvenDecisionBody(approve: true, note: "", proof: proof, allowPayment: allowing ? true : nil)))
     }
 
     /// Approves the waiting Face ID key of the phone `phone` with this phone's Face ID signature over `keyMessage`.

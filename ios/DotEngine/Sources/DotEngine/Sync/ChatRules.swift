@@ -114,6 +114,8 @@ public struct Ask: Sendable, Equatable, Identifiable {
     /// A question asked while its run works, with options of which one is picked (item 2457): the conversation's choice
     /// card answers it, in the transcript where it was asked, and the dock leaves it out.
     public var choiceCard: Bool = false
+    /// The payment click of a hand-off that Dot may make itself if the owner allows it (item 2965), nil for any other ask.
+    public var allowablePayment: AllowablePayment?
 }
 
 /// A question's options from its record's or event's `args` (item 192); a question stored before options had
@@ -202,6 +204,10 @@ public func ask(of record: ApprovalRecord, chatRuns: Set<String>) -> Ask {
         service: kind == .approval && !kept ? args["target"]?.string.flatMap { knownService(address: $0) } : nil)
     if kind == .secret { made.secretFields = secretFields(of: args) }
     made.choiceCard = !choiceOptions(severity: record.severity, args: args, kept: kept).isEmpty
+    if kind == .handoff, !kept, args["allowable"]?.bool == true, let pays = args["pays"] {
+        made.allowablePayment = AllowablePayment(
+            host: pays["host"]?.string ?? "", button: pays["button"]?.string ?? "", amount: pays["amount"]?.string ?? "")
+    }
     return made
 }
 

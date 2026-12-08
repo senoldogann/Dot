@@ -430,4 +430,33 @@ final class ChatRulesTests: XCTestCase {
         XCTAssertFalse(secretFieldsReady(fields, values: ["ASC_ISSUER_ID": "69a6de70-made-up", "ASC_KEY": String(repeating: "x", count: 16385)]))
         XCTAssertTrue(secretFieldsReady(fields, values: ["ASC_ISSUER_ID": "69a6de70-made-up", "ASC_KEY": String(repeating: "x", count: 40)]))
     }
+
+    /// Item 2965: a hand-off of one payment click offers "Allow Dot to do this payment" with what is paid; no other hand-off
+    /// does, and the yes that allows says so, with the proof, and no note.
+    func testAHandOffOfOnePaymentClickOffersToLetDotMakeIt() throws {
+        let json = #"""
+            [
+              {"id":"pay","run_id":"run_a","created_at":1,"status":"pending","tool":"browser_act","summary":"click e9 'Buy credits'","severity":"handoff",
+               "args":{"flags":["financial"],"allowable":true,"pays":{"host":"billing.example.com","button":"click e9 'Buy credits'","amount":"19.90 EUR"}},
+               "note":"","kept_until":null},
+              {"id":"plain","run_id":"run_a","created_at":2,"status":"pending","tool":"handoff","summary":"Solve the captcha","severity":"handoff",
+               "args":{},"note":"","kept_until":null},
+              {"id":"kept","run_id":"run_a","created_at":3,"status":"left","tool":"browser_act","summary":"click e9 'Buy credits'","severity":"handoff",
+               "args":{"flags":["financial"],"allowable":true,"pays":{"host":"billing.example.com","button":"b","amount":"19.90 EUR"}},"note":"","kept_until":99}
+            ]
+            """#
+        let records: [ApprovalRecord] = try JSONDecoder().decode([ApprovalRecord].self, from: Data(json.utf8))
+        let entries: [DockEntry] = dockEntries(
+            asks: records, chatRuns: ["run_a"], outbox: [], online: true, local: [:], shown: [], decided: [:], answeredHere: [])
+        XCTAssertEqual(entries[0].ask.allowablePayment, AllowablePayment(host: "billing.example.com", button: "click e9 'Buy credits'", amount: "19.90 EUR"))
+        XCTAssertNil(entries[1].ask.allowablePayment)
+        XCTAssertNil(entries[2].ask.allowablePayment, "a kept hand-off says the owner did it: it never allows a payment")
+        let body: [String: JSONValue] = try JSONDecoder().decode(
+            [String: JSONValue].self,
+            from: DaemonAPI.json(ProvenDecisionBody(approve: true, note: "", proof: PaymentProofBody(phone: "ph_1", signature: "c2ln"), allowPayment: true)))
+        XCTAssertEqual(body["allow_payment"], .bool(true))
+        let plain: [String: JSONValue] = try JSONDecoder().decode(
+            [String: JSONValue].self, from: DaemonAPI.json(ProvenDecisionBody(approve: true, note: "", proof: PaymentProofBody(phone: "ph_1", signature: "c2ln"))))
+        XCTAssertNil(plain["allow_payment"])
+    }
 }

@@ -29,6 +29,12 @@ TR: dict[str, str] = {
     # Item 2936: the banner over the live picture while Dot waits on the owner.
     "+%lld more": "+%lld tane daha",
     "Opens the question over the live picture.": "Soruyu canlı görüntünün üstünde açar.",
+    # Item 2965: the choice "Allow Dot to do this payment" on a hand-off's card.
+    "Pays %@ on %@": "%2$@ üzerinde %1$@ öder",
+    "Button: %@": "Düğme: %@",
+    "Allow Dot to do this payment": "Bu ödemeyi Dot yapsın",
+    "You confirm with Face ID. Dot clicks this one button, once; the next payment asks you again.": "Face ID ile onaylarsınız. Dot yalnızca bu düğmeye bir kez basar; sonraki ödeme yine sorar.",
+    "Allow Dot to pay %@ on %@.": "Dot'un %2$@ üzerinde %1$@ ödemesine izin verin.",
     # Item 2871: a saved page's revisions, the picker and Restore.
     "Revision %lld, updated by Dot %@": "Sürüm %lld, Dot'un güncellemesi, %@",
     "Revision %lld, restored %@": "Sürüm %lld, %@ geri yüklendi",

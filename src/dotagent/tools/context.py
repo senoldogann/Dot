@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Protocol
 
+from dotagent.policy.payment_allow import PaymentAllowance
 from dotagent.policy.sandbox import Sandbox
 from dotagent.policy.types import ActionInfo, ApprovalMode
 from dotagent.store.models import OwnerWord, RunMode, RunRecord
@@ -230,6 +231,9 @@ class ToolContext:
     # step acts, that its element still has the name the card showed. ``False`` for a call the policy let through,
     # every call of a yolo run and while free mode is on, and outside a run of the loop.
     approved: bool = False
+    # The owner's proven yes to this one payment click (item 2965), handed to the tool by the executor: ``browser_act``
+    # clicks only the one button, on the page and at the amount it was asked at, before it lapses.
+    allowance: PaymentAllowance | None = None
 
 
 def run_sandbox(ctx: ToolContext) -> Sandbox:

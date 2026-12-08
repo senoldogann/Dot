@@ -49,10 +49,11 @@ PAYMENT: ActionInfo = ActionInfo(
     target="shop.example",
     flags=("financial",),
 )
-# A payment with its amount on a site with pre-approved caps (item 33).
+# A payment with its amount on a site with pre-approved caps (item 33): the lone click of a named button, the one kind
+# of payment Dot makes on a yes, as it can check it right before the click (item 2965).
 CAPS: dict[str, SpendCap] = {"shop.example": SpendCap(per_purchase=20.0, per_day=30.0)}
 PAID: ActionInfo = PAYMENT.model_copy(
-    update={"target": "https://shop.example/checkout", "amount": Amount(value=12.0, currency="EUR")}
+    update={"target": "https://shop.example/checkout", "amount": Amount(value=12.0, currency="EUR"), "lone_click": True}
 )
 # A public post on a site whose pace allows one a day.
 ONE_POST_A_DAY: PaceConfig = PaceConfig(

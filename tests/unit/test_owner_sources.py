@@ -37,7 +37,12 @@ LISTS_WITHOUT_VOICE: dict[tuple[str, str], str] = {
     ),
 }
 # The comparisons of a run's source with the typed message alone, on purpose, by file and function.
-COMPARISONS_WITHOUT_VOICE: dict[tuple[str, str], str] = {}
+COMPARISONS_WITHOUT_VOICE: dict[tuple[str, str], str] = {
+    ("agent/gate.py", "_owners_plain_message"): (
+        "the owner's typed yes to a payment (item 2965): a spoken phrase may be the room's or a video's, and a payment "
+        "is no step a voice moves on (item 2652), so only typed words turn a hand-off into the proven question"
+    ),
+}
 # The functions that compare a source they are given with another parameter, on purpose, by file and function. Every
 # check of the app's own message reads APP_MESSAGE_SOURCES itself, so this is empty and fails when one takes the
 # source as a parameter again.

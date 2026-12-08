@@ -14,6 +14,7 @@ from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.events import EventBus
 from dotagent.payments.keys import is_payment
 from dotagent.payments.proof import PaymentProof
+from dotagent.policy.payment_allow import PaymentAllowance
 from dotagent.store.db import Store
 from dotagent.store.models import ApprovalRecord
 
@@ -43,6 +44,9 @@ class ApprovalOutcome(FrozenModel):
     status: Literal["approved", "denied", "expired"]
     decided_by: str
     note: str
+    # The owner chose "Allow Dot to do this payment" on a hand-off's card, with their proof (item 2965): held in memory
+    # by the process whose run waits, never read from the store.
+    payment_allowed: bool = False
 
 
 class Kept(FrozenModel):
@@ -85,6 +89,9 @@ class ApprovalBroker:
         # How a payment's proof is judged (item 2339); ``None`` until the runtime sets it, and then no payment is
         # approved at all.
         self._proven: PaymentProven | None = None
+        # The allowances of the payments the owner said yes to (item 2965), by id, until the click takes them: each is
+        # taken once, so one yes makes one click at most.
+        self._allowances: dict[str, PaymentAllowance] = {}
 
     @property
     def answering(self) -> asyncio.Lock:
@@ -94,6 +101,18 @@ class ApprovalBroker:
     def prove_payments_with(self, proven: PaymentProven) -> None:
         """Judge the proof of a payment's yes with ``proven`` from now on (item 2339)."""
         self._proven = proven
+
+    def hold_allowance(self, allowance: PaymentAllowance) -> None:
+        """Hold ``allowance``, made from the owner's yes to one payment, for the click it lets through (item 2965); the
+        ones that lapsed untaken are let go."""
+        now: float = time.time()
+        self._allowances = {key: held for key, held in self._allowances.items() if held.expires_at > now} | {
+            allowance.id: allowance
+        }
+
+    def take_allowance(self, allowance_id: str) -> PaymentAllowance | None:
+        """The allowance of ``allowance_id``, taken: a second take, or one of an id never held, finds nothing."""
+        return self._allowances.pop(allowance_id, None)
 
     @property
     def free(self) -> bool:
@@ -164,7 +183,11 @@ class ApprovalBroker:
                     )
                 # A payment's yes is used only with the owner's proof kept with it, judged again here (item 2342):
                 # one decided in another process, or a row written into the database, comes this way too.
-                if outcome.status == "approved" and not await self.still_proven(stored):
+                if outcome.status == "approved" and not (
+                    await self._allowed_with_proof(stored)
+                    if outcome.payment_allowed
+                    else await self.still_proven(stored)
+                ):
                     log.error("payment_yes_without_proof_refused", approval_id=record.id, decided_by=outcome.decided_by)
                     outcome = ApprovalOutcome(
                         approval_id=record.id, status="denied", decided_by=outcome.decided_by, note=_UNPROVEN
@@ -342,8 +365,11 @@ class ApprovalBroker:
     async def _proven_if_paid(self, record: ApprovalRecord, decided_by: str, proof: PaymentProof | None) -> None:
         """Raise :class:`PaymentNotProven` for a yes to the payment card ``record`` that ``proof`` does not prove (item
         2339); nothing for any other card."""
-        if not is_payment(record):
-            return
+        if is_payment(record):
+            await self._prove(record, decided_by, proof)
+
+    async def _prove(self, record: ApprovalRecord, decided_by: str, proof: PaymentProof | None) -> None:
+        """Raise :class:`PaymentNotProven` unless ``proof`` is the owner's own over the card ``record``, and keep it."""
         if proof is not None and self._proven is not None and await self._proven(record, proof):
             log.info("payment_yes_proven", approval_id=record.id, kind=proof.kind)
             await self._store.keep_payment_proof(record.id, proof.model_dump_json())
@@ -408,8 +434,43 @@ class ApprovalBroker:
             digest, parking.thread_id, parking.campaign_id, tuple(sorted(OWNER_DECIDERS))
         )
 
+    async def _check_allow(
+        self, record: ApprovalRecord, note: str, decided_by: str, proof: PaymentProof | None
+    ) -> None:
+        """Raise unless the choice "Allow Dot to do this payment" may be taken on ``record`` (item 2965): an
+        open hand-off
+        card that offered it, whose run waits for it here, answered with no note and the owner's own proof. The yes of
+        a kept hand-off says the owner did the step, so it never allows one."""
+        future: asyncio.Future[ApprovalOutcome] | None = self._waiting.get(record.id)
+        if (
+            record.status != "pending"
+            or record.severity != "handoff"
+            or record.args.get("allowable") is not True
+            or future is None
+            or future.done()
+            or note.strip() != ""
+        ):
+            raise RunConflict(
+                "this payment cannot be allowed from here: do it yourself, or let Dot ask again",
+                {"approval_id": record.id, "status": record.status},
+            )
+        await self._prove(record, decided_by, proof)
+
+    async def _allowed_with_proof(self, record: ApprovalRecord) -> bool:
+        """Whether the proof kept with the yes of ``record`` still holds, judged again where it is used."""
+        kept: str | None = await self._store.payment_proof(record.id)
+        if kept is None or self._proven is None:
+            return False
+        return await self._proven(record, PaymentProof.model_validate_json(kept))
+
     async def resolve(
-        self, approval_id: str, approve: bool, decided_by: str, note: str, proof: PaymentProof | None
+        self,
+        approval_id: str,
+        approve: bool,
+        decided_by: str,
+        note: str,
+        proof: PaymentProof | None,
+        allow_payment: bool = False,
     ) -> ApprovalRecord:
         """Record a decision. Raises if the approval does not exist or was already decided. A question a run left has
         no waiter, so its ``approval_decided`` is sent here; one a run of another process waits for is taken from the
@@ -421,7 +482,11 @@ class ApprovalBroker:
         record: ApprovalRecord = await self._store.get_approval(approval_id)
         if record.status not in ("pending", "left"):
             raise RunConflict("approval is not open", {"approval_id": approval_id, "status": record.status})
-        if approve:
+        if allow_payment and not approve:
+            raise RunConflict("a payment is allowed or not, never both", {"approval_id": approval_id})
+        if allow_payment:
+            await self._check_allow(record, note, decided_by, proof)
+        elif approve:
             await self._proven_if_paid(record, decided_by, proof)
         status: Literal["approved", "denied"] = "approved" if approve else "denied"
         decided: ApprovalRecord = await self._store.decide_approval(approval_id, status, decided_by, note)
@@ -430,7 +495,15 @@ class ApprovalBroker:
             raise RunConflict("approval was decided meanwhile", {"approval_id": approval_id, "status": decided.status})
         future: asyncio.Future[ApprovalOutcome] | None = self._waiting.get(approval_id)
         if future is not None and not future.done():
-            future.set_result(ApprovalOutcome(approval_id=approval_id, status=status, decided_by=decided_by, note=note))
+            future.set_result(
+                ApprovalOutcome(
+                    approval_id=approval_id,
+                    status=status,
+                    decided_by=decided_by,
+                    note=note,
+                    payment_allowed=allow_payment,
+                )
+            )
         elif record.status == "left":
             await self._bus.emit(
                 record.run_id, "approval_decided", {"approval_id": approval_id, "status": status, "note": note}, True

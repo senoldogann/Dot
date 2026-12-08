@@ -784,12 +784,19 @@ extension AppModel {
 
     /// A payment's yes (item 2339): Face ID signs the card's own message with this phone's Secure Enclave key, and the
     /// yes goes at once with it, never through the outbox. Cancelled Face ID sends nothing and leaves the card as it is.
-    func approvePayment(_ ask: Ask) {
+    /// With `allowing`, the choice "Allow Dot to do this payment" of a hand-off's card (item 2965): the same Face ID, a
+    /// prompt that names what is paid, and Dot clicks that one button.
+    func approvePayment(_ ask: Ask, allowing: Bool = false) {
         guard let engine else { return }
         let signature: String
+        let reason: String =
+            if allowing, let pays = ask.allowablePayment {
+                String(localized: "Allow Dot to pay \(pays.amount) on \(pays.host).", comment: "Face ID prompt: why the owner lets Dot make one payment; the arguments are the amount and the site")
+            } else {
+                String(localized: "Approve this payment.", comment: "Face ID prompt: why a payment asks")
+            }
         do throws(PaymentFaceError) {
-            signature = try PaymentFace.sign(
-                paymentMessage(approval: ask.id), reason: String(localized: "Approve this payment.", comment: "Face ID prompt: why a payment asks"))
+            signature = try PaymentFace.sign(paymentMessage(approval: ask.id), reason: reason)
         } catch {
             if case .unavailable(let why) = error { askPhases[ask.id] = .refused(why) }
             return
@@ -799,7 +806,7 @@ extension AppModel {
         Task {
             do throws(DaemonRequestError) {
                 _ = try await engine.api.approvePayment(
-                    approval: ask.id, proof: PaymentProofBody(phone: phoneId(ofKey: engine.api.key) ?? "", signature: signature))
+                    approval: ask.id, proof: PaymentProofBody(phone: phoneId(ofKey: engine.api.key) ?? "", signature: signature), allowing: allowing)
             } catch {
                 if error.statusCode == 409 || error.statusCode == 404 {
                     askPhases[ask.id] = .answeredElsewhere
