@@ -45,7 +45,7 @@ open the Dot app instead.
 
 1. In the box that says **Message Dot**, type "Make a packing list for a weekend away" and send it.
 2. Dot may ask a question first; answer in the same box.
-3. When it is done, the answer appears. The line **Worked for …** opens the steps it took.
+3. When it is done, the answer appears. The answer's foot has **Show steps**, which opens the steps it took (the line **Worked for …** under it is off until you turn on Settings › General › Chat › **Show working time**).
 4. Ask a follow-up in the same box: "Make it fit in a carry-on." Dot remembers the conversation.
 5. To give Dot a document or a picture, press **+** and choose **Add files**.
 6. From any app, ⌘⇧Space opens a new chat with Dot.
@@ -95,7 +95,7 @@ Say the result you want, where, and what must not happen:
 
 ### When it is done
 
-- The answer is the last message. **Worked for …** opens every step and what it returned.
+- The answer is the last message. **Show steps** in its foot opens every step and what it returned (so does the line **Worked for …**, when Settings › General › Chat › **Show working time** is on).
 - If the task changed files, **What the task changed** lists them: **Review** opens them, **Undo** takes them back.
 - **Retry** asks again: the answer and what came after it leave the chat. **Undo the file changes and retry** also
   takes back its files.

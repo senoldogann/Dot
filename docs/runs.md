@@ -73,10 +73,12 @@ message the line is not there. A step that waits on something is said on a quiet
 (item 1909, as Dot Next's `WaitingLine` draws it): the terminal's mark, “Waiting · pull request #554 is merged” and
 **Details**, which opens the run's Outcome in the side panel, while the work line stands aside; Stop is the composer's
 alone on both surfaces. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
-over and took a step of its own, the line stays as the fold of that work: “Worked for 2m 14s”, how long it took, with a
+over and took a step of its own, the line can stay as the fold of that work: “Worked for 2m 14s”, how long it took, with a
 chevron that points down once the steps are open (item 2662, as Dot Next folds a finished stretch of work; item 1904:
-the reading is how long, the steps a tap away), pressed to show the steps and again to fold them back; a run that took
-no step of its own leaves no line. **Show steps** also stands in the answer's foot, beside the copy, the speaker
+the reading is how long, the steps a tap away), pressed to show the steps and again to fold them back. On the Mac it is
+there only with Settings › General › Chat › **Show working time** on, which is off until turned on (item 2861: the
+owner's ask, kept in this browser as `dot.workTime`; Dot Next's line is as it was); a run that took no step of its own
+leaves no line either way. **Show steps** also stands in the answer's foot, beside the copy, the speaker
 and the time, where the pointer rests (item 842; on a touch screen it is a row of the sheet a hold of the answer opens, item 1064),
 and turns to *Hide steps* once
 pressed. Approvals, questions, notes and the messages stay in sight either way; the changes of the memory stand with the
@@ -1249,6 +1251,21 @@ written in as base64 too, so it takes as much room. The pages of one step are sh
 the calls, so they stand in the conversation in that order (item 1721). The
 tool's answer gives the page's address on this Mac (`/pages/<id>`), which the run's browser may open to see what it
 showed (item 601, [Browser](browser-and-computer-use.md)).
+
+**Saved outputs (item 2858).** A page shown in a chat can be saved: `POST /api/saved` with its `page_id` gives it an
+identity of its own, a title (the page's), a kind (`page`) and the chat it came from, and keeps the page as revision 1.
+Saving the same page again changes nothing. A page is kept for as long as its run's events are, but a saved one is
+copied and stays. `GET /api/saved` lists the saved outputs, the pinned ones first (the last pinned on top) and then the
+most lately changed, `?q=` searching the titles whatever the case and `?page_id=` finding the output a shown page was
+saved as; `PATCH /api/saved/{id}` with `{"pinned": true}` pins or unpins one, and `DELETE /api/saved/{id}` removes it with
+all its revisions. When Dot shows a page again with `show_page` under the title of an output saved from that chat, it
+becomes that output's next revision (a page identical to the current revision adds none; another title, or another
+chat, is a page like any other, and saving it by hand with the same title does the same). `GET /api/saved/{id}` lists
+the revisions, the newest first, each with a `page_id` that opens at `/pages/<page_id>` in the same sandboxed viewers as
+any shown page. `POST /api/saved/{id}/restore` with `{"revision": n, "expected_revision": m}` publishes revision `n` as a
+new current revision, a copy under a page id of its own, and removes none, so a restore can be restored in turn;
+`expected_revision` is the revision the caller saw as current, and another change since answers 409 and writes nothing.
+**Deleting a chat deletes the outputs saved from it**, with their revisions, and nothing else deletes them.
 
 **Cards in the conversation (item 1967).** Charts and product cards are Experimental. `show_cards(cards)` shows up to six validated cards, in order, as one stored
 `cards_shown` event that the web UI draws live and in history: a social post (item 2188: `platform` x, linkedin, and since item 2357 facebook, threads, bluesky, mastodon (a

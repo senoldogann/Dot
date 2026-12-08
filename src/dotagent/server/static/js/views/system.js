@@ -10,6 +10,7 @@ import {
   SEND_KEY,
   VOICE_LANGUAGE,
   VOICE_LANGUAGES,
+  WORK_TIME,
   setValue,
   settingValue,
 } from "../appearance/settings.js";
@@ -530,7 +531,15 @@ function buildChatCard() {
     onToggled: () => day.paint(),
   });
   day.paint();
-  return section(t("views.system.chat"), null, el("div", { class: "card-pad stack" }, lines.element, day.element));
+  const time = switchSetting({
+    label: t("views.system.showWorkingTime"),
+    hint: t("views.system.theLineWorkedFor2m"),
+    read: () => settingValue(WORK_TIME) === "shown",
+    write: async (on) => setValue(WORK_TIME, on ? "shown" : "hidden"),
+    onToggled: () => time.paint(),
+  });
+  time.paint();
+  return section(t("views.system.chat"), null, el("div", { class: "card-pad stack" }, lines.element, day.element, time.element));
 }
 
 /** The ways to Diagnostics (item 370) and Open source licences (item 371), pages of their own. */

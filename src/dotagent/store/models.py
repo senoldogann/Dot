@@ -728,6 +728,48 @@ class ShownPage(FrozenModel):
     created_at: float
 
 
+# What a saved output is (item 2858). A run shows pages only, so far.
+SavedKind = Literal["page"]
+# How a revision of a saved output came to be: the owner saved the page, Dot showed the page again under the output's
+# title in its chat, or the owner restored an earlier revision as the current one.
+SavedSource = Literal["save", "update", "restore"]
+
+
+class SavedRevision(FrozenModel):
+    """One version of a saved output: the page as it stood then. ``page_id`` is the id the page viewers load (served at
+    ``/pages/<page_id>``, as any shown page is), so an earlier revision opens in the same sandboxed viewer; ``run_id``
+    is the run that showed it, ``None`` for a restored one."""
+
+    output_id: str
+    revision: int
+    page_id: str
+    run_id: str | None
+    source: SavedSource
+    created_at: float
+
+
+class SavedOutput(FrozenModel):
+    """A page the owner saved (item 2858): it has an identity of its own, its title, its kind and the chat it came from,
+    and one revision after another. ``revision`` is the current one, whose page is ``page_id``."""
+
+    id: str
+    thread_id: str
+    title: str
+    kind: SavedKind
+    pinned_at: float | None
+    created_at: float
+    updated_at: float
+    revision: int
+    page_id: str
+
+
+class SavedOutputDetail(FrozenModel):
+    """A saved output with all its revisions, the newest first."""
+
+    output: SavedOutput
+    revisions: tuple[SavedRevision, ...]
+
+
 # What an item of Dot's own vault is (item 621).
 VaultKind = Literal["login", "card", "contact"]
 
