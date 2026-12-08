@@ -250,7 +250,74 @@ final class ConversationTests: XCTestCase {
             event(14, "run_finished", ["status": .string("done"), "result": .string("Done.")]),
         ], pageEvents: nil)
         let items: [TranscriptItem] = conversation(of: live, pending: [], streaming: true, context: .none)
-        XCTAssertTrue(items.contains(.helperReport(id: "n:11", text: "Most directories now show Gistsmith live.")), "\(items.map(\.id))")
+        XCTAssertTrue(
+            items.contains(.helperReport(id: "n:11", report: HelperReport(note: "Most directories now show Gistsmith live."))), "\(items.map(\.id))")
+    }
+
+    /// The owner's shot of 2026-12-08 (item 2899, the group chat "X Growth Team"): a late reply of a bot, written before the
+    /// report was a field, opened to "[system note] The agent X Radar kept working in the background …" and the fence. The
+    /// row's report is the words alone, whatever the note adds around them.
+    func testALateRepliesRowNeverShowsTheNotesWordsToTheModel() {
+        let note: String = """
+            [system note] The agent X Radar kept working in the background and its reply came late. Its report reached you as this note, not as the result of a call, so no plan step was marked by it.
+            X Radar (run run_mx9a1_5bd3) ended as done after 12 steps.
+            <agent_reply nonce="3fb1f238564eb38e" run="run_mx9a1_5bd3">
+            @Dot: three accounts moved this week.
+
+            - @a gained 4k
+            </agent_reply nonce="3fb1f238564eb38e">
+            Still working in this chat: Writer. Do not write your final message to the owner yet.
+            """
+        let words: String = "@Dot: three accounts moved this week.\n\n- @a gained 4k"
+        XCTAssertEqual(helperReportWords(note), words)
+        // Unfenced (the helper read no page), with the plan step's line and the lead's line after the report.
+        let unfenced: String = """
+            [system note] The agent Scout kept working in the background and its reply came late. Its report reached you as this note, not as the result of a call, so no plan step was marked by it.
+            Scout (run run_s1) ended as done after 3 steps.
+            Found 12 leads.
+            No other agent works in this chat now: put the answers together and end with your one message to the owner.
+            It was started for plan step 2, which stays as it is: read the report, check it, and mark the step yourself if it holds.
+            """
+        XCTAssertEqual(helperReportWords(unfenced), "Found 12 leads.")
+        let cut: String = "[system note] A helper that kept working in the background did not fail.\nDelegated run run_h on m ended as cancelled after 2 steps.\nStopped: the daemon shut down."
+        XCTAssertEqual(helperReportWords(cut), "Stopped: the daemon shut down.")
+        XCTAssertEqual(helperReportWords("[system note] Only a line."), "")
+        for text in [helperReportWords(note), helperReportWords(unfenced), helperReportWords(cut)] {
+            XCTAssertFalse(text.contains("[system note]") || text.contains("nonce") || text.contains("run_") || text.contains("agent_reply"), text)
+        }
+        // A steer written before the fields draws the words alone, with no author.
+        let before: EventRecord = event(
+            11, "steer", ["text": .string(note), "of_dot": .bool(true), "reaction": .string("note"), "source": .string("helper_report"), "helper_run_id": .string("run_mx9a1_5bd3")])
+        // One that carries the fields draws them, and the note's words are not looked at.
+        let fields: EventRecord = event(
+            12, "steer",
+            [
+                "text": .string(note), "of_dot": .bool(true), "reaction": .string("note"), "source": .string("helper_report"),
+                "helper_run_id": .string("run_mx9a1_5bd3"), "report": .string("Fields win."), "agent_id": .string("agt_radar"), "agent_name": .string("X Radar"),
+            ])
+        let live: ChatProjection = chat(status: "done", [
+            step(10, "Looking.", []), before, fields,
+            event(14, "run_finished", ["status": .string("done"), "result": .string("Done.")]),
+        ], pageEvents: nil)
+        let items: [TranscriptItem] = conversation(of: live, pending: [], streaming: true, context: .none)
+        XCTAssertTrue(items.contains(.helperReport(id: "n:11", report: HelperReport(report: words, agentId: nil, agentName: nil))), "\(items.map(\.id))")
+        XCTAssertTrue(
+            items.contains(.helperReport(id: "n:12", report: HelperReport(report: "Fields win.", agentId: "agt_radar", agentName: "X Radar"))),
+            "\(items.map(\.id))")
+    }
+
+    /// A steer's fields are the report: `HelperReport(steer:)` reads them, and only for a helper's report; an empty name is
+    /// no name.
+    func testAHelperReportsFieldsAreReadFromItsSteer() {
+        let data: [String: JSONValue] = [
+            "source": .string("helper_report"), "report": .string("Done."), "agent_id": .string("agt_1"), "agent_name": .string("Scout"),
+        ]
+        XCTAssertEqual(HelperReport(steer: data), HelperReport(report: "Done.", agentId: "agt_1", agentName: "Scout"))
+        XCTAssertEqual(
+            HelperReport(steer: ["source": .string("helper_report"), "report": .string("Found."), "agent_id": .null, "agent_name": .string("")]),
+            HelperReport(report: "Found.", agentId: nil, agentName: nil))
+        XCTAssertNil(HelperReport(steer: ["source": .string("work_report"), "report": .string("x")]))
+        XCTAssertNil(HelperReport(steer: ["source": .string("helper_report"), "text": .string("[system note] x")]))
     }
 
     /// The answer to a question the run left (item 2332) is drawn once, on the question's line, not again as the owner's
