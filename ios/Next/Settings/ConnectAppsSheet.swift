@@ -321,7 +321,8 @@ struct ConnectAppsSheet: View {
         }
         .padding(.horizontal, ConnectMetric.inset)
         .padding(.vertical, ConnectMetric.rowPadding)
-        .accessibilityElement(children: .combine)
+        // A row with Try keeps the button its own VoiceOver element, so it can be pressed; one without reads as one.
+        .accessibilityElement(children: skillExample(skill) == nil ? .combine : .contain)
     }
 
     /// Try (item 2865): the example goes into the draft as it is typed, after the words already there, and the sheet closes
