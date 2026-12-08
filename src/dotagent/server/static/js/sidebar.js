@@ -610,7 +610,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // On a touch screen the drawer has no X (item 888, the owner's ask): a chat chosen closes it, and so does a swipe to
   // the left; a narrow window of the Mac, with no touch, keeps the button.
   const close = el("button", { class: "icon-btn side-close", type: "button", title: t("sidebar.hide"), "aria-label": t("sidebar.hide"), onclick: onCollapse });
-  const selectButton = el("button", { class: "btn ghost sm", type: "button", hidden: true, onclick: () => enterSelectMode() }, t("side.select"));
   let folds = readFolds(FOLDS_KEY);
   // The sections opened past their first rows (item 2281), and the chats a section's cap left out of the last paint,
   // so that a chat opened from elsewhere (a search, a link) is drawn in its section at once.
@@ -676,9 +675,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     writePref(FOLDS_KEY, JSON.stringify(folds));
     paintLists();
   }
-  // The chats have no heading of their own (item 855): Select stands at the right of the first group's label, or on a line
-  // of its own over the list while that has none (item 2763).
-  const head = el("div", { class: "side-list-head" }, selectButton);
+  // Choosing chats starts from a chat row's menu (Select, item 2885); there is no button over the list for it.
   const count = el("span", { class: "grow side-count" });
   const allButton = el("button", { class: "btn sm", type: "button", onclick: () => toggleAll() }, t("sidebar.selectAll"));
   const deleteButton = el(
@@ -1385,10 +1382,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
 
   function paintChats() {
-    // Select stands over the list's first chat (item 855): with no chat in the list shown there is none (a search that
-    // finds none shows its note there instead), and a chat of a section at the foot is chosen from its row's menu.
-    selectButton.hidden = selecting || shownChats().every((chat) => channelOf(chat) !== null);
-    head.hidden = selecting;
     bar.hidden = !selecting;
     list.hidden = false;
     if (failure !== null) {
@@ -1458,10 +1451,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     };
     const pinnedSection = groupSection("pinned", t("side.pinned"), pinned);
     const restSection = groupSection("chats", null, rest);
-    // Select stands over the first chat that has no label, on a line of its own under what waits and works; on Pinned's
-    // label when only chats are pinned.
-    head.toggleAttribute("data-bare", restSection.length > 0);
-    keepChildren(list, restSection.length === 0 ? [head, ...pinnedSection, activityNav, ...olderNote()] : [...pinnedSection, activityNav, head, ...restSection, ...olderNote()]);
+    keepChildren(list, [...pinnedSection, activityNav, ...restSection, ...olderNote()]);
     pruneKept(shown);
   }
 
@@ -1881,27 +1871,21 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     paintLists();
   }
 
-  // `chosen` is a chat ticked at the start, when its menu began the choosing; the focus goes to its box then.
+  // `chosen` is the chat whose menu began the choosing: it is ticked at the start, and the focus goes to its box.
   function enterSelectMode(chosen) {
     selecting = true;
     selected.clear();
-    if (chosen !== undefined) {
-      selected.add(chosen);
-    }
+    selected.add(chosen);
     paintLists();
-    const first = chosen === undefined ? rows()[0] : rowNodes.get(chosen)?.querySelector("input.side-check");
-    (first === undefined ? cancelButton : first).focus();
+    (rowNodes.get(chosen)?.querySelector("input.side-check") ?? cancelButton).focus();
   }
 
   // The list stays where it was scrolled to tick the chats (item 204): a box that had the focus hands it to its chat's
-  // link, and otherwise it goes to Select, which takes the bar's place at the head of the list.
+  // link.
   function leaveSelectMode() {
     selecting = false;
     selected.clear();
     paintLists();
-    if (!list.contains(document.activeElement) && !selectButton.hidden) {
-      selectButton.focus({ preventScroll: true });
-    }
   }
 
   async function deleteSelected() {

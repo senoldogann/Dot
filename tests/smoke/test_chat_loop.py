@@ -377,7 +377,8 @@ async def test_a_looping_chat_wears_the_loop_mark_in_the_sidebar_until_its_loop_
                 assert still == ["none", "none"], still
                 await sidebar.screenshot(path=tmp_path / f"loop-mark-{scheme}.png")
                 # While chats are chosen for deletion, the row keeps the mark, ticked or not (item 635).
-                await sidebar.get_by_role("button", name="Select", exact=True).click()
+                await sidebar.locator("a.side-run", has_text="Say hello").click(button="right")
+                await page.get_by_role("menu").get_by_role("menuitem", name="Select", exact=True).click()
                 pick: Locator = sidebar.locator(".side-pick", has_text="Say hello")
                 await expect(pick.locator(".side-loop")).to_have_attribute(
                     "title", re.compile(r"^Loops every 30 minutes, next (\w{3} )?\d")
