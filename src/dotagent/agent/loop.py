@@ -338,6 +338,7 @@ from dotagent.secrets import known_secrets
 from dotagent.server import REVIEW_SOURCE
 from dotagent.skills.catalog import load_skills, unreported
 from dotagent.skills.types import SKILL_TOOL, Skill, SkillCatalog
+from dotagent.store.db import Store
 from dotagent.store.endings import (
     GOAL_CHECK_MARK,
     HANDED_BACK_NOTE,
@@ -412,7 +413,7 @@ from dotagent.tools.phone_app import PHONE_APP_TOOLS
 from dotagent.tools.registry import ToolRegistry, specs_for_mode
 from dotagent.tools.scope import SCOPE_ADD_TOOL
 from dotagent.tools.skill import skill_instructions
-from dotagent.tools.team import CREATE_AGENT_TOOL, CREATE_TEAM_TOOL, MESSAGE_AGENT_TOOL
+from dotagent.tools.team import CREATE_AGENT_TOOL, CREATE_TEAM_TOOL, MESSAGE_AGENT_TOOL, member_chat
 from dotagent.tools.terminal import terminal_specs_for_run
 from dotagent.tools.work_orders import ASSIGN_WORK_TOOL, WORK_ORDER_TOOLS
 from dotagent.vault.onepassword import kept_token
@@ -448,6 +449,18 @@ NOT_FOR_DELEGATED_RUNS: frozenset[str] = frozenset(
         *OBJECTIVE_TOOLS,
     }
 )
+
+
+async def delegated_specs(store: Store, run: RunRecord, specs: tuple[ToolSpec, ...]) -> tuple[ToolSpec, ...]:
+    """``specs`` without the tools a delegated run does not have (:data:`NOT_FOR_DELEGATED_RUNS`); an agent of a group
+    chat that works at the lead's message keeps ``message_agent`` (item 2895), which for it writes to another agent of
+    the group and starts no run."""
+    if run.parent_run_id is None:
+        return specs
+    kept: frozenset[str] = frozenset({MESSAGE_AGENT_TOOL}) if await member_chat(store, run) is not None else frozenset()
+    return tuple(spec for spec in specs if spec.name not in NOT_FOR_DELEGATED_RUNS - kept)
+
+
 # The sources of runs no message of the owner's started (item 664). "background" is agent/manager.py's
 # BACKGROUND_SOURCE, which imports this module.
 _UNASKED_SOURCES: frozenset[str] = UNWATCHED_SOURCES | {NOTICE_SOURCE, RESUME_SOURCE, "background"}
@@ -3312,8 +3325,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
     scaffold: Scaffold = scaffold_for(config, reads.profile)
     surface, surface_reason = surface_for(config, scaffold)
     specs: tuple[ToolSpec, ...] = specs_for_mode(runtime.registry, run.mode) if info.tools else ()
-    if run.parent_run_id is not None:
-        specs = tuple(spec for spec in specs if spec.name not in NOT_FOR_DELEGATED_RUNS)
+    specs = await delegated_specs(runtime.store, run, specs)
     specs = terminal_specs_for_run(specs, run)
     # The agent the run belongs to (item 86) bounds its tools: the ones it names, the core tools in any case, and the
     # MCP servers the owner opened to it (item 415): the ones picked for its message or an earlier one of its chat.
@@ -4281,7 +4293,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 run.id, FINISH_AFTER_FAILURE_EVENT, {"calls": [outcome.call.name for outcome in unread]}, True
             )
             continue
-        if hands_back(ended, run) and not agent.inbox.asks():
+        if hands_back(ended, run) and not agent.inbox.asks(at_end=True):
             # A part not reached in whole goes back to the run that asked, said in the answer (item 2243): no goal
             # check or plan reminder holds a finish that already says it did not get there.
             return _with_restated(restating, handed_back_end(ended))
@@ -4305,7 +4317,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 facts = with_outcomes(facts, with_nested(proof_ran))
                 proved: RunOutcome | SendBack | None = _after_proof(proof, ended, sent_back, config.goal_patience)
                 if isinstance(proved, RunOutcome):
-                    if not agent.inbox.asks():
+                    if not agent.inbox.asks(at_end=True):
                         return _with_restated(restating, proved)
                     continue
                 if isinstance(proved, SendBack):
@@ -4324,7 +4336,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 await emit_evidence_reminder(agent, facts)
                 continue
             if isinstance(recorded, RunOutcome):
-                if not agent.inbox.asks():
+                if not agent.inbox.asks(at_end=True):
                     return _with_restated(restating, recorded)
                 continue
             # An outcome the owner's request owes and the record does not show delivered (item 2581) sends the finish
@@ -4351,7 +4363,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                     agent, checker, history, goal, ended, sent_back, facts
                 )
                 if isinstance(plan_verdict, RunOutcome):
-                    if not agent.inbox.asks():
+                    if not agent.inbox.asks(at_end=True):
                         return _with_restated(restating, plan_verdict)
                     continue
                 sent_back += 1
@@ -4385,7 +4397,7 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
             else await check_goal(agent, checker, history, goal, ended, sent_back, facts)
         )
         if isinstance(settled, RunOutcome):
-            if not agent.inbox.asks():
+            if not agent.inbox.asks(at_end=True):
                 return _with_restated(restating, settled)
             # The user sent something during this step, such as the answer to a question the run left: the run reads it
             # before it ends. Nothing awaits between this check and the moment the manager shuts the inbox.

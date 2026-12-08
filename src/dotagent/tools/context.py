@@ -140,6 +140,12 @@ class Spawner(Protocol):
         ``plan_step`` is the step the caller named for the run, which a report that comes late does not close."""
         ...
 
+    async def tell_member(self, from_run_id: str, to_agent_id: str, text: str) -> None:
+        """Write ``text`` from the run ``from_run_id``, an agent working in a group chat, to the agent ``to_agent_id``
+        of the same chat (item 2895): its run that works reads it as a note before its next step. Starts no run;
+        refused with a ``RunConflict`` that says why (the agent does not work, a limit, a message that says nothing)."""
+        ...
+
     async def hand_reply(self, from_run_id: str, thread_id: str, goal: str, opening: str) -> RunRecord:
         """Start a run in the chat ``thread_id`` for a reply to a mail it sent (item 926), for the run ``from_run_id``
         that found it: ``goal`` is Dot's words, ``opening`` what the run reads first; it starts untrusted."""

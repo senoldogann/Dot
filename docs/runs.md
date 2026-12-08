@@ -1607,7 +1607,12 @@ does now; "N helpers keep working in the background" once it was released, and n
 (item 1383) the capsule's status says the same, and its **N helpers** segment opens a sheet whose first line it is, which also names what each helper does now and has
 **Details** and **Stop**. A call of `message_agent` (item 2263) is released the same way, by your own message only (a note of Dot's from another run
 does not release it): the agent is not stopped, and its reply reaches the chat as a note that names the agent when it
-ends (item 2717). Calls of `fan_out` and the work orders keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
+ends (item 2717). An agent of a group chat that works at the lead's message keeps `message_agent` (item 2895), the one delegated run that
+does: for it the tool writes to another agent of the group, whose run reads the message as a note before its next step
+(`steer` event with `of_peer: true` and `reaction: "quiet"`, so that no model call gives way to it and a run about to
+end reads it first), starts no run, and is refused when the other does not work, when it says nothing (ok, ready,
+thanks), or past four messages a run, two to one agent, or twelve notes taken in. An agent that ends done says its
+answer to the agents of the chat still at work the same way. Calls of `fan_out` and the work orders keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
 agent is bound to, as its parent's are, and its prompt holds the agent's instructions. A step it hands to you, or a
 question for your yes, that nobody answers in time is kept where its parent keeps them, with `[policy] unanswered =
 "park"` (item 485, [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)): your answer goes to the
