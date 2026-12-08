@@ -241,15 +241,26 @@ function stillBadge(agent) {
   return el("span", { class: "side-badge-face", "aria-hidden": "true", dataset: { actor: agent.id } }, actorFace(agent.id, "idle", null));
 }
 
-/** A row's first line: the badge and name of its agent (its face, living, while its run works: `liveKey` is then the
- * row's key, else null), and at the right what it says of its run (`right`). */
-function rowTop(agent, right, liveKey) {
+/** A row's body, which every row of the list shares (the owner's ask of 2026-12-08, item 2873): the agent's face, one size
+ * for every row (a bot's, a group chat's and a chat's: `--side-face`), living while its run works (`liveKey` is then the
+ * row's key, else null), and beside it the text, whose first line is the agent's name with, at the right, what it says of
+ * its run (`right`), then the row's other lines. */
+function rowText(agent, right, liveKey, ...lines) {
   return el(
     "span",
-    { class: "side-chat-top" },
+    { class: "side-row" },
     liveKey !== null ? livingBadge(agent, liveKey) : stillBadge(agent),
-    el("span", { class: "side-agent" }, agent.name),
-    right === null ? null : el("span", { class: "side-chat-meta" }, right),
+    el(
+      "span",
+      { class: "side-chat-text" },
+      el(
+        "span",
+        { class: "side-chat-top" },
+        el("span", { class: "side-agent" }, agent.name),
+        right === null ? null : el("span", { class: "side-chat-meta" }, right),
+      ),
+      ...lines,
+    ),
   );
 }
 
@@ -260,7 +271,7 @@ function rowTop(agent, right, liveKey) {
  * /activity`, oldest first) the last line says "Needs you", in the text's ink (items 836 and 2102). */
 function chatText(chat, agent, children, waits = null, right = null, unread = false) {
   const title = el("span", { class: "side-run-goal" }, clip(chat.title, 120));
-  const top = rowTop(agent, right, WORKING.has(chat.latest_status) && waits === null ? chat.id : null);
+  const living = WORKING.has(chat.latest_status) && waits === null ? chat.id : null;
   const loop = loopWords(chat);
   // A chat whose latest run ended not verified (item 2096) keeps its last words, as the phone's row does (item 2264): the
   // word in their place stood on one chat in four for good, done work among them, and hid what each was about. While
@@ -282,7 +293,7 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
   // An unread chat whose work ended says Done in words, before its last words (item 2731): the dot alone was missed.
   const doneWord = unread && chat.latest_status === "done" && !unverified && !partial ? el("span", { class: "side-done", "aria-hidden": "true" }, t("side.done")) : null;
   if (waits !== null) {
-    return el("span", { class: "side-chat-text" }, top, title, waitsLine(WAITS_WORDS, ...marks));
+    return rowText(agent, right, living, title, waitsLine(WAITS_WORDS, ...marks));
   }
   // A chat its model service stopped says so in a few words of what stopped it (the service's sentence, a billing link
   // and all, stood here after item 1136); its own line stands in the chat. Any other chat ends on its last words.
@@ -330,7 +341,7 @@ function chatText(chat, agent, children, waits = null, right = null, unread = fa
             ),
         dot,
       );
-  return el("span", { class: "side-chat-text" }, top, title, under);
+  return rowText(agent, right, living, title, under);
 }
 
 /** The last line of a row that waits for the owner (item 836), in the warning's ink, after the marks `marks` it wears. */
@@ -408,10 +419,10 @@ function workRow(row, onNavigate, children, agent) {
         "aria-label": `${clip(row.title, 120)} (${["working", words].filter(Boolean).join(", ")})`,
         onclick: onNavigate,
       },
-      el(
-        "span",
-        { class: "side-chat-text" },
-        rowTop(agent, WORKING.has(row.status) ? liveMark(row.since) : null, WORKING.has(row.status) ? row.href : null),
+      rowText(
+        agent,
+        WORKING.has(row.status) ? liveMark(row.since) : null,
+        WORKING.has(row.status) ? row.href : null,
         el("span", { class: "side-run-goal" }, clip(row.title, 120)),
         // Its last line, only when it has something to say: Working…, or what it does.
         !WORKING.has(row.status) && detail.length === 0
@@ -447,13 +458,7 @@ function waitingRow(row, onNavigate, agent) {
         "aria-label": `${clip(withoutPolicyReason(row.title), 120)} (${[WAITS_WORDS.toLowerCase(), ...facts].join(", ")})`,
         onclick: onNavigate,
       },
-      el(
-        "span",
-        { class: "side-chat-text" },
-        rowTop(agent, ageSlot(row.since), null),
-        el("span", { class: "side-run-goal" }, clip(row.title, 120)),
-        waitsLine(WAITS_WORDS),
-      ),
+      rowText(agent, ageSlot(row.since), null, el("span", { class: "side-run-goal" }, clip(row.title, 120)), waitsLine(WAITS_WORDS)),
     ),
   );
 }

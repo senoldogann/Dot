@@ -1065,13 +1065,28 @@ a.stage-name-link {
   flex-direction: column;
 }
 
-/* A chat's row, three quiet lines as the reference app's: its agent's badge and name with the run's age or state at the right; the
-   chat's title; and a last line of marks (a loop), the team, what it delegated, its last words and the dot of
-   a chat that is unread. The list rests: nothing in it moves. */
+/* Every row of the list is one height and wears its face at one size (the owner's ask of 2026-12-08, item 2873): a bot's, a
+   group chat's and a chat's (a working or waiting run's too, and a chat being chosen), so that the cards look equal. The
+   face is `--side-face`; a row is at least `--side-row-height`, two lines of text and its room, with the face and the text
+   centred in it, so that a row of one line (a bot's name) is as tall as one of two (a chat's agent and title). */
 .side-chat > .side-run,
-.side-pick {
-  align-items: flex-start;
+.side-run.side-pick,
+.side-bot {
+  box-sizing: border-box;
+  align-items: center;
   gap: var(--space-2);
+  min-height: var(--side-row-height);
+}
+
+/* A chat's row, the quiet lines of the reference app's after its face: its agent's name with the run's age or state at the
+   right; the chat's title; and a last line of marks (a loop), the team, what it delegated, its last words and the dot of
+   a chat that is unread. The list rests: nothing in it moves. */
+.side-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .side-chat-text {
@@ -1251,13 +1266,13 @@ a.stage-name-link {
   display: grid;
   flex: none;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: var(--side-face);
+  height: var(--side-face);
 }
 
 .side-badge-face .avatar {
-  width: 20px;
-  height: 20px;
+  width: var(--side-face);
+  height: var(--side-face);
 }
 
 .side-agent {
@@ -1520,6 +1535,11 @@ a.stage-name-link {
   :is(.side-title, .side-run-goal, .side-chat-top, .side-chat-last, .side-age, .side-label, .side-note, .side-show-more) {
     font-size: var(--text-md);
     line-height: var(--leading-ui);
+  }
+
+  /* The least height of a row, at the reading size: its two lines (item 2873). */
+  .sidebar {
+    --side-row-height: calc(2 * var(--leading-ui) + 2 * var(--space-2));
   }
 
   .side-head {
@@ -1849,7 +1869,7 @@ a.stage-name-link {
   gap: var(--space-2);
   min-width: 0;
   width: 100%;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--pad-side);
   border: 0;
   border-radius: var(--radius-control);
   background: transparent;
@@ -1876,13 +1896,13 @@ a.stage-name-link {
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--side-face);
+  height: var(--side-face);
 }
 
 .side-bot-face .avatar {
-  width: 28px;
-  height: 28px;
+  width: var(--side-face);
+  height: var(--side-face);
 }
 
 /* A group chat's faces: two of its bots in the square a bot's face takes, one up at the left and one down at the
@@ -1890,8 +1910,8 @@ a.stage-name-link {
 .side-team-faces {
   position: relative;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: var(--side-face);
+  height: var(--side-face);
 }
 
 .side-team-faces .avatar {
@@ -1916,16 +1936,9 @@ a.stage-name-link {
   height: 100%;
 }
 
-/* In a chat's row the square is the badge's, 20 px, and the two faces 13 px. */
+/* In a chat's row the square is the same as in a bot's. */
 .side-badge-face.side-team-faces {
   display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.side-badge-face.side-team-faces .avatar {
-  width: 13px;
-  height: 13px;
 }
 
 .side-bot-words {
