@@ -164,6 +164,24 @@ export function openOwnerKey(tab, hash) {
   return team === null ? null : `group:${team}`;
 }
 
+/** A title as the list compares it: no case, no accents, no outer space. */
+const plainTitle = (text) => text.normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase();
+
+/**
+ * The bot whose own main chat `chat` is, or null (pure): its conversation with the owner (`mainChats` holds each bot's, by
+ * the bot's id), with no title of its own or the bot's name for one. The bot's row stands for that chat (it opens it and is
+ * marked while it is open), so the list draws one row for it, not the chat's too (item 2921, the owner's ask of
+ * 2026-12-08: one row per chat). A chat with a title of its own, and any other chat of the bot, keeps its row.
+ * @param {{ id: string, title?: string | null }} chat
+ * @param {BotEntry[]} bots
+ * @param {Map<string, string | null>} mainChats
+ * @returns {BotEntry | null}
+ */
+export function botOfMainChat(chat, bots, mainChats) {
+  const title = plainTitle(chat.title ?? "");
+  return bots.find((bot) => mainChats.get(bot.id) === chat.id && (title === "" || title === plainTitle(bot.name))) ?? null;
+}
+
 /** A main chat outside the list's window still counts, unless it is already in the list. */
 export function listedAndHome(own, home) {
   if (typeof home?.id !== "string" || own.some(({ id }) => id === home.id)) {
