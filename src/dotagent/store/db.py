@@ -48,6 +48,7 @@ from dotagent.notify.tells import (
 )
 from dotagent.policy.types import ApprovalMode, PaceClass
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
+from dotagent.store.branching import KEY_PREFIX, ORIGIN_PREFIX, branch
 from dotagent.store.costs import uses_by_day, uses_of_runs, uses_of_schedules
 from dotagent.store.daily import DailyMetric, read_day
 from dotagent.store.endings import RESULT_RESTARTED, Ending, classify_ending
@@ -79,6 +80,8 @@ from dotagent.store.models import (
     AwayRule,
     Behavior,
     BotLoadRow,
+    BranchedChat,
+    BranchOrigin,
     ChatChoices,
     ChatHit,
     ChatMessage,
@@ -2628,6 +2631,32 @@ class Store:
         )
         return [_approval(row) for row in rows]
 
+    @_writing
+    async def branch_thread(self, thread_id: str, run_id: str, key: str, source: str) -> BranchedChat:
+        """Start a chat from the finished answer ``run_id`` of the chat ``thread_id`` (item 2864,
+        :mod:`dotagent.store.branching`), in one transaction: the chat the same ``key`` made before, else a new chat
+        holding the turns up to that answer; the source is only read. ``source`` is the new chat's source."""
+        await self._db.execute("BEGIN IMMEDIATE")
+        made: BranchedChat = await branch(
+            self._db, lambda message: encode_message(message, self._image_dir), thread_id, run_id, key, source
+        )
+        await self._db.commit()
+        return made
+
+    async def branch_origin(self, thread_id: str) -> BranchOrigin | None:
+        """The chat the chat ``thread_id`` was started from, by its name now, and the answer (item 2864); ``None`` for a
+        chat that was not started from an answer, and for one whose source is deleted."""
+        kept: str | None = await self.kv_get(f"{ORIGIN_PREFIX}{thread_id}")
+        if kept is None:
+            return None
+        origin: JsonObject = parse_json_object(kept, "branch origin")
+        source: aiosqlite.Row | None = await self._one("SELECT title FROM threads WHERE id = ?", (origin["thread_id"],))
+        if source is None:
+            return None
+        return BranchOrigin(
+            thread_id=str(origin["thread_id"]), title=str(source["title"]), run_id=str(origin["run_id"])
+        )
+
     async def lanes_of(self, chat_id: str) -> list[str]:
         """The lanes of the chat ``chat_id`` (item 1984), oldest first."""
         rows: list[aiosqlite.Row] = await self._all(
@@ -3223,6 +3252,14 @@ class Store:
         await self._db.execute(f"DELETE FROM chat_permits WHERE thread_id IN ({marks})", named)
         await self._db.execute(f"DELETE FROM threads WHERE id IN ({marks})", named)
         await self._db.execute(f"DELETE FROM thread_taints WHERE thread_id IN ({marks})", named)
+        # What a chat started from an answer kept of its source, and what a call's key kept of the chat (item 2864).
+        await self._db.executemany(
+            "DELETE FROM kv WHERE key = ? OR substr(key, 1, ?) = ?",
+            [(f"{ORIGIN_PREFIX}{chat}", len(f"{KEY_PREFIX}{chat}:"), f"{KEY_PREFIX}{chat}:") for chat in named],
+        )
+        await self._db.execute(
+            f"DELETE FROM kv WHERE substr(key, 1, {len(KEY_PREFIX)}) = '{KEY_PREFIX}' AND value IN ({marks})", named
+        )
         if delegated:
             host_marks: str = ",".join("?" * len(delegated))
             await self._db.execute(

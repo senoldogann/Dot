@@ -8949,6 +8949,17 @@
         }
       }
     },
+    "From %@": {
+      "comment": "Top of a chat that was started from an answer of another: the line that opens that chat; the argument is its name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ sohbetinden"
+          }
+        }
+      }
+    },
     "From %lld tasks. The figure on the right is the median.": {
       "comment": "Speed: footnote; the argument is how many tasks were read",
       "localizations": {
@@ -12353,6 +12364,39 @@
         }
       }
     },
+    "New chat from here": {
+      "comment": "Answer menu: starts a chat of its own from this answer, with the chat before it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buradan yeni sohbet"
+          }
+        }
+      }
+    },
+    "New chat from here did not work": {
+      "comment": "Alert title: starting a chat from an answer failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buradan yeni sohbet olmadı"
+          }
+        }
+      }
+    },
+    "New chat made. It is among the bot's chats.": {
+      "comment": "Toast after New chat from here where the new chat cannot be opened in place",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni sohbet açıldı. Botun sohbetlerinin arasında."
+          }
+        }
+      }
+    },
     "New chat with %@": {
       "comment": "Share sheet: start a new chat with one of the owner's agents; the name is the agent's",
       "localizations": {
@@ -14700,6 +14744,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Botun profilini açar"
+          }
+        }
+      }
+    },
+    "Opens the chat this one was started from": {
+      "comment": "VoiceOver hint of the line at the top of a chat started from an answer",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sohbetin başlatıldığı sohbeti açar"
           }
         }
       }

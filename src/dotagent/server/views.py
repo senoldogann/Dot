@@ -548,6 +548,14 @@ class SavedRestore(FrozenModel):
     expected_revision: Annotated[int, Field(strict=True, ge=1)]
 
 
+class BranchRequest(FrozenModel):
+    """Start a chat from a finished answer (item 2864): ``run_id`` is the answer's run, ``key`` the caller's own (as
+    ``POST /runs`` takes), which makes the same call safe to send again."""
+
+    run_id: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    key: MessageKey
+
+
 class ThreadChange(FrozenModel):
     """What the owner changes on a chat: from its menu (item 130), its name, its pin, whether it is seen (item 131) or
     hidden from the lists (item 2465); from its composer, the choices its next follow-up starts with (item 199). One of
