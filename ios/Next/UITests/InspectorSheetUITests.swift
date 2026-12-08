@@ -108,6 +108,15 @@ final class InspectorSheetUITests: XCTestCase {
         print("MEASURES \(name)\n" + report.joined(separator: "\n"))
     }
 
+    /// Taps Reset to default, under the list of every section: with nine sections (item 2834 added the Mac's) it stands
+    /// below the sheet's fold, and the list makes its rows as they come into sight.
+    private func reset(_ app: XCUIApplication) {
+        let button: XCUIElement = app.buttons["inspector.resetSections"]
+        for _ in 0..<6 where !(button.exists && button.isHittable) { app.swipeUp() }
+        XCTAssertTrue(button.isHittable, "Reset to default under the list")
+        button.tap()
+    }
+
     /// Item 2174: the list of what This chat shows: a section unchecked leaves the sheet, the others stay, and Reset to
     /// default brings it back. (The order's moves are DotEngine's `SectionOrderTests`.)
     func testTheViewerHidesASectionAndResetToDefaultBringsItBack() {
@@ -118,7 +127,7 @@ final class InspectorSheetUITests: XCTestCase {
         customize.tap()
         let list: XCUIElement = app.navigationBars["Show in This chat"]
         XCTAssertTrue(list.waitForExistence(timeout: 10), "the list of sections")
-        app.buttons["inspector.resetSections"].tap()
+        reset(app)
         let changes: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'inspector.sectionChoice' AND label == 'Changes'")).firstMatch
         XCTAssertTrue(changes.waitForExistence(timeout: 5) && changes.isSelected, "Changes is shown at first")
         changes.tap()
@@ -129,7 +138,7 @@ final class InspectorSheetUITests: XCTestCase {
         XCTAssertFalse(header(app, "Changes").exists, "Changes left the sheet")
         customize.tap()
         XCTAssertTrue(list.waitForExistence(timeout: 10))
-        app.buttons["inspector.resetSections"].tap()
+        reset(app)
         list.buttons["Close"].tap()
         XCTAssertTrue(header(app, "Changes").waitForExistence(timeout: 10), "Reset to default brought Changes back")
     }

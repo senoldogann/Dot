@@ -95,6 +95,7 @@ SHARDS: dict[str, tuple[str, ...]] = {
         "testThePlanIsAChipBesideTheCapsuleThatOpensItsChecklist",
         "testTheQueueSheetOpensAQueuedMessageInTheComposer",
         "testTypingDoesNotDrawTheChatAgain",
+        "testTypingSeveralLinesKeepsTheNewestWordsAboveTheComposer",
     ),
 }
 

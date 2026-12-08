@@ -98,9 +98,10 @@ final class ThemeUITests: XCTestCase {
     }
 
     /// The colour 5 pt left of a line of Dot's words, half way down it: inside its bubble's padding when it has one (the
-    /// card), the page's ground when it stands plain.
+    /// card), the page's ground when it stands plain. The line is what the fixture's working run wrote; its first words
+    /// ("next week's calendar first") give way to it (item 2573).
     private func besideDotsWords(_ app: XCUIApplication) -> (Int, Int, Int) {
-        let words: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "next week's calendar first")).firstMatch
+        let words: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "the dentist shows two slots")).firstMatch
         XCTAssertTrue(words.waitForExistence(timeout: 10), "Dot's line of the fixture chat")
         scrolledTo(words, in: app)
         let window: CGRect = app.windows.firstMatch.frame

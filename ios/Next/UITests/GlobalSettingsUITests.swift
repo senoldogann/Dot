@@ -24,7 +24,7 @@ final class GlobalSettingsUITests: XCTestCase {
         _ = scrolledTo(sandbox, in: app)
         XCTAssertEqual(sandbox.value as? String, "0")
         XCTAssertTrue(sandbox.isEnabled, "off, it can be switched on from the phone")
-        sandbox.switches.firstMatch.tap()
+        sandbox.tap()
         let on: NSPredicate = NSPredicate(format: "value == '1' AND isEnabled == false")
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: on, object: sandbox)], timeout: 5), .completed)
     }

@@ -40,7 +40,7 @@ final class ToolsSettingsUITests: XCTestCase {
         let skill: XCUIElement = app.switches.matching(NSPredicate(format: "identifier == 'elsewhere.skill' AND label BEGINSWITH %@", "pdf-forms")).firstMatch
         XCTAssertTrue(skill.waitForExistence(timeout: 15))
         XCTAssertEqual(skill.value as? String, "0")
-        skill.switches.firstMatch.tap()
+        skill.tap()
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: skill)], timeout: 5), .completed)
         XCTAssertFalse(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "linear")).firstMatch.exists, "a server is added on the Mac alone")
         XCTAssertTrue(app.staticTexts["linear"].exists)
