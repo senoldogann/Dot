@@ -6,8 +6,10 @@ from pathlib import Path
 
 from structlog.testing import capture_logs
 
+from dotagent.agent.chat_title import CHAT_TITLED_EVENT
 from dotagent.events import EventBus
 from dotagent.server.stream import follow_lifecycle
+from dotagent.server.thread_sync import follow_threads
 from dotagent.store.db import Store
 from dotagent.store.models import EventRecord
 
@@ -81,5 +83,27 @@ async def test_a_runs_stream_hears_its_family_and_the_runs_it_queues_and_no_othe
         ]
         assert family == {"run_a", "run_h"}
         assert feed.dropped == 0
+    finally:
+        await store.close()
+
+
+async def test_a_chats_new_title_reaches_the_lists_streams_without_a_reload(tmp_path: Path) -> None:
+    """Item 2900: the sidebar and the bots' chat lists read the chats again on ``chat_titled`` (their RELOAD_KINDS), but
+    the lifecycle stream did not carry it, so a title the main model wrote showed only after a reload. Both streams the
+    lists listen to carry it now, with the chat and its title."""
+    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
+    try:
+        bus: EventBus = EventBus(store)
+        for follow in (follow_lifecycle, follow_threads):
+            frames = follow(bus, asyncio.Event())
+            # A stream that does not carry the kind gives nothing here until its keepalive, and the wait ends the test.
+            waiting: asyncio.Task[bytes] = asyncio.create_task(anext(frames))
+            await asyncio.sleep(0)
+            await bus.emit("run_a", CHAT_TITLED_EVENT, {"thread_id": "thr_1", "title": "Trip to Izmir"}, True)
+            async with asyncio.timeout(5):
+                frame: bytes = await waiting
+            assert CHAT_TITLED_EVENT.encode() in frame
+            assert b"Trip to Izmir" in frame and b"thr_1" in frame
+            await frames.aclose()
     finally:
         await store.close()

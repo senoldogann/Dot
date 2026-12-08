@@ -14,6 +14,7 @@ from contextlib import aclosing
 from starlette.responses import StreamingResponse
 
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
+from dotagent.agent.chat_title import CHAT_TITLED_EVENT
 from dotagent.agent.gate import HANDBACK_EVENT, TAKEOVER_EVENT
 from dotagent.agent.helper_reports import HELPER_RELEASED_EVENT
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
@@ -56,8 +57,9 @@ CAST_IDLE: bytes = b"event: cast_idle\ndata: {}\n\n"
 # own (the morning brief and the watchers, items 570 and 571); a chat rewound (item 282); and a draft sent or discarded,
 # which may come after its run's stream has ended (item 314); a helper its run let go, which the sidebar's rows say
 # (item 2010); and a reaction put on a message of Dot's or taken back
-# (item 586), which may come after the run's stream has ended too. A restart after an unexpected stop is pushed only:
-# it happens before any page is back on the stream.
+# (item 586), which may come after the run's stream has ended too; and a chat's new title, written by the main model
+# some seconds after its first run began (item 2261), which the lists show without a reload. A restart after an
+# unexpected stop is pushed only: it happens before any page is back on the stream.
 LIFECYCLE_KINDS: frozenset[str] = frozenset(
     {
         "run_queued",
@@ -79,6 +81,7 @@ LIFECYCLE_KINDS: frozenset[str] = frozenset(
         OWNER_TOLD_EVENT,
         RULES_CHANGED_EVENT,
         CHAT_REWOUND_EVENT,
+        CHAT_TITLED_EVENT,
         REACTION_ADDED_EVENT,
         REACTION_REMOVED_EVENT,
         SNAPSHOT_EVENT,
