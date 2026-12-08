@@ -728,9 +728,10 @@ async def test_a_rows_wait_on_its_helper_goes_when_a_message_lets_the_helper_go(
             page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
             await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
             row = page.locator(f'.side-run[href="#/runs/{parent.id}"]').first
-            await expect(row.locator(".side-chat-live")).to_have_text("Waiting for 1 helper…", timeout=WAIT_S * 1000)
+            waiting = re.compile("Waiting for 1 helper…")
+            await expect(row).to_have_attribute("aria-label", waiting, timeout=WAIT_S * 1000)
             manager.steer(parent.id, "Stop waiting.", ())
-            await expect(row.locator(".side-chat-live")).to_have_count(0, timeout=WAIT_S * 1000)
+            await expect(row).not_to_have_attribute("aria-label", waiting, timeout=WAIT_S * 1000)
             assert (await runtime.store.get_run(parent.id)).status == "running"
             await page.close()
             await manager.stop(parent.id)

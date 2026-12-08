@@ -792,7 +792,11 @@ struct BotNewChat: View {
             google = await model.googleReady()
             connectionsRead = true
         }
-        .sheet(isPresented: $showsApps, onDismiss: { Task { google = await model.googleReady() } }) { ConnectAppsSheet(opensDetail: nil) }
+        .sheet(isPresented: $showsApps, onDismiss: {
+            // Try on a skill (item 2865) put its example in this chat's draft: the box takes it up.
+            text = model.draft(of: draftKey)
+            Task { google = await model.googleReady() }
+        }) { ConnectAppsSheet(opensDetail: nil, draftKey: draftKey) }
         // The new chat keeps its half-written words like a chat does (and holds those a reset left unsent).
         .onAppear { text = model.draft(of: draftKey) }
         .onChange(of: text) { _, words in model.keep(draft: words, of: draftKey) }

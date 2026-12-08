@@ -203,50 +203,43 @@ async def test_every_chat_wears_its_agents_badge_over_its_last_line_and_its_unre
                     await expect(_row(page, title).locator(".side-agent")).to_have_text("Dot")
                 await expect(_row(page, FLIGHTS).locator(".side-badge-face")).to_have_attribute("data-actor", scout.id)
                 await expect(_row(page, FLIGHTS).locator(".side-agent")).to_have_text("Scout")
-                # The chat at work wears the live mark at its right, in place of its age, and says Working… in its
-                # last line (DotNext's rows); a failed chat says so in its name.
-                await expect(_row(page, TIDY).locator(".side-live")).to_have_count(1)
-                await expect(_row(page, TIDY).locator(".side-chat-working")).to_have_text("Working…")
-                await expect(_row(page, TIDY).locator(".side-age")).to_have_count(0)
+                # A row shows only its face, its agent's name and the chat's name (the owner's ask of 2026-12-08):
+                # no live mark, no age, no last line. The chat at work says so in its name, and so does a failed one.
+                await expect(_row(page, TIDY).locator("a.side-run")).to_have_attribute(
+                    "aria-label", re.compile(r"\brunning\b")
+                )
+                for gone in (".side-live", ".side-age", ".side-chat-last", ".side-chat-words"):
+                    await expect(page.locator(f"#sidebar .side-chat {gone}")).to_have_count(0)
                 await expect(_row(page, FORM).locator("a.side-run")).to_have_attribute(
                     "aria-label", re.compile(r"\bfailed\b")
                 )
                 await expect(_row(page, TRIP).locator("a.side-run")).not_to_have_attribute(
                     "aria-label", re.compile(r"\bfailed\b")
                 )
-                # The name over the last line: the answer in plain words, the owner's own message after "You:".
+                # The name under the agent's: the chat's own, with nothing under it.
                 await expect(_row(page, TRIP).locator(".side-run-goal")).to_have_text(TRIP)
-                await expect(_row(page, TRIP).locator(".side-chat-last")).to_have_text(
-                    "Plan I booked two nights at the hotel by the sea."
-                )
-                await expect(_row(page, FLIGHTS).locator(".side-chat-last")).to_have_text(
-                    "Pegasus on Friday, 96 euros."
-                )
-                title_box: FloatRect = await _box(_row(page, TRIP).locator(".side-run-goal"))
-                last_box: FloatRect = await _box(_row(page, TRIP).locator(".side-chat-last"))
-                assert last_box["y"] >= title_box["y"] + title_box["height"] - 1, (title_box, last_box)
-                # The unread chat's accent dot ends its last line, under its age; a chat that was seen has none.
+                # The unread chat's accent dot ends the first line; a chat that was seen has none.
                 dot: Locator = _row(page, INVOICE).locator(".side-unread")
                 await expect(dot).to_have_count(1)
                 await expect(dot).not_to_have_css("background-color", "rgba(0, 0, 0, 0)")
                 await expect(_row(page, TRIP).locator(".side-unread")).to_have_count(0)
                 dot_box: FloatRect = await _box(dot)
-                age_box: FloatRect = await _box(_row(page, INVOICE).locator(".side-age"))
-                words_box: FloatRect = await _box(_row(page, INVOICE).locator(".side-chat-words"))
-                assert dot_box["x"] >= words_box["x"] + words_box["width"], (words_box, dot_box)
-                assert dot_box["y"] >= age_box["y"] + age_box["height"] - 1, (age_box, dot_box)
+                agent_box: FloatRect = await _box(_row(page, INVOICE).locator(".side-agent"))
+                title_box: FloatRect = await _box(_row(page, INVOICE).locator(".side-run-goal"))
+                assert dot_box["x"] >= agent_box["x"] + agent_box["width"] - 1, (agent_box, dot_box)
+                assert dot_box["y"] + dot_box["height"] <= title_box["y"] + 1, (title_box, dot_box)
                 await page.locator("#sidebar").screenshot(path=str(tmp_path / f"creatures-{width}-{scheme}.png"))
                 await page.close()
         finally:
             await browser.close()
 
 
-async def test_a_chat_that_ended_not_verified_keeps_its_last_words_and_wears_a_mark_while_unread(
+async def test_a_chat_that_ended_not_verified_says_so_in_its_name_only(
     runtime: Runtime, served: tuple[RunManager, str]
 ) -> None:
-    """Item 2264: the word "Not verified" stood in place of the last words of one chat in four, done work among them,
-    and for good. The row keeps its last words as the phone's does; while unread a small amber question mark says it,
-    and its name says it in words."""
+    """Item 2264 gave a chat that ended not verified its last words and, while unread, an amber question mark; the
+    owner's ask of 2026-12-08 (item 2872) left a row its face, its names and an unread dot. The row's name for a screen
+    reader says it in words, as it did."""
     _, address = served
     port: int = int(address.rpartition(":")[2])
     answer: str = f"Both headlines are updated.{UNVERIFIED_MARK}the profile page was not read again after the edit."
@@ -261,10 +254,8 @@ async def test_a_chat_that_ended_not_verified_keeps_its_last_words_and_wears_a_m
             unread: Locator = _row(page, "Update the headlines")
             seen: Locator = _row(page, "Fix the about text")
             for row in (unread, seen):
-                await expect(row.locator(".side-chat-words")).to_have_text(re.compile(r"^Both headlines are updated\."))
                 await expect(row.locator("a.side-run")).to_have_attribute("aria-label", re.compile(r"not verified"))
-            await expect(unread.locator(".side-chat-last .side-unverified")).to_have_attribute("title", "Not verified")
-            await expect(seen.locator(".side-unverified")).to_have_count(0)
+                await expect(row.locator(".side-chat-words, .side-unverified")).to_have_count(0)
             await page.close()
         finally:
             await browser.close()
