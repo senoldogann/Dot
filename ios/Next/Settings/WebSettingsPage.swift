@@ -81,6 +81,7 @@ struct WebSettingsPage: View {
         do throws(DaemonRequestError) {
             try await api.proveDaemon()
             proven = true
+            problem = nil
             loads += 1
         } catch {
             proven = false

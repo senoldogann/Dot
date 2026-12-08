@@ -631,16 +631,19 @@ and last used, in `<home>/phones.json`, readable by you only. The phone proves t
 that carries the key, Dot Next asks what answers at the saved address to prove it holds the key (`GET /api/proof`, item
 2957, as the desktop shell asks), and sends the key only when the proof matches, so a tailnet name that moved to another
 device is never sent it. The proof is kept for the connection until a request or a stream of it fails for want of an
-answer or the app leaves the screen; a new address proves again. An address that answers with the proof of
-another key says "This address did not prove it holds this phone's key. Pair again if this phone was removed." and
-offers Pair again, as for a refused key: the daemon answers a phone it does not list with a proof under a random secret,
-so a moved address and a removed phone look the same. Pair again is not the only way on: the app asks the address again
-with the streams' growing wait (at most 15 s) and goes on by itself once it proves; pairing again forgets the key and,
-with it, what waits to be sent. A Dot too old to have the proof says "Update Dot on your Mac". No answer, a transient
-status (5xx, 408, 429), any other status or words that do not read stay a retryable failure without sending the key.
-What the outbox holds is not refused for the proof, and the proof's 404 is never a doing's own "already gone": it waits,
-and goes once the address proves itself. The daemon is not proven before a code goes, so the screen sends nothing that
-cannot be a code: a token pasted into the code's field stays on the phone. A
+answer or the app leaves the screen; a new address proves again. An address that answers with the proof of another key
+says "This address did not prove it holds this phone's key. Pair again if this phone was removed." and offers Pair
+again, as for a refused key: the daemon answers a phone it does not list with a proof under a random secret, so a moved
+address and a removed phone look the same. Pair again is not the only way on: the app asks the address again with the
+streams' growing wait (at most 15 s) and goes on by itself once it proves; pairing again forgets the key and, with it,
+what waits to be sent. A Dot too old to have the proof says "Update Dot on your Mac". No answer, a transient status
+(5xx, 408, 429), any other status or words that do not read stay a retryable failure without sending the key. What the
+outbox holds is not refused for the proof, and the proof's 404 is never a doing's own "already gone": it waits, and goes
+once the address proves itself. A video or a sound is played by the system's player, which reads the Mac in ranges with
+the key it was handed after the proof, and a page of the web app inside the app follows its own links within the Mac's
+origin: neither asks for the proof again by itself, though the app proves the address before it hands either the key,
+and tears the page down when a later proof fails. The daemon is not proven before a code goes, so the screen sends
+nothing that cannot be a code: a token pasted into the code's field stays on the phone. A
 code is as good as a key while it lasts: whoever reads it and reaches the port first is let in, so it is asked for when
 the phone is at hand, and a phone that the code then refuses means that someone else used it. `POST /api/phone/pairing`
 gives a code, `GET /api/phone` the addresses. Neither the code nor a key is logged. Twenty phones at most hold a key;
