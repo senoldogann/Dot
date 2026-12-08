@@ -11085,6 +11085,17 @@
         }
       }
     },
+    "Load more": {
+      "comment": "Gallery: reads another page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha fazla yükle"
+          }
+        }
+      }
+    },
     "Loading": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -13042,6 +13053,17 @@
         }
       }
     },
+    "No photos or files in this chat yet": {
+      "comment": "Gallery empty state",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sohbette henüz fotoğraf veya dosya yok"
+          }
+        }
+      }
+    },
     "No ready-made bot matches “%@”.": {
       "comment": "Templates: a search found nothing; the argument is the search",
       "localizations": {
@@ -13104,6 +13126,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Önümüzdeki 7 günde çalışma yok"
+          }
+        }
+      }
+    },
+    "No saved items yet": {
+      "comment": "Saved: empty",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz kaydedilmiş öğe yok"
           }
         }
       }
@@ -15580,6 +15613,17 @@
         }
       }
     },
+    "Photos": {
+      "comment": "Gallery tab",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflar"
+          }
+        }
+      }
+    },
     "Photos and videos": {
       "comment": "Composer + menu: opens the photo library",
       "localizations": {
@@ -17715,6 +17759,17 @@
         }
       }
     },
+    "Save photos, files and pages from chats to find them here.": {
+      "comment": "Saved: empty",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbetlerden fotoğraf, dosya ve sayfa kaydedip onları burada bulabilirsin."
+          }
+        }
+      }
+    },
     "Save securely": {
       "comment": "Ask dock: sends a secret to the Mac",
       "localizations": {
@@ -17755,6 +17810,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyalar'a kaydet"
+          }
+        }
+      }
+    },
+    "Save to Photos": {
+      "comment": "Gallery: writes a copy to the iPhone photo library",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflara Kaydet"
           }
         }
       }
@@ -17975,6 +18041,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ara"
+          }
+        }
+      }
+    },
+    "Search Saved": {
+      "comment": "Saved: search by name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedilenlerde ara"
           }
         }
       }
@@ -19228,6 +19305,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu sohbette göster"
+          }
+        }
+      }
+    },
+    "Show in chat": {
+      "comment": "Gallery: jumps to the message with this file",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbette göster"
           }
         }
       }
@@ -20983,6 +21071,17 @@
         }
       }
     },
+    "That message is no longer available.": {
+      "comment": "Gallery: the original message could not be opened",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu mesaj artık açılamıyor."
+          }
+        }
+      }
+    },
     "That step failed.": {
       "comment": "Why a routine's replay stopped: the step failed or the page moved elsewhere",
       "localizations": {
@@ -21313,6 +21412,17 @@
         }
       }
     },
+    "The copy could not be saved.": {
+      "comment": "Gallery: saving a copy to the iPhone failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopya kaydedilemedi."
+          }
+        }
+      }
+    },
     "The disk is full.": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -21353,6 +21463,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosya gösterilemiyor"
+          }
+        }
+      }
+    },
+    "The file could not be saved.": {
+      "comment": "Gallery: saving a file to Saved failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya kaydedilemedi."
           }
         }
       }

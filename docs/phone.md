@@ -378,6 +378,12 @@ check from the simulator with no Google key. The same by hand:
    [the engine](https://github.com/senoldogann/Dot/blob/main/ios/Next/README.md#the-engine-iosdotengine) for the cache and outbox, and
    [push and Live Activities](#dotnext-push-and-live-activities) for notifications.
 
+   **Gallery** (item 2960): open the chat's **⋯** menu and choose **Gallery** to see its **Photos** and **Files**.
+   Tap a photo and swipe to see another. An item's menu can **Show in chat**, **Save** it to **Saved**, or keep a
+   copy on your iPhone: **Save to Photos** for pictures and **Share** for other files. You can also hold a photo or
+   file in the chat to save it without opening Gallery. Pull down in Gallery to refresh the list.
+   Settings › **Saved** opens the same collection as the web.
+
    **Its look** (items 2282 and 2283): by default one neutral graphite family taken from the web app's Graphite theme,
    in two looks that follow the system. Settings › Appearance › Theme offers the web's fifteen themes by the web's names
    in one sideways slider of cards (item 2325), the cards of Color scheme above it: a small phone in the theme, in the

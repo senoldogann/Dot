@@ -11,9 +11,10 @@ struct ZoomableImage: UIViewRepresentable {
     /// Runs when the picture, at its fitted size, is pulled down far and let go (the full-screen photo closes, item
     /// 2752); `nil` where a pull does nothing (a sheet, which its own drag closes).
     let pulledDown: (() -> Void)?
+    var allowsPaging = false
 
     func makeUIView(context: Context) -> ZoomingScrollView {
-        ZoomingScrollView(image: image, label: label, pulledDown: pulledDown)
+        ZoomingScrollView(image: image, label: label, pulledDown: pulledDown, allowsPaging: allowsPaging)
     }
 
     func updateUIView(_ view: ZoomingScrollView, context: Context) {}
@@ -27,11 +28,13 @@ final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
 
     private let imageView: UIImageView
     private let pulledDown: (() -> Void)?
+    private let allowsPaging: Bool
     private var fittedFor: CGSize = .zero
 
-    init(image: UIImage, label: String, pulledDown: (() -> Void)?) {
+    init(image: UIImage, label: String, pulledDown: (() -> Void)?, allowsPaging: Bool) {
         imageView = UIImageView(image: image)
         self.pulledDown = pulledDown
+        self.allowsPaging = allowsPaging
         super.init(frame: .zero)
         delegate = self
         backgroundColor = .black
@@ -57,6 +60,15 @@ final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
     }
 
     required init?(coder: NSCoder) { nil }
+
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if allowsPaging, gestureRecognizer === panGestureRecognizer, zoomScale <= minimumZoomScale * 1.01 {
+            let velocity = panGestureRecognizer.velocity(in: self)
+            // At the fitted size a sideways drag belongs to the gallery's pager, not the zoom view.
+            if abs(velocity.x) > abs(velocity.y) { return false }
+        }
+        return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
 
     override func layoutSubviews() {
         super.layoutSubviews()
