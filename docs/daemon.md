@@ -25,7 +25,9 @@ latest activity. A group chat shows two of a team's bots' faces and its name, to
 to its conversation. A row shows nothing else (the owner's ask of 2026-12-08): where a bot or a group chat stands (Needs you
 or Working…, item 2277) is its face's, and its name for a screen reader says it, with the unread. The section folds. Under them it lists your chats (the conversation threads) as one list, newest activity first, the pinned ones
 above it, and a chat opens at its latest run, with its own row alone marked as the page's: its bot's or its group's row is
-not marked with it (item 2879), while a group chat's own page marks that group's row. A chat is a row of two lines (items 1327 and 2872): its agent's **face** (item 2256, where two letters stood until then: 20 px,
+not marked with it (item 2879), while a group chat's own page marks that group's row. Every row of the list, a chat's, a
+bot's and a group chat's, is at least as tall as a chat's two lines, its face and name centred in it (item 2878), so the
+cards look equal wide and at a phone's width. A chat is a row of two lines (items 1327 and 2872): its agent's **face** (item 2256, where two letters stood until then: 20 px,
 still, living while its run works; a group chat's two of its bots' faces) and name, with the dot of an unread chat at the right,
 and the chat's title under them, in the heavier weight, on one line cut by an ellipsis. A chat whose title is its agent's
 name, or that has none, shows the name once. That is all a row shows (the owner's ask of 2026-12-08): no age, no last words,
@@ -49,7 +51,8 @@ name for a screen reader names each thing that waits (without the policy's reaso
 that waits while its run goes on (a step kept for you, item 482) stands once, with what waits. What waits that is no
 listed chat's (a run whose chat is not listed) is a row of the same shape: its agent's face and
 name and what waits. A search keeps what waits in sight, and its Enter and the arrows walk the rows in the
-list's order as the search finds them. **Select** stands on the line of Pinned's label, or on a line of its own over the chats. The
+list's order as the search finds them. There is no Select button over the list (item 2885): choosing chats starts from a
+row's menu. The
 chats are one list under no day's heading, the latest activity first (item 2763; until then Today, Yesterday, Previous 7
 days and a folded **Settled** for the chats resting past a week).
 **The chats a channel's messages made** (item 619, [Channels](channels.md): today the **iMessage** chat, a thread whose
@@ -70,7 +73,7 @@ and is never kept; its runs are in no Needs you, no activity, no unread count, n
 notification, no morning brief and not on Dot's card of the Agents page. Its findings go to a GitHub issue instead
 ([Command line](command-line.md)). The chats themselves have no heading and no fold (item 855: a **Chats** label named the list and
 folded it; item 2763: nor do days); the labels of the groups above them (Pinned, Needs you, Working) are small and quiet,
-and **Select** stands at the right of the first of them.
+and there is no button of Select at the right of the first of them (item 2885).
 Folded over a chat you have not read, the label shows the accent's dot after its count. Its chat is a row like any
 chat's, with its menu; Select and the arrow keys reach it, and a search shows what it finds in it, folded or not. A
 chat of it at work stands with what works like every chat (item 202) and comes back once the run ends, and one you
@@ -104,8 +107,8 @@ and the plugins' proposals; a row of the Memory and Vault pages shows one action
 schedule's row shows its switch, **Run now** and **Edit**, and keeps **Delete** there (item 1337). Every icon draws about the same area at its size, with the same stroke (item 849): a "+", a speaker or
 a microphone no smaller than a copy beside it, each shape seen through a frame of its own (`icons.js`). The sections
 at the foot (a channel's) fold on a click of their label, and the folds are kept between visits. The
-sidebar's head holds the button that folds it away, at its left, and the title. **Select** turns the list
-into checkboxes, each row keeping its face and the mark of
+sidebar's head holds the button that folds it away, at its left, and the title. **Select**, in a chat row's menu, turns the list
+into checkboxes (the row whose menu it was ticked, a box on every other; the bar over the list says how many are ticked and has Select all, Delete and Cancel, and Escape leaves it as Cancel does; item 2885), each row keeping its face and the mark of
 its loop (item 635): tick chats (or Select all) and **Delete** asks once, then removes them with every run, step, event
 and approval of theirs; they leave the list at the yes, while the daemon deletes them, and come back with why if the
 delete fails (item 1248). A chat with a run under way is refused, the run of a `dotx` command too: wait for the run to

@@ -200,8 +200,8 @@ async def test_a_working_chat_and_the_working_runs_say_working_and_how_long_wide
                     "(group) => group.compareDocumentPosition("
                     "document.querySelector('#sidebar [data-section=working]')) & Node.DOCUMENT_POSITION_FOLLOWING"
                 )
-                # Every chat waits or works here, so there is none to choose for deletion: Select is not offered.
-                await expect(sidebar.get_by_role("button", name="Select", exact=True)).to_be_hidden()
+                # No button over the list starts choosing chats: Select is in a chat row's menu (item 2885).
+                await expect(sidebar.get_by_role("button", name="Select", exact=True)).to_have_count(0)
                 await page.screenshot(path=str(tmp_path / f"working-{width}-{scheme}.png"))
                 await page.close()
             # A step kept for the owner while the run goes on (item 482) makes its chat wait and work at once: it stands

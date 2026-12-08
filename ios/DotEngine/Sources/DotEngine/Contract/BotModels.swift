@@ -120,11 +120,16 @@ public struct AgentSummary: Codable, Sendable, Hashable {
     /// What the answer says of the Mac's main chats (items 2608 and 2650, issue 1861): its `home`, and on a named chat
     /// the `main_of` item 2608 added.
     public let mainChat: MacMainChat
+    /// Whether the bot exists only as a member of its team (item 2892, `team_only`): made with the team, still in it and
+    /// with no chat of its own with the owner. The home's list leaves its row out (`listsAsRow`). `false` from a Mac
+    /// before item 2892.
+    public let teamOnly: Bool
 
-    public init(record: AgentRecord, home: ThreadSummary?, load: BotLoad?) {
+    public init(record: AgentRecord, home: ThreadSummary?, load: BotLoad?, teamOnly: Bool = false) {
         self.record = record
         self.home = home
         self.load = load
+        self.teamOnly = teamOnly
         // A home built here cannot say whether its `main_of` key was present: one with no value is taken as an older
         // Mac's named home (`.unmarked`). The daemon's answer is decoded by `init(from:)`, which reads the key itself, so
         // a current Mac's fallback home (`main_of: null`) is `.marked`.
@@ -133,6 +138,7 @@ public struct AgentSummary: Codable, Sendable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case record, home, load
+        case teamOnly = "team_only"
     }
 
     enum HomeKeys: String, CodingKey {
@@ -143,6 +149,7 @@ public struct AgentSummary: Codable, Sendable, Hashable {
         let container: KeyedDecodingContainer<CodingKeys> = try decoder.container(keyedBy: CodingKeys.self)
         record = try container.decode(AgentRecord.self, forKey: .record)
         load = try container.decodeIfPresent(BotLoad.self, forKey: .load)
+        teamOnly = try container.decodeIfPresent(Bool.self, forKey: .teamOnly) ?? false
         guard container.contains(.home) else {
             home = nil
             mainChat = .unmarked
@@ -161,6 +168,7 @@ public struct AgentSummary: Codable, Sendable, Hashable {
         var container: KeyedEncodingContainer<CodingKeys> = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(record, forKey: .record)
         try container.encodeIfPresent(load, forKey: .load)
+        if teamOnly { try container.encode(true, forKey: .teamOnly) }
         // A Mac that named no home is kept naming none; one that named it, as it named it. A marked home whose chat
         // carried `main_of: null` (a current Mac's home kept from before its pointer) is written with the bot's id, so
         // the key stays and the answer reads back as the Mac it came from; the phone never sends this form back.

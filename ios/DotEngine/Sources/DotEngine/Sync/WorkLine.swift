@@ -37,6 +37,8 @@ public func workNow(of chat: ChatProjection, run: String, stopping: Bool) -> Wor
     let events: [EventRecord] = chat.runs[run]?.events ?? []
     if events.contains(where: { $0.kind == "run_finished" }) { return nil }
     if stopping { return .stopping }
+    // The owner is still speaking in a Talk call (item 2886): the run is their line, and nothing works on it yet.
+    if let line: HeardLine = chat.heard[run], !line.settled { return nil }
     // Queued by the run's own status, or while its only event is its `run_queued`: the window of a run's newest events
     // may leave its `run_started` out.
     let status: String? = chat.view?.runs.first { $0.id == run }?.status

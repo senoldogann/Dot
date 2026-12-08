@@ -45,6 +45,7 @@ from dotagent.server import REVIEW_SOURCE, UI_SOURCE
 from dotagent.server.activity import start_of_today
 from dotagent.server.context import ServerContext
 from dotagent.server.routes_system import learned_skill_view
+from dotagent.server.routes_teams import team_only_agents
 from dotagent.server.views import (
     AgentDetail,
     AgentLearning,
@@ -283,6 +284,12 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             [run.thread_id for run in latest.values()] + ([] if dots is None else [dots.thread_id])
         )
         loads: dict[str, BotLoad] = await bot_loads()
+        owned: list[AgentRecord] = list(await store.list_agents())
+        team_only: frozenset[str] = team_only_agents(
+            owned,
+            await store.list_teams(),
+            await store.agents_with_own_chat(_HOME_SOURCES, ctx.runtime.config.scheduler.same_chat),
+        )
         dot: AgentSummary = AgentSummary(
             record=await dot_record(store),
             latest=dots,
@@ -297,8 +304,9 @@ def agents_router(ctx: ServerContext) -> APIRouter:
                 latest_title=titles.get(latest[agent.id].thread_id) if agent.id in latest else None,
                 home=homes.get(agent.id),
                 load=loads.get(agent.id),
+                team_only=agent.id in team_only,
             )
-            for agent in await store.list_agents()
+            for agent in owned
         ]
 
     reviews: set[asyncio.Task[None]] = set()
@@ -558,12 +566,14 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         team: TeamRecord | None = await store.find_ready_team(chosen.id)
         if team is None:
             team = await store.create_team(chosen.name, chosen.purpose, [member.id for member in members], chosen.id)
+            await store.mark_made_with_team(team.id, [record.id for record in made])
             return TeamUse(made=made, kept=kept, joined=joined, team=team, created=True, added=[])
         lacking: list[AgentRecord] = [member for member in members if member.id not in team.agents]
         if lacking:
             team = await store.update_team(
                 team.id, team.name, team.purpose, [*team.agents, *(member.id for member in lacking)]
             )
+        await store.mark_made_with_team(team.id, [record.id for record in made])
         return TeamUse(
             made=made, kept=kept, joined=joined, team=team, created=False, added=[member.name for member in lacking]
         )

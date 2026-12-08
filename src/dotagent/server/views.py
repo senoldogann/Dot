@@ -1250,6 +1250,9 @@ class AgentSummary(FrozenModel):
     home: ThreadSummary | None = None
     # What it carries and why it is overloaded, if it is (item 2067).
     load: BotLoad | None = None
+    # Whether it exists only as a member of its team (item 2892): made with the team, still in it and with no chat of
+    # its own with the owner. The lists leave its row out; it is reached inside the team.
+    team_only: bool = False
 
 
 class FreshChat(FrozenModel):

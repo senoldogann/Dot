@@ -141,7 +141,11 @@ chat's ticket (`POST /api/voice/sessions`), and opens `/api/voice/live` with the
 there with no `Origin`; the microphone goes to the Mac as 16 kHz samples and the voice comes back as 24 kHz samples
 (`DotEngine/Voice/Talk.swift`, `Data/TalkSession.swift`). While it is on, a call screen covers the chat
 (`Components/CallScreen.swift`): the bot's face in rings that move with the sound, the voice's state, the call's clock,
-what Dot heard and what it says, Mute (the microphone sends the Mac silence) and End. A gear at its top right
+what Dot heard and what it says, Mute (the microphone sends the Mac silence) and End. What you and Dot say is also written
+into the chat as it happens (item 2886; the daemon's runs of the source `voice`, [Talk to Dot](dot-ui.md#talk-to-dot-item-2652)):
+the chat's stream carries them as it carries a typed chat's, and your line is drawn as your message as the Mac writes it
+down (the live `heard` events, `ChatProjection.heard`, in place of the run's goal until the run ends; the work line says
+nothing while the line is not settled), so the chat under the call screen is whole when the call ends. A gear at its top right
 (`gearshape`) opens *Voice settings* (item 2767, `Components/CallSettingsSheet.swift`), the same as the web's
 ([Talk to Dot](dot-ui.md#talk-to-dot-item-2652)): the voice (eight, labelled female or male), the speaking speed (Slow to
 Very fast, told to the voice model, no audio sped up) and the background (Plain, Aurora, Polar night, Midnight sun,
@@ -230,6 +234,8 @@ check from the simulator with no Google key. The same by hand:
    `POST /api/teams`, `/api/agent-teams/{id}/use`; Home puts bots and group chats in one list after Dot, with no separate headings.
    Pinned rows come first, in pin order. Rows that need you, are working or have an unread chat come next, then the
    rest. Within each unpinned tier, the latest activity comes first. Hidden bots still have their **Hidden** section at the foot.
+   A bot that exists only as a member of a team (made with the team, no chat of its own with the owner; the Mac's `team_only`, item
+   2892) has no row of its own on Home: it is reached inside the team, and Settings › Agents still lists it.
    A row opens the chat it describes (item 2840): the chat of the bot, or of the group, that needs you (an ask waits in it; of
    several, the one that moved last), else its unread chat, else its main chat (the chat that moved last on a Mac that names
    none, and an empty chat after Start fresh). The row's last line, its time and its Done mark are that same chat's. A muted

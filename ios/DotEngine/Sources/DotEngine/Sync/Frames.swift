@@ -8,7 +8,8 @@ public enum StreamFrame: Sendable, Equatable {
     case event(EventRecord)
     /// Words being written (id 0, kind `delta`): they only add to the step being written.
     case delta(EventRecord)
-    /// Another live-only event (id 0) the store has no rule for: dropped.
+    /// Another live-only event (id 0): the owner's spoken line of a Talk call (`heard`) is read by the chat, any other the
+    /// store has no rule for is dropped.
     case live(EventRecord)
     case threadChanged(ThreadChanged)
     case synchronized(Synchronized)
@@ -25,6 +26,8 @@ public enum StreamKind {
     public static let synchronized: String = "synchronized"
     public static let resync: String = "resync"
     public static let delta: String = "delta"
+    /// The owner's spoken line of a Talk call as it is written down (id 0, `{"text", "final"}`, item 2886).
+    public static let heard: String = "heard"
 }
 
 /// Reads one SSE message as a frame. Pure.
