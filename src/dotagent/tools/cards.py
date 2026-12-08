@@ -14,6 +14,7 @@ from PIL import Image
 from pydantic import AfterValidator, Field, StringConstraints, WithJsonSchema, model_validator
 
 from dotagent.agent.held_secrets import all_held_values
+from dotagent.connections.directory import PLUGINS
 from dotagent.core.errors import ToolInputError
 from dotagent.core.held import held_folder, open_regular
 from dotagent.core.logs import get_logger
@@ -216,6 +217,39 @@ class ImageGallery[Media](FrozenModel):
     images: tuple[Media, ...] = Field(min_length=1, max_length=4)
 
 
+# The settings an action card may open (item 2941): pages of Settings that the web and the phone both have, by the id of
+# the web's page (`#/settings/<id>`); each client draws the page's own name and line, so the run writes no label.
+SETTING_IDS: tuple[str, ...] = ("access", "browser", "connectors", "keys", "schedules")
+CONNECTOR_IDS: frozenset[str] = frozenset(listing.id for listing in PLUGINS)
+
+
+# A step only the owner can take in Dot's own screens (item 2941), as a compact card with one button: connect an app of
+# Settings › Connectors (``connect_connector``), choose what a connected app may reach (``choose_scope``), or open one
+# of a few settings (``open_setting``). ``target`` names the app by its Connectors listing's id or the setting by its
+# page's id: the card's icon, name, line and button come from Dot's own lists, so the run writes no label and no
+# address, and the button calls the screen's own flow. The card's state (Connected) is read where it is shown. The
+# class has no docstring, as the other cards: it would stand in the tool's schema, in every run's context.
+class Action(FrozenModel):
+    kind: Literal["action"]
+    action: Literal["connect_connector", "choose_scope", "open_setting"] = Field(
+        description="Connect an app; choose what a connected app may reach; open a setting."
+    )
+    target: Annotated[str, StringConstraints(max_length=40), WithJsonSchema({"type": "string"})] = Field(
+        description="A Connectors app id (github, gmail), or a setting: access, browser, connectors, keys, schedules."
+    )
+
+    @model_validator(mode="after")
+    def _known(self) -> Self:
+        if self.action == "open_setting":
+            if self.target not in SETTING_IDS:
+                raise ValueError(f"{self.target!r} is not a setting a card opens: {', '.join(SETTING_IDS)}")
+        elif self.target not in CONNECTOR_IDS:
+            raise ValueError(
+                f"{self.target!r} is not an app of Settings > Connectors: {', '.join(sorted(CONNECTOR_IDS))}"
+            )
+        return self
+
+
 def product_link(url: str) -> str:
     """``url`` when it is an absolute https address of a named host with no user or password in it, which the owner's
     browser opens on a tap; anything else (another scheme, a relative or a blank address) is refused."""
@@ -275,8 +309,12 @@ class Products[Item](FrozenModel):
 
 
 # Literal kinds make the alternatives exclusive while keeping the exported tool schema on anyOf.
-type Card = Post[ImagePath, WorkspaceImage] | Chart | Table | Choice | ImageGallery[WorkspaceImage] | Products[Product]
-type ShownCard = Post[str, StoredImage] | Chart | Table | Choice | ImageGallery[StoredImage] | Products[ShownProduct]
+type Card = (
+    Post[ImagePath, WorkspaceImage] | Chart | Table | Choice | ImageGallery[WorkspaceImage] | Products[Product] | Action
+)
+type ShownCard = (
+    Post[str, StoredImage] | Chart | Table | Choice | ImageGallery[StoredImage] | Products[ShownProduct] | Action
+)
 
 
 class ShowCardsArgs(ToolArgs):
@@ -460,13 +498,13 @@ def build_cards_tool() -> RegisteredTool:
     return make_tool(
         name=SHOW_CARDS_TOOL,
         description=(
-            "Show charts, tables, choices, galleries, products, or social post cards (x, linkedin, facebook, threads, "
-            "bluesky, mastodon user@instance, instagram) inline — never use show_page for social posts. Batch post "
-            "cards one call per swipeable row (replies set in_reply_to; mark posted with url only once published; "
-            "cards never publish). Use draft_message for email/iMessage drafts. Products cards compare items with "
-            "https links and downloaded workspace raster images. Limits: titles/labels 120 chars, post 5,000, note "
-            "80, table cell 240. Web renders all cards, phone renders charts/posts/products, channels none — include "
-            "key facts in your text."
+            "Show cards inline: charts, tables, choices, galleries, products, social posts (x, linkedin, facebook, "
+            "threads, bluesky, mastodon user@instance, instagram; not show_page), and kind action when only the owner "
+            "can connect an app or open a setting: one button runs Dot's own flow, the card updates when done. Posts: "
+            "one call per swipeable row; in_reply_to for replies; url only once posted; cards never publish. "
+            "draft_message for email/iMessage. Products: https links, workspace raster images. Limits: labels 120, "
+            "post 5,000, note 80, cell 240. Web renders all, phone charts/posts/products, channels none: put "
+            "key facts in text."
         ),
         args_model=ShowCardsArgs,
         modes=ALL_MODES,

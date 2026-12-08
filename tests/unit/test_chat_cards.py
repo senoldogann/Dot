@@ -328,3 +328,66 @@ def test_a_post_left_without_its_author_is_drawn_with_no_handle_and_every_avatar
     assert shown.author is not None and (shown.author.handle, shown.author.avatar) == ("", None)
     assert shown.in_reply_to is not None and shown.in_reply_to.author.avatar == "saved-diego.png"
     assert [image.name for image in shown.media] == ["saved-shot.png"]
+
+
+@pytest.mark.parametrize(
+    ("card", "error"),
+    [
+        ({"kind": "action", "action": "open_url", "target": "github"}, "literal_error"),
+        ({"kind": "action", "action": "connect_connector", "target": "not-an-app"}, "not an app of Settings"),
+        ({"kind": "action", "action": "choose_scope", "target": "access"}, "not an app of Settings"),
+        ({"kind": "action", "action": "open_setting", "target": "github"}, "not a setting a card opens"),
+        ({"kind": "action", "action": "open_setting", "target": "vault"}, "not a setting a card opens"),
+        # The run writes no label, line, icon or address: the card takes only the kind and the target.
+        (
+            {"kind": "action", "action": "connect_connector", "target": "github", "url": "https://example.com/x"},
+            "extra_forbidden",
+        ),
+        ({"kind": "action", "action": "connect_connector", "target": "github", "label": "Connect"}, "extra_forbidden"),
+    ],
+)
+def test_an_action_card_takes_a_fixed_kind_and_a_known_app_or_setting_only(card: JsonObject, error: str) -> None:
+    """Item 2941: a card that needs the owner's hand names one of three actions and an app of Settings > Connectors or
+    one of the few settings, never a label or an address the run wrote."""
+    with pytest.raises(ValidationError, match=error):
+        ShowCardsArgs.model_validate({"cards": [card]})
+
+
+def test_an_action_card_names_the_apps_and_settings_the_screens_have() -> None:
+    wanted: list[tuple[str, str]] = [
+        ("connect_connector", "github"),
+        ("connect_connector", "gmail"),
+        ("choose_scope", "github"),
+        *(("open_setting", setting) for setting in cards.SETTING_IDS),
+    ]
+    for start in range(0, len(wanted), 6):
+        shown: ShowCardsArgs = ShowCardsArgs.model_validate(
+            {"cards": [{"kind": "action", "action": a, "target": t} for a, t in wanted[start : start + 6]]}
+        )
+        assert [(c.action, c.target) for c in shown.cards if isinstance(c, cards.Action)] == wanted[start : start + 6]
+    assert {"github", "gmail"} <= cards.CONNECTOR_IDS
+
+
+def test_an_action_card_reaches_the_run_as_it_was_asked_and_is_kept_with_the_cards() -> None:
+    """The card is data the clients resolve from their own lists: the event holds the action and the target, nothing the
+    run could aim at an address."""
+    emitted: list[tuple[str, str, JsonObject, bool]] = []
+
+    class Bus:
+        async def emit(self, run_id: str, kind: str, data: JsonObject, durable: bool) -> None:
+            emitted.append((run_id, kind, data, durable))
+
+    ctx: ToolContext = cast(ToolContext, SimpleNamespace(run_id="run_1", runtime=SimpleNamespace(bus=Bus())))
+    card = ShowCardsArgs.model_validate(
+        {"cards": [{"kind": "action", "action": "connect_connector", "target": "github"}]}
+    ).cards[0]
+    shown = asyncio.run(cards._shown(card, ctx))
+    asyncio.run(cards.emit_cards((shown,), ctx))
+    assert emitted == [
+        (
+            "run_1",
+            cards.CARDS_EVENT,
+            {"version": 1, "cards": [{"kind": "action", "action": "connect_connector", "target": "github"}]},
+            True,
+        )
+    ]
