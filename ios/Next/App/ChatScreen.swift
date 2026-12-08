@@ -623,8 +623,6 @@ struct ChatScreen: View {
             DotNoteRow(text: modelSwitchWords(from: from, to: to, reason: reason))
         case .agentEnded(_, let name, let status):
             DotNoteRow(text: agentEndedWords(name: name, status: status))
-        case .sessionRenewed(_, let step):
-            DotNoteRow(text: sessionRenewedWords(step: step))
         case .jobReplay(_, let steps, let seconds, let stoppedAt, let reason):
             DotNoteRow(text: jobReplayWords(steps: steps, seconds: seconds, stoppedAt: stoppedAt, reason: reason))
         case .automation(_, let title, let prompt):

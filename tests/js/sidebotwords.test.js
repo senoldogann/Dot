@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { agentsReadOnLive, botChats, botEntries, orderedChatEntries, ownersKey, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
+import { agentsReadOnLive, botChats, botEntries, openOwnerKey, orderedChatEntries, ownersKey, teamChats, teamEntries } from "../../src/dotagent/server/static/js/sidebotwords.js";
 
 const agents = [
   { record: { id: "dot", name: "Dot", role: "", look: null }, home: { latest_run_id: "run_d" } },
@@ -83,8 +83,22 @@ test("a group chat shows two of its bots' faces and what it is for, else who is 
     state: "rest",
     orderAt: 50,
     unread: false,
+    hidden: false,
   });
   assert.equal(plain.state, "rest");
+});
+
+test("a group chat the owner hid says so, and one with no flag is in sight (item 2880)", () => {
+  const [hidden, shown, old] = teamEntries(
+    [
+      { record: { id: "team_a", name: "A", hidden_at: 1_700_000_000 }, members: [] },
+      { record: { id: "team_b", name: "B", hidden_at: null }, members: [] },
+      { record: { id: "team_c", name: "C" }, members: [] },
+    ],
+    [],
+    new Set(),
+  );
+  assert.deepEqual([hidden.hidden, shown.hidden, old.hidden], [true, false, false]);
 });
 
 test("a group chat says where the chats it leads stand, as a bot does", () => {
@@ -197,4 +211,13 @@ test("the sidebar builds the owners' projection once a paint and keys from it (i
   assert.match(body, /ownersShown = ownersKey\(owners, pins\);/);
   assert.doesNotMatch(source, /function ownersKey\b/);
   assert.doesNotMatch(source, /ownersKey\(\)/);
+});
+
+test("an open chat marks no owner's row, a group chat's own page marks its row (item 2879)", () => {
+  // A chat of a bot, of Dot, or of a group stands in the list by its own row; the owner's row is not marked with it.
+  assert.equal(openOwnerKey("runs", "#/runs/run_1"), null);
+  assert.equal(openOwnerKey("agents", "#/agents/agt_scout"), null);
+  assert.equal(openOwnerKey("teams", "#/teams/team_ops"), "group:team_ops");
+  assert.equal(openOwnerKey("teams", "#/teams/team_ops/edit"), "group:team_ops");
+  assert.equal(openOwnerKey("teams", "#/teams"), null);
 });

@@ -2,9 +2,10 @@ import XCTest
 
 @testable import DotEngine
 
-/// A Claude Code session renewal has its row (issue 1864): the run's page says its session was renewed, at the step the
-/// move came at when the event has one (`at_step`). A renewal as a run starts writes `at_step: null`, and an event written
-/// before `at_step` existed has no key: both say the row without a step, as the web's `renewalwords.js` does.
+/// A Claude Code session renewal has no row in the chat (the owner's ask of 2026-12-08, after issue 1864): it is Dot's own
+/// housekeeping, a long session replaced by a fresh one mid-run, and means nothing to the owner. The daemon still writes
+/// the `claude_code_session_renewed` event, with `at_step` or without one, so a failure can be diagnosed from the run's
+/// details; the chat draws nothing for it, as the web's `timeline.js` does.
 final class SessionRenewalTests: XCTestCase {
     private func chat(_ events: [EventRecord], status: String = "running") -> ChatProjection {
         let run: RunRecord = RunRecord(
@@ -31,34 +32,24 @@ final class SessionRenewalTests: XCTestCase {
         return EventRecord(id: id, runId: "run_a", ts: ts, kind: "claude_code_session_renewed", data: data)
     }
 
-    /// The step each renewal row says, for the rows that are renewals (nil for one that says none).
-    private func renewalSteps(_ items: [TranscriptItem]) -> [Int?] {
-        items.compactMap { item in
-            guard case .sessionRenewed(_, let step) = item else { return nil }
-            return .some(step)
-        }
-    }
-
-    func testARenewalAtAStepIsARowSayingIt() {
+    func testARenewalIsNoRowOfTheChat() {
         let items: [TranscriptItem] = transcript(
             of: chat([renewal(2, at_step: .int(7))]), pending: [], mode: .showAll, streaming: true, context: .none)
-        XCTAssertEqual(items.map(\.id), ["u:run_a", "renew:2"])
-        XCTAssertEqual(renewalSteps(items), [7])
+        XCTAssertEqual(items.map(\.id), ["u:run_a"])
     }
 
-    func testARenewalWithNoStepIsARowToo() {
+    func testARenewalWithNoStepIsNoRowEither() {
         // A renewal as a run starts writes `at_step: null` (`renew.py`); an event of before `at_step` has no key.
         let items: [TranscriptItem] = transcript(
             of: chat([renewal(2, at_step: .null), renewal(3, at: 3)]), pending: [], mode: .showAll, streaming: true, context: .none)
-        XCTAssertEqual(items.map(\.id), ["u:run_a", "renew:2", "renew:3"])
-        XCTAssertEqual(renewalSteps(items), [nil, nil])
+        XCTAssertEqual(items.map(\.id), ["u:run_a"])
     }
 
-    func testTheRowShowsInEveryWayOfShowingTheWork() {
+    func testNoWayOfShowingTheWorkDrawsIt() {
         let renewed: ChatProjection = chat([renewal(2, at_step: .int(7))])
         for mode in [ToolCallMode.showAll, .hideSuccessful, .hideAll, .zen] {
-            let rows: [Int?] = renewalSteps(transcript(of: renewed, pending: [], mode: mode, streaming: true, context: .none))
-            XCTAssertEqual(rows, [7], "\(mode)")
+            let items: [TranscriptItem] = transcript(of: renewed, pending: [], mode: mode, streaming: true, context: .none)
+            XCTAssertEqual(items.map(\.id), ["u:run_a"], "\(mode)")
         }
     }
 }

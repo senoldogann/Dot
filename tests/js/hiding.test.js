@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { ROW_SWIPE_MOST_PX, ROW_SWIPE_PX, isHiddenBot, isHiddenChat, swipeActs, swipePull } from "../../src/dotagent/server/static/js/hiding.js";
+import { ROW_SWIPE_MOST_PX, ROW_SWIPE_PX, isHiddenOwner, isHiddenChat, swipeActs, swipePull } from "../../src/dotagent/server/static/js/hiding.js";
 
 test("a chat is hidden by its flag alone, and a daemon that sends none hides nothing", () => {
   assert.equal(isHiddenChat({ hidden_at: 1_700_000_000 }), true);
@@ -12,10 +12,15 @@ test("a chat is hidden by its flag alone, and a daemon that sends none hides not
 });
 
 test("a hidden bot that waits for the owner stays in sight", () => {
-  assert.equal(isHiddenBot({ hidden: true, state: "rest" }), true);
-  assert.equal(isHiddenBot({ hidden: true, state: "working" }), true);
-  assert.equal(isHiddenBot({ hidden: true, state: "needs" }), false);
-  assert.equal(isHiddenBot({ hidden: false, state: "rest" }), false);
+  assert.equal(isHiddenOwner({ hidden: true, state: "rest" }), true);
+  assert.equal(isHiddenOwner({ hidden: true, state: "working" }), true);
+  assert.equal(isHiddenOwner({ hidden: true, state: "needs" }), false);
+  assert.equal(isHiddenOwner({ hidden: false, state: "rest" }), false);
+});
+
+test("a hidden group chat stands under Hidden by the same rule as a bot (item 2880)", () => {
+  assert.equal(isHiddenOwner({ hidden: true, state: "rest" }), true);
+  assert.equal(isHiddenOwner({ hidden: true, state: "needs" }), false);
 });
 
 test("a row follows a finger to the left only, more across than down, and no further than its most", () => {

@@ -170,7 +170,11 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   the text reads on it at 4.5:1 in every theme and scheme (`tests/smoke/test_waiting_answer.py` holds it). A turn says its ask
   once: the answer's foot says "Waiting on you" in small muted words and the one block after the answer says what Dot needs. A turn that ended not verified or partly done and also asks something of you
   draws one block too, after the answer, with the status as its title over the ask, live and when the chat is opened again
-  (item 2837); with nothing asked, the status is the block inside the answer.
+  (item 2837); with nothing asked, the status is the block inside the answer. The small marks that say something waits
+  for you wear the same tokens, never the warning's fixed amber (`--warn-weak`): the stage bar's count of approvals, the
+  stage badge of a waiting chat, the "waiting" status badge and the approval card take `--attention-surface` and
+  `--attention-line` with `--attention-accent` for ink (item 2890; `tests/smoke/test_waiting_marks.py` holds it in every
+  theme and scheme).
 - **Shape**: a 0.5 rem scale of tokens, one for each kind of box and named for it (`--radius-control`, `--radius`,
   `--radius-menu`, `--radius-bubble`, `--radius-composer`, `--radius-lg`, `--radius-section`, `--radius-xs`; their values
   are in `css/app.css`). A card and a settings group take `--radius-section` (the phone's 24, item 2314), with no line
@@ -300,6 +304,11 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   The call belongs to the chat, not to one run's page: the request the voice hands to Dot starts a run, the chat goes
   on at it, and the call screen stays open across that move. It ends with End, Escape, leaving the chat, or the session's
   own end.
+- **The chat page shows your spoken line as it is written down** (item 2887, `messages.js` `showHeardWords`, `views/run.js`):
+  the daemon's `heard` events (item 2883) carry the line so far, and the page puts it in the message of the spoken run,
+  in the bubble where a typed message stands, so the message grows while you speak and its Copy and Quote take the words it
+  has at that moment. The words Dot says stream into its answer as a model's do and need nothing more. The phone does the
+  same in Dot Next (item 2886).
 - **The call screen has its own settings** (item 2767): a gear at its top right opens *Voice settings*, a sheet with
   the **voice** (Gemini Live's eight: Kore, Aoede, Leda and Zephyr are female, Charon, Fenrir, Puck and Orus male), the
   **speaking speed** (Slow, Normal, Fast, Very fast) and the **background**. A voice is applied at once: the page opens

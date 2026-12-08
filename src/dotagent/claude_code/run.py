@@ -1037,11 +1037,12 @@ class _Follow:
                 await self.note(outcome_note(undelivered))
                 return False
         if self.checker is None:
-            record.settled = await asked_owner_end(self.agent, ended)
+            # Its inbox is drained as it arrives (_pump_inbox), so a hold could not wake on the answer (item 2888).
+            record.settled = await asked_owner_end(self.agent, ended, False)
             return True
         record.plan_handed = record.plan_handed or bool(unclosed)
         settled: RunOutcome | SendBack = await check_goal(
-            self.agent, self.checker, record.history, record.goal, ended, record.sent_back, record.facts
+            self.agent, self.checker, record.history, record.goal, ended, record.sent_back, record.facts, False
         )
         if isinstance(settled, RunOutcome):
             record.settled = settled

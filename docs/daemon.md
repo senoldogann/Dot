@@ -24,7 +24,8 @@ The sidebar opens with your **Bots**, as the phone's home lists them (item 2256)
 latest activity. A group chat shows two of a team's bots' faces and its name, to its page; a bot has its face and its name, and the unread dot,
 to its conversation. A row shows nothing else (the owner's ask of 2026-12-08): where a bot or a group chat stands (Needs you
 or Working…, item 2277) is its face's, and its name for a screen reader says it, with the unread. The section folds. Under them it lists your chats (the conversation threads) as one list, newest activity first, the pinned ones
-above it, and a chat opens at its latest run. A chat is a row of two lines (items 1327 and 2872): its agent's **face** (item 2256, where two letters stood until then: 20 px,
+above it, and a chat opens at its latest run, with its own row alone marked as the page's: its bot's or its group's row is
+not marked with it (item 2879), while a group chat's own page marks that group's row. A chat is a row of two lines (items 1327 and 2872): its agent's **face** (item 2256, where two letters stood until then: 20 px,
 still, living while its run works; a group chat's two of its bots' faces) and name, with the dot of an unread chat at the right,
 and the chat's title under them, in the heavier weight, on one line cut by an ellipsis. A chat whose title is its agent's
 name, or that has none, shows the name once. That is all a row shows (the owner's ask of 2026-12-08): no age, no last words,
@@ -130,7 +131,10 @@ the toast that says so has Undo. Hiding is a flag (`hidden_at`) and nothing else
 notifications and counts go on, and a hidden chat whose run waits for you stands under Needs you like any. A bot's row
 at the head has Hide and Unhide in its menu too, and the same swipe (`POST /api/agents/{id}/hide|unhide`): a hidden bot
 stands under its own **Hidden** fold under the others, its schedules, watchers and runs go on (the toast says so), and
-while one of its chats waits for you it stays in sight; Dot is never hidden. The daemon keeps the pin, the name and the
+while one of its chats waits for you it stays in sight; Dot is never hidden. A group chat's row has the same Hide,
+Unhide and swipe (`POST /api/teams/{id}/hide|unhide`, item 2880): the flag is stored on the team (`hidden_at` in
+`GET /api/teams`), as a bot's is on the bot, so a hidden group stays under Hidden after a reload and on the phone. The
+daemon keeps the pin, the name and the
 hidden marks, so every browser and the phone show them.
 
 A chat whose latest run ended after you last saw it is **unread**: a dot in the accent colour at the right of its row,
@@ -763,7 +767,12 @@ right after its note on that reply and nothing else did, and the run's end names
 its `run_finished` event). It goes when the answer is at least half its length, each of its lines has at least half of
 its words in the answer (a reworded line keeps its names and the words that carry it), and the answer holds each of its
 numbers and each word that turns its sense ("not", "değil"); a reply the run went on working after, one the answer only
-points at ("see above"), or one with a line, a number or a "not" the answer left out, stays. A copy out of the
+points at ("see above"), or one with a line, a number or a "not" the answer left out, stays. The last words a run
+said go the same way when its answer holds them whole, in the same words in a row whatever the spacing and marks
+(a text beside the finish, or a reply that ended a chat run and was sent back before the finish wrote it again), and the
+end names that step in `restated` too. The goal check's note under a result is no part of the answer in any of these
+comparisons, on the web and on the phone (the owner's chat of 2026-12-08: a cleanup's report stood as a step's text and
+again as the answer). A copy out of the
 conversation
 keeps its markdown (item 206): a selection that starts in a message or an answer goes on the clipboard as the markdown
 it was written in, a list as a list, a table as a table and code in its fence, with the formatted copy alongside for the
@@ -892,9 +901,12 @@ a phone's page that the browser loads again opens; what was typed there and not 
 run of the chat (opened from the sidebar's Activity, a link or its address) stays where it is, and so does a page while
 a question its run left is open on it, until none is (item 451). The box holds the home's choices too, in its Chat settings (item 2015): the mode (Auto, which a chat keeps for its next messages, each settled by its own words), the model with its reasoning, and the approvals and goal mode of the chat, and a follow-up or a queued message starts its run with them on the same thread, for the same agent. The chat keeps them (item 199): those its first run started with, then each one chosen in the box, at once and
 for every browser, so a reload, a restart of the daemon or a run moved to a standby model leaves them as they are (a
-chat from before has the open run's until its next run starts; a Task kept before Auto, item 495, reads as Auto, which
-settles a task unless a message's words ask only to look). They are not kept in the browser as the home's are, and
-Keep going stays a new chat's choice. A message to a chat that leaves a choice out of its request takes the chat's
+chat from before has the open run's model, level and approvals until its next run starts; a Task kept before Auto, item
+495, reads as Auto, which settles a task unless a message's words ask only to look). They are not kept in the browser as the home's are, and
+Keep going stays a new chat's choice. A chat starts on Auto (item 2881): the
+mode a chat keeps from its first run is Auto when that message was sent on Auto, not the mode its words settled, and a
+chat that keeps none shows Auto, not the mode of its newest run (a notice's Chat); only a mode picked in
+the chat's own box stays. Dot Next starts a new chat and a chat with none kept on Auto the same way. A message to a chat that leaves a choice out of its request takes the chat's
 (item 2071: the iPhone's follow-up names none, and a chat on Claude Haiku ran on the default model): `POST
 /threads/{id}/queue`, and `POST /runs` with a `thread_id`; a choice the request names, `"model": null` (the daemon's
 default) among them, stays its own, and a model it names brings its own level and speed. The chat's model then wins over

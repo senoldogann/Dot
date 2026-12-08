@@ -33,6 +33,18 @@ public struct TeamFreshChat: Codable, Sendable, Hashable {
     }
 }
 
+extension DaemonAPI {
+    /// Hides the team from the lists (`POST /api/teams/{id}/hide`, item 2882): its chats, runs and asks go on.
+    public func hideTeam(_ id: String) async throws(DaemonRequestError) -> TeamRecordView {
+        try await send("POST", "/api/teams/\(id)/hide", body: nil)
+    }
+
+    /// Brings a hidden team back into the lists (`POST /api/teams/{id}/unhide`).
+    public func unhideTeam(_ id: String) async throws(DaemonRequestError) -> TeamRecordView {
+        try await send("POST", "/api/teams/\(id)/unhide", body: nil)
+    }
+}
+
 /// The body of `POST /api/teams` (`TeamRequest`); `TeamEdit.checked` makes one the daemon takes.
 public struct TeamEdit: Codable, Sendable, Hashable {
     public let name: String
