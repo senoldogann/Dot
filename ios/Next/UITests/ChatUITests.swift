@@ -63,9 +63,14 @@ final class ChatUITests: XCTestCase {
 
     /// Holding a message opens its focus (item 2449), on the fixtures: your message with its menu and no reactions, Dot's
     /// answer with its reactions over it, "What each reaction does" listing them with their words, and its menu; the
-    /// answer's own text selection does not come with the hold. A press on the dim closes it.
+    /// answer's own text selection does not come with the hold. A press on the dim closes it. On the runner's iOS 26.5
+    /// simulator the chat can stop answering the test's queries (item 2355): the night's runs of 2026-12-04 and 2026-12-08
+    /// timed out here after three minutes, as the chat tests that call this do, and passed in 24 seconds on the nights
+    /// between, so below iOS 27 that timeout alone is expected, not required (`expectChatQueryTimeoutBelowIOS27`); any other
+    /// failure of the test still fails it.
     @MainActor
     func testHoldingAMessageOpensItsReactionsAndMenu() {
+        expectChatQueryTimeoutBelowIOS27()
         let app: XCUIApplication = launch("n2-failed", defaults: [])
         let dim: XCUICoordinate = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
         let owner: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You: Book me the dentist")).firstMatch
@@ -1541,5 +1546,19 @@ func expectChatFreezeBelowIOS27() {
     guard #unavailable(iOS 27) else { return }
     let options: XCTExpectedFailure.Options = XCTExpectedFailure.Options()
     options.isStrict = false
+    XCTExpectFailure("iOS 26 simulator chat freeze, item 2355", options: options)
+}
+
+/// Item 2355's freeze, narrowed (item 2935): below iOS 27 a query of the test that times out ("Timed out while evaluating
+/// UI query", the chat of the runner's iOS 26.5 simulator no longer answering) is an expected failure, not a required one,
+/// and every other failure of the test (a menu row that is not there, a wrong label) still fails it, where
+/// `expectChatFreezeBelowIOS27` expects every failure of its test. On iOS 27 and later the timeout fails as before.
+func expectChatQueryTimeoutBelowIOS27() {
+    guard #unavailable(iOS 27) else { return }
+    let options: XCTExpectedFailure.Options = XCTExpectedFailure.Options()
+    options.isStrict = false
+    options.issueMatcher = { issue in
+        [issue.compactDescription, issue.detailedDescription ?? ""].contains { $0.contains("Timed out while evaluating UI query") }
+    }
     XCTExpectFailure("iOS 26 simulator chat freeze, item 2355", options: options)
 }
