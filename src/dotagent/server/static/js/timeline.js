@@ -6,7 +6,7 @@
 
 import { workerName } from "./helperrow.js";
 import { helperReportFrom } from "./helperreport.js";
-import { reportNote, taskResultLine, workReportNote } from "./reportnote.js";
+import { isMemberMessage, memberMessage, reportNote, taskResultLine, workReportNote } from "./reportnote.js";
 import { workReportOf } from "./workreport.js";
 import { AUTO_LINES, settingValue } from "./appearance/settings.js";
 import { approvalCard, fromEvent, LEFT_IN_RUN } from "./approvals.js";
@@ -1476,7 +1476,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // or from the note's words for an event written before them (item 2899), never as the note's words to the model.
       // It carries the `reaction` mark of every note of Dot's, which the line below passes over, so it comes first.
       if (record.data.source === "helper_report") {
-        place(scope, reportNote(helperReportFrom(record.data, text)), record.ts);
+        const reported = helperReportFrom(record.data, text);
+        // A member's reply in a group chat is that member's own message there (item 2912), a helper's report a folded line.
+        place(scope, isMemberMessage(reported) ? memberMessage(reported) : reportNote(reported), record.ts);
         return;
       }
       // Dot's note about a reaction of yours (item 586) is no message of yours, nor a line of the conversation: the chips

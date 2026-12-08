@@ -21,7 +21,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel
 from dotagent.store.db import Store
-from dotagent.store.models import AgentRecord, EventRecord, RunRecord
+from dotagent.store.models import AgentRecord, EventRecord, RunRecord, TeamRecord
 from dotagent.tools.context import DelegateOutcome
 from dotagent.tools.delegate import render_outcome
 from dotagent.tools.team import TEAM_SOURCE, late_reply_opening, render_reply
@@ -96,6 +96,13 @@ async def forget_detached(store: Store, helper_ids: Collection[str]) -> None:
 async def kept_detached(store: Store) -> list[DetachedHelper]:
     """Every helper whose report no run has been handed, as the store has them."""
     return kept_from(await store.kv_get(HELPERS_KEY))
+
+
+async def in_group_chat(store: Store, thread_id: str, agent_id: str) -> bool:
+    """Whether the chat ``thread_id`` is a group chat (a chat with a team) that the agent ``agent_id`` is a member of
+    (item 2912): its late reply is then the member's own message in the chat, not a helper's folded report."""
+    team: TeamRecord | None = await store.find_team((await store.get_thread(thread_id)).team_id)
+    return team is not None and agent_id in team.agents
 
 
 def reports_as_agent(run: RunRecord) -> bool:

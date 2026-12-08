@@ -47,6 +47,7 @@ from dotagent.agent.helper_reports import (
     DetachedHelper,
     cut_report_note,
     forget_detached,
+    in_group_chat,
     keep_detached,
     kept_detached,
     late_report_note,
@@ -2197,6 +2198,7 @@ class RunManager:
             report=report_words(run.result),
             agent_id=None if bot is None else bot.id,
             agent_name=None if bot is None else bot.name,
+            group=bot is not None and await in_group_chat(self._runtime.store, entry.thread_id, bot.id),
         )
         return _HelperNote(late_report_note(outcome, entry, bot, others), tainted, reported)
 
