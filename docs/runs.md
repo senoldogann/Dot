@@ -72,10 +72,10 @@ it calls nothing, or nothing but finish, or folds them with the steps; before it
 folded once the step ended. Nothing is said that the run is not doing: while it writes a
 message the line is not there. A step that waits on something is said on a quiet line of its own in the line's place
 (item 1909, as Dot Next's `WaitingLine` draws it): the terminal's mark, “Waiting · pull request #554 is merged” and
-**Details**, which opens the run's Outcome in the side panel, while the work line stands aside. The run's **Stop** is a small
-button at the right end of whichever of the two shows (item 2950: the composer's send stays Send while a run works, and
-its box keeps its own words, "Message Dot"; the run's Stop is here, on its live status line, and `/stop` still stops it
-from the box); a delegated run's pill has its own. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
+**Details**, which opens the run's Outcome in the side panel, while the work line stands aside. Neither
+carries a Stop (item 2982, the owner's decision of 2026-12-09: the composer's send is the run's **Stop** while the run works and
+the box is empty, and the Send again as soon as there are words, which steer the run; the box keeps its own words, "Message
+Dot", and `/stop` still stops the run from the box); a delegated run's pill has its own Stop. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
 over and took a step of its own, the line can stay as the fold of that work: “Worked for 2m 14s”, how long it took, with a
 chevron that points down once the steps are open (item 2662, as Dot Next folds a finished stretch of work; item 1904:
 the reading is how long, the steps a tap away), pressed to show the steps and again to fold them back. On the Mac it is
@@ -771,8 +771,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
 - The tasks on the pages and the phone (item 2013, slice 3): a chat with a lane lists its tasks over the composer,
   **Tasks**, the chat's own first (*This chat*), each with how it stands (*Working*, *Waits for you*, *Done*,
   *Stopped*, *Failed*), a **Stop** for one at work and **Open** for another than the page's; on a phone the capsule
-  says *2 tasks* and opens the same rows in a sheet. A task's own page draws no line of whose task it is. The run's Stop, at the right end of its live status line (item
-  2950; on the phone the live line's, item 2946), stops every task of a chat with tasks; a row's Stop stops its task alone. A
+  says *2 tasks* and opens the same rows in a sheet. A task's own page draws no line of whose task it is. The run's Stop, the composer's send over an empty box (item
+  2982), stops every task of a chat with tasks; a row's Stop stops its task alone. A
   message routed elsewhere is told in a toast (*Sent to <task>*, *Started a new task: <task>*, *Stopped every task*),
   with **Move** for a message queued in a task, a task's run its words started, or a new task: it offers the chat's
   other tasks and, but for a new task, **New task**. A message steered into a run already at work on its own task
@@ -838,7 +838,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   how often it asks again ("Loops every 30 minutes", "Loops every day at 10:00" for a schedule a run of it made, where it
   read `cron 0 10 * * *` before item 590) and when next, and, as well as the pencil, the play and the switch every
   schedule has, a **Stop repeating** (an ✕) that asks first and deletes the schedule (the task at work goes on; the
-  Stop on its live status line stops that). On a phone the panel is the **Task details** button's sheet. A rhythm a cron
+  composer's Stop, over an empty box, stops that). On a phone the panel is the **Task details** button's sheet. A rhythm a cron
   expression cannot keep exactly, or one shorter than `[scheduler] min_interval_s`, is refused (422); a new chat then
   starts nothing, nor when `[scheduler] max_schedules` are switched on already.
 - Files can go with a goal or a steering message (attach, drop or paste them in the web UI; at most 10 of 20 MB

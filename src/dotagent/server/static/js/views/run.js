@@ -284,8 +284,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   ctx.setTitle(clip(run.goal, TITLE_CHARS));
 
   // ---------------------------------------------------------------------------------------------- header
-  // The run is stopped from the Stop on its live status line (item 2950; before it, from the composer's send while the box was
-  // empty, item 120), or from a delegated run's pill.
+  // The run is stopped from the composer's send while the box is empty (item 120; item 2950 moved it to the live status
+  // line, item 2982 brought it back), or from a delegated run's pill.
   function stopRun() {
     attempt(async () => {
       // The Stop of a chat with several tasks stops every one of them (item 2013, the owner's word of 2026-11-27); each
@@ -304,6 +304,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       capsule.stopping();
       halting = true;
       paintDock();
+      paintSend();
       if (!touchFirst()) {
         input.focus();
       }
@@ -815,7 +816,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   function paintSend() {
     const buttons = composerButtons({
       hasContent: hasContent(),
-      runActive: active && run.parent_run_id === null,
+      runActive: active && run.parent_run_id === null && !halting,
       followUp: sendingWay(),
       editing: queue.editing() !== null,
     });
@@ -1492,19 +1493,17 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     const delegated = run.parent_run_id !== null;
     frame.element.hidden = delegated;
     dock.classList.toggle("dock-bare", delegated);
-    // While a queued message is edited, the send saves it, and `/stop` stops nothing. The composer's button is never a Stop
-    // (item 2950): the run's Stop is on its live status line.
+    // While a queued message is edited, the send saves it, and `/stop` stops nothing.
     const editing = queue.editing() !== null;
     frame.setStop(active && !delegated && !editing ? stopRun : null);
-    // The button says what a press does, as the phone's does: Send, or the way the words go for a run that takes no steer.
+    // The button says what a press does, as the phone's does: Stop over an empty box, else the way the words go.
     paintSend();
     // A message that waits in the queue has the pills' choices as the next follow-up; the run under way keeps its own.
     choices.setWaiting(active);
     // The word in the box arms a choice for one message only where the send can carry it (item 259).
     choices.setWords(!editing && !(active && steers()));
     footStop.hidden = !active;
-    // A run at work keeps its composer, and the Stop on its status line, under the panel of what it asks (items 973 and
-    // 2950; app.css).
+    // A run at work keeps its composer, and the Stop in it, under the panel of what it asks (items 973 and 2982; app.css).
     dock.classList.toggle("at-work", active);
     // Short enough for one line of a phone's composer, which holds about thirty characters (items 111 and 437). A run that
     // works keeps the box's own words, a messaging app's few words (items 833 and 2950): a message to it steers it. Only a
@@ -2330,8 +2329,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     onOpen: () => inspector.openSection("messages"),
     // The waiting line's Details (item 1909, as the phone's WaitingLine opens the run's own): the panel's Outcome.
     onDetails: () => inspector.openSection("outcome"),
-    // The run's Stop on the line (item 2950); a delegated run's pill has its own.
-    onStop: run.parent_run_id === null ? () => stopRun() : null,
     onToggle: (shown) => {
       // The steps open or fold above what was pressed: it stays where the reader's finger is, and the conversation
       // moves around it (the owner's word: Show the steps threw the chat up). The press is the line or an answer's
@@ -2489,7 +2486,6 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     typingBubble,
     workStatus.element,
     workStatus.waiting,
-    workStatus.stop,
     workStatus.announcer,
     waitingList,
     outboxRows.element,

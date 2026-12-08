@@ -68,7 +68,7 @@ async def _send(page: Page, words: str) -> None:
     """Type ``words`` in the chat's composer and press its send button."""
     box = page.locator(".composer textarea").first
     await box.fill(words)
-    # The send button of a run at work stays the send; its Stop is on the status line (item 2950).
+    # With the box empty, the send button of a run at work is its Stop: it is the send once the words are in.
     button = page.locator(".composer .send").first
     await expect(button).not_to_contain_text("Stop")
     await button.click()

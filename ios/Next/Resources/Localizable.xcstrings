@@ -20421,17 +20421,6 @@
         }
       }
     },
-    "Stops the task": {
-      "comment": "VoiceOver hint of the Stop on the live line of a run at work",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Görevi durdurur"
-          }
-        }
-      }
-    },
     "Stops the task that waits for this answer": {
       "comment": "VoiceOver hint of Stop in the ask dock",
       "localizations": {

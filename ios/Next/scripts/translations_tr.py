@@ -786,7 +786,6 @@ TR: dict[str, str] = {
     "Started": "Başladı",
     "State": "Durum",
     "Stop dictating": "Dikteyi durdur",
-    "Stops the task": "Görevi durdurur",
     "Stops the task that waits for this answer": "Bu yanıtı bekleyen görevi durdurur",
     "That message already started; your words stay here": "O mesaj zaten başladı; yazdıkların burada kalıyor",
     "The Claude plan's usage limit was reached": "Claude planının kullanım sınırına ulaşıldı",

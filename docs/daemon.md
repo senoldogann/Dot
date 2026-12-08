@@ -286,7 +286,7 @@ action colour), on one centre line. Longer words, a line break or a file open it
 and under them the **+**, the model's mark with its name and, in grey, the mode when one is named, the reasoning's level
 and **Fast** (fast mode), the chevron, the ring, the microphone and the send. The empty box says **Message Dot** (by the
 name you call Dot), **Ask Scout** in an agent's chat, **Queue a message** only while a task works that another process
-drives and a message can only queue (item 2950: for a task of the daemon's own the box keeps its words and its send, which steers the task; the box's tooltip says what the marks open: / the commands and
+drives and a message can only queue (item 2950: for a task of the daemon's own the box keeps its words, and the send, once there are words, steers the task; the box's tooltip says what the marks open: / the commands and
 the skills, @ the agents, the teams, the chats, the accounts and the apps, and, in a chat, # the chat's files). Under
 @ the chats are every chat by its title, a bot's tasks and the group chats among them, newest first, each with the
 face and name of its bot or group; typing narrows them by title (item 2755). The files attached and the picks stand above the line. A file uploads as it is attached; a picture past a megabyte and
@@ -694,8 +694,8 @@ side while the chat waits, their answers coming back to it. Over the composer th
 helpers** while the task waits for them, and its helpers' part ("2 working") opens the Lineage; its name says whether
 the task waits on them or, once a message of yours released it (item 1351), that **2 helpers keep working in the
 background**. The line that stood over the bar with the first helper's goal, **Details** and a second **Stop** is gone
-(item 2251, the owner's word: it looked ugly): the Stop at the right end of the run's live status line is the one
-Stop (items 2105 and 2950). A phone's capsule has
+(item 2251, the owner's word: it looked ugly): the composer's send, a Stop while the box is empty, is the one
+Stop (items 2105 and 2982). A phone's capsule has
 the same **2 helpers** segment (item 1383), whose sheet says it, with what each helper does now, **Details** and
 **Stop**. An approval a helper asks for opens the group. The row is closed from the start;
 an approval the run asks for opens it until you have decided, and a row you never opened or closed yourself closes
@@ -879,7 +879,7 @@ picture and each file with its ×, its name the tooltip, and the files the box h
 says it is paused, with **Resume**, and a queue the page could not read says why, with **Read again**. A line over the
 box (items 352 and 360, drawn since item 1335 as a plain bar on a hairline, no glass and no shadow) says in a few quiet words that the run waits to start, that it waits
 for you, that it waits on its helpers or that it stops (once Stop was pressed, until it has); a run that simply works
-has no part there (item 2105: the conversation's work line says it and carries its Stop, item 2950),
+has no part there (item 2105: the conversation's work line says it, and the composer's send, a Stop while the box is empty, is its Stop, item 2982),
 how far its plan has come (**Plan 1/3**, while it works and has a plan, item 644), how its helpers stand
 and how many messages are queued; each part opens what it tells of, and the line comes while one of its
 parts has something to say and goes when none has. The plan's part opens the plan as a bubble over the
@@ -898,7 +898,7 @@ divided by hairlines and each at least 44 px tall: the run's status while it is 
 **Waiting for 2 helpers** (only while the run has stopped for them), **Chat updates interrupted**, **Stopping…**), the plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), **1 queued** (**1 paused** while a stop holds the queue) and **1 running**; a segment is there only while it
 has something to say, and with none the capsule is not drawn. A run that simply works has no segment and the capsule
 no Stop (item 2105, the owner's word that they said again what the conversation's work line and the composer's Stop
-say): the Stop on the live status line is the one Stop (item 2950), and the composer's send stays Send. A row too narrow for its words says fewer, counts alone
+say): the composer's send, a Stop while the box is empty, is the one Stop (item 2982; the live status line has none). A row too narrow for its words says fewer, counts alone
 for the secondary segments, then the same closer together, and at the narrowest a second line that keeps the status
 in words, never a scroll or a cut. A tap on a segment opens what its pane showed in a sheet from the foot of the screen, one at a time,
 closed by a tap outside it, by Escape, by its handle or by a swipe down: the queue with its up and down arrows (44 px,
