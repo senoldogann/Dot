@@ -466,6 +466,11 @@ class HopLimitReached(RunConflict):
     watcher than ``[agent] max_hops`` allows (item 1741). The owner has a card for it; the run it came from goes on."""
 
 
+class SavedOutputConflict(DotError):
+    """A saved output was changed since the caller read it: a restore named a current revision that is no longer the
+    current one (item 2858)."""
+
+
 class UndoError(DotError):
     """The journal of a run's file changes cannot be written or read, or a change cannot be taken back."""
 

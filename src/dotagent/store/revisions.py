@@ -87,6 +87,8 @@ NOT_STATE: dict[str, str] = {
     "todos": "a run's plan comes on its stream as events",
     "work_orders": "the agents' desk; the runs an order starts move their chats' revisions",
     "shown_pages": "a page a run showed comes on its stream as an event",
+    "saved_outputs": "what the owner saved from a chat, listed on its own page, not a chat's state",
+    "saved_output_revisions": "the versions of a saved output, listed on its own page, not a chat's state",
     "run_stops": "a stop asked of a run; the run's status that follows moves the revision",
     "run_taints": "whether a run read outside content, not shown",
     "thread_taints": "whether a chat's runs read outside content, not shown",

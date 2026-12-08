@@ -29,7 +29,7 @@ _PINNED: dict[int, str] = {
     6: "ce998231bf75f560ebddf1ed8ea2aa694754c0fb11520554e646d4ec0bcd6bdb",
     7: "96d00a6bce194993f850d0fa7daba29ff539b1d4c2c5392ee45e1bbd2c7702c8",
     8: "2328b6ff7e008b5953b29765517ead4c3e89b25a0ec97e6c0467abca91d1edee",
-    9: "04c288a91a13c31d3b974ad0c1b0783a803b5e8deef9a646ca5fc511ea63d54f",
+    9: "1aed236ffd70efa7b1858a6d6955626c7597af4f15d676fc3cde1a3ea6de7a8b",
 }
 
 
