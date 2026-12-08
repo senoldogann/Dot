@@ -33,7 +33,7 @@ import { createDockSheets } from "../docksheet.js";
 import { CHAT_BOX_PX, composerFrame, keepDraft, modeCommands, moveDraft, NEW_CHAT_DRAFT } from "../composer.js";
 import { createContextMeter } from "../contextmeter.js";
 import { createContextPanel } from "../contextpanelview.js";
-import { goalCheckNote } from "../answerwords.js";
+import { goalCheckNote, messageWords } from "../answerwords.js";
 import { reportNote } from "../reportnote.js";
 import { clip, debounce, duration, el, modelName, OPEN_FILE_EVENT, setText, showFrom } from "../dom.js";
 import { levelLabel } from "../efforts.js";
@@ -2038,7 +2038,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
             : ROUTINE_SOURCES.has(run.source)
               ? routineMessage({ goal: run.goal, threadId: run.thread_id })
               : userMessage({
-                  text: run.goal,
+                  text: messageWords(run.goal),
                   sentAt: run.created_at,
                   files: [],
                   editFromHere: ownsMessages && run.rewindable ? () => editFromHere(run) : null,

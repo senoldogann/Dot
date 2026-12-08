@@ -184,7 +184,7 @@ from dotagent.agent.proof import (
     unproven,
     with_proof_note,
 )
-from dotagent.agent.question_cards import open_questions_of_task
+from dotagent.agent.question_cards import HOP_CARD_KEY, MID_RUN_KEY, open_questions_of_task
 from dotagent.agent.reaction_words import HOLD_ENDED_EVENT, HOLD_EVENT, hold_lapsed_text
 from dotagent.agent.refusal import (
     MODEL_REFUSED_EVENT,
@@ -637,6 +637,8 @@ class AgentRun:
     # How many times the run had each call refused, whether the way forward it named was taken, and that tool (item
     # 2245): a refused call is not retried, and the same one refused a second time ends the run.
     refused: dict[str, tuple[int, bool, str]] = field(default_factory=dict)
+    # The seconds the run waited for the owner's answers (:func:`_hold_for_answers`), which its limits do not count.
+    held_s: list[float] = field(default_factory=list)
 
 
 class RunOutcome(FrozenModel):
@@ -1685,7 +1687,12 @@ async def emit_evidence_reminder(agent: AgentRun, facts: RunFacts) -> None:
 
 
 async def _owner_blocked_end(
-    agent: AgentRun, verdict: GoalVerdict, goal: Message, settled: RunOutcome, ended: RunOutcome
+    agent: AgentRun,
+    verdict: GoalVerdict,
+    goal: Message,
+    settled: RunOutcome,
+    ended: RunOutcome,
+    hold: bool = True,
 ) -> RunOutcome:
     """``settled``, or the end of a run blocked on the owner (:func:`owner_wait_end`): the goal check said the goal
     cannot be reached, and the owner is what it waits on. A schedule's firing waits on them when its own finish says
@@ -1709,7 +1716,7 @@ async def _owner_blocked_end(
         return settled
     # What made it a wait goes with the end (item 2502): the cards still open, or the schedule's note that asked.
     questions, approvals = await _pending_counts(agent.runtime, agent.run)
-    return _marked_wait(ended, shorten_reason(verdict.reason), questions, approvals, noted)
+    return await _wait_end(agent, ended, shorten_reason(verdict.reason), questions, approvals, noted, hold)
 
 
 async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
@@ -1726,7 +1733,7 @@ async def asked_owner_end(agent: AgentRun, ended: RunOutcome) -> RunOutcome:
     waits: bool = questions > 0 if ended.status != "failed" else questions + approvals > 0
     if not waits or not await _watched_top(agent):
         return ended
-    return _marked_wait(ended, "its questions wait on the chat.", questions, approvals, False)
+    return await _wait_end(agent, ended, "its questions wait on the chat.", questions, approvals, False, True)
 
 
 async def _watched_top(agent: AgentRun) -> bool:
@@ -1744,6 +1751,53 @@ def _marked_wait(ended: RunOutcome, reason: str, questions: int, approvals: int,
     return owner_wait_end(reason, ended).model_copy(
         update={"pending_questions": questions, "pending_approvals": approvals, "wait_noted": noted}
     )
+
+
+async def _wait_end(
+    agent: AgentRun, ended: RunOutcome, reason: str, questions: int, approvals: int, noted: bool, hold: bool
+) -> RunOutcome:
+    """``ended`` as a wait on the owner (:func:`_marked_wait`), after the run held for the answers of the questions it
+    asked while it worked (:func:`_hold_for_answers`) when ``hold`` says it may. An answer that came in that time is
+    in the inbox: the loop reads it as the run's next turn instead of ending, and this end is not used."""
+    if hold and questions > 0:
+        await _hold_for_answers(agent)
+    return _marked_wait(ended, reason, questions, approvals, noted)
+
+
+async def _asked_while_working(agent: AgentRun) -> list[ApprovalRecord]:
+    """The questions the run, or a run it goes on from, asked with ``ask_user`` while it worked and the owner has not
+    answered: the ones a finish does not end the run on (item 2888). A question a finish left as it ended, and a card
+    the daemon left (the hop limit's), are not among them."""
+    return [
+        card
+        for card in await open_questions_of_task(agent.runtime.store, agent.run)
+        if card.args.get(MID_RUN_KEY) is True and card.args.get(HOP_CARD_KEY) is None
+    ]
+
+
+async def _hold_for_answers(agent: AgentRun) -> None:
+    """A finish does not end a run while a question it asked with ``ask_user`` is open (item 2888): the run waits for
+    the owner, as "Waiting for you" (its status is ``blocked``), and returns once something reached its inbox, which an
+    answer does (``RunManager._carry_on``), or the question's time (``[policy] approval_timeout_s``) passed, when the
+    run ends as a wait as it did. The answer is read by the loop as the run's next turn, in the same run with its
+    context. Only a run the owner watches and can answer while it works holds: a yolo run, a delegated run and a run
+    nobody watches (a schedule's firing) end and are carried on by their answers, as before. The time it waited does not
+    count in its limits."""
+    run: RunRecord = agent.run
+    can_answer: bool = can_ask_user(run.source, run.parent_run_id, run.approvals, agent.runtime.approvals.free)
+    if not can_answer or agent.inbox.asks() or not await _watched_top(agent) or not await _asked_while_working(agent):
+        return
+    store = agent.runtime.store
+    waited: float = time.monotonic()
+    await store.set_run_status(run.id, "blocked")
+    try:
+        async with asyncio.timeout(agent.runtime.config.policy.approval_timeout_s):
+            await agent.inbox.arrival()
+    except TimeoutError:
+        log.info("answers_not_given_in_time", run_id=run.id)
+    finally:
+        agent.held_s.append(time.monotonic() - waited)
+        await store.unblock_run(run.id)
 
 
 async def _pending_counts(runtime: Runtime, run: RunRecord) -> tuple[int, int]:
@@ -2295,7 +2349,7 @@ async def follow_ups_of(runtime: Runtime, run: RunRecord) -> str:
     return "\n".join(lines)
 
 
-async def _agree_owner_wait(agent: AgentRun, settled: RunOutcome) -> RunOutcome:
+async def _agree_owner_wait(agent: AgentRun, settled: RunOutcome, hold: bool = True) -> RunOutcome:
     """``settled``, or a wait on the owner when it is a reached goal and a question of the run's task is still open
     (items 2502 and 2720): a claim of success is not reached while the owner has not answered what the run asked, the
     questions its finish named or one it asked on the way. Only a done end becomes a wait, which is done too: an end
@@ -2308,7 +2362,7 @@ async def _agree_owner_wait(agent: AgentRun, settled: RunOutcome) -> RunOutcome:
     questions, approvals = await _pending_counts(agent.runtime, agent.run)
     if questions == 0 or not await _watched_top(agent):
         return settled
-    return _marked_wait(settled, "its questions wait on the chat.", questions, approvals, False)
+    return await _wait_end(agent, settled, "its questions wait on the chat.", questions, approvals, False, hold)
 
 
 async def check_goal(
@@ -2383,8 +2437,11 @@ async def _check_goal_at_limit(
         },
         True,
     )
-    limited: RunOutcome = await _owner_blocked_end(agent, asked, goal, _after_limit_verdict(asked, ended), ended)
-    return await _agree_owner_wait(agent, limited)
+    # Past its limit the run cannot be sent back to work, so it does not wait for answers (they carry the work on).
+    limited: RunOutcome = await _owner_blocked_end(
+        agent, asked, goal, _after_limit_verdict(asked, ended), ended, hold=False
+    )
+    return await _agree_owner_wait(agent, limited, hold=False)
 
 
 class StallAnswer(FrozenModel):
@@ -2525,7 +2582,7 @@ async def _limit_seen(agent: AgentRun, limits: RunLimits, started: float) -> Lim
     """The limit the run has reached by now, if any, from the seconds since ``started`` and the tokens of the run and
     of the runs it delegated to as the store holds them (a call's tokens are added before the call returns)."""
     tokens: int = await agent.runtime.store.family_tokens(agent.run.id)
-    return limit_reached(limits, time.monotonic() - started, tokens)
+    return limit_reached(limits, time.monotonic() - started - sum(agent.held_s), tokens)
 
 
 async def _limit_end(agent: AgentRun, reached: LimitReached, ledger: RunLedger, reply: str) -> RunOutcome:
