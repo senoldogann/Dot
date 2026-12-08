@@ -11,10 +11,10 @@ the chat whole (`App/ChatScreen.swift`, `App/ChatSheets.swift`, `Components/Work
 `Answer.swift`, `Composer.swift`): the work log with the four tool modes (the table is on `ToolCallMode` in
 `DotEngine/Sync/Transcript.swift`) and the fold of a finished run, markdown answers, the ask dock in the composer's place
 (approvals, questions, hand-offs, secrets typed in a secure field), the composer (+ menu, model · effort chip, on-device
-dictation, Send / Queue / Steer / Stop; while a run works and the draft has words a long press on the button offers
-Steer now and Queue, the follow-up setting's way checked, and sends the draft the way picked; a steer is routed first
-as a queued message is, so an unrelated request starts a task of its own, said with Move, item 2441; a run stops from the
-composer's Stop, the chat's header has none; a message that goes puts the keyboard away, item 2133), the queue sheet
+dictation, and one Send that stays the Send while a run works, item 2946: the draft then steers the run, and a long
+press offers no other way; a steer is routed first as a queued message is, so an unrelated request starts a task of its
+own, said with Move, item 2441; a run stops from the Stop at the right end of its live line, or the ask dock's while an
+ask waits, and the chat's header has none; a message that goes puts the keyboard away, item 2133), the queue sheet
 (a swipe's Remove takes a message out at once, item 2134; **Start as a separate task** under a message the Mac says may starts it
 now as a task of its own of the chat, item 2131) and the edit of a queued message, the run inspector, reactions. A chat
 opens at its end, its first frame drawn there (item 2132), also when its rows reach the phone after the screen was
@@ -22,7 +22,7 @@ first drawn (item 2618), whatever message it was left on (item 2748).
 While a run works, its step's thinking and words stream as the model writes them (the thinking in Show all and Hide
 successful, as a row of the stretch of work with its first sentence; the words at a steady pace, the newest fading in);
 in Hide all (the default) and Zen one live line under the last message says what the run does now (`WorkLineView`,
-`workNow`: typing, thinking, the command it runs, the file it reads, waiting for you), and a tap on it shows the steps;
+`workNow`: typing, thinking, the command it runs, the file it reads, waiting for you), and a tap on it shows the steps, and the run's Stop stands at its right end (`LineStopButton`, item 2946; the composer's button stays the Send);
 while those steps draw the work themselves (the live "Thinking" row, a call at work), the line is a still "Hide steps"
 and nothing more (`streamDrawsTheWork`, item 2240).
 A bot's chat has a Chats segment in the capsule over its composer (`FloatingWorkingControl`, item 2722, which replaced the

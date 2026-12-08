@@ -5357,6 +5357,17 @@
         }
       }
     },
+    "Could not confirm this message was sent": {
+      "comment": "Under a message whose sending the Mac could not confirm",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu mesajın gönderildiği doğrulanamadı"
+          }
+        }
+      }
+    },
     "Could not prepare %@ as a video.": {
       "comment": "Composer attachment error; argument is the file name",
       "localizations": {
@@ -8784,17 +8795,6 @@
         }
       }
     },
-    "Follow-up while Dot works": {
-      "comment": "Settings section: what a message written during a run does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot çalışırken yazılan mesaj"
-          }
-        }
-      }
-    },
     "Font": {
       "comment": "Appearance › text areas: the font picker",
       "localizations": {
@@ -9198,17 +9198,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gönderen hesap"
-          }
-        }
-      }
-    },
-    "Goes into the running task; an unrelated request starts a task of its own": {
-      "comment": "Follow-up setting: what Steer does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışan göreve gider; ilgisiz bir istek kendi görevi olarak başlar"
           }
         }
       }
@@ -16285,17 +16274,6 @@
         }
       }
     },
-    "Queue a message": {
-      "comment": "Placeholder of the composer while a run works and follow-ups queue",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mesajı sıraya al"
-          }
-        }
-      }
-    },
     "Queue: starts after this task": {
       "comment": "Composer: queues the message after the run at work",
       "localizations": {
@@ -18177,6 +18155,17 @@
         }
       }
     },
+    "Seen": {
+      "comment": "Under an owner's message sent while a task works: the task read it at its next step (item 2947); a waving hand stands before the word",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görüldü"
+          }
+        }
+      }
+    },
     "Seen %lld times · last %@": {
       "comment": "Problems: how often a problem was seen and when last; the arguments are the count and how long ago",
       "localizations": {
@@ -19838,17 +19827,6 @@
         }
       }
     },
-    "Starts after the task at work": {
-      "comment": "Follow-up setting: what Queue does",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışan görev bitince başlar"
-          }
-        }
-      }
-    },
     "Starts it now as a separate task, beside the one at work": {
       "comment": "VoiceOver hint of Run separately in the queue sheet",
       "localizations": {
@@ -19911,17 +19889,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durum · yarı kalın"
-          }
-        }
-      }
-    },
-    "Steer": {
-      "comment": "Follow-up setting: sent into the run",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yönlendir"
           }
         }
       }
@@ -20120,6 +20087,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durduruluyor…"
+          }
+        }
+      }
+    },
+    "Stops the task": {
+      "comment": "VoiceOver hint of the Stop on the live line of a run at work",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevi durdurur"
           }
         }
       }
@@ -20840,17 +20818,6 @@
         }
       }
     },
-    "Tell the running task": {
-      "comment": "Placeholder of the composer while a run works and follow-ups steer",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Çalışan göreve yaz"
-          }
-        }
-      }
-    },
     "Tells you": {
       "comment": "Standing orders: it tells the owner",
       "localizations": {
@@ -21551,17 +21518,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Birkaçı birden geçerliyse sıra önceliği gösterir."
-          }
-        }
-      }
-    },
-    "The other way is always on a long press of the button.": {
-      "comment": "Footer of the follow-up setting",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diğer yol her zaman düğmeye uzun basınca çıkar."
           }
         }
       }

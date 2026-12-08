@@ -80,7 +80,6 @@ struct ChatScreen: View {
     @AppStorage("toolCallMode") private var toolModeRaw: String = DotEngine.ToolCallMode.hideAll.rawValue
     @AppStorage(PrefKey.showSteps) private var showStepsEverywhere: Bool = true
     @AppStorage("responseStreaming") private var streaming: Bool = true
-    @AppStorage("followUp") private var followUpRaw: String = FollowUp.queue.rawValue
     @AppStorage(PrefKey.readingWidth) private var readingWidthRaw: String = ReadingWidth.standard.rawValue
     /// The Chat text choices (`textArea(.chat)` reads the same keys): the column's cap is measured in them.
     @AppStorage(TextArea.chat.faceKey) private var chatTextFaceRaw: String = TextFace.system.rawValue
@@ -190,7 +189,16 @@ struct ChatScreen: View {
             ? workNow(of: chat, run: run, stopping: stopping)
             : workNowBesideMessages(of: chat, run: run, stopping: stopping)
     }
-    private var followUp: FollowUp { FollowUp(rawValue: followUpRaw) ?? .queue }
+    /// The run's Stop on its live line while it works and has not been stopped (item 2946): the composer's button stays the
+    /// Send, so the Stop is here, as the web's is.
+    private var lineStop: (() -> Void)? {
+        liveLineOffersStop(runActive: activeRun != nil, stopping: stopping) ? { stop() } : nil
+    }
+    /// The line's Stop beside what the run does now: none while an ask waits on the owner, since the ask dock draws the
+    /// run's Stop then (one Stop on the screen, item 2105).
+    private func lineStop(beside now: WorkNow) -> (() -> Void)? {
+        now == .waitingForYou ? nil : lineStop
+    }
     private var phase: ChatPhase { chatPhase(of: view) }
 
     /// The transcript and its blocks, built once per change of what they are made of (item 2633: `ChatShown`); `body`
@@ -414,24 +422,31 @@ struct ChatScreen: View {
                 if let run = activeRun, let chat, let now = lineNow(of: chat, run: run.id) {
                     // An ask that waits on the owner is the dock's, never this line's.
                     if !stopping, now != .waitingForYou, case .tool(let step)? = activity(of: chat, run: run.id), let waiting = waitingWords(step) {
-                        // While the run waits on something, one quiet line says on what in every mode (item 1909); Stop
-                        // is the composer's (item 2105), so the line offers only Details. An ask of the owner's comes first: the run
-                        // waits on them, not on its command, and the line says so (item 1932).
-                        WaitingLine(words: waiting, endsWaitOf: step.tool == "wait_until" ? run.id : nil, details: { panel = .inspector })
+                        // While the run waits on something, one quiet line says on what in every mode (item 1909): Details
+                        // and the run's Stop (item 2946). An ask of the owner's comes first: the run waits on them, not on
+                        // its command, and the line says so (item 1932).
+                        WaitingLine(words: waiting, endsWaitOf: step.tool == "wait_until" ? run.id : nil, details: { panel = .inspector }, stop: lineStop)
                     } else if stepsShown, showsSteps, linesTheWork, streamDrawsTheWork(now) {
                         // The steps opened from the line draw the work themselves: the line only folds them back (item 2240).
-                        HideStepsLine { stepsShown = false }
+                        HideStepsLine(stop: lineStop(beside: now)) { stepsShown = false }
                     } else if linesTheWork || now == .queued || now == .typing {
                         // With the steps shown too, while the run has no row to show yet (it waits to start, or its model
                         // has not answered), the line moves so the chat never stands still (item 1919).
                         WorkLineView(
                             now: now, summary: workSummary(of: chat, run: run.id), stepsShown: stepsShown && showsSteps,
                             face: WorkLineFace(id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look),
-                            speaker: showsSteps ? nil : WorkLineSpeaker(since: Date(timeIntervalSince1970: run.createdAt))
+                            speaker: showsSteps ? nil : WorkLineSpeaker(since: Date(timeIntervalSince1970: run.createdAt)),
+                            stop: lineStop(beside: now)
                         ) {
                             if showsSteps { stepsShown.toggle() } else { panel = .inspector }
                         }
+                    } else if let stopHere = lineStop(beside: now) {
+                        // The steps draw the work themselves and no line is drawn: the run's Stop stands alone (item 2946).
+                        RunStopLine(stop: stopHere)
                     }
+                } else if let lineStop {
+                    // Before the chat's picture says what the run does, its Stop is already in reach (item 2946).
+                    RunStopLine(stop: lineStop)
                 }
                 ChatDrafts(thread: thread)
             }
@@ -724,6 +739,7 @@ struct ChatScreen: View {
     private func deliveryStatus(key: String, delivery: Delivery) -> some View {
         HStack(spacing: Space.xs) {
             Text(deliveryWords(delivery)).textRole(.label).foregroundStyle(isRejected(delivery) ? Tone.failure : Tone.tertiary)
+                .accessibilityIdentifier(delivery == .seen ? "owner.seen" : "owner.delivery")
             if case .rejected(let failure) = delivery {
                 if case .runEnded = failure {
                     Button(String(localized: "Send as a new message", comment: "Under a steer refused because its run ended")) { model.sendAsMessage(key) }.textRole(.label)
@@ -777,18 +793,15 @@ struct ChatScreen: View {
                     thread: thread, composer: composer, attachments: $attachments, quote: $quoted,
                     placeholder: model.startingChats[thread] != nil
                         ? String(localized: "Starting the chat…", comment: "Placeholder of the composer while a new chat waits for the Mac to name it")
-                        : activeRun == nil && startingSince == nil
-                        ? botChat.map { chat in
+                        // A run at work keeps the box's own words (item 2946): a message to it steers it.
+                        : botChat.map { chat in
                             chat.team == nil
                                 ? askPlaceholder(chat.record.name)
                                 : String(localized: "Message the team", comment: "Group chat: the placeholder of the new chat's box")
-                        } ?? String(localized: "Message Dot", comment: "Placeholder of the composer")
-                        : followUp == .queue
-                            ? String(localized: "Queue a message", comment: "Placeholder of the composer while a run works and follow-ups queue")
-                            : String(localized: "Tell the running task", comment: "Placeholder of the composer while a run works and follow-ups steer"),
+                        } ?? String(localized: "Message Dot", comment: "Placeholder of the composer"),
                     // A chat the daemon has not named yet takes no message (item 2025): the words wait in the field for
                     // the second or two it takes, then go.
-                    named: model.startingChats[thread] == nil, runActive: activeRun != nil && !stopping, followUp: followUp,
+                    named: model.startingChats[thread] == nil,
                     perform: perform, choice: currentModel, openSettings: { panel = .model },
                     suggestions: ComposerSuggestions(sections: { trigger in
                         pickerSections(trigger, commands: composerCommands(), catalog: catalog, limit: 8)
@@ -882,7 +895,8 @@ struct ChatScreen: View {
             let picks: MessagePicks = MessagePicks(
                 skills: typedPicks.skills, accounts: typedPicks.accounts, planFirst: choices.mode != "chat" && (typedPicks.planFirst || planFirst),
                 once: messageOnce(armed: once, typed: words, efforts: chosenEfforts(choices)))
-            let run: String? = action == .steer ? activeRun?.id : nil
+            // The Send steers the run at work (item 2946), as the web's does; with none at work it is a message of its own.
+            let run: String? = composerSteers(action, runActive: activeRun != nil && !stopping) ? activeRun?.id : nil
             keepingMessage = true
             Task {
                 defer { keepingMessage = false }
@@ -1295,8 +1309,6 @@ private struct ChatComposerBar: View {
     let placeholder: String
     /// Whether the Mac has named the chat (a new chat takes no message until it has, item 2025).
     let named: Bool
-    let runActive: Bool
-    let followUp: FollowUp
     let perform: (ComposerAction) -> Void
     let choice: ModelChoice?
     let openSettings: () -> Void
@@ -1324,7 +1336,7 @@ private struct ChatComposerBar: View {
             placeholder: placeholder,
             buttons: composerButtons(
                 hasContent: named && (!words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty),
-                runActive: runActive, followUp: followUp, editing: composer.edit != nil),
+                editing: composer.edit != nil),
             perform: perform,
             model: choice, openSettings: openSettings,
             suggestions: suggestions

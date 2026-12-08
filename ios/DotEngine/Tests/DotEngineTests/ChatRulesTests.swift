@@ -175,13 +175,36 @@ final class ChatRulesTests: XCTestCase {
                 .map(\.answer), ["Pro", "Dot"])
     }
 
-    func testTheComposersButtonsSayWhatAPressDoes() {
-        XCTAssertEqual(composerButtons(hasContent: false, runActive: false, followUp: .queue, editing: false), ComposerButtons(primary: .send, alternate: nil, enabled: false))
-        XCTAssertEqual(composerButtons(hasContent: true, runActive: false, followUp: .queue, editing: false), ComposerButtons(primary: .send, alternate: nil, enabled: true))
-        XCTAssertEqual(composerButtons(hasContent: false, runActive: true, followUp: .queue, editing: false), ComposerButtons(primary: .stop, alternate: nil, enabled: true))
-        XCTAssertEqual(composerButtons(hasContent: true, runActive: true, followUp: .queue, editing: false), ComposerButtons(primary: .queue, alternate: .steer, enabled: true))
-        XCTAssertEqual(composerButtons(hasContent: true, runActive: true, followUp: .steer, editing: false), ComposerButtons(primary: .steer, alternate: .queue, enabled: true))
-        XCTAssertEqual(composerButtons(hasContent: true, runActive: true, followUp: .queue, editing: true), ComposerButtons(primary: .confirmEdit, alternate: nil, enabled: true))
+    /// Item 2946 (the owner's decision of 2026-12-08): the composer's button is the Send and stays the Send while a run
+    /// works, whether the box is empty or not; the words go into the run at work, and the run's Stop is on its live line.
+    func testTheComposersButtonStaysSendWhileARunWorksAndNeverStops() {
+        XCTAssertEqual(composerButtons(hasContent: false, editing: false), ComposerButtons(primary: .send, alternate: nil, enabled: false))
+        XCTAssertEqual(composerButtons(hasContent: true, editing: false), ComposerButtons(primary: .send, alternate: nil, enabled: true))
+        XCTAssertEqual(composerButtons(hasContent: true, editing: true), ComposerButtons(primary: .confirmEdit, alternate: nil, enabled: true))
+        XCTAssertEqual(composerButtons(hasContent: false, editing: true), ComposerButtons(primary: .confirmEdit, alternate: nil, enabled: false))
+        for hasContent: Bool in [false, true] {
+            for editing: Bool in [false, true] {
+                let buttons: ComposerButtons = composerButtons(hasContent: hasContent, editing: editing)
+                XCTAssertNotEqual(buttons.primary, .stop, "the composer's button is never a Stop")
+                XCTAssertNil(buttons.alternate, "a message sent while a run works has one way: it steers")
+            }
+        }
+    }
+
+    func testTheSendSteersTheRunAtWorkAndOnlyThen() {
+        XCTAssertTrue(composerSteers(.send, runActive: true), "a message sent while a run works is a steer")
+        XCTAssertFalse(composerSteers(.send, runActive: false), "with no run at work it is a message of its own")
+        XCTAssertTrue(composerSteers(.steer, runActive: true))
+        XCTAssertFalse(composerSteers(.confirmEdit, runActive: true), "an edit of a queued message is kept, not sent on")
+        XCTAssertFalse(composerSteers(.queue, runActive: true))
+        XCTAssertFalse(composerSteers(.stop, runActive: true))
+    }
+
+    func testTheLiveLineOffersStopWhileTheRunWorksUntilStopIsPressed() {
+        XCTAssertTrue(liveLineOffersStop(runActive: true, stopping: false))
+        XCTAssertFalse(liveLineOffersStop(runActive: true, stopping: true), "pressed once: the line says it stops")
+        XCTAssertFalse(liveLineOffersStop(runActive: false, stopping: false), "a run that ended has nothing to stop")
+        XCTAssertFalse(liveLineOffersStop(runActive: false, stopping: true))
     }
 
     func testSlashAndAtOfferTheWordBeingTyped() {

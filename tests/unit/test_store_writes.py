@@ -251,3 +251,23 @@ async def test_a_read_of_a_history_waits_for_the_replacement_under_way_and_never
         assert [message.content for message in await reading] == ["in short"]
     finally:
         await store.close()
+
+
+async def test_two_stores_on_one_file_count_every_kv_increment(tmp_path: Path) -> None:
+    """Item 2952: ``kv_update`` reads and writes in one ``BEGIN IMMEDIATE`` unit, so two stores on one file (the
+    daemon and a ``dotx`` command) incrementing the same key at once lose none of them."""
+    first: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    second: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+
+        def increment(value: str | None) -> str:
+            return str(int(value or "0") + 1)
+
+        await asyncio.gather(
+            *(first.kv_update("counter", increment) for _ in range(25)),
+            *(second.kv_update("counter", increment) for _ in range(25)),
+        )
+        assert await first.kv_get("counter") == "50"
+    finally:
+        await second.close()
+        await first.close()

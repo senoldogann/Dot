@@ -370,7 +370,10 @@ check from the simulator with no Google key. The same by hand:
    **On a bad link**, the app opens from its local cache and catches up with the daemon when it can reach it again.
    The chat capsule and chat list say *Mac asleep or unreachable since HH:MM* after five seconds without contact,
    using the time of the last successful contact. Messages and supported queue changes go into a durable outbox and
-   send in order when the link returns. A message keeps the same idempotency key across retries. See
+   send in order when the link returns. A message keeps the same idempotency key across retries. If the Mac says it is
+   already sending a message, the phone checks for a receipt instead of posting it again. Stops and answers to cards
+   can pass that message; other messages stay in order. If there is still no receipt after two minutes, the phone
+   makes a final check when connected and offers **Try again** if it cannot confirm delivery. See
    [the engine](https://github.com/senoldogann/Dot/blob/main/ios/Next/README.md#the-engine-iosdotengine) for the cache and outbox, and
    [push and Live Activities](#dotnext-push-and-live-activities) for notifications.
 
@@ -542,7 +545,7 @@ on the pages that scroll (the chats, Settings, Memory) the window alone scrolls,
 pane of glass of items 374 and 401 and the quiet resting box of item 1120 are gone), with no band of the page's colour
 behind it, and the conversation scrolls under the dock, its last line kept clear of the bar however tall the composer grows.
 
-In Dot Next, Hide all and Zen hide failed steps while the task works. The live line says what the task is doing.
+In Dot Next, Hide all and Zen hide failed steps while the task works. The live line says what the task is doing and carries the task's **Stop** at its right end (item 2946: the composer's button stays the Send while a task works, its box says "Message Dot", and a message sent then steers the task).
 Hide successful keeps failed steps visible. Once a task ended, Hide all draws no "Worked for" line either (item 2572):
 the task keeps what it showed while it worked, its words and its answer; Show all and Hide successful fold its steps
 under that line, drawn open when one failed. If the task itself fails, its end line still says so.
@@ -845,6 +848,10 @@ can be moved through. The chat of a run older than the newest the phone holds sh
 web page shows the same tiles in its box and over a sent message ([Runs](runs.md#tools)). The model button in the
 composer wears the provider's mark; a model of OpenCode or OpenCode Go always wears OpenCode's mark, and a DeepSeek,
 Kimi, GLM, Qwen or MiniMax model that OpenRouter or Ollama hosts wears a neutral symbol instead of the gateway's.
+A message sent while a task works says *👋 Seen* under its bubble once the task has read it at its next step (item 2947):
+the phone reads the run's `steer_seen` event, which stands right after that message's `steer` event, so each message of
+several keeps its own; one the task has not read yet shows its delivery line as before, and a note of Dot's or an answer to
+a question gets none. The web draws the same as a 👋 chip on the bubble ([Runs](runs.md#dots-reactions-on-your-messages)).
 
 After Send, the message's photos and videos stand in its bubble at once, from the phone's own previews, each with a quiet
 ring of its share sent while it uploads (item 2109); under the bubble *Pending* and **Cancel upload** (no line of its own

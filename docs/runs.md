@@ -627,7 +627,10 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   its next check, item 1685), and a step past the run's limit ends with its finish. It also clears the run's
   untrusted mark (see [Safety](safety.md#safety)); a reaction on one of its messages reaches it the same way and
   clears nothing (see
-  [Reactions on Dot's messages](#reactions-on-dots-messages)).
+  [Reactions on Dot's messages](#reactions-on-dots-messages)). The note stored under the goal of a run that your message
+  started in the app tells it how to answer such a message (item 2955): in one short line of text before it goes on
+  ("Okay, I'll also check X") when the message changes the plan or asks something, and with no reply when it only adds
+  detail.
 - A run belongs to the daemon, not to the page that started it: leave the chat and it goes on, its status stays live in
   the sidebar, and you can steer it when you come back.
 - `dotx run` hands its run to the daemon while one runs (item 1203, [The command line](command-line.md)): it is then the
@@ -732,7 +735,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   **Tasks**, the chat's own first (*This chat*), each with how it stands (*Working*, *Waits for you*, *Done*,
   *Stopped*, *Failed*), a **Stop** for one at work and **Open** for another than the page's; on a phone the capsule
   says *2 tasks* and opens the same rows in a sheet. A task's own page draws no line of whose task it is. The run's Stop, at the right end of its live status line (item
-  2950), stops every task of a chat with tasks; a row's Stop stops its task alone. A
+  2950; on the phone the live line's, item 2946), stops every task of a chat with tasks; a row's Stop stops its task alone. A
   message routed elsewhere is told in a toast (*Sent to <task>*, *Started a new task: <task>*, *Stopped every task*),
   with **Move** for a message queued in a task, a task's run its words started, or a new task: it offers the chat's
   other tasks and, but for a new task, **New task**. A message steered into a run already at work on its own task
@@ -1021,6 +1024,14 @@ another run handed its work to (`delegate`, `message_agent`) was sent no message
 nor is a run no message of yours started (a schedule's firing, a watcher's look, a resumed run,
 a background command's note), whose 👍 would stand on words you never wrote; an agent's own run keeps it as it keeps
 `finish` and `ask_user`.
+
+**Seen (item 2945).** A message you send while a run works gets a 👋 on its bubble once the run has read it, at its next
+step: the run's `steer_seen` event (`{"reaction": "👋"}`), emitted right after the message's own `steer` event, once for
+each message of yours that it reads, as a chat shows a message seen. It is the same small round badge as the reactions
+above, its name for a screen reader "Reacted 👋: seen, the task read your message", drawn live and on the earlier turn.
+It is no `react` of the model, so it never uses up that one, and a 👍 or 👀 the model puts later takes its place. A note
+of Dot's (a helper's report, a work order, the note of a reaction of yours), the answer to a question a run left and a
+message that reaches the run too late to be read get none.
 
 ## Tools
 

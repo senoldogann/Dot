@@ -1,7 +1,7 @@
 import Foundation
 import os
 
-/// The owner's doings that the daemon has not yet heard, sent when the link allows, in the order they were made, each
+/// The owner's doings that the daemon has not yet heard, sent when the link allows, with messages kept in order, each
 /// exactly once.
 ///
 /// - It lives on disk (`outbox.json` under the engine's `v2/` folder, written atomically at every change, the photos of a
@@ -10,8 +10,8 @@ import os
 ///   or write, its doings first (item 2371).
 /// - A message goes with the key it was made with, under the kind of its first attempt (plan §11), so a send whose
 ///   answer was lost is still the daemon's one message (`send_once` keeps a key a day; older ones wait for the owner).
-/// - 409 "being sent already" (the first sending is still under way on the Mac) is waited out; any other 409
-///   (`RunConflict`) is a refusal, told apart by the body.
+/// - 409 "being sent already" starts a bounded wait for a read-only receipt. Stops and card answers can pass that
+///   wait, but other messages cannot. Any other 409 (`RunConflict`) is a refusal, told apart by the body.
 /// - Photos are uploaded once: each id the daemon gives is written into the item before the next step.
 /// - The other doings say the same twice (no key): a stop, a removal, an order, an answer; "already decided" is an
 ///   outcome, not a failure.
@@ -36,6 +36,9 @@ public actor Outbox {
     /// it is read, so the doings it holds are never lost (item 2371).
     private var unread: String?
     private var activeUpload: (item: String, token: UUID, task: Task<Result<String, DaemonRequestError>, Never>)?
+    private static let receiptWait: Double = 120
+    private static let receiptPoll: Double = 5
+    private var receiptCheck: (id: String, at: Double)?
     private var draining: Task<Void, Never>?
     private var suspended: Bool = false
     private var changeWatchers: [UUID: AsyncStream<[OutboxItem]>.Continuation] = [:]
@@ -233,6 +236,8 @@ public actor Outbox {
                 items[at].failure = nil
             }
             items[at].failures = 0
+            items[at].receiptDeadline = nil
+            if receiptCheck?.id == id { receiptCheck = nil }
             save()
         }
         start()
@@ -306,7 +311,11 @@ public actor Outbox {
     private func drain() async {
         defer { draining = nil }
         while !suspended, !Task.isCancelled {
-            guard let at: Int = items.firstIndex(where: { $0.phase != .failed }) else { return }
+            let seen: Int = await waker.current
+            guard !suspended, let head: Int = items.firstIndex(where: { $0.phase != .failed }) else { return }
+            let at: Int = items[head].receiptDeadline == nil
+                ? head
+                : items[(head + 1)...].firstIndex(where: { $0.phase == .waiting && Self.isUrgent($0.action) }) ?? head
             if items[at].isMessage, clock.now() - items[at].createdAt > OutboxItem.keyKept, items[at].attempts > 0 {
                 items[at].phase = .failed
                 items[at].failure = .tooOld
@@ -314,11 +323,6 @@ public actor Outbox {
                 continue
             }
             let candidate: OutboxItem = items[at]
-            let seen: Int = await waker.current
-            // A `suspend` that came during a wait here stops the loop before it writes or sends: a suspended outbox
-            // touches neither the file (a new outbox may own it by now) nor the network (item 2435).
-            guard !suspended else { return }
-            guard let at: Int = items.firstIndex(where: { $0.id == candidate.id && $0.phase != .failed }) else { continue }
             if !link.state.online {
                 items[at].phase = .waiting
                 save()
@@ -332,6 +336,15 @@ public actor Outbox {
                 continue
             }
             guard let now: Int = items.firstIndex(where: { $0.id == candidate.id && $0.phase != .failed }) else { continue }
+            if let deadline: Double = items[now].receiptDeadline {
+                let current: Double = clock.now()
+                if let check = receiptCheck, check.id == candidate.id, current < min(check.at, deadline) {
+                    await waker.wait(seconds: min(check.at, deadline) - current, clock: clock, seen: seen)
+                } else {
+                    await checkReceipt(items[now], final: current >= deadline)
+                }
+                continue
+            }
             items[now].phase = .sending
             items[now].attempts += 1
             save()
@@ -353,11 +366,20 @@ public actor Outbox {
                 // A failure that will not pass by itself, or one that did not pass in a few tries, is the owner's at
                 // once, under the message with Try again: never a "Pending" that waits unseen (item 2108).
                 let failures: Int = (items.first(where: { $0.id == item.id })?.failures ?? item.failures) + 1
-                if deliveryVerdict(failure, failures: failures) == .again {
+                if item.isMessage, isBeingSent(failure) {
+                    if let waiting: Int = items.firstIndex(where: { $0.id == item.id && $0.phase == .sending }) {
+                        let current: Double = clock.now()
+                        items[waiting].phase = .waiting
+                        items[waiting].attachmentUpload = nil
+                        items[waiting].receiptDeadline = current + Self.receiptWait
+                        receiptCheck = (item.id, current + Self.receiptPoll)
+                        save()
+                    }
+                } else if !isBeingSent(failure), deliveryVerdict(failure, failures: failures) == .again {
                     if let again: Int = items.firstIndex(where: { $0.id == item.id }) {
                         items[again].phase = .waiting
                         items[again].attachmentUpload = nil
-                        if !isBeingSent(failure) { items[again].failures = failures }
+                        items[again].failures = failures
                         save()
                     }
                     logger.warning("outbox retry id=\(item.id, privacy: .public) attempt=\(item.attempts) error=\(failure.description, privacy: .public)")
@@ -371,7 +393,46 @@ public actor Outbox {
         }
     }
 
-    /// 409 "the message is being sent already": the same key's first sending is under way on the Mac; wait, ask again.
+    private static func isUrgent(_ action: OutboxItem.Action) -> Bool {
+        switch action {
+        case .decision, .stop, .stopChat, .stopHelper: true
+        default: false
+        }
+    }
+
+    /// Once the Mac has the key, check its receipt without posting again. A POST can reclaim a stale claim.
+    private func checkReceipt(_ item: OutboxItem, final: Bool) async {
+        guard let kind: SendingKind = item.kind else { return }
+        let receiptKind: SendingKind = item.routesSteer == true ? .queue : kind
+        do {
+            let receipt: MessageReceipt = try await api.messageReceipt(kind: receiptKind, key: item.id, thread: item.thread)
+            guard !suspended, items.contains(where: { $0.id == item.id && $0.receiptDeadline == item.receiptDeadline }) else { return }
+            if receipt.accepted {
+                let outcome: OutboxOutcome
+                if let run: RunRecord = receipt.run {
+                    outcome = .started(item, run: run)
+                } else if kind == .steer, let into: String = receipt.steeredRunId ?? receipt.queue?.steeredRunId {
+                    outcome = .steered(item.steering(into))
+                } else if let queue: QueueView = receipt.queue {
+                    outcome = .delivered(item, queue: queue)
+                } else {
+                    outcome = .done(item)
+                }
+                finish(item.id, outcome)
+                return
+            }
+        } catch {
+            logger.warning("outbox receipt read failed id=\(item.id, privacy: .public) error=\(error.description, privacy: .public)")
+        }
+        guard !suspended, items.contains(where: { $0.id == item.id && $0.receiptDeadline == item.receiptDeadline }) else { return }
+        if final {
+            refuse(item, failure: .deliveryUnconfirmed)
+        } else {
+            receiptCheck = (item.id, clock.now() + Self.receiptPoll)
+        }
+    }
+
+    /// 409 "the message is being sent already": the same key's first sending is under way on the Mac.
     private func isBeingSent(_ failure: DaemonRequestError) -> Bool {
         guard case .status(_, 409, let body) = failure else { return false }
         return isBeingSentAlready(body)

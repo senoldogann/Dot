@@ -1,7 +1,7 @@
 import Foundation
 
-/// Where an owner's message stands (plan §13 B3, §10.6), one word for the app to say. "Read" is never claimed: the
-/// daemon sends no consumption signal.
+/// Where an owner's message stands (plan §13 B3, §10.6), one word for the app to say. "Seen" is claimed only for a
+/// steer the run itself said it read (`steer_seen`, item 2947).
 public enum Delivery: Sendable, Equatable {
     /// In the outbox, no link.
     case offline
@@ -15,6 +15,9 @@ public enum Delivery: Sendable, Equatable {
     case sentToRun
     /// Handed to the running task while a tool of it is open: Dot reads it once that step ends.
     case readsAfterStep
+    /// The run read it at its next step and said so (the daemon's `steer_seen` event, item 2947): the web's 👋 on the
+    /// bubble.
+    case seen
     /// Taken by the daemon; the chat shows it in its place.
     case delivered
     /// Not taken; the reason is the item's.
@@ -165,6 +168,16 @@ public func delivery(of item: OutboxItem, online: Bool) -> Delivery {
     case .sending: .sending
     case .waiting: online ? .sending : .offline
     }
+}
+
+/// Whether the run said it read `steer`, a message of the owner's that reached it while it worked (item 2947): the daemon
+/// puts a `steer_seen` event right after the `steer` event of each message it reads, so the first of the two kinds that
+/// follows `steer` says it. A note of Dot's or an answer to a question has none after it. Pure.
+public func seenByRun(steer: EventRecord, in timeline: RunTimeline) -> Bool {
+    for event in timeline.events where event.id > steer.id && (event.kind == "steer" || event.kind == "steer_seen") {
+        return event.kind == "steer_seen"
+    }
+    return false
 }
 
 /// A steer stored in a run while a tool of the run was open (a `tool_call` with no `tool_result` after it yet): Dot reads it
