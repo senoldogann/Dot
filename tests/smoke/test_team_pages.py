@@ -448,9 +448,9 @@ async def _send(page: Page, text: str) -> JsonObject:
 async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it_for_a_new_one(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient
 ) -> None:
-    """Item 2650: a team has one main chat as a bot has (item 2609). Its page's box goes on in it, the way back into it
-    stands under the box, and Start fresh in the bar leaves it: the next message starts the team's new main chat, and
-    the old chat stays among the team's chats."""
+    """Item 2650: a team has one main chat as a bot has (item 2609). Its page's box goes on in it, and Start fresh in
+    the group's menu in the sidebar leaves it (the page's bar holds no button): the next message starts the team's new
+    main chat, and the old chat stays among the team's chats."""
     scout: JsonObject = await _agent(client, "Scout", "Finds and checks sources")
     desk: JsonObject = await _team(client, "Desk", "Writes a report with sources", [scout])
     playwright, browser = await _launch(runtime)
@@ -458,9 +458,14 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
         page: Page = await _open(browser, client, f"/teams/{desk['id']}", 1280)
         base: str = page.url.split("#")[0]
         await expect(page.locator("textarea[aria-label='Message']")).to_be_visible()
-        # No main chat yet: no way back and nothing to leave.
-        await expect(page.locator(".agent-conversation")).to_be_hidden()
-        await expect(page.locator(".team-fresh")).to_have_count(0)
+        # The page is an empty chat's screen: no button in its bar, nothing under the box, with a chat or without.
+        await expect(page.locator(".agent-conversation")).to_have_count(0)
+        await expect(page.locator(".stage-tools button")).to_have_count(0)
+        row: Locator = page.locator(f".side-team[data-team='{desk['id']}']")
+        await row.click(button="right")
+        # No main chat yet: nothing to leave.
+        await expect(page.get_by_role("menuitem", name="Start fresh")).to_have_count(0)
+        await page.keyboard.press("Escape")
         MODEL.script = ScriptedProvider(_PROVIDER, [ANSWER, ANSWER, ANSWER])
         first: JsonObject = await _send(page, "Write the report on the launch")
         async with asyncio.timeout(_RUN_WAIT_S):
@@ -469,21 +474,19 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
         assert [team["home"]["id"] for team in teams if team["record"]["id"] == desk["id"]] == [first["thread_id"]]
 
         await page.goto(f"{base}#/teams/{desk['id']}")
-        back: Locator = page.locator(".agent-conversation")
-        await expect(back).to_be_visible()
-        await expect(back).to_have_text("Open your chat with Desk")
+        await expect(page.locator(".agent-conversation")).to_have_count(0)
         second: JsonObject = await _send(page, "Add the sources")
         assert second["thread_id"] == first["thread_id"], "the box goes on in the team's main chat"
         async with asyncio.timeout(_RUN_WAIT_S):
             await manager.wait(second["id"])
 
         await page.goto(f"{base}#/teams/{desk['id']}")
-        fresh: Locator = page.locator(".team-fresh")
-        await expect(fresh).to_have_text("Start fresh")
-        await fresh.click()
+        await row.click(button="right")
+        await page.get_by_role("menu", name="Desk").get_by_role("menuitem", name="Start fresh").click()
         await expect(page.locator(".toast", has_text="Your next message to Desk starts a fresh chat")).to_be_visible()
-        await expect(back).to_be_hidden()
-        await expect(fresh).to_have_count(0)
+        await row.click(button="right")
+        await expect(page.get_by_role("menuitem", name="Start fresh")).to_have_count(0)
+        await page.keyboard.press("Escape")
         assert (await client.get(f"/api/teams/{desk['id']}")).json()["home"] is None
         third: JsonObject = await _send(page, "Plan the next report")
         assert third["thread_id"] != first["thread_id"], "after Start fresh the next message starts a new chat"
@@ -505,9 +508,10 @@ async def test_a_teams_messages_go_on_in_its_main_chat_and_start_fresh_leaves_it
 async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_each_of_the_team(
     runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, tmp_path: Path
 ) -> None:
-    """Item 2289: a team's page has an agent's sections in an agent's order, under its box: the schedules of its chats
-    (not another chat's), and no list of its chats (item 2730); item 2734 took the work section off both pages. Shots
-    of an agent's page and the team's, wide and on a phone, light and dark."""
+    """Item 2289: a team's page has an agent's sections under its box, and no list of its chats (item 2730); item 2734
+    took the work section off both pages, and the empty chat's screen of both (the owner's ask) has no Routines section
+    either: a schedule of the team's chats shows in Settings alone. Shots of an agent's page and the team's, wide and on
+    a phone, light and dark."""
     scout: JsonObject = await _agent(client, "Scout", "Finds and checks sources")
     writer: JsonObject = await _agent(client, "Writer", "Writes the copy")
     desk: JsonObject = await _team(client, "Desk", "Writes a report with sources", [scout, writer])
@@ -526,14 +530,12 @@ async def test_a_team_page_has_the_sections_of_an_agents_page_in_their_order_eac
             await page.emulate_media(color_scheme=scheme)
             await expect(page.locator(".agent-sections")).to_have_count(1)
             await expect(page.locator(".agent-sections [data-section='work']")).to_have_count(0)
+            await expect(page.locator("[data-section='schedules']")).to_have_count(0)
             await page.screenshot(path=tmp_path / f"agent-{width}-{scheme}.png", full_page=True)
             await page.goto(f"{page.url.split('#')[0]}#/teams/{desk['id']}")
-            sections: Locator = page.locator(".team-home .agent-sections > [data-section]")
-            await expect(sections).to_have_count(1)
-            assert [await each.get_attribute("data-section") for each in await sections.all()] == ["schedules"]
-            schedules: Locator = page.locator(".team-home [data-section='schedules'] [data-schedule]")
-            await expect(schedules).to_have_count(1)
-            await expect(schedules.locator(".row-title")).to_have_text("Friday digest")
+            await expect(page.locator(".team-top")).to_be_visible()
+            await expect(page.locator(".team-home .agent-sections")).to_have_count(0)
+            await expect(page.locator("[data-section='schedules']")).to_have_count(0)
             sideways: int = await page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
             assert sideways <= 0, width
             await page.screenshot(path=tmp_path / f"team-{width}-{scheme}.png", full_page=True)
@@ -630,7 +632,9 @@ async def test_a_removed_team_leaves_its_agents_and_its_chats_and_its_page_says_
     playwright, browser = await _launch(runtime)
     try:
         page: Page = await _open(browser, client, f"/teams/{team['id']}", 1280)
-        await page.get_by_role("button", name="Remove the team").click()
+        await expect(page.locator(".stage-tools button")).to_have_count(0)
+        await page.locator(f".side-team[data-team='{team['id']}']").click(button="right")
+        await page.get_by_role("menu", name="Desk").get_by_role("menuitem", name="Remove…").click()
         dialog: Locator = page.locator("dialog.modal")
         await expect(dialog).to_contain_text("Its bots stay yours")
         await dialog.get_by_role("button", name="Remove").click()
@@ -737,7 +741,7 @@ async def test_new_team_puts_the_owners_agents_together_and_edit_changes_its_nam
         # The agents go in the order the form lists them, which is the order of the agents the owner has.
         assert made["agents"] == [scout["id"], checker["id"]]
         # Edit: the agents the team has are first, the others after them; one taken out, one put in, the name changed.
-        await page.get_by_role("button", name="Edit the team").click()
+        await page.goto(f"{page.url.split('#')[0]}#/teams/{made['id']}/edit")
         edit: Locator = page.locator(".team-editor")
         await expect(edit.locator(".team-pick")).to_have_count(3)
         await expect(edit.locator(".team-pick .team-pick-name")).to_have_text(["Scout", "Checker", "Writer"])
@@ -750,7 +754,7 @@ async def test_new_team_puts_the_owners_agents_together_and_edit_changes_its_nam
         changed: JsonObject = (await client.get(f"/api/teams/{made['id']}")).json()["record"]
         assert (changed["name"], changed["agents"]) == ("Day desk", [checker["id"], writer["id"]])
         # Cancel leaves the team as it is.
-        await page.get_by_role("button", name="Edit the team").click()
+        await page.goto(f"{page.url.split('#')[0]}#/teams/{made['id']}/edit")
         await page.locator(".team-editor").get_by_label("Name").fill("Never saved")
         await page.locator(".team-editor").get_by_role("button", name="Cancel").click()
         await expect(page.get_by_role("heading", level=1)).to_have_text("Day desk")

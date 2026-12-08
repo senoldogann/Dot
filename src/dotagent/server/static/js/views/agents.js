@@ -2,7 +2,7 @@
 // instructions that open the prompt of its runs, and bounds for them (a reasoning level, approvals, tools).
 // The list (#/agents) mixes Dot, bots and group chats in one grid, with their own cards and the ready-made
 // templates below it. Work orders have their own tab. An
-// agent's page (#/agents/<id>) greets with its face and role, takes a message for it, and lists its schedules and what it
+// agent's page (#/agents/<id>) greets with its face and role, takes a message for it, and lists what it
 // learned (item 1266: the counts of its chats, actions, orders and messages left the page); the editor makes or changes
 // an agent. An agent goes out as a file from its page and comes back, in this home or another, from Import an
 // agent under the list's "…". A team's own page is views/teams.js.
@@ -1651,62 +1651,6 @@ function who(record, face, overload) {
   );
 }
 
-/** A schedule the agent's runs run as (item 464), or one of a team's chats (item 2289): its switch, its name, its goal
- * in full (a template's is added switched off, to be read before it runs), when it runs, and Edit, in Settings ›
- * Scheduled tasks. */
-export function agentScheduleRow(view, onToggle) {
-  const { record } = view;
-  // A one-time schedule that fired reads as one that ran, not as one switched off, and has nothing to switch (item 723).
-  const done = view.ran_once === true;
-  const toggle = el("button", {
-    class: "switch",
-    type: "button",
-    role: "switch",
-    "aria-checked": String(record.enabled),
-    "aria-label": `${record.enabled ? t("views.agents.switchOff") : t("views.agents.switchOn")} ${record.name}`,
-    title: done ? t("views.agents.itRanOnceAndHas") : record.enabled ? t("views.agents.switchThisScheduleOff") : t("views.agents.switchThisScheduleOn"),
-    disabled: done,
-    onclick: () => onToggle(record),
-  });
-  const state = done
-    ? el("span", { class: "badge b-muted", title: t("views.agents.itRanOnceItEnded", { last_status: record.last_status }) }, t("views.agents.ranOnce"))
-    : !record.enabled
-      ? el("span", { class: "badge b-muted" }, t("views.agents.switchedOff"))
-      : el("span", null, view.next_local === null ? t("views.agents.willNotRunAgain") : t("views.agents.nextNextLocal", { next_local: view.next_local }));
-  return el(
-    "div",
-    { class: "list-row", dataset: { schedule: record.id } },
-    toggle,
-    el(
-      "div",
-      { class: "row-main" },
-      el("div", { class: "row-title" }, record.name),
-      el("div", { class: "agent-schedule-goal" }, record.goal),
-      el("div", { class: "row-meta" }, el("span", { class: "mono", title: t("views.agents.whenItRuns") }, view.when), state),
-    ),
-    el("div", { class: "row-actions" }, el("a", { class: "btn ghost sm", href: `#/settings/schedules/${record.id}`, title: t("views.agents.editItInSettingsScheduled") }, t("views.agents.edit"))),
-  );
-}
-
-/**
- * The schedule an agent's template suggests and the agent lacks (item 722): an agent made before the switch was asked
- * for, or kept by Use team, had no way to get it. `onAdd()` adds it, switched off.
- */
-function suggestedScheduleRow(template, onAdd) {
-  return el(
-    "div",
-    { class: "list-row", dataset: { suggestedSchedule: template.id } },
-    el(
-      "div",
-      { class: "row-main" },
-      el("div", { class: "row-title" }, t("views.agents.suggestedByItsTemplate")),
-      el("div", { class: "agent-schedule-goal" }, template.task),
-      el("div", { class: "row-meta" }, el("span", { title: t("views.agents.whenItWouldRun") }, template.schedule), el("span", { class: "badge b-muted" }, t("views.agents.notAdded"))),
-    ),
-    el("div", { class: "row-actions" }, el("button", { class: "btn sm", type: "button", title: t("views.agents.addItSwitchedOffYou"), onclick: onAdd }, t("views.agents.addIt"))),
-  );
-}
-
 /** The skills the agent learned for itself (item 94), as rows; none when it learned none. */
 function learnedRows(record, learned, onChanged) {
   return learned.skills.map((skill) => skillRow({ ...skill, agentName: record.name }, onChanged));
@@ -1716,7 +1660,7 @@ function learnedRows(record, learned, onChanged) {
  * A section of the agent's page as the home draws its Today strip: a title with its count that folds it, and its rows;
  * null for one without rows, so that an empty section takes no room. `folds` and `toggle(key)` keep what is folded.
  */
-export function homeSection(key, title, rows, folds, toggle) {
+function homeSection(key, title, rows, folds, toggle) {
   if (rows.length === 0) {
     return null;
   }
@@ -1752,17 +1696,6 @@ function mountPage(root, ctx, agentId) {
   // The agent's conversation (item 1233): its main chat as the daemon last named it (item 2608), which the box goes on
   // in; none after Start fresh in the "…" (item 2609), until the next message starts the new one.
   let homeChat = null;
-  // The way back into that conversation, under the box while there is one to go on in.
-  const conversationLabel = el("span");
-  const conversation = el("a", { class: "btn ghost sm agent-conversation", hidden: true }, icon("message"), conversationLabel);
-  function paintConversation(record) {
-    conversation.hidden = homeChat === null;
-    if (homeChat !== null) {
-      conversation.setAttribute("href", `#/runs/${homeChat.latest_run_id}`);
-      conversation.title = clip(homeChat.title, GOAL_CHARS);
-    }
-    setText(conversationLabel, t("views.agents.openYourChatWithName", { name: record.name }));
-  }
   function follow() {
     if (homeChat === null) {
       return { threadId: null, working: null };
@@ -1822,11 +1755,15 @@ function mountPage(root, ctx, agentId) {
                   void attempt(async () => {
                     await startFreshWith(record.id);
                     homeChat = null;
-                    paintConversation(record);
                     toast("ok", t("fresh.yourNextMessageStartsA", { name: record.name }));
                     composer?.focus();
                   }),
               },
+          // The schedule its template suggests and it lacks (item 722) was a row of the page's Routines; the page has
+          // none now (the owner's ask for an empty chat's screen), so the offer is here, while there is one.
+          shownDetail?.suggested == null
+            ? null
+            : { label: t("views.agents.addItsSuggestedRoutine"), icon: "plus", title: t("views.agents.addItSwitchedOffYou"), run: () => attempt(() => addSuggested(record, shownDetail.suggested)) },
           "separator",
           { label: t("views.agents.delete"), icon: "trash", danger: true, run: () => attempt(() => remove(record)) },
       ];
@@ -1873,8 +1810,7 @@ function mountPage(root, ctx, agentId) {
     composer = agentComposer(record, ctx, follow);
     face?.dispose();
     face = liveFace(record.id, "idle", record.look, FACE_PX);
-    paintConversation(record);
-    top.replaceChildren(who(record, face.element, overloadLine), composer.element, conversation);
+    top.replaceChildren(who(record, face.element, overloadLine), composer.element);
     stageOf(record);
   }
 
@@ -1909,15 +1845,8 @@ function mountPage(root, ctx, agentId) {
     await refresh();
   }
 
-  /** Switch one of the agent's schedules on or off, then show the lists as the daemon has them. */
-  async function switchSchedule(record) {
-    await api.post(`/schedules/${record.id}/${record.enabled ? "disable" : "enable"}`, null);
-    toast("ok", record.enabled ? t("views.agents.nameIsSwitchedOff", { name: record.name }) : t("views.agents.nameIsSwitchedOn", { name: record.name }));
-    await refresh();
-  }
-
-  // The agent as the daemon has it now, with the schedules its runs run as (item 464); null when the page went or a
-  // later load overtook this one. A failure takes the place of the page, with a way to try again.
+  // The agent as the daemon has it now, with the schedule its template suggests and it lacks (item 722); null when the
+  // page went or a later load overtook this one. A failure takes the place of the page, with a way to try again.
   async function load() {
     const mine = ++ticket;
     try {
@@ -1934,7 +1863,7 @@ function mountPage(root, ctx, agentId) {
       const name = detail.record.name.trim().toLowerCase();
       const template = templates.find((each) => each.name.toLowerCase() === name && each.cron !== "") ?? null;
       const suggested = template !== null && !own.some((view) => view.record.goal === template.task) ? template : null;
-      return disposed || mine !== ticket ? null : { ...detail, schedules: own, suggested };
+      return disposed || mine !== ticket ? null : { ...detail, suggested };
     } catch (error) {
       if (!disposed && mine === ticket) {
         page.replaceChildren(errorPanel(error, () => attempt(reload)));
@@ -1943,7 +1872,7 @@ function mountPage(root, ctx, agentId) {
     }
   }
 
-  // The lists under the top: skills, schedules. The top stays where it is, so the focus and what is typed
+  // The list under the top: what it learned. The top stays where it is, so the focus and what is typed
   // in it stay too.
   function toggleFold(key) {
     folds = { ...folds, [key]: folds[key] !== true };
@@ -1962,20 +1891,8 @@ function mountPage(root, ctx, agentId) {
         attempt(refresh);
       }
     });
-    const parts = [
-      homeSection(
-        "schedules",
-        t("views.agents.schedules"),
-        [
-          ...detail.schedules.map((view) => agentScheduleRow(view, (record) => attempt(() => switchSchedule(record)))),
-          ...(detail.suggested === null ? [] : [suggestedScheduleRow(detail.suggested, () => attempt(() => addSuggested(detail.record, detail.suggested)))]),
-        ],
-        folds,
-        toggleFold,
-      ),
-      homeSection("learned", t("views.agents.whatItLearned"), learned, folds, toggleFold),
-    ];
-    sections.replaceChildren(...parts.filter((part) => part !== null));
+    const part = homeSection("learned", t("views.agents.whatItLearned"), learned, folds, toggleFold);
+    sections.replaceChildren(...(part === null ? [] : [part]));
     sections.hidden = sections.childElementCount === 0;
     // The tests and the page's own styles find what it learned by this mark.
     sections.querySelector('[data-section="learned"]')?.classList.add("agent-learned");
@@ -1993,7 +1910,6 @@ function mountPage(root, ctx, agentId) {
   function paint(detail) {
     // The conversation as the daemon names it now (item 1233): a chat deleted or begun since is followed.
     homeChat = detail.home ?? null;
-    paintConversation(detail.record);
     if (greetDue) {
       greetDue = false;
       greet(detail.record);
