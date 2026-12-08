@@ -151,6 +151,19 @@ export function orderedChatEntries(bots, groups, pinned) {
   });
 }
 
+/**
+ * The key of the owner's row that is the open page's (pure, item 2879): a group chat's own page marks that group's row.
+ * An open chat marks its own row only: its bot's or its group's row stands for the owner, not for the chat, so marking it
+ * too showed two rows as selected.
+ * @param {string} tab
+ * @param {string} hash
+ * @returns {string | null}
+ */
+export function openOwnerKey(tab, hash) {
+  const team = tab === "teams" ? (/^#\/teams\/([A-Za-z0-9_-]+)/.exec(hash)?.[1] ?? null) : null;
+  return team === null ? null : `group:${team}`;
+}
+
 /** A main chat outside the list's window still counts, unless it is already in the list. */
 export function listedAndHome(own, home) {
   if (typeof home?.id !== "string" || own.some(({ id }) => id === home.id)) {
