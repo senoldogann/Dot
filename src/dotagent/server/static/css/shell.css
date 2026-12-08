@@ -1614,7 +1614,7 @@ a.stage-name-link {
 
 /* The bots and the group chats are rows of the one list (items 2256 and 2780), drawn as the phone's home draws them: each
    its drawn face (a group chat's bots overlapping), its name and the unread dot at its right (the owner's ask of
-   2026-12-08: nothing else). The rows have the chats' rhythm, a face of 28 px where a chat's badge is 20. */
+   2026-12-08: nothing else). The rows have the chats' rhythm and their face is a chat's badge's size, 20 px (every icon in the list is one size). */
 /* A bot's or a group chat's row with the button of its menu (item 2326, sidebots.js `withMenu`), as a chat's row has it:
    shown where the pointer rests or the focus is, over the dot it hides. On a touch screen a hold opens the
    menu, as the phone's home does, and the button is left to a screen reader, out of sight. */
@@ -1711,13 +1711,13 @@ a.stage-name-link {
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
 .side-bot-face .avatar {
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
 /* A group chat's faces: two of its bots in the square a bot's face takes, one up at the left and one down at the
@@ -1725,14 +1725,14 @@ a.stage-name-link {
 .side-team-faces {
   position: relative;
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
 }
 
 .side-team-faces .avatar {
   position: absolute;
-  width: 18px;
-  height: 18px;
+  width: 13px;
+  height: 13px;
 }
 
 .side-team-faces .avatar:first-child {
@@ -1751,16 +1751,9 @@ a.stage-name-link {
   height: 100%;
 }
 
-/* In a chat's row the square is the badge's, 20 px, and the two faces 13 px. */
+/* In a chat's row the square is the badge's: the same 20 px, drawn as a block. */
 .side-badge-face.side-team-faces {
   display: block;
-  width: 20px;
-  height: 20px;
-}
-
-.side-badge-face.side-team-faces .avatar {
-  width: 13px;
-  height: 13px;
 }
 
 .side-bot-words {
