@@ -586,6 +586,8 @@ a.stage-name-link {
 
 .shell[data-nav="docked"] .side-search {
   container: sidebar-search / inline-size;
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
 }
 
 @container sidebar-search (max-width: 128px) {
