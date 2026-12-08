@@ -2944,6 +2944,9 @@ class RunManager:
         )
         await self._queue_changed(thread_id, None, None, None)
         holder: RunHandle | None = self._active_on(thread_id)
+        if holder is not None:
+            # A run that holds for the answers to its questions ends instead: this message starts the next one.
+            holder.inbox.note_queued()
         if holder is not None and holder.inbox.holding and follow_up is None:
             # A run whose end is being recorded reads nothing more, and needs no letting go.
             with suppress(RunConflict):
