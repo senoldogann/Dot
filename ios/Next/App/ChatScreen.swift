@@ -223,6 +223,16 @@ struct ChatScreen: View {
 
     private var dock: [DockEntry] { dockedEntries(dockWithChoices) }
 
+    /// What the dock's cards do, which the live screen's card (item 2936) does as well.
+    private var askActions: AskDockActions {
+        AskDockActions(
+            decide: { ask, approve, note, remember in model.decide(ask, approve: approve, note: note, remember: remember, thread: thread) },
+            giveSecret: { ask, value in model.giveSecret(ask, value: value) },
+            giveSecrets: { ask, answers in model.giveSecrets(ask, answers: answers) },
+            dismiss: { id in dismissedAsks.insert(id) },
+            stop: activeRun == nil ? nil : { stop() })
+    }
+
     /// How each ask of the transcript ended, by approval id, read once per picture (`ChatShown`).
     private var decidedAsks: [String: String] { model.shown(thread).decidedAsks(of: chat, version: model.chatVersion(thread)) }
 
@@ -259,7 +269,11 @@ struct ChatScreen: View {
             .toolbar(talk.isOn ? .hidden : .automatic, for: .navigationBar)
             .animation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.12), value: talk.isOn)
             .environment(\.talkSession, talk)
-            .liveFollow(thread: thread)
+            .liveFollow(
+                thread: thread,
+                asks: LiveAsks(
+                    entries: dockWithChoices, actor: botChat?.record.name ?? String(localized: "Dot", comment: "The assistant's name in a chat's subtitle"),
+                    actions: askActions))
             .sheet(item: $panel) { panel in sheet(panel) }
             .toastHost($toast, seconds: 4) { _ in }
             .modifier(RouteToastHost(thread: thread, routeToast: $routeToast, moving: $moving, open: { openTask($0) }, tell: { toast = $0 }))
@@ -755,12 +769,7 @@ struct ChatScreen: View {
                 AskDock(
                     entries: entries,
                     actor: botChat?.record.name ?? String(localized: "Dot", comment: "The assistant's name in a chat's subtitle"),
-                    actions: AskDockActions(
-                        decide: { ask, approve, note, remember in model.decide(ask, approve: approve, note: note, remember: remember, thread: thread) },
-                        giveSecret: { ask, value in model.giveSecret(ask, value: value) },
-                        giveSecrets: { ask, answers in model.giveSecrets(ask, answers: answers) },
-                        dismiss: { id in dismissedAsks.insert(id) },
-                        stop: activeRun == nil ? nil : { stop() }),
+                    actions: askActions,
                     folded: $dockFolded)
             }
             if entries.isEmpty || dockFolded {

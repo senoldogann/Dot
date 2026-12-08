@@ -273,6 +273,34 @@ public func dockedEntries(_ entries: [DockEntry]) -> [DockEntry] {
     entries.filter { !$0.ask.choiceCard }
 }
 
+/// What the banner over the live screen says (item 2936): the newest ask that waits on the owner, its one line, and how
+/// many more wait behind it.
+public struct LiveBanner: Sendable, Equatable {
+    public let id: String
+    public let line: String
+    public let more: Int
+}
+
+private let bannerChars: Int = 90
+
+/// The one line an ask says on the live screen's banner: its words' first line, spaces folded, cut to a banner's width.
+/// Pure (the web's `askLine`).
+public func bannerLine(of ask: Ask) -> String {
+    let first: String =
+        ask.text.split(whereSeparator: \.isNewline).map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        .first { !$0.isEmpty } ?? ""
+    return first.count > bannerChars ? String(first.prefix(bannerChars - 1)) + "\u{2026}" : first
+}
+
+/// The banner over the live screen for the dock's `entries` (item 2936): the newest ask the owner can answer now, the
+/// choice cards among them; none while nothing waits on them, so a step that needs nothing from the owner shows no
+/// banner. An ask already answered from here, or one that ended, waits on nobody. Pure.
+public func liveBanner(entries: [DockEntry]) -> LiveBanner? {
+    let waiting: [DockEntry] = entries.filter { $0.phase.answerable }.sorted { ($0.ask.createdAt, $0.id) > ($1.ask.createdAt, $1.id) }
+    guard let newest: DockEntry = waiting.first else { return nil }
+    return LiveBanner(id: newest.id, line: bannerLine(of: newest.ask), more: waiting.count - 1)
+}
+
 /// The choice cards' entries by approval id (item 2457), for the transcript's cards to answer through.
 public func choiceEntries(_ entries: [DockEntry]) -> [String: DockEntry] {
     Dictionary(entries.filter(\.ask.choiceCard).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

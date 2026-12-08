@@ -1439,6 +1439,12 @@ web uses:
   followed. The browser subscription stays open while the chat is on screen so that fresh frames can bring back the
   player or its folded Live pill. No click point is drawn: a step names its element by a ref, whose place
   on the picture the phone does not know.
+- **A question while you watch** (full screen, item 2936): while the full screen is open, a question, approval,
+  hand-off or secret of the chat that waits on you shows a banner over the picture ("Dot needs you", its first line,
+  "+N more" when others wait) and the phone gives a tap of feedback once for each one that comes while the picture is
+  open, not for one already waiting when it was opened. A tap opens the chat's own card in a sheet over the picture,
+  which stays open behind it; the banner goes when the card is answered, and a step that needs nothing from you shows
+  none.
 - **Taking over** (full screen, a run's browser): Take over is `POST /takeover/screen` (nothing comes to the front of
   the Mac); the owner's taps click (a second tap within 0.35 s is a double click), a one-finger drag scrolls the page on
   its own scale, a press held drags, two fingers move the picture, and the keyboard button types on the page (Return is

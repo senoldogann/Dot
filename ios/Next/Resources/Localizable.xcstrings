@@ -1664,6 +1664,17 @@
         }
       }
     },
+    "+%lld more": {
+      "comment": "Live viewer banner: how many more asks wait behind the one shown (web watch.askMore)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+%lld tane daha"
+          }
+        }
+      }
+    },
     "12-hour": {
       "comment": "General › Timestamps: 2:05 PM",
       "localizations": {
@@ -14920,6 +14931,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ürünü açar"
+          }
+        }
+      }
+    },
+    "Opens the question over the live picture.": {
+      "comment": "VoiceOver hint of the live viewer's ask banner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soruyu canlı görüntünün üstünde açar."
           }
         }
       }
