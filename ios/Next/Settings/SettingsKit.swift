@@ -21,6 +21,8 @@ enum SettingsPage: Hashable, Sendable {
     /// The pages the owner saved from a chat, and one of them with its revisions by the saved output's id (item 2870).
     case saved
     case savedOutput(String)
+    /// The coming week's runs of every enabled schedule, by day, read-only (items 2859 and 2875).
+    case routineAgenda
     case rules
     case memory
     case memoryTrash

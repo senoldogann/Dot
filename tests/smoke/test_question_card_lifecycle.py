@@ -101,13 +101,25 @@ async def login_env() -> dict[str, str]:
 
 
 @asynccontextmanager
-async def _daemon(login_env: dict[str, str], release: asyncio.Event) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
+async def _daemon(
+    login_env: dict[str, str], release: asyncio.Event, hold_s: float | None
+) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
     """The daemon in the home of the environment, whose model plays :data:`_ONE_CHAT`, its held turn waiting for
-    ``release``, served at the address it yields."""
-    async with _serving(
-        login_env, _HeldProvider(_PROVIDER, _ONE_CHAT, release), eval_config(load_default_config())
-    ) as served:
+    ``release``, served at the address it yields. A run the owner watches waits for the answers to its questions
+    ``hold_s`` seconds at most (the configuration's time when None; item 2888)."""
+    config: AppConfig = eval_config(load_default_config())
+    if hold_s is not None:
+        config = config.model_copy(update={"policy": config.policy.model_copy(update={"approval_timeout_s": hold_s})})
+    async with _serving(login_env, _HeldProvider(_PROVIDER, _ONE_CHAT, release), config) as served:
         yield served
+
+
+def _short_hold() -> AppConfig:
+    """The test configuration, where a run the owner watches waits 0.2 s at most for the answers to the questions it
+    asked while it worked (item 2888): these tests answer after the run ended, and a wait as long as the owner's would
+    only hold them up."""
+    config: AppConfig = eval_config(load_default_config())
+    return config.model_copy(update={"policy": config.policy.model_copy(update={"approval_timeout_s": 0.2})})
 
 
 @asynccontextmanager
@@ -199,7 +211,7 @@ async def test_a_card_is_replaced_closed_and_answered_in_the_chat(
     )
     release: asyncio.Event = asyncio.Event()
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env, release) as (runtime, manager, address), async_playwright() as playwright:
+        async with _daemon(login_env, release, None) as (runtime, manager, address), async_playwright() as playwright:
             host, port = "127.0.0.1", int(address.rpartition(":")[2])
             run: RunRecord = await manager.start(
                 "Colour the buttons",
@@ -272,7 +284,7 @@ async def test_a_typed_answer_in_the_queue_closes_its_card_only_when_it_reaches_
     the card open, and the next message closes it as answered in the chat when it starts the chat's next run."""
     release: asyncio.Event = asyncio.Event()
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env, release) as (runtime, manager, address), _api(address) as client:
+        async with _daemon(login_env, release, None) as (runtime, manager, address), _api(address) as client:
             try:
                 run: RunRecord = await manager.start(
                     "Colour the buttons",
@@ -327,7 +339,8 @@ async def test_a_code_reviews_run_does_not_close_an_open_question_with_its_diff(
     still waits; the diff is no answer a person typed, and the card stays open."""
     release: asyncio.Event = asyncio.Event()
     with scratch_home() as home, eval_environment(home, {}):
-        async with _daemon(login_env, release) as (runtime, manager, address), _api(address) as client:
+        # The run holds for the answer to its open question before it ends (item 2888); nobody answers it here.
+        async with _daemon(login_env, release, 0.2) as (runtime, manager, address), _api(address) as client:
             try:
                 run: RunRecord = await manager.start(
                     "Colour the buttons",
@@ -446,7 +459,7 @@ async def test_a_run_that_finishes_with_its_question_open_waits_for_the_owner(lo
     playbook: _Playbook = _Playbook(_PROVIDER, _asks_and_finishes(COLOUR), {})
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             run: RunRecord = await _start(client, "Colour the buttons")
@@ -464,7 +477,7 @@ async def test_an_answer_after_the_run_ended_starts_a_run_that_reads_it(login_en
     playbook: _Playbook = _Playbook(_PROVIDER, [*_asks_and_finishes(COLOUR), _finish("Green it is.")], {})
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             run: RunRecord = await _start(client, "Colour the buttons")
@@ -501,7 +514,7 @@ async def test_an_answer_while_the_run_works_reaches_it_at_its_next_step(login_e
     playbook: _Playbook = _Playbook(_PROVIDER, [_asking(COLOUR, COLOURS), _finish("Green it is.")], {2: hold})
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             try:
@@ -531,7 +544,7 @@ async def test_two_open_cards_are_answered_one_after_the_other(login_env: dict[s
     )
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             try:
@@ -562,7 +575,7 @@ async def test_the_run_an_answer_started_waits_for_the_owner_while_another_quest
     )
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             run: RunRecord = await _start(client, "Colour the buttons")
@@ -586,7 +599,7 @@ async def test_an_answer_after_the_owner_stopped_the_run_starts_a_run_that_reads
     playbook: _Playbook = _Playbook(_PROVIDER, [_asking(COLOUR, COLOURS), _finish("Green it is.")], {2: hold})
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             try:
@@ -619,7 +632,7 @@ async def test_an_answer_to_a_card_the_run_closed_is_refused_and_starts_nothing(
     )
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             run: RunRecord = await _start(client, "Colour the buttons")
@@ -652,7 +665,7 @@ async def test_an_answer_the_run_reads_is_not_refused_because_the_run_closed_the
     )
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             try:
@@ -686,7 +699,7 @@ async def test_an_answer_written_in_the_chat_after_the_run_ended_starts_a_run_th
     playbook: _Playbook = _Playbook(_PROVIDER, [*_asks_and_finishes(COLOUR), _finish("Green it is.")], {})
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             run: RunRecord = await _start(client, "Colour the buttons")
@@ -706,14 +719,14 @@ async def test_an_answer_after_a_restart_of_the_daemon_starts_a_run_that_reads_i
     second: _Playbook = _Playbook(_PROVIDER, [_finish("Green it is.")], {})
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, first, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, first, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             run: RunRecord = await _start(client, "Colour the buttons")
             await _ended(manager, run.id)
             card: ApprovalRecord = (await _cards(runtime, run))[0]
         async with (
-            _serving(login_env, second, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, second, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             assert (await runtime.store.get_approval(card.id)).status == "left"
@@ -754,7 +767,7 @@ async def test_a_reply_on_a_channel_starts_a_run_that_reads_it_and_answers_no_ca
     question it left and the reply in the chat's history; the card stays open for the owner to answer in Dot."""
     playbook: _Playbook = _Playbook(_PROVIDER, [*_asks_and_finishes(COLOUR), _finish("Green it is.")], {})
     with scratch_home() as home, eval_environment(home, {}):
-        async with _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, _address):
+        async with _serving(login_env, playbook, _short_hold()) as (runtime, manager, _address):
             router: ChannelRouter = ChannelRouter(runtime, manager, {"imessage": _Phone()}, None, lambda _: True)
             await router.load()
             await router.inbound("imessage", "Colour the buttons")
@@ -784,7 +797,7 @@ async def test_a_helper_has_no_question_to_leave(login_env: dict[str, str]) -> N
     )
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             run: RunRecord = await _start(client, "Colour the buttons")
@@ -809,7 +822,7 @@ async def test_a_bots_question_is_answered_in_the_bots_chat_by_the_bot(login_env
     }
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             made: httpx.Response = await client.post("/api/agents", json=bot)
@@ -846,7 +859,7 @@ async def test_an_answer_while_a_run_a_channel_message_started_works_reaches_tha
     )
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (runtime, manager, address),
+            _serving(login_env, playbook, _short_hold()) as (runtime, manager, address),
             _api(address) as client,
         ):
             try:
@@ -892,7 +905,7 @@ async def test_a_run_whose_goal_check_passed_still_waits_for_the_owner_while_its
         ],
         {},
     )
-    config: AppConfig = eval_config(load_default_config())
+    config: AppConfig = _short_hold()
     config = config.model_copy(update={"models": config.models.model_copy(update={"review": SCRIPTED_MODEL})})
     with scratch_home() as home, eval_environment(home, {}):
         async with _serving(login_env, playbook, config) as (runtime, manager, address), _api(address) as client:
@@ -918,7 +931,7 @@ async def test_the_run_an_answer_started_may_ask_again_and_then_waits_for_the_ne
     )
     with scratch_home() as home, eval_environment(home, {}):
         async with (
-            _serving(login_env, playbook, eval_config(load_default_config())) as (
+            _serving(login_env, playbook, _short_hold()) as (
                 runtime,
                 manager,
                 address,

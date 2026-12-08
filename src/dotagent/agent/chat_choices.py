@@ -13,7 +13,7 @@ from collections.abc import Set
 from dotagent.core.types import FrozenModel
 from dotagent.llm.types import Effort, Speed
 from dotagent.policy.types import ApprovalMode
-from dotagent.store.models import ChatChoices, ChatMode
+from dotagent.store.models import ChatChoices, ChatMode, ModeAudit, RunMode
 
 
 class MessageChoices(FrozenModel):
@@ -61,3 +61,14 @@ def resume_choices(model: str, effort: Effort | None, speed: Speed, kept: ChatCh
     if kept is None or kept.model is None or kept.model == model:
         return ResumeChoices(model=model, effort=effort, speed=speed)
     return ResumeChoices(model=kept.model, effort=kept.effort, speed=kept.speed)
+
+
+def first_chat_mode(mode: RunMode, audit: ModeAudit | None) -> ChatMode:
+    """The mode a chat keeps from its first run (item 2881): Auto when the first message asked for Auto, so that the
+    next message is settled by its own words too, and not the mode its first message's words settled (research for "just
+    look", which the chat page then showed as the mode the owner chose); the run's own mode when the message named one,
+    or when nothing says what it asked (a schedule's or a command's run)."""
+    if audit is not None and audit.mode_asked == "auto":
+        return "auto"
+    # A Share run is history, no run the daemon starts: a chat keeps a task for it, as the page reads one.
+    return "task" if mode == "share" else mode

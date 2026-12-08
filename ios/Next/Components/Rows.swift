@@ -121,7 +121,7 @@ struct ExperimentalBadge: View {
             .foregroundStyle(Tone.warn)
             .padding(.horizontal, Space.xs)
             .padding(.vertical, 1)
-            .background(Tone.warnFill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .background(Tone.attentionFill, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             .accessibilityLabel(String(localized: "Experimental: not yet proven, it may not work as described", comment: "VoiceOver: the Experimental badge"))
             .accessibilityIdentifier("experimental.badge")
     }

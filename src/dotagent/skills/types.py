@@ -16,6 +16,8 @@ SKILL_NAME_PATTERN: str = r"^[a-z0-9]+(-[a-z0-9]+)*$"
 PYTHON_MARK: str = "{{dot_python}}"
 # The most characters of a skill's description, as the specification has it: what the prompt lists of one.
 DESCRIPTION_CHARS: int = 1024
+# The most characters of a skill's example prompt (item 2863), the words "Try" puts in the message box.
+EXAMPLE_CHARS: int = 1000
 
 
 class SkillFrontmatter(FrozenModel):
@@ -32,12 +34,16 @@ class SkillFrontmatter(FrozenModel):
     # Dot's own key (item 408): the name of one of the interface's icons; another agent's skill has none, or holds
     # anything under it, which leaves the skill in and the icon to its words.
     icon: object | None = None
+    # Dot's own key (item 2863): a prompt that shows the skill at work, which "Try" puts in the message box as a draft.
+    # Another agent's skill has none, or holds anything under it, which leaves the skill in and the example out.
+    example: object | None = None
 
 
 class Skill(FrozenModel):
     """One usable skill: its name and description for the prompt, its folder, the instructions the model reads when it
     activates the skill, where the skill was found (``home``, ``config`` or ``plugin <name>``), and the ``icon`` it
-    shows (item 408): its frontmatter's when it names one of the interface's, else one read from its words."""
+    shows (item 408): its frontmatter's when it names one of the interface's, else one read from its words. ``example``
+    is its frontmatter's example prompt (item 2863), at most :data:`EXAMPLE_CHARS`, or ``None`` when it has none."""
 
     name: str
     description: str
@@ -45,6 +51,7 @@ class Skill(FrozenModel):
     body: str
     source: str
     icon: str
+    example: str | None = None
 
 
 class SkillProblem(FrozenModel):

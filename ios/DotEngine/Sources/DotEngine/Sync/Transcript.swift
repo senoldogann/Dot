@@ -724,7 +724,7 @@ private func runItems(
         ? .helperReport(id: "u:\(run.id)", text: helperReportWords(run.goal))
         : routineSources.contains(run.source)
             ? .automation(id: "u:\(run.id)", title: routineTitle(goal: run.goal, schedules: schedules), prompt: run.goal)
-            : .owner(id: "u:\(run.id)", text: heard?.text ?? run.goal, delivery: nil, files: [])
+            : .owner(id: "u:\(run.id)", text: heard?.text ?? messageWords(run.goal), delivery: nil, files: [])
     // A run that follows the owner's reaction (item 844) draws no message of the owner's: the reaction stands on its message.
     // Nor does an agent's first meeting (item 993, source `welcome`): its goal is Dot's words to the agent, and the agent
     // speaks first (item 1881).
