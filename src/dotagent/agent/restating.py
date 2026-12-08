@@ -13,6 +13,8 @@ share of words weighs like any other."""
 
 import re
 
+from dotagent.store.endings import GOAL_CHECK_MARK
+
 # The words of a line: letters and digits with the marks that hold inside a word or a number (16:17, %81, 2.6, +178,
 # web-research, Dock'ta), in any script.
 _WORD: re.Pattern[str] = re.compile(r"[\w%+]+(?:[.:'’/-][\w%+]+)*")
@@ -84,3 +86,18 @@ def restates(reply: str, answer: str) -> bool:
         if words and sum(word in held for word in words) < _HELD * len(words):
             return False
     return True
+
+
+def answer_words(result: str) -> str:
+    """``result`` without the goal check's note under its mark: the words of the answer itself. The note is the check's
+    own business and is never part of what an answer restates or says."""
+    return result.partition(GOAL_CHECK_MARK)[0].strip()
+
+
+def said_again(reply: str, result: str) -> bool:
+    """Whether the run's answer says the text ``reply`` whole: the same words in a row, whatever their spacing and
+    marks, the answer's own words (the goal check's note after them aside) holding them from end to end. The last words
+    a run said before it finished are often the answer itself, and a finish that follows them writes them again (the
+    owner's chat of 2026-12-08: the cleanup's report stood as the step's text and again as the run's result)."""
+    said: str = " ".join(_tokens(reply))
+    return said != "" and said in " ".join(_tokens(answer_words(result)))

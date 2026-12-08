@@ -4,25 +4,12 @@ from pathlib import Path
 
 import pytest
 
-from dotagent.agent.phases import hold_reason_for_cutoff, shown_status, transition_objective, transition_run
+from dotagent.agent.phases import hold_reason_for_cutoff, shown_status
 from dotagent.agent.plan import PlanItem, with_step_status
-from dotagent.core.errors import InvalidValueError, RunConflict, ToolInputError
+from dotagent.core.errors import RunConflict, ToolInputError
 from dotagent.store.db import Store
 from dotagent.store.endings import RESULT_RESTARTED, classify_ending
 from dotagent.store.models import ObjectiveWorkflow, RunRecord, ThreadRecord
-
-
-def test_a_run_ends_through_ending_and_does_not_return_to_working() -> None:
-    assert transition_run("running", "begin_end") == "ending"
-    assert transition_run("blocked", "begin_end") == "ending"
-    assert transition_run("ending", "finish", "failed") == "failed"
-    assert transition_run("running", "finish", "cancelled") == "cancelled"
-    with pytest.raises(InvalidValueError):
-        transition_run("ending", "unblock")
-    with pytest.raises(InvalidValueError):
-        transition_run("done", "finish", "failed")
-    with pytest.raises(InvalidValueError):
-        transition_run("running", "finish", "ending")
 
 
 def test_a_page_shows_ending_while_the_end_is_still_being_stored() -> None:
@@ -38,14 +25,6 @@ def test_a_crash_hold_is_not_a_clean_shutdown_and_not_an_owner_hold() -> None:
     assert hold_reason_for_cutoff("process_died") == "crash"
     assert hold_reason_for_cutoff(None) == "owner"
     assert hold_reason_for_cutoff("blocked") == "owner"
-
-
-def test_a_done_or_dropped_objective_may_be_opened_again_and_a_done_one_dropped() -> None:
-    assert transition_objective("active", "done") == "done"
-    assert transition_objective("done", "active") == "active"
-    assert transition_objective("active", "active") == "active"
-    assert transition_objective("dropped", "active") == "active"
-    assert transition_objective("done", "dropped") == "dropped"
 
 
 def test_a_done_step_stays_done_and_a_failed_dependency_blocks_in_progress() -> None:

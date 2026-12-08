@@ -9,6 +9,7 @@ import { api } from "../api.js";
 import { copyButton } from "../copybutton.js";
 import { dateTime, el } from "../dom.js";
 import { t } from "../i18n.js";
+import { samplePreview } from "../hookpreview.js";
 import { icon } from "../icons.js";
 import { emptyPanel, errorPanel, field, loadingPanel, markOpener, setCard, setRow, setSection, switchToggle } from "../panels.js";
 import { attempt, confirmDialog, formDialog, toast } from "../ui.js";
@@ -212,6 +213,12 @@ export function mount(root, ctx) {
     const template = el("textarea", { rows: "3", maxlength: "4000", "aria-label": t("views.hooks.whatRunDoes") });
     const fields = el("input", { type: "text", autocomplete: "off", spellcheck: "false", placeholder: "title, pull_request.title", "aria-label": t("views.hooks.fields") });
     const rate = el("input", { type: "number", min: "1", max: "120", value: String(DEFAULT_PER_MINUTE), "aria-label": t("views.hooks.callsAMinute") });
+    const preview = samplePreview(() => ({
+      name: name.value.trim(),
+      binding: target.value.startsWith("agent:") ? "agent" : "schedule",
+      template: template.value,
+      fields: fieldsOf(fields.value),
+    }));
     formDialog({
       title: t("views.hooks.newHook"),
       description: t("views.hooks.newHookLead"),
@@ -221,7 +228,9 @@ export function mount(root, ctx) {
         field(t("views.hooks.whatRunDoes"), template, t("views.hooks.yourWords", { name: "{name}" })),
         field(t("views.hooks.fields"), fields, t("views.hooks.fieldsHelp")),
         field(t("views.hooks.callsAMinute"), rate, ""),
+        preview.result,
       ],
+      leading: [preview.button],
       submitLabel: t("views.hooks.makeHook"),
       valid: () => name.value.trim() !== "" && target.value !== "",
       onSubmit: async () => {
