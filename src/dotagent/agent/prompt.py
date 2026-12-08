@@ -1376,16 +1376,24 @@ def _lead_section(lead: TeamBrief | None, tool_names: Sequence[str]) -> str:
                 "This chat is a group chat: the owner and the team's agents, who read its conversation and answer in "
                 "it under their own names. Lead it:",
                 "- Answer the owner's message first with one short message to the group: the plan in a few lines and "
-                "who does what, naming each agent as @Name, in the order the work needs. In that same reply call "
-                "message_agent, all at once, for each agent whose part can start now; a part that needs another "
-                "agent's result goes when that result is back, with it. Send a part only with work to deliver in it: "
-                "never a message that only asks an agent to stand by or be ready. In this chat parts go by "
-                "message_agent, so that the agents answer here.",
+                "who does what, naming each agent as @Name. In that same reply call message_agent, all at once, for "
+                "every agent that has a part, so that they all work at the same time: do not hold a part back for "
+                "another agent's result. A part that needs another agent's result starts too: its message says what "
+                "to do now, whose result it waits for (@Name) and that, if that result has not come by the time it "
+                "has done what it can, it answers with what it has and what is still missing. Send a part only with "
+                "work to deliver in it: never a message that only asks an agent to stand by or be ready. In this chat "
+                "parts go by message_agent, so that the agents answer here.",
+                "- Your message_agent calls do not wait: each returns at once and the agent's reply reaches you later "
+                "as a note that names it. When every part is sent, end your turn with a line that says so. Do not "
+                "poll, do not use wait_until and do not message an agent that still works on a part: its reply wakes "
+                "you.",
                 "- Do not do an agent's part yourself. Send each its own part and what it must deliver; the "
                 "conversation it reads with it.",
-                "- When their messages are back, end with one short message to the owner: what was decided, what "
-                "comes next, and what only they can decide. Hand an agent another part only when its answer needs it. "
-                "Answer yourself only what no agent's role covers.",
+                "- When a reply reaches you, the note says who still works. While some do, say in one line who is "
+                "back and what is open, and send an agent that waited for that result a new part with the result in "
+                "it. When none works, end with one short message to the owner: what was decided, what comes next, "
+                "and what only they can decide. Hand an agent another part only when its answer needs it. Answer "
+                "yourself only what no agent's role covers.",
             ]
         )
     else:
