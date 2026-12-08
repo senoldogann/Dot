@@ -1,8 +1,8 @@
 """A chat's menu (item 130): the "…" button of a chat's row, a right-click on the row and the context-menu key open the
 same menu, which the arrow keys walk and Escape closes; from it a chat is pinned above the list and stays so after a
 reload, named in its row (Enter keeps the name, Escape leaves it), its link copied, chosen for deletion with others, and
-deleted after a question; on a phone the button always shows, beside the age, and it and a finger's hold of the row
-open the menu as a sheet from the foot of the screen (item 1079)."""
+deleted after a question; on a phone the button always shows, beside the unread dot, and it and a finger's hold of the
+row open the menu as a sheet from the foot of the screen (item 1079)."""
 
 import asyncio
 import re
@@ -220,14 +220,14 @@ async def test_a_chats_menu_pins_names_copies_chooses_and_deletes_it(
         labels = page.locator(".side-runs h3.side-label")
         await expect(titles).to_have_text(["Reading list", "Garden plan", "Trip notes"])
 
-        # The "…" button hides at rest and shows over the age where the pointer rests; it opens the menu under itself
-        # and closes it again. The arrow keys, Home and End walk the items, round; Escape gives the focus back.
+        # The "…" button hides at rest and shows over the unread dot where the pointer rests; it opens the menu under
+        # itself and closes it again. The arrow keys, Home and End walk the items, round; Escape gives the focus back.
         garden: Locator = _row(page, "Garden plan")
         more: Locator = garden.get_by_role("button", name="More for Garden plan")
         await expect(more).to_have_css("opacity", "0")
         await garden.hover()
         await expect(more).to_have_css("opacity", "1")
-        await expect(garden.locator(".side-age")).to_be_hidden()
+        await expect(garden.locator(".side-unread")).to_be_hidden()
         await _list_rested(page)
         await more.click()
         menu: Locator = page.get_by_role("menu", name="Garden plan")
@@ -404,11 +404,11 @@ async def test_on_a_phone_the_button_of_a_chats_menu_always_shows_beside_the_age
         row: Locator = _row(page, "Phone chat")
         more: Locator = row.get_by_role("button", name="More for Phone chat")
         await expect(more).to_have_css("opacity", "1")
-        age: Locator = row.locator(".side-age")
-        await expect(age).to_be_visible()
-        age_box, more_box = await age.bounding_box(), await more.bounding_box()
-        assert age_box is not None and more_box is not None
-        assert age_box["x"] + age_box["width"] <= more_box["x"], (age_box, more_box)
+        dot: Locator = row.locator(".side-unread")
+        await expect(dot).to_be_visible()
+        dot_box, more_box = await dot.bounding_box(), await more.bounding_box()
+        assert dot_box is not None and more_box is not None
+        assert dot_box["x"] + dot_box["width"] <= more_box["x"], (dot_box, more_box)
 
         # On a phone the menu is a sheet from the foot of the screen (item 1079), as an iPhone's action sheets are: its
         # choices, then Cancel; the drawer stays open when one is chosen.

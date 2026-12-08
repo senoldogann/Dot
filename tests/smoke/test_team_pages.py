@@ -374,8 +374,8 @@ async def test_a_message_to_a_team_starts_a_run_in_a_chat_with_the_team_which_th
         await expect(page.locator(".stage-title .stage-name")).to_have_text("Desk")
         await expect(page.locator(".stage-title .stage-badge")).to_have_attribute("data-code", "DE")
         row: Locator = page.locator("#sidebar a.side-run", has_text="Write the report on the launch")
-        await expect(row.locator(".side-chat-team")).to_have_text("Desk")
         await expect(row.locator(".side-agent")).to_have_text("Desk")
+        await expect(row.locator(".side-chat-team")).to_have_count(0)
         await expect(row.locator(".side-badge-face")).to_have_attribute("data-actor", desk["id"])
         await expect(page.locator(f"#panel-run-details a[href='#/teams/{desk['id']}']")).to_have_count(1)
         await page.screenshot(path=tmp_path / "team-chat-1280.png")
@@ -650,7 +650,7 @@ async def test_a_removed_team_leaves_its_agents_and_its_chats_and_its_page_says_
         # The chat stays in the list, as a chat with Dot: no team's name, no faces of its agents.
         row: Locator = page.locator("#sidebar a.side-run", has_text="Write the launch report")
         await expect(row).to_have_count(1)
-        await expect(row.locator(".side-chat-team")).to_have_count(0)
+        await expect(row.locator(".side-agent")).to_have_text("Dot")
         await expect(row.locator(".team-duo")).to_have_count(0)
         # The team's page, asked for again, says it is gone and where its parts are.
         await page.goto(f"{page.url.split('#')[0]}#/teams/{team['id']}")
