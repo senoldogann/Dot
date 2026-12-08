@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 
 from dotagent.core.errors import ToolInputError
 from dotagent.core.types import FrozenModel
-from dotagent.scheduler.timing import firings
+from dotagent.scheduler.timing import firings_until
 from dotagent.store.models import AgentRecord, ScheduleRecord
 
 type AgendaCaution = Literal["watch", "check", "asleep"]
@@ -30,8 +30,6 @@ OVERLAP_S: int = 300
 # The most runs listed of one schedule; one that fires more often says it has more (a schedule every five minutes has
 # two thousand in a week).
 MOST_RUNS: int = 48
-# The most firings of one schedule a week can hold: cron's finest step is a minute.
-_WEEK_FIRINGS: int = DAYS * 24 * 60
 _DAY_S: int = 86_400
 _OVERLAP_NAMES: int = 3
 
@@ -84,11 +82,10 @@ def _times(record: ScheduleRecord, zone: ZoneInfo, now: float, end: float) -> li
         due: bool = record.run_at is not None and now < record.run_at <= end
         return [record.run_at] if due and record.run_at is not None else []
     try:
-        found: list[float] = firings(record.cron, now, zone, _WEEK_FIRINGS + 1)
+        return firings_until(record.cron, now, end, zone)
     except ToolInputError:
         # A stored expression the clock cannot read has no times to show; the schedule's own page says it.
         return []
-    return [moment for moment in found if moment <= end]
 
 
 def _cautions(record: ScheduleRecord, held_awake: bool) -> tuple[AgendaCaution, ...]:
