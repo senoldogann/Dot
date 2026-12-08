@@ -1297,10 +1297,11 @@ If the daemon or the browser cannot read a theme, the gallery lists the file and
 usual. A colour a theme leaves out is Rose's. **Interface**: **Contrast**, 50 to 200 % (100, the
 theme's own, by default): under 100 the text tiers and the lines fade toward the page, over it they move toward black in
 light and white in dark, the lines a quarter as far; **Chat width**, how wide the home and a conversation read
-(Comfortable, 768 px, the default; Wide, 1152 px; Full). On a window 1200 px wide or more, with no panel beside it, a
-conversation's column stands right of the middle (item 2860): its left gap is `--lane-shift` (96 px, in `app.css`) larger
-than its right, never more than the room the column leaves; a narrower window or a panel beside it keeps it in the
-middle, and a window narrower than the column gives it its full width. **Dot's messages** (item 2283), In a bubble (the default) or
+(Comfortable, 768 px, the default; Wide, 1152 px; Full). A conversation's column and the composer under it
+share one width and stand exactly in the middle of the room, the same gap at the left and at the right: the space between
+the sidebar and the window's right edge, or what the panel leaves when it is open (item 2903, which took back the right
+offset of item 2860); a window narrower than the column gives it its full width. The Routine row and the new chat's box
+stand on the same column. **Dot's messages** (item 2283), In a bubble (the default) or
 Plain, on the chat's own ground (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
 (comfortable or compact); **Fold steps**, which starts groups collapsed by default; and the side panel, which follows
 the theme picked for light until you set it yourself. **Motion**: **Panel animation**, how long the sidebar and
