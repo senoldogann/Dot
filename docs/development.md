@@ -21,8 +21,9 @@ A guard that fails says what to do; its message is the rule. What no check holds
   the job red, and it leaves after 20 passes in a row; fixing it at its root stays a top item. A small
   `Fixes-main-red:` pull request with a `Local-checks:` line merges without its own full CI (`scripts/fast_lane.py`
   says when). After a merge, look at main's run of the gate before the next one, and never cancel it: a pull request
-  runs Linux jobs alone (the checks, the portable offline smoke tests of item 2703, and the desktop checks and zizmor
-  when their files change), no macOS job and no browser or iPhone test. It runs only the unit and smoke test files its
+  runs Linux jobs (the checks, the portable offline smoke tests of item 2703, and the desktop checks and zizmor when
+  their files change) and one macOS job, the iPhone engine's `swift test` when it changes what the engine reads (the
+  gate's `engine` job, item 2971), and no browser or iPhone UI test. It runs only the unit and smoke test files its
   change can reach (item 2740, `scripts/test_impact.py`): those whose tests ran code of, or read, a changed file in
   main's last full run, which the gate records and keeps as a map in the Actions cache; everything runs when there is
   no map or the change touches what every test sees (a conftest, the lock, `pyproject.toml`, the gate). Main's push
