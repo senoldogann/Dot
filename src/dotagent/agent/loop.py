@@ -3632,8 +3632,11 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
     held_at_start: tuple[str, ...] = reads.held
     remembered: tuple[MemoryRecord, ...] = recalled.records
     await count_start_notes(runtime, run, recalled, memory_seen_at)
+    # An agent at work in a group chat writes to the others there with message_agent (item 2895) and hands them no
+    # part: its prompt names no team to delegate to, which the tool would refuse.
+    in_group: bool = run.parent_run_id is not None and await member_chat(runtime.store, run) is not None
     prompt_facts: PromptFacts = await gather_prompt_facts(
-        agent, query, skills, agent_record, team, signed_in, helpers, held_at_start
+        agent, query, skills, agent_record, () if in_group else team, signed_in, helpers, held_at_start
     )
     can_ask: bool = prompt_facts.can_ask
     questions: AskMode = prompt_facts.questions

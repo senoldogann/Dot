@@ -94,6 +94,8 @@ class _Cast:
             name: turns if isinstance(turns, _Until) else ScriptedProvider(_PROVIDER, turns)
             for name, turns in members.items()
         }
+        # The system prompts the agents' runs were sent, by agent.
+        self.systems: dict[str, list[str]] = {}
 
     @property
     def name(self) -> str:
@@ -103,6 +105,9 @@ class _Cast:
         first: str = next((message.content for message in request.messages if message.role == "user"), "")
         named: re.Match[str] | None = re.search(r"You are (\w+): your answer is your message", first)
         plays: _Model = self._lead if named is None else self._members[named.group(1)]
+        if named is not None:
+            system: str = next((message.content for message in request.messages if message.role == "system"), "")
+            self.systems.setdefault(named.group(1), []).append(system)
         return await plays.complete(request, sink)
 
     async def model_info(self, model: str) -> ModelInfo:
@@ -219,6 +224,8 @@ async def test_an_agent_reacts_to_what_another_wrote_while_both_work_and_no_run_
         steers: list[EventRecord] = await runtime.store.events_of_kind(writer.id, "steer", 10)
         assert [(e.data.get("of_peer"), e.data.get("reaction")) for e in steers] == [(True, "quiet")]
         assert len(await _runs_started_by_agents(runtime)) == 4
+        # An agent is not told to hand parts to a team and wait for replies, which message_agent does not do for it.
+        assert cast.systems["Scout"] and all("# Team" not in system for system in cast.systems["Scout"])
 
 
 async def test_an_agent_that_ends_says_its_answer_to_the_agents_still_at_work(login_env: dict[str, str]) -> None:

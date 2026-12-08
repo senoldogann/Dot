@@ -362,7 +362,9 @@ def _message_agent_tool() -> RegisteredTool:
         description=(
             "Send a message to an agent of the team and get its reply. It works in a run of its own with its own "
             "instructions and tools, cannot see this conversation and answers once: send everything it needs. Use it "
-            "when a part fits an agent's role better than yours."
+            "when a part fits an agent's role better than yours. When you are yourself an agent at work in a group "
+            "chat, it is instead a short note to another agent of that chat that still works: it reads it before its "
+            "next step, no run starts and no reply comes back."
         ),
         args_model=MessageAgentArgs,
         modes=ALL_MODES,
