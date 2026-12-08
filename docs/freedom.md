@@ -157,7 +157,10 @@ or free run deny something it allowed is a regression too.
 - The desktop tools stay away from password managers and Keychain Access in every mode.
 - A page script (`browser_eval`) is refused in every mode, a read too, on a page with a control that pays as
   `browser_act` judges a click, or one it cannot read in time to tell (item 2976): a script's click passes no
-  payment's ask, so the button is pressed with `browser_act`, where the payment asks as everywhere.
+  payment's ask, so the button is pressed with `browser_act`, where the payment asks as everywhere. It holds the
+  owner's word of 2026-11-28 (items 2069 and 2140, approved in #1355): every payment waits for their yes in every
+  mode, and a script on a page that can pay went around it. The read it also stops is the cost of that: a script can
+  press a control without saying so (an event it dispatches, a form it submits), so its text cannot tell a read.
 - The phone tools stay away from password managers, Wallet, authenticators, Shortcuts, Settings and Dot's own app and
   web UI in every mode (item 2334, [Dot and your iPhone](phone-control.md); the owner's yes of 2026-12-01).
 - While the phone tools are on (`[phone] enabled`), Dot's browser loads no extension in every mode, and the
