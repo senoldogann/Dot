@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 from pydantic import BaseModel, ValidationError
 
+from dotagent.agent.attachments import AttachedFile, StoredAttachment
 from dotagent.agent.context_parts import ContextParts
 from dotagent.agent.handover import ChatSession
 from dotagent.agent.prompt_pin import PromptPin
@@ -89,6 +90,7 @@ SOURCE: Path = ROOT / "src" / "dotagent"
 MODELS: dict[str, type[BaseModel]] = {
     "AddedServers": AddedServers,
     "AgentLook": AgentLook,
+    "AttachedFile": AttachedFile,
     "AuditLine": AuditLine,
     "Book": Book,
     "BriefState": BriefState,
@@ -136,6 +138,7 @@ MODELS: dict[str, type[BaseModel]] = {
     "SentPictures": SentPictures,
     "SiteAction": SiteAction,
     "SkillCopy": SkillCopy,
+    "StoredAttachment": StoredAttachment,
     "StoredSignIn": StoredSignIn,
     "Suite": Suite,
     "TeamReviewState": TeamReviewState,
