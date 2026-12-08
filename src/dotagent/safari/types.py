@@ -96,6 +96,3 @@ def clipped(text: str, limit: int) -> str:
     """``text`` on one line, at most ``limit`` characters: what a page gave is shown so, never as lines of its own."""
     flat: str = " ".join(text.split())
     return flat if len(flat) <= limit else f"{flat[: limit - 1]}…"
-
-
-VALUE_CHARS: int = _VALUE_CHARS
