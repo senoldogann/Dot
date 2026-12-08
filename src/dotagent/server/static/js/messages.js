@@ -173,6 +173,9 @@ function quotedBubble(text) {
  * reads as markdown, as an answer does (item 206). Quote, then Copy the text, then Edit from here: the phone's menu.
  */
 export function userMessage({ text, sentAt, files, editFromHere, id = null }) {
+  // The words of the message as they stand now: a spoken one grows while the owner talks (`showHeardWords`), and its
+  // Copy and Quote take the words it has when they are pressed.
+  const words = () => heardWords.get(message) ?? text;
   const message = el(
     "div",
     {
@@ -186,13 +189,32 @@ export function userMessage({ text, sentAt, files, editFromHere, id = null }) {
       "div",
       { class: "message-foot" },
       stamp(sentAt, dateTimeFull(sentAt)),
-      quoteButton(text),
-      copyButton(text, t("messages.copyMessage")),
+      quoteButton(words),
+      copyButton(words, t("messages.copyMessage")),
       editFromHere === null ? null : editFromHereButton(editFromHere),
     ),
   );
   markJoins(message);
   return message;
+}
+
+// The words a spoken message has heard so far (item 2887), by its element.
+const heardWords = new WeakMap();
+
+/**
+ * The owner's words in a call, as they are heard (item 2887): the bubble of the message `message` (a `userMessage`) reads
+ * `text`, the whole line so far, as a typed message does, and its Copy and Quote take it. A line that settles says the
+ * same again with its last words.
+ * @param {Element} message
+ * @param {string} text
+ */
+export function showHeardWords(message, text) {
+  const bubble = message.querySelector(".bubble.user");
+  if (bubble === null || text.trim() === "" || heardWords.get(message) === text) {
+    return;
+  }
+  heardWords.set(message, text);
+  bubble.querySelector(".prose")?.replaceWith(prose(text));
 }
 
 /**
