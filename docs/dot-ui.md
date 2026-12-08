@@ -18,7 +18,8 @@ or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's 
 
 - **Sidebar width** (`sidebarresize.js`, `shell.css`): drag the right edge of the docked sidebar or focus it and use the
   Left and Right arrows. Home and End take it to its limits. The width runs from 220 px to 480 px or 45% of the window,
-  whichever is smaller. Double-click the edge to restore 272 px. The browser remembers the chosen width through reloads
+  whichever is smaller. Double-click the edge to restore 280 px. The search field fits its placeholder and ⌘K at that
+  width, and task details can dock at 1280 px. The browser remembers the chosen width through reloads
   and when the sidebar is collapsed. Narrow windows keep the drawer at its own width.
 - **The sidebar** (`sidebar.js`, `shell.css`): a head with the title; the search with three small buttons at its right (the
   bots' menu, a new bot, a message to Dot); the bots and the group chats are rows of the one list of the chats, no
