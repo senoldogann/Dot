@@ -189,6 +189,52 @@ def test_kept_instructions_that_hold_a_value_saved_as_a_secret_since_are_written
     assert pin_prompt(masked, "digest", "", 0, again.pin, (value,)).reason == "kept"
 
 
+def test_deleting_an_owner_memory_line_rewrites_instructions_without_repeating_it() -> None:
+    """Item 2927: removing a line from the owner's memory section rewrites the pinned prompt rather than keeping the
+    deleted line in the system prompt and repeating it verbatim under ``No longer:``."""
+    private_line: str = "- Lives at 123 Example Road."
+    first: PinnedPrompt = pin_prompt(
+        [PromptSection(key="memory", text=f"# Memory\n- Prefers Turkish.\n{private_line}", listed=True)],
+        "digest",
+        "",
+        0,
+        None,
+        (),
+    )
+    # Adding a line keeps the pin for cache reuse.
+    added: PinnedPrompt = pin_prompt(
+        [
+            PromptSection(
+                key="memory",
+                text=f"# Memory\n- Prefers Turkish.\n{private_line}\n- Works in Oulu.",
+                listed=True,
+            )
+        ],
+        "digest",
+        "",
+        0,
+        first.pin,
+        (),
+    )
+    assert added.reason == "kept"
+    assert "- Works in Oulu." in added.since
+
+    # Deleting a line forces a repin so the deleted line leaves both the prompt and the delta note.
+    deleted: PinnedPrompt = pin_prompt(
+        [PromptSection(key="memory", text="# Memory\n- Prefers Turkish.", listed=True)],
+        "digest",
+        "",
+        0,
+        first.pin,
+        (),
+    )
+    assert deleted.reason == "memory"
+    assert deleted.since == ""
+    assert private_line not in deleted.system
+    assert private_line not in str(deleted.pin.pinned)
+    assert "memory" in deleted.changed
+
+
 def test_the_same_lines_in_another_order_are_no_change() -> None:
     sections: list[PromptSection] = [
         PromptSection(key="rules", text="Do the work.", listed=False),
