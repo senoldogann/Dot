@@ -160,7 +160,9 @@ or free run deny something it allowed is a regression too.
   payment's ask, so the button is pressed with `browser_act`, where the payment asks as everywhere. It holds the
   owner's word of 2026-11-28 (items 2069 and 2140, approved in #1355): every payment waits for their yes in every
   mode, and a script on a page that can pay went around it. The read it also stops is the cost of that: a script can
-  press a control without saying so (an event it dispatches, a form it submits), so its text cannot tell a read. The owner approved this narrowing on 2026-12-09.
+  press a control without saying so (an event it dispatches, a form it submits), so its text cannot tell a read. The owner approved this narrowing, reads included, on
+  2026-12-09 in the lead's chat: asked whether a page script should be refused on a page that can pay, they answered
+  "Önerilerini kabul ediyorum" ("I accept your recommendations"; the recommendation was yes).
 - The phone tools stay away from password managers, Wallet, authenticators, Shortcuts, Settings and Dot's own app and
   web UI in every mode (item 2334, [Dot and your iPhone](phone-control.md); the owner's yes of 2026-12-01).
 - While the phone tools are on (`[phone] enabled`), Dot's browser loads no extension in every mode, and the
