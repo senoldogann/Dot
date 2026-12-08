@@ -107,7 +107,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 
 | Page | View file | What it is for |
 |---|---|---|
-| Home | `runs.js` | The new chat (item 2733): the composer alone in the middle of the page, a roomy box with no border, and nothing else before the first message but the setup card (only while the default model cannot answer) and, once the bot has a chat, the way back into it with Start fresh; one conversation at a time. A part that arrives over the composer while you write in it (the setup card) scrolls the page so that the composer and its open panel stay in sight. Settings › General › Chat › Show the day in a new chat (`presence.js`) adds the now line and the Today strip. |
+| Home | `runs.js` | The new chat (item 2733): the composer alone in the middle of the page, a box with no border that rests one line high (item 2857), and nothing else before the first message but the setup card (only while the default model cannot answer) and, once the bot has a chat, the way back into it with Start fresh; one conversation at a time. A part that arrives over the composer while you write in it (the setup card) scrolls the page so that the composer and its open panel stay in sight. Settings › General › Chat › Show the day in a new chat (`presence.js`) adds the now line and the Today strip. |
 | One run | `run.js` | A run as a conversation: the question, the steps, the answer and the queued message. |
 | Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions and tools; under the list, the usage of the runs and their spend caps (`usagesection.js`). |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |

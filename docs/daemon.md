@@ -256,8 +256,9 @@ before, on the default model, and gets the same refusal when that cannot answer.
 
 The home is a new chat, and before its first message it is one composer and nothing else (item 2733), standing in the
 middle of the space under the top bar, across and down: no face, no greeting, no starters and no card of first steps. The
-box is a roomy one, as wide as the page's lane (768 px) and 152 px high on a computer (128 px on a phone's width), the
-words over the controls whatever it holds, on the page's own surface with no border. What else shows is only what
+box is as wide as the page's lane (768 px) and rests as a normal input does (item 2857; item 2733 had made it 152 px
+high): one line of words and the row of controls under it, about 100 px, growing as the text wraps, the words over the
+controls whatever it holds, on the page's own surface with no border. What else shows is only what
 sending needs: the card that leads to a model while the default one cannot answer, and, once the bot has a chat, the
 way back into it and **Start fresh**. Dot's name and yours are still yours to give in
 Settings › General, and the daemon keeps them for every browser and phone (`[assistant] name` and `owner`, `GET` and

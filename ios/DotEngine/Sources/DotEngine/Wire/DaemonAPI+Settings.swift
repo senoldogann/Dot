@@ -47,6 +47,8 @@ extension DaemonAPI {
 
     /// Everything Dot was told to do later or when something happens, read-only (item 2848).
     public func standingOrders() async throws(DaemonRequestError) -> [StandingOrder] { try await get("/api/standing-orders", query: []) }
+    /// What Dot keeps for the owner that no time or event starts: its list and the objectives, read-only (item 2851).
+    public func unscheduled() async throws(DaemonRequestError) -> [UnscheduledItem] { try await get("/api/standing-orders/unscheduled", query: []) }
 
     /// What each schedule's runs of the last `days` came to beside what they cost (item 2139).
     public func scheduleResults(days: Int) async throws(DaemonRequestError) -> [RunResults] {
