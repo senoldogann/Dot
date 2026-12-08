@@ -143,7 +143,7 @@ struct Proof {
 type HmacSha256 = Hmac<Sha256>;
 
 /// The daemon address whose pages were given the shell's commands (`grant`): the one address that is the daemon's
-/// now, never every address it has had (item 2956).
+/// now, never every address it has had (item 2963).
 #[derive(Default)]
 struct Granted(Mutex<Option<String>>);
 
@@ -380,7 +380,7 @@ fn daemon_capability(daemon: &Daemon) -> CapabilityBuilder {
 /// that is the daemon's now is kept (`Granted`), so the microphone (`permission_for`) and the window's own
 /// navigation (`navigation_allowed`) follow the daemon and leave the old address behind. The runtime authority
 /// only ever adds a capability and cannot take one back, so the old address's capability stays in it; with the
-/// window unable to navigate there, no page of that address is ever shown to use it (item 2956).
+/// window unable to navigate there, no page of that address is ever shown to use it (item 2963).
 fn grant(app: &AppHandle, daemon: &Daemon) -> tauri::Result<()> {
     let granted = app.state::<Granted>();
     let mut address = granted
@@ -699,7 +699,7 @@ fn show_look(tray: &TrayIcon, look: &TrayLook) -> bool {
 /// (`TRAFFIC_LIGHTS`), the page keeps room for them (`data-shell="desktop"`, set by the UI when it runs in the shell)
 /// and drags the window by its bars. The shell's own drag-and-drop handler is off so the composer's HTML drop works.
 /// A link the page opens in a new window (every link of a model's answer) goes to the default browser, and so does
-/// a navigation to anywhere but the daemon's own address and the down page (`navigation_allowed`, item 2956). What a page asks
+/// a navigation to anywhere but the daemon's own address and the down page (`navigation_allowed`, item 2963). What a page asks
 /// of the web view itself, the microphone among it, is `permission_for`'s to answer. It opens where it was last
 /// (`window_place`), when a display still shows that place, and hidden when `visible` is not set (the shell opened at
 /// login).
@@ -847,7 +847,7 @@ fn at_granted_address(page: &url::Url, granted: Option<&str>) -> bool {
     })
 }
 
-/// Whether the window may navigate to `url` (item 2956): the daemon's own address, and the shell's down page. A
+/// Whether the window may navigate to `url` (item 2963): the daemon's own address, and the shell's down page. A
 /// link to anywhere else, the address the daemon used to be at among them, goes to the default browser instead, so
 /// no page the shell did not grant is ever shown in the window.
 fn navigation_allowed(url: &url::Url, granted: Option<&str>) -> bool {
@@ -2168,7 +2168,7 @@ mod tests {
 
     #[test]
     fn the_window_navigates_only_to_the_daemons_address_and_the_down_page() {
-        // Item 2956: the address the daemon used to be at is left behind with its grants, and a link anywhere
+        // Item 2963: the address the daemon used to be at is left behind with its grants, and a link anywhere
         // else goes to the default browser rather than taking the window there.
         let page = |address: &str| url::Url::parse(address).expect("a page's address");
         let granted: Option<&str> = Some("http://127.0.0.1:9000");
