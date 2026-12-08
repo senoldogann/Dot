@@ -2780,14 +2780,6 @@ EN_PLURALS.update(
         ),
     }
 )
-# Item 2715: a Claude Code session renewal has its row (issue 1864).
-TR.update(
-    {
-        "Claude Code's session was renewed; the task goes on in a new one": "Claude Code oturumu yenilendi; görev yeni bir oturumda sürüyor.",
-        "Claude Code's session was renewed at step %@; the task goes on in a new one": "Claude Code oturumu %@. adımda yenilendi; görev yeni bir oturumda sürüyor.",
-    }
-)
-
 # Item 2767: the call screen's own settings and living backgrounds (the web's talk.* words).
 TR.update(
     {
