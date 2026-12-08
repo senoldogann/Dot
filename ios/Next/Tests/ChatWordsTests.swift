@@ -167,6 +167,23 @@ final class ChatWordsTests: XCTestCase {
         }
     }
 
+    /// Item 2896: the Agents sheet of a group chat says how many members work at once, only while two or more do; a member
+    /// that ended, or whose Stop was pressed, is not one of them.
+    func testAGroupChatsAgentsSheetSaysHowManyMembersWorkAtOnce() {
+        func member(_ run: String, _ status: String) -> HelperView {
+            HelperView(
+                runId: run, parentRunId: "lead", threadId: "t\(run)", agentId: "agent_\(run)", agentName: run, title: "Part \(run)", status: status,
+                startedAt: 0, finishedAt: nil, provider: "anthropic", model: "claude-sonnet-5-5", effort: nil, step: nil, blocking: false, stop: "")
+        }
+        XCTAssertNil(membersTogetherWords([]))
+        XCTAssertNil(membersTogetherWords([member("a", "running")]), "one member at work needs no such line")
+        XCTAssertNil(membersTogetherWords([member("a", "running"), member("b", "done")]), "an ended member is not at work")
+        let three: [HelperView] = [member("a", "running"), member("b", "running"), member("c", "queued")]
+        let count: Int = three.count
+        XCTAssertEqual(membersTogetherWords(three), String(localized: "\(count) members are working at the same time", comment: "Agents sheet of a group chat: over the rows, how many of the team's members work at once; the argument is how many"))
+        XCTAssertNil(membersTogetherWords(three, stopsAsked: ["a", "b"]), "members being stopped no longer work")
+    }
+
     /// Item 1931 and the owner's report of 2026-11-27: only a lasting problem is told, never a reconnection that mends or
     /// a chat being brought up to date.
     func testTheCapsulesLinkLineIsALastingProblemOnly() {

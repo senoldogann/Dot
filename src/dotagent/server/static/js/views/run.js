@@ -1513,6 +1513,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       plan: steps.length === 0 ? null : { done, total: steps.length },
       helpers: timeline.helperStatuses(),
       released: timeline.helperReleased(),
+      team: team !== null,
       waits: waitsOnHelpers(timeline.rootOpenCalls()),
       queued: queue.count(),
       reconnecting,
@@ -1541,6 +1542,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       reconnecting,
       plan: steps.length === 0 ? null : { done, total: steps.length },
       helpers: waitCounts(timeline.helperStatuses(), timeline.helperReleased()),
+      team: team !== null,
       waits: waitsOnHelpers(timeline.rootOpenCalls()),
       queue: queueNow,
       running: runningNow,
@@ -1556,7 +1558,12 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
    * each does now, and the way to the Lineage and the Stop that the line over the composer had. */
   function helpersSheet() {
     const { waitedFor, letGo } = waitCounts(timeline.helperStatuses(), timeline.helperReleased());
-    const lead = waitedFor > 0 ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany");
+    const lead =
+      waitedFor > 0
+        ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany")
+        : team !== null
+          ? tCount(letGo, "capsule.membersOne", "capsule.membersMany")
+          : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany");
     // Each by who works on it (item 2760): the face and the name, then the job and what it does now.
     const rows = timeline.helperNow().map((helper) =>
       el(

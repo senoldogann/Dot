@@ -939,6 +939,8 @@ struct PushedNewChat: View {
 /// and shows "Stopping…" until the helper's status says it ended.
 struct LiveAgentsSheet: View {
     let thread: String
+    /// The chat is a group chat: its helpers are the team's members, and the sheet says how many work at once (item 2896).
+    var members: Bool = false
     let close: () -> Void
     @Environment(AppModel.self) private var model: AppModel
     @State private var stopping: Set<String> = []
@@ -953,21 +955,27 @@ struct LiveAgentsSheet: View {
                     title: String(localized: "No helpers", comment: "Agents sheet empty state: the chat started no helper"), systemImage: "person.2",
                     detail: String(localized: "Helpers Dot starts for this chat show here.", comment: "Agents sheet empty state detail"), actionTitle: nil, action: {})
             } else {
-                List {
-                    ForEach(helpers, id: \.runId) { helper in
-                        HelperRowView(
-                            line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: stopping), agents: model.agents),
-                            open: { opened = helper.threadId },
-                            stop: {
-                                stopping.insert(helper.runId)
-                                model.perform(.stopHelper(path: helper.stop, run: helper.runId, thread: thread))
-                            })
-                        .listRowBackground(Color.clear)
-                        .listRowSeparatorTint(Tone.separator)
-                        .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
+                VStack(alignment: .leading, spacing: 0) {
+                    if members, let together = membersTogetherWords(helpers, stopsAsked: stopping) {
+                        Text(together).textRole(.footnote).foregroundStyle(Tone.secondary)
+                            .padding(.horizontal, Space.l).padding(.vertical, Space.s)
                     }
+                    List {
+                        ForEach(helpers, id: \.runId) { helper in
+                            HelperRowView(
+                                line: helperRowLineWithStep(helperRowFacts(helper, stopsAsked: stopping), agents: model.agents),
+                                open: { opened = helper.threadId },
+                                stop: {
+                                    stopping.insert(helper.runId)
+                                    model.perform(.stopHelper(path: helper.stop, run: helper.runId, thread: thread))
+                                })
+                            .listRowBackground(Color.clear)
+                            .listRowSeparatorTint(Tone.separator)
+                            .listRowInsets(EdgeInsets(top: 0, leading: Space.l, bottom: 0, trailing: Space.l))
+                        }
+                    }
+                    .listStyle(.plain)
                 }
-                .listStyle(.plain)
             }
         }
         .navigationDestination(item: $opened) { helperThread in

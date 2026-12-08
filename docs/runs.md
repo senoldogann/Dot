@@ -1619,7 +1619,12 @@ step that has no answer yet waits on a helper; while a command of the same step 
 says Working and the helpers keep their own part), with no spinner, and the line over it says what the first helper
 does now; "N helpers keep working in the background" once it was released, and nothing when none work; on a phone
 (item 1383) the capsule's status says the same, and its **N helpers** segment opens a sheet whose first line it is, which also names what each helper does now and has
-**Details** and **Stop**. A call of `message_agent` (item 2263) is released the same way, by your own message only (a note of Dot's from another run
+**Details** and **Stop**. In a group chat the helpers are the team's members, and the owner's page says so (item 2896): the
+segment reads **N members at work** and stays after the lead's run ended, as long as a member it let go works on
+(the lead hands the parts out and ends; before, an idle-looking chat hid the members that still worked), the sheet's first line says
+"N members work on their parts at the same time" and each row names the member and what it does now, side by side; on
+a phone the Agents sheet of a group chat leads with "N members are working at the same time" while two or more work.
+A call of `message_agent` (item 2263) is released the same way, by your own message only (a note of Dot's from another run
 does not release it): the agent is not stopped, and its reply reaches the chat as a note that names the agent when it
 ends (item 2717). The lead of a group chat is released from its `message_agent` calls to the team's agents at once
 (item 2893, as `delegate` with `wait` false is): each returns when the agent's run has started, so the agents work
