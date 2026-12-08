@@ -16,6 +16,7 @@ mod login_item;
 mod window_place;
 mod words;
 
+use std::collections::HashSet;
 use std::env;
 use std::fs;
 use std::io;
@@ -143,9 +144,17 @@ struct Proof {
 type HmacSha256 = Hmac<Sha256>;
 
 /// The daemon address whose pages were given the shell's commands (`grant`): the one address that is the daemon's
-/// now, never every address it has had (item 2963).
+/// now, never every address it has had (item 2963). The addresses a capability was ever added for are kept beside
+/// it, for that alone, so moving back to one does not add a second capability for it; navigation and the
+/// microphone follow the current address only.
 #[derive(Default)]
-struct Granted(Mutex<Option<String>>);
+struct Granted(Mutex<GrantedInner>);
+
+#[derive(Default)]
+struct GrantedInner {
+    current: Option<String>,
+    capabilitied: HashSet<String>,
+}
 
 /// What a poll sees at the daemon's address.
 enum Seen {
@@ -378,18 +387,21 @@ fn daemon_capability(daemon: &Daemon) -> CapabilityBuilder {
 /// Give the pages of the daemon's address the shell's commands, and take the old address's place away: the one
 /// config.toml names when the shell starts, and another it names later, when the daemon moved. Only the address
 /// that is the daemon's now is kept (`Granted`), so the microphone (`permission_for`) and the window's own
-/// navigation (`navigation_allowed`) follow the daemon and leave the old address behind. The runtime authority
+/// navigation (`link_decision`) follow the daemon and leave the old address behind. The runtime authority
 /// only ever adds a capability and cannot take one back, so the old address's capability stays in it; with the
 /// window unable to navigate there, no page of that address is ever shown to use it (item 2963).
 fn grant(app: &AppHandle, daemon: &Daemon) -> tauri::Result<()> {
     let granted = app.state::<Granted>();
-    let mut address = granted
+    let mut inner = granted
         .0
         .lock()
         .expect("nothing panics while it holds the granted address");
-    if address.as_deref() != Some(daemon.base.as_str()) {
-        app.add_capability(daemon_capability(daemon))?;
-        *address = Some(daemon.base.clone());
+    if inner.current.as_deref() != Some(daemon.base.as_str()) {
+        if !inner.capabilitied.contains(&daemon.base) {
+            app.add_capability(daemon_capability(daemon))?;
+            inner.capabilitied.insert(daemon.base.clone());
+        }
+        inner.current = Some(daemon.base.clone());
     }
     Ok(())
 }
@@ -698,8 +710,9 @@ fn show_look(tray: &TrayIcon, look: &TrayLook) -> bool {
 /// the web UI's own top bars: the system draws only the traffic lights over the page, on the bars' centre line
 /// (`TRAFFIC_LIGHTS`), the page keeps room for them (`data-shell="desktop"`, set by the UI when it runs in the shell)
 /// and drags the window by its bars. The shell's own drag-and-drop handler is off so the composer's HTML drop works.
-/// A link the page opens in a new window (every link of a model's answer) goes to the default browser, and so does
-/// a navigation to anywhere but the daemon's own address and the down page (`navigation_allowed`, item 2963). What a page asks
+/// A link the page opens in a new window (every link of a model's answer) goes to the default browser; a navigation
+/// to anywhere but the daemon's own address and the down page is refused where it stands (`link_decision`, item
+/// 2963), so no frame of a page can open the browser by navigating itself. What a page asks
 /// of the web view itself, the microphone among it, is `permission_for`'s to answer. It opens where it was last
 /// (`window_place`), when a display still shows that place, and hidden when `visible` is not set (the shell opened at
 /// login).
@@ -751,30 +764,42 @@ fn window(app: &AppHandle, url: WebviewUrl, visible: bool) -> tauri::Result<Webv
         .disable_drag_drop_handler()
         .on_navigation(move |url| {
             let granted = navigating.state::<Granted>();
-            let address = granted
+            let inner = granted
                 .0
                 .lock()
                 .expect("nothing panics while it holds the granted address");
-            if navigation_allowed(url, address.as_deref()) {
-                true
-            } else {
-                // A link to anywhere else is the default browser's, as a new window's link already is.
-                open_outside(url.clone());
-                false
+            match link_decision(url, inner.current.as_deref(), false) {
+                Navigation::Allow => true,
+                _ => {
+                    // Refused where it stands, and the address is not logged: it can carry what its page put in
+                    // it, the token in a fragment among it. The default browser is a new window's link's alone.
+                    eprintln!(
+                        "dot-shell: a navigation to a {} address was refused",
+                        url.scheme()
+                    );
+                    false
+                }
             }
         })
         .on_new_window(|url, _features| {
-            open_outside(url);
+            if link_decision(&url, None, true) == Navigation::OpenOutside {
+                open_outside(url);
+            } else {
+                eprintln!(
+                    "dot-shell: a new window for a {} address was refused",
+                    url.scheme()
+                );
+            }
             NewWindowResponse::Deny
         })
         .on_permission_request(|webview, kind| {
             let page = webview.url().ok();
             let granted = webview.app_handle().state::<Granted>();
-            let address = granted
+            let inner = granted
                 .0
                 .lock()
                 .expect("nothing panics while it holds the granted address");
-            permission_for(page.as_ref(), kind, address.as_deref())
+            permission_for(page.as_ref(), kind, inner.current.as_deref())
         })
         .build()
 }
@@ -842,16 +867,39 @@ fn save_place(window: &WebviewWindow) {
 /// Whether `page` is at the daemon address the shell granted (`Granted`), read as origins, so a name in capitals or
 /// the port of its scheme in config.toml is the page's own spelling of it.
 fn at_granted_address(page: &url::Url, granted: Option<&str>) -> bool {
-    granted.is_some_and(|base| {
-        url::Url::parse(base).is_ok_and(|base| base.origin() == page.origin())
-    })
+    granted
+        .is_some_and(|base| url::Url::parse(base).is_ok_and(|base| base.origin() == page.origin()))
 }
 
-/// Whether the window may navigate to `url` (item 2963): the daemon's own address, and the shell's down page. A
-/// link to anywhere else, the address the daemon used to be at among them, goes to the default browser instead, so
-/// no page the shell did not grant is ever shown in the window.
-fn navigation_allowed(url: &url::Url, granted: Option<&str>) -> bool {
-    is_down_page(url) || at_granted_address(url, granted)
+/// What the window does with a link (item 2963).
+#[derive(Debug, PartialEq, Eq)]
+enum Navigation {
+    /// The window itself goes there.
+    Allow,
+    /// The default browser opens it, without its fragment (`outside_url`).
+    OpenOutside,
+    /// Nowhere: refused where it stands.
+    Deny,
+}
+
+/// What the window does with `url` (item 2963): it navigates only to the daemon's own address and the shell's down
+/// page, so no page the shell did not grant is ever shown in it, the address the daemon used to be at among them.
+/// A navigation anywhere else is denied, never handed to the default browser: this is asked of every frame, and a
+/// frame a model wrote could otherwise open the browser by navigating itself, with no hand of the owner's in it.
+/// Only a link opened in a new window, as the UI opens a model's links, goes to the default browser, and only a
+/// web address does.
+fn link_decision(url: &url::Url, granted: Option<&str>, new_window: bool) -> Navigation {
+    if new_window {
+        if matches!(url.scheme(), "http" | "https") {
+            Navigation::OpenOutside
+        } else {
+            Navigation::Deny
+        }
+    } else if is_down_page(url) || at_granted_address(url, granted) {
+        Navigation::Allow
+    } else {
+        Navigation::Deny
+    }
 }
 
 /// What a page of the window is given of what it asks of the web view (item 594): the microphone, for the composer's
@@ -874,16 +922,27 @@ fn permission_for(
     }
 }
 
-/// Open a web address in the default browser; the shell opens no window of its own for it. Another kind of address
-/// is refused. The address is not logged: a link can carry what its page put in it.
-fn open_outside(url: url::Url) {
+/// The address as the default browser is given it: a web address without its fragment, which can carry the token
+/// the UI is opened with and is never the browser's to see. Another kind of address is refused.
+fn outside_url(url: &url::Url) -> Option<url::Url> {
     if !matches!(url.scheme(), "http" | "https") {
+        return None;
+    }
+    let mut url = url.clone();
+    url.set_fragment(None);
+    Some(url)
+}
+
+/// Open a web address in the default browser; the shell opens no window of its own for it. The address is not
+/// logged: a link can carry what its page put in it.
+fn open_outside(url: url::Url) {
+    let Some(url) = outside_url(&url) else {
         eprintln!(
             "dot-shell: a new window for a {} address was refused",
             url.scheme()
         );
         return;
-    }
+    };
     thread::spawn(
         move || match Command::new("/usr/bin/open").arg(url.as_str()).status() {
             Ok(status) if status.success() => {}
@@ -978,7 +1037,10 @@ fn open(app: &AppHandle, target: &str) {
 /// window that shows the down page, or, when the installer was all there was, in the window made for it.
 fn open_ui(app: &AppHandle, daemon: &Daemon) {
     if let Err(error) = grant(app, daemon) {
+        // The UI is not opened at all: its address carries the token in the fragment, and a window that was not
+        // granted that address would refuse the navigation and could hand the token on.
         eprintln!("dot-shell: the daemon's pages could not be given the shell's commands: {error}");
+        return;
     }
     let target = ui_url(daemon);
     if app.get_webview_window(WINDOW).is_some() {
@@ -2168,27 +2230,54 @@ mod tests {
 
     #[test]
     fn the_window_navigates_only_to_the_daemons_address_and_the_down_page() {
-        // Item 2963: the address the daemon used to be at is left behind with its grants, and a link anywhere
-        // else goes to the default browser rather than taking the window there.
+        // Item 2963: the address the daemon used to be at is left behind with its grants. A navigation anywhere
+        // else is denied where it stands, never handed to the default browser, so a frame cannot open it; only a
+        // link opened in a new window goes there, and without its fragment.
         let page = |address: &str| url::Url::parse(address).expect("a page's address");
         let granted: Option<&str> = Some("http://127.0.0.1:9000");
-        assert!(navigation_allowed(
-            &page("http://127.0.0.1:9000/#/runs"),
-            granted
-        ));
-        assert!(navigation_allowed(
-            &page("tauri://localhost/down.html"),
-            granted
-        ));
-        assert!(navigation_allowed(&page("tauri://localhost/down.html"), None));
+        assert_eq!(
+            link_decision(&page("http://127.0.0.1:9000/#/runs"), granted, false),
+            Navigation::Allow
+        );
+        assert_eq!(
+            link_decision(&page("tauri://localhost/down.html"), granted, false),
+            Navigation::Allow
+        );
+        assert_eq!(
+            link_decision(&page("tauri://localhost/down.html"), None, false),
+            Navigation::Allow
+        );
         for address in [
             "http://127.0.0.1:8765/#/runs",
             "https://example.org/",
             "http://localhost:9000/",
             "tauri://localhost/index.html",
+            // The address the UI is opened with, token and all, at an address that was not granted: denied, and
+            // the token goes nowhere.
+            "http://127.0.0.1:8765/#token=secret",
         ] {
-            assert!(!navigation_allowed(&page(address), granted), "{address}");
+            assert_eq!(
+                link_decision(&page(address), granted, false),
+                Navigation::Deny,
+                "{address}"
+            );
         }
+        // A new window's web link is the default browser's, its fragment left behind; another kind is refused.
+        assert_eq!(
+            link_decision(&page("https://example.org/page#part"), granted, true),
+            Navigation::OpenOutside
+        );
+        assert_eq!(
+            outside_url(&page("https://example.org/page#token=secret"))
+                .expect("a web address")
+                .as_str(),
+            "https://example.org/page"
+        );
+        assert_eq!(
+            link_decision(&page("file:///etc/passwd"), granted, true),
+            Navigation::Deny
+        );
+        assert!(outside_url(&page("file:///etc/passwd")).is_none());
         // The old address is given no microphone either, once the daemon has moved.
         assert!(matches!(
             permission_for(
