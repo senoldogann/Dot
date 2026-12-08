@@ -4179,6 +4179,13 @@ class Store:
         await self._db.commit()
 
     @_writing
+    async def set_run_goal(self, run_id: str, goal: str) -> None:
+        """The words of a run no model works: the owner's spoken line of a Talk call, which grows as it is heard and is
+        stored as it settles (item 2883)."""
+        await self._db.execute("UPDATE runs SET goal = ? WHERE id = ?", (goal, run_id))
+        await self._db.commit()
+
+    @_writing
     async def set_run_model(self, run_id: str, model: str, effort: Effort | None) -> None:
         """The model a run works on from now on (a standby model, once its own model cannot answer) and the reasoning
         level it asks that model for (``None``: the configured default)."""
