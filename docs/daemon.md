@@ -1581,6 +1581,9 @@ dotx service uninstall   # stop the daemon and remove the job
   While the service stays running on the same commit, the same deploy-check task polls hourly and runs
   `check_daily_canary` once every 24 hours (`health.canary_at`, item 2934), catching upstream provider or CLI
   breakages early and notifying you under "Günlük kontrolde Dot'ta sorun var" if a required check or the canary fails.
+  A round that fails with a Dot error, a database error or an OS error (the store's key-value table, a full disk) is
+  logged (`daily_canary_round_failed`) and the next hourly round runs, so one error no longer ends the daily check until
+  the next restart (item 2944).
 - **A run restarts the daemon with `dotx service restart --when-idle`, never with a launchd job of its own** (item 441;
   the shell tool's description tells the model so). A run that merged a change of Dot's own code wants the daemon
   restarted once it has ended, and restarting at once would cut the run itself off. A run you started reaches
