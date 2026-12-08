@@ -24,7 +24,8 @@ The sidebar opens with your **Bots**, as the phone's home lists them (item 2256)
 latest activity. A group chat shows two of a team's bots' faces and its name, to its page; a bot has its face and its name, and the unread dot,
 to its conversation. A row shows nothing else (the owner's ask of 2026-12-08): where a bot or a group chat stands (Needs you
 or Working…, item 2277) is its face's, and its name for a screen reader says it, with the unread. The section folds. Under them it lists your chats (the conversation threads) as one list, newest activity first, the pinned ones
-above it, and a chat opens at its latest run. A chat is a row of two lines (items 1327 and 2872): its agent's **face** (item 2256, where two letters stood until then: 20 px,
+above it, and a chat opens at its latest run, with its own row alone marked as the page's: its bot's or its group's row is
+not marked with it (item 2879), while a group chat's own page marks that group's row. A chat is a row of two lines (items 1327 and 2872): its agent's **face** (item 2256, where two letters stood until then: 20 px,
 still, living while its run works; a group chat's two of its bots' faces) and name, with the dot of an unread chat at the right,
 and the chat's title under them, in the heavier weight, on one line cut by an ellipsis. A chat whose title is its agent's
 name, or that has none, shows the name once. That is all a row shows (the owner's ask of 2026-12-08): no age, no last words,

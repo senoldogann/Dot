@@ -40,7 +40,7 @@ import { buildSettingsNav } from "./settingsnav.js";
 import { deleteBot, removeTeam } from "./botremoval.js";
 import { botRow, teamRow, withMenu } from "./sidebots.js";
 import { chatPins, toggleChatPin } from "./chatpins.js";
-import { agentsReadOnLive, askedChats, botChats, botEntries, hasUnread, listedAndHome, needsOwner, ordinaryUnread, ownersKey, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
+import { agentsReadOnLive, askedChats, botChats, botEntries, hasUnread, listedAndHome, needsOwner, openOwnerKey, ordinaryUnread, ownersKey, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
 import { onLifecycle, onLiveRead, readFailed } from "./state.js";
@@ -874,16 +874,9 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       paintLists();
     }
   }
-  // The bot or the group chat whose chat is open, whose row is marked as the page's.
-  function openOwner() {
-    const open = routeTab === "runs" ? ((chats ?? []).find((chat) => chat.id === routeThreadId) ?? null) : null;
-    const openTeam = routeTab === "teams" ? (/^#\/teams\/([A-Za-z0-9_-]+)/.exec(location.hash)?.[1] ?? null) : null;
-    const leadsTeam = open !== null && open.team !== null && open.team !== undefined && open.team.id === open.actor_id;
-    if (openTeam !== null || leadsTeam) {
-      return `group:${openTeam ?? open.actor_id}`;
-    }
-    return open === null ? null : `bot:${open.actor_id ?? DOT_ID}`;
-  }
+  // The group chat whose own page is open, whose row is marked as the page's. A chat that is open is marked by its own row
+  // alone, never by its bot's or its group's as well (item 2879).
+  const openOwner = () => openOwnerKey(routeTab, location.hash);
   /** An item of the one list: a chat, a bot or a group chat (`row` is its chat or its entry). */
   const chatItem = (chat) => ({ kind: "chat", row: chat, at: chat.updated_at });
   const ownerItems = ({ bots, groups }) => [
