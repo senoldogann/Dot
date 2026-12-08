@@ -586,6 +586,25 @@ def attachment_summary(files: Sequence[StoredAttachment]) -> list[JsonValue]:
     return [{"id": file.id, "name": file.name, "kind": file.kind, "size": file.size} for file in files]
 
 
+# The event that says a run read a message of the owner's that reached it while it worked (item 2945), with the reaction
+# the pages draw on that message as Dot's chip: the owner sees their words were taken in, as a chat shows a message
+# seen. It follows the message's ``steer`` event, and the pages put it on that message.
+STEER_SEEN_EVENT: str = "steer_seen"
+SEEN_REACTION: str = "👋"
+
+
+def steer_seen_by_the_run(sent: UserInput) -> bool:
+    """Whether the run that reads ``sent`` has seen a message of the owner's (item 2945): their own words, as a message
+    or a spoken one. The answer to a question a run left has its own line, a note of Dot's (a helper's report, a work
+    order, a note about the owner's reaction) is no message of theirs, and none of these get the mark."""
+    return sent.owners_own() and sent.vouches and not sent.answers_question and sent.question_id is None
+
+
+def steer_seen_event() -> JsonObject:
+    """The ``steer_seen`` event: the reaction a page draws on the message the run just read."""
+    return {"reaction": SEEN_REACTION}
+
+
 def steer_event(sent: UserInput, tainted: bool) -> JsonObject:
     """The ``steer`` event of ``sent``, a message that reached a run: its text and the attachments it came with. A
     message of the owner clears the run's taint (:func:`dotagent.agent.gate.tainted_after`); one that vouches for

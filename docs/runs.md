@@ -1020,6 +1020,14 @@ nor is a run no message of yours started (a schedule's firing, a watcher's look,
 a background command's note), whose 👍 would stand on words you never wrote; an agent's own run keeps it as it keeps
 `finish` and `ask_user`.
 
+**Seen (item 2945).** A message you send while a run works gets a 👋 on its bubble once the run has read it, at its next
+step: the run's `steer_seen` event (`{"reaction": "👋"}`), emitted right after the message's own `steer` event, once for
+each message of yours that it reads, as a chat shows a message seen. It is the same small round badge as the reactions
+above, its name for a screen reader "Reacted 👋: seen, the task read your message", drawn live and on the earlier turn.
+It is no `react` of the model, so it never uses up that one, and a 👍 or 👀 the model puts later takes its place. A note
+of Dot's (a helper's report, a work order, the note of a reaction of yours), the answer to a question a run left and a
+message that reaches the run too late to be read get none.
+
 ## Tools
 
 | Area            | Tools                                                                                                              |
