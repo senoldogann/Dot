@@ -97,10 +97,14 @@ async def test_the_same_key_makes_one_chat_through_the_route(tmp_path: Path) -> 
             first, again = await http.post(url, json=body), await http.post(url, json=body)
             other = await http.post(url, json={**body, "key": _OTHER_KEY})
             short = await http.post(url, json={**body, "key": "short"})
+            origin = await http.get(f"/api/threads/{first.json()['thread_id']}/branched-from")
+            none = await http.get(f"/api/threads/{source.id}/branched-from")
         assert (first.status_code, again.status_code, other.status_code, short.status_code) == (201, 200, 201, 422)
         assert first.json()["created"] is True and again.json()["created"] is False and again.json()["runs"] == 1
         assert first.json()["thread_id"] == again.json()["thread_id"] != other.json()["thread_id"]
         assert first.json()["run_id"] == again.json()["run_id"]
+        assert origin.json() == {"thread_id": source.id, "title": "Plan the garden", "run_id": runs[0].id}
+        assert none.status_code == 200 and none.json() is None
         chats: set[str] = {thread.id for thread in await store.list_threads(100)}
         assert chats == {source.id, first.json()["thread_id"], other.json()["thread_id"]}
         # A call that finds the chat it made deleted makes it anew.

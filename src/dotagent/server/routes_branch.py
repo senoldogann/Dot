@@ -8,7 +8,7 @@ from dotagent.server import UI_SOURCE
 from dotagent.server.context import ServerContext
 from dotagent.server.views import BranchRequest
 from dotagent.store.db import Store
-from dotagent.store.models import BranchedChat
+from dotagent.store.models import BranchedChat, BranchOrigin
 
 
 def branch_router(ctx: ServerContext) -> APIRouter:
@@ -27,5 +27,13 @@ def branch_router(ctx: ServerContext) -> APIRouter:
         if not made.created:
             response.status_code = 200
         return made
+
+    @router.get("/threads/{thread_id}/branched-from")
+    async def branched_from(thread_id: str) -> BranchOrigin | None:
+        """Where the chat came from when it was started from an answer (the pages' "From <chat>" link): the source
+        chat by its name now and the answer's run; ``null`` for any other chat and once the source is deleted; 404 for
+        no chat."""
+        await store.get_thread(thread_id)
+        return await store.branch_origin(thread_id)
 
     return router
