@@ -648,7 +648,6 @@ TR: dict[str, str] = {
     "Code": "Kod",
     "Files": "Dosyalar",
     "Helpers": "Yardımcılar",
-    "Queue": "Sıraya al",
     "Queued": "Sırada",
     "Remove": "Kaldır",
     "Send now": "Şimdi gönder",
@@ -1586,10 +1585,6 @@ TR: dict[str, str] = {
     "The Mac's screen capture did not start; trying again.": "Mac'in ekran kaydı başlamadı; yeniden deneniyor.",
     "Synced folder": "Eşitlenen klasör",
     "Password manager": "Parola yöneticisi",
-    # C2: the composer's long-press menu while a run works.
-    "Steer now": "Şimdi yönlendir",
-    "Interrupt what the agent is doing": "Ajanın yaptığı işin arasına gir",
-    "Start after the current turn": "Bu tur bitince başlar",
     # D2: a stored step's thinking, folded to its word (item 1904).
     "Thought": "Düşünce",
     # W4: message actions, run-end card, drafts, run inspector (items 1815-1818).
