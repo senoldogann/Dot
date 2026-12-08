@@ -119,6 +119,47 @@ final class ReducerTests: XCTestCase {
         XCTAssertEqual(ids.filter { $0 == "th:run_a:1" }.count, 1, "one thought row: \(ids)")
     }
 
+    // MARK: A Talk call's spoken line (item 2886)
+
+    private func heard(_ text: String, final: Bool = false, run: String = "run_a") -> StreamFrame {
+        .live(EventRecord(id: 0, runId: run, ts: 0, kind: "heard", data: ["text": .string(text), "final": .bool(final)]))
+    }
+
+    /// The Mac writes the owner's line down as they speak (`heard`, id 0): the chat shows it as the run's goal, growing,
+    /// until the run ends; the work line says nothing while the line is not settled.
+    func testTheOwnersSpokenLineGrowsInPlaceOfTheGoalAndEndsWithTheRun() {
+        var (chat, connection): (ChatProjection, Int) = live(revision: 5, runs: [record("run_a", status: "running", at: 1)])
+        chat = ChatReducer.frame(chat, .event(event(10, "run_a", "run_queued", ["goal": .string("what is"), "parent_run_id": .null])), connection: connection).0
+        chat = ChatReducer.frame(chat, .event(event(11, "run_a", "run_started", ["model": .string("m"), "parent_run_id": .null])), connection: connection).0
+        chat = ChatReducer.frame(chat, heard("what is the"), connection: connection).0
+        chat = ChatReducer.frame(chat, heard("what is the weather"), connection: connection).0
+        XCTAssertEqual(chat.heard["run_a"], HeardLine(text: "what is the weather", settled: false))
+        func ownerText() -> String? {
+            transcript(of: chat, pending: [], mode: .showAll, streaming: true, context: .none).compactMap { item -> String? in
+                if case .owner(let id, let text, _, _) = item, id == "u:run_a" { text } else { nil }
+            }.first
+        }
+        XCTAssertEqual(ownerText(), "what is the weather", "the line so far stands in the goal's place")
+        XCTAssertNil(workNow(of: chat, run: "run_a", stopping: false), "nothing works on a line still being spoken")
+        chat = ChatReducer.frame(chat, heard("what is the weather today", final: true), connection: connection).0
+        XCTAssertEqual(chat.heard["run_a"]?.settled, true)
+        XCTAssertEqual(ownerText(), "what is the weather today")
+        XCTAssertEqual(workNow(of: chat, run: "run_a", stopping: false), .typing, "once the line is settled the run is Dot's turn")
+        chat = ChatReducer.frame(chat, .event(event(12, "run_a", "run_finished", ["status": .string("done"), "result": .string("It is sunny.")])), connection: connection).0
+        XCTAssertNil(chat.heard["run_a"], "the ended run says its goal, which the store holds")
+        chat = ChatReducer.frame(chat, heard("late words"), connection: connection).0
+        XCTAssertNil(chat.heard["run_a"], "a late event brings nothing back to an ended run")
+    }
+
+    func testAHeardEventWithNoWordsAndABreakLeaveNothingHeld() {
+        var (chat, connection): (ChatProjection, Int) = live(revision: 5, runs: [record("run_a", status: "running", at: 1)])
+        chat = ChatReducer.frame(chat, heard("   "), connection: connection).0
+        XCTAssertTrue(chat.heard.isEmpty)
+        chat = ChatReducer.frame(chat, heard("hello"), connection: connection).0
+        XCTAssertEqual(chat.heard["run_a"]?.text, "hello")
+        XCTAssertTrue(ChatReducer.broke(chat, connection: connection).heard.isEmpty, "a break drops the live line: the view brings the goal")
+    }
+
     func testAnUnknownKindMovesTheCursorAndDrawsNothing() {
         var (chat, connection): (ChatProjection, Int) = live(revision: 5, runs: [record("run_a", status: "running", at: 1)])
         let message: SSEMessage = SSEMessage(

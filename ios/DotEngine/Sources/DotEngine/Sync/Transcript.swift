@@ -414,6 +414,8 @@ struct RunInputs: Equatable {
     let timeline: TimelineMark
     let writing: String?
     let thinking: LiveThought?
+    /// The owner's spoken line of a Talk call while the run is open (item 2886), in place of its goal.
+    let heard: HeardLine?
     let helpers: [HelperView]
     let schedules: [ChatSchedule]
     let shown: [EventRecord]
@@ -500,11 +502,11 @@ private func builtRuns(of chat: ChatProjection, streaming: Bool, context: Transc
         let delegated: [String] = delegatedRuns(of: run.id, helpers: helpers)
         let inputs: RunInputs = RunInputs(
             run: run, timeline: TimelineMark(chat.runs[run.id]), writing: streaming ? chat.writing[run.id] : nil,
-            thinking: streaming ? chat.thinking[run.id] : nil, helpers: own, schedules: schedules, shown: shown[run.id] ?? [], context: context,
+            thinking: streaming ? chat.thinking[run.id] : nil, heard: chat.heard[run.id], helpers: own, schedules: schedules, shown: shown[run.id] ?? [], context: context,
             delegated: delegated.map { TimelineMark(chat.runs[$0]) }, reported: own.map(\.runId).filter(reported.contains))
         if let kept: MemoRun = memo.runs[run.id], kept.inputs == inputs { return kept }
         let rows: [Built] = runItems(
-            run, timeline: chat.runs[run.id], writing: inputs.writing, thinking: inputs.thinking, schedules: schedules,
+            run, timeline: chat.runs[run.id], writing: inputs.writing, thinking: inputs.thinking, heard: inputs.heard, schedules: schedules,
             shownEvents: inputs.shown, context: context)
         // The pictures of the run and of the runs it delegated to, as far as the chat holds their events.
         let events: [EventRecord] = ([run.id] + delegated).flatMap { chat.runs[$0]?.events ?? [] }
@@ -707,8 +709,8 @@ func routineTitle(goal: String, schedules: [ChatSchedule]) -> String {
 }
 
 private func runItems(
-    _ run: RunRecord, timeline: RunTimeline?, writing: String?, thinking: LiveThought?, schedules: [ChatSchedule],
-    shownEvents: [EventRecord], context: TranscriptContext
+    _ run: RunRecord, timeline: RunTimeline?, writing: String?, thinking: LiveThought?, heard: HeardLine? = nil,
+    schedules: [ChatSchedule], shownEvents: [EventRecord], context: TranscriptContext
 ) -> [Built] {
     // A run a helper's report started (item 1351) begins with Dot's note, not the owner's words; one a routine started
     // with the routine's row.
@@ -717,7 +719,7 @@ private func runItems(
         ? .helperReport(id: "u:\(run.id)", text: helperReportWords(run.goal))
         : routineSources.contains(run.source)
             ? .automation(id: "u:\(run.id)", title: routineTitle(goal: run.goal, schedules: schedules), prompt: run.goal)
-            : .owner(id: "u:\(run.id)", text: messageWords(run.goal), delivery: nil, files: [])
+            : .owner(id: "u:\(run.id)", text: heard?.text ?? messageWords(run.goal), delivery: nil, files: [])
     // A run that follows the owner's reaction (item 844) draws no message of the owner's: the reaction stands on its message.
     // Nor does an agent's first meeting (item 993, source `welcome`): its goal is Dot's words to the agent, and the agent
     // speaks first (item 1881).
