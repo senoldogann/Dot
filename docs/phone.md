@@ -215,6 +215,8 @@ check from the simulator with no Google key. The same by hand:
    2465: it stands in the one **Hidden (N)** row at the end of the list, which opens them with Unhide and a tap that
    opens the bot; its schedules, watchers and runs go on, as the toast says, with Undo, and while one of its chats waits
    on the owner it stays in sight; the flag is the Mac's, `POST /api/agents/{id}/hide|unhide`, the same on the web; a
+   group chat's row hides the same way (a swipe, or Hide in its menu), with the flag on its team, `POST
+   /api/teams/{id}/hide|unhide`, item 2882, and stands in the same Hidden list; a
    chat list's rows swipe the same way, to the left for Hide where they offered Delete, which stays in the row's menu
    with its confirmation, the hidden chats behind the list's own **Hidden (N)** row, `PATCH /api/threads/{id}`
    `hidden`, sent through the outbox and shown at once), "+" making a new agent that greets in its chat (from its name, what it
