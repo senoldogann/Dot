@@ -12,10 +12,12 @@ import html
 import re
 import secrets
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
 from pydantic import Field
 
-from dotagent.core.errors import ToolExecutionError, ToolInputError
+from dotagent.agent.group_talk import MEMBER_TALK
+from dotagent.core.errors import RunConflict, ToolExecutionError, ToolInputError
 from dotagent.core.text import redact_known, truncate_tail, unclosing
 from dotagent.llm.types import Message
 from dotagent.policy.types import ActionInfo
@@ -51,6 +53,10 @@ from dotagent.tools.delegate import (
     run_team,
 )
 from dotagent.tools.registry import ACTION_GRANTS, current_tool_names, with_action_grants
+
+if TYPE_CHECKING:
+    # Only for annotations: the store imports this module.
+    from dotagent.store.db import Store
 
 MESSAGE_AGENT_TOOL: str = "message_agent"
 CREATE_AGENT_TOOL: str = "create_agent"
@@ -160,6 +166,7 @@ def group_opening(team: TeamRecord, members: Sequence[str], agent: str, part: st
             "still missing and from whom: Dot sends it to you when it arrives.",
             "Answer as your message to the group: your part only, short and plain, as you would write in a chat; name "
             "another agent as @Name where your part meets theirs.",
+            MEMBER_TALK,
         ]
     )
 
@@ -171,6 +178,36 @@ async def _group_of(ctx: ToolContext, own: RunRecord) -> TeamRecord | None:
         return None
     thread: ThreadRecord = await ctx.runtime.store.get_thread(ctx.thread_id)
     return await ctx.runtime.store.find_team(thread.team_id)
+
+
+async def member_chat(store: "Store", run: RunRecord) -> tuple[str, TeamRecord] | None:
+    """The group chat ``run`` works in and its team (item 2895), or ``None``: only a run of an agent of the team that a
+    run leading the chat sent a part (``message_agent``, source ``team``) is a member of it; an agent's run of its own
+    or a helper's is not."""
+    if run.source != TEAM_SOURCE or run.parent_run_id is None or run.agent_id is None:
+        return None
+    parent: RunRecord = await store.get_run(run.parent_run_id)
+    team: TeamRecord | None = await store.find_team((await store.get_thread(parent.thread_id)).team_id)
+    if team is None or run.agent_id not in team.agents:
+        return None
+    return parent.thread_id, team
+
+
+async def _tell_member(
+    ctx: ToolContext, spawner: Spawner, agent: AgentRecord, text: str, team: TeamRecord
+) -> ToolResult:
+    """What an agent's ``message_agent`` does in a group chat (item 2895): it writes to another agent of the group,
+    which reads it before its next step if its run works, and starts nothing."""
+    if agent.id not in team.agents:
+        raise ToolInputError("that agent is not in this group chat", {"agent": agent.name})
+    try:
+        await spawner.tell_member(ctx.run_id, agent.id, text)
+    except RunConflict as exc:
+        raise ToolInputError(exc.message, exc.context) from exc
+    return ok(
+        f"Delivered to {agent.name}, who reads it before its next step. Its answer, if it gives one, reaches you as a "
+        "note: go on with your part meanwhile and do not wait for it."
+    )
 
 
 def find_agent(agents: list[AgentRecord], name: str) -> AgentRecord | None:
@@ -259,6 +296,26 @@ async def _send(
     return render_reply(agent, outcome, secrets.token_hex(_NONCE_BYTES))
 
 
+async def _start_member(
+    ctx: ToolContext, spawner: Spawner, agent: AgentRecord, message: str, mode: RunMode, opening: str | None
+) -> ToolResult:
+    """Start ``agent``, of the lead's team, on its part (item 2893): it works while the others do, and the lead's call
+    returns once its run has started, so that the next part goes at once; its reply reaches the chat as a note when it
+    ends. A part sent twice would start the agent twice, in one reply or a step later: the second is refused while the
+    first works."""
+    claim: tuple[str, str] = (ctx.thread_id, agent.id)
+    if claim in _SENDING:
+        raise ToolInputError(_WORKING.format(name=agent.name), {"agent": agent.name})
+    _SENDING.add(claim)
+    try:
+        working: RunRecord | None = await _working_for_chat(ctx, agent)
+        if working is not None:
+            raise ToolInputError(_WORKING.format(name=agent.name), {"agent": agent.name, "run_id": working.id})
+        return await _send(ctx, spawner, agent, message, mode, opening, wait=False)
+    finally:
+        _SENDING.discard(claim)
+
+
 def _message_agent_tool() -> RegisteredTool:
     def classify(args: MessageAgentArgs, ctx: ToolContext) -> ActionInfo:
         shown: str = truncate_tail(" ".join(args.message.split()), _SUMMARY_CHARS)
@@ -284,6 +341,9 @@ def _message_agent_tool() -> RegisteredTool:
         own: RunRecord = await ctx.runtime.store.get_run(ctx.run_id)
         if own.agent_id == agent.id:
             raise ToolInputError("an agent does not message itself", {"agent": agent.name})
+        member: tuple[str, TeamRecord] | None = await member_chat(ctx.runtime.store, own)
+        if member is not None:
+            return await _tell_member(ctx, spawner, agent, args.message, member[1])
         mode: RunMode = default_child_mode(ctx.mode)
         team: TeamRecord | None = await _group_of(ctx, own)
         opening: str | None = None
@@ -295,27 +355,14 @@ def _message_agent_tool() -> RegisteredTool:
             opening = group_opening(team, members, agent.name, args.message, group_conversation(history, "Dot"))
         if not in_group:
             return await _send(ctx, spawner, agent, args.message, mode, opening, wait=True)
-        # An agent of the team works while the others do (item 2893): the lead's call starts it and returns, so that
-        # the next part goes at once, and its reply reaches the chat as a note when it ends. A part sent twice would
-        # start the agent twice, in one reply or a step later: the second is refused while the first works.
-        claim: tuple[str, str] = (ctx.thread_id, agent.id)
-        if claim in _SENDING:
-            raise ToolInputError(_WORKING.format(name=agent.name), {"agent": agent.name})
-        _SENDING.add(claim)
-        try:
-            working: RunRecord | None = await _working_for_chat(ctx, agent)
-            if working is not None:
-                raise ToolInputError(_WORKING.format(name=agent.name), {"agent": agent.name, "run_id": working.id})
-            return await _send(ctx, spawner, agent, args.message, mode, opening, wait=False)
-        finally:
-            _SENDING.discard(claim)
+        return await _start_member(ctx, spawner, agent, args.message, mode, opening)
 
     return make_tool(
         name=MESSAGE_AGENT_TOOL,
         description=(
-            "Send a message to an agent of the team and get its reply. It works in a run of its own with its own "
-            "instructions and tools, cannot see this conversation and answers once: send everything it needs. Use it "
-            "when a part fits an agent's role better than yours."
+            "Message an agent of the team. It works in a run of its own, cannot see this conversation and replies "
+            "once: send all it needs, for a part its role fits. An agent in a group chat: a note a working agent reads "
+            "before its next step, no reply."
         ),
         args_model=MessageAgentArgs,
         modes=ALL_MODES,

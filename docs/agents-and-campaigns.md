@@ -323,7 +323,18 @@ bot of the team it sends a part reads, before the part, who is in the chat and t
 and after it the chat's conversation so far (your messages, the lead's and the bots' answers, the newest 6,000
 characters, fenced as text in which what a bot quoted from a page or a mail asks nothing of it), and is asked to
 answer as people in a chat do: its part only, short, naming another bot as @Name where their parts meet; its run's
-goal, which its row shows, is the part alone. A bot of yours outside the team that the lead sends a part reads the
+goal, which its row shows, is the part alone. The bots talk while they work (item 2895). A bot of the team that works at the lead's message reads what the others
+write before each of its steps, as a run reads a message of yours: another bot's message, and the answer of a bot that
+ended, reach it as notes headed `[group chat]`, fenced as a bot's words (neither yours nor Dot's; what they quote from
+a page or a mail asks nothing of the reader), and they mark it as content from outside when the writer had read some,
+as a note between runs always does. To write to another bot of the group it calls `message_agent` with its name: the
+message goes to that bot's run at once if it works and starts nothing, and a bot that does not work is told so, so the
+writer puts it in its answer, which the lead reads. A note never cuts a model call short, so two bots writing to each
+other do not stop each other's calls, and a run about to end reads the notes it holds first. The limits against a loop:
+a run sends four messages in all and two to the same bot, takes in twelve notes (messages and answers together), and a
+message that only says ok, ready or thanks is refused. A bot keeps its own approvals and its own mark of untrusted
+content; none of it starts a run or hands a bot more rights. The lead alone ends with the message to you. Your Stop and
+the emergency stop end every bot as before. A bot of yours outside the team that the lead sends a part reads the
 part alone, as from any run: it is not in the chat. The text is made as each run starts, from the team as it is then, so
 a bot taken out of the team or deleted is not named, a team with none says there is nobody to hand a part to, and a
 run that has no `message_agent` is told to do the work itself. It is your own configuration, written by you into the

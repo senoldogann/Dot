@@ -49,7 +49,10 @@ def _send(name: str) -> ScriptedCall:
 
 
 def _member(name: str, works_s: int = _WORKS_S) -> list[ScriptedTurn]:
-    return [_turn("shell", {"command": f"sleep {works_s}"}), _finish(f"{name} is done.")]
+    """An agent's part: it works ``works_s`` seconds, then finishes. An agent that ends says its answer to those still
+    at work (item 2895), which read it before they end and finish once more for each of the others."""
+    done: ScriptedTurn = _finish(f"{name} is done.")
+    return [_turn("shell", {"command": f"sleep {works_s}"}), *(done for _ in _NAMES)]
 
 
 class _Cast:

@@ -136,6 +136,9 @@ class UserInput(FrozenModel):
     # A note of Dot's from another run (a chat's note, a work order, a helper's answer: item 974), which is no sign that
     # the owner is there, as their own message, answer or reaction is.
     of_dot: bool = False
+    # A note from another agent of a group chat (item 2895), which the run reads between its steps and which never cuts
+    # a model call short; a run about to end reads it first. Its ``steer`` event says ``of_peer`` for the pages.
+    of_peer: bool = False
     # The helper whose report the note is (item 1686), which its ``steer`` event names; ``None`` for any other.
     helper_run_id: str | None = None
     # The work order whose note to its lead this is (item 2451), which its ``steer`` event carries; else ``None``.
@@ -211,11 +214,12 @@ class RunInbox(asyncio.Queue[UserInput]):
         it is read leaves it for the run's end to keep."""
         return self._order[0]
 
-    def asks(self) -> bool:
+    def asks(self, *, at_end: bool = False) -> bool:
         """Whether the inbox holds a message that asks the step under way to give way: any but a note about a reaction
         that asks nothing (item 586), which is read at the next step and is not worth a step given up, nor one more
-        step when the run is about to end."""
-        return any(item.reaction != "quiet" for item in self._order)
+        step when the run is about to end. A note from another agent of a group chat (item 2895) gives way to nothing
+        either, but a run about to end (``at_end``) reads it first: it holds what an agent wrote to it."""
+        return any(item.reaction != "quiet" or (at_end and item.of_peer) for item in self._order)
 
     async def arrival(self) -> None:
         """Return once the inbox holds a message that asks the step to give way (:meth:`asks`)."""
@@ -605,6 +609,7 @@ def steer_event(sent: UserInput, tainted: bool) -> JsonObject:
         # A note of Dot's from another run, and a helper's report among them (item 1686), typed for the clients
         # that draw it as Dot's row rather than read its words.
         **({"of_dot": True} if sent.of_dot else {}),
+        **({"of_peer": True} if sent.of_peer else {}),
         **({} if sent.helper_run_id is None else {"source": "helper_report", "helper_run_id": sent.helper_run_id}),
         **({} if sent.work_report is None else {"source": WORK_REPORT_SOURCE, **sent.work_report.model_dump()}),
         **({} if sent.task_result is None else {"source": TASK_RESULT_SOURCE, **sent.task_result.model_dump()}),

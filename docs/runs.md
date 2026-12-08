@@ -1633,7 +1633,13 @@ going (a ninth is refused before it is launched). A part sent to an agent that s
 refused. The replies are held two seconds (`GROUP_REPORT_GRACE_S`) so that agents that end together are told in one
 run, and each note says which agents still work. Your Stop of the chat also ends the helpers a lead that ended done
 left at work, which it did not before. A `message_agent` outside a group chat, or to an agent that is not in the
-team, and a `dotx` command's, wait as they did. Calls of `fan_out` and the work orders keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
+team, and a `dotx` command's, wait as they did. 
+An agent of a group chat that works at the lead's message keeps `message_agent` (item 2895), the one delegated run that
+does: for it the tool writes to another agent of the group, whose run reads the message as a note before its next step
+(`steer` event with `of_peer: true` and `reaction: "quiet"`, so that no model call gives way to it and a run about to
+end reads it first), starts no run, and is refused when the other does not work, when it says nothing (ok, ready,
+thanks), or past four messages a run, two to one agent, or twelve notes taken in. An agent that ends done says its
+answer to the agents of the chat still at work the same way. Calls of `fan_out` and the work orders keep waiting as before. The helper of a run of one of your agents carries the agent's id (item 553): its tools are those the
 agent is bound to, as its parent's are, and its prompt holds the agent's instructions. A step it hands to you, or a
 question for your yes, that nobody answers in time is kept where its parent keeps them, with `[policy] unanswered =
 "park"` (item 485, [Autonomy](autonomy.md#autonomy-approvals-goal-mode-and-the-end-of-a-run)): your answer goes to the

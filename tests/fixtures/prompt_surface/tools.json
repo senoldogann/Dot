@@ -2124,7 +2124,7 @@
     }
   },
   {
-    "description": "Send a message to an agent of the team and get its reply. It works in a run of its own with its own instructions and tools, cannot see this conversation and answers once: send everything it needs. Use it when a part fits an agent's role better than yours.",
+    "description": "Message an agent of the team. It works in a run of its own, cannot see this conversation and replies once: send all it needs, for a part its role fits. An agent in a group chat: a note a working agent reads before its next step, no reply.",
     "name": "message_agent",
     "parameters": {
       "additionalProperties": false,

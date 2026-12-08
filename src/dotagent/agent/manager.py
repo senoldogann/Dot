@@ -37,6 +37,7 @@ from dotagent.agent.command_run import run_command_firing
 from dotagent.agent.first_text import measures_first_text, record_first_text
 from dotagent.agent.first_words import tell_first_words, tells_first_words
 from dotagent.agent.gate import HANDBACK_EVENT, TAINT_EVENTS, TAKEOVER_EVENT, RunGate, tainted_after
+from dotagent.agent.group_talk import PeerLedger, answer_note, is_chatter, message_note
 from dotagent.agent.held_notes import dismiss_held_note, save_held_note
 from dotagent.agent.helper_reports import (
     HELPER_RELEASED_EVENT,
@@ -255,7 +256,7 @@ from dotagent.tools.delegate import DELEGATE_SOURCE
 from dotagent.tools.groups import group_of, groups_of
 from dotagent.tools.meta import ASK_USER_TOOL, MID_RUN_KEY
 from dotagent.tools.registry import tools_for_mode
-from dotagent.tools.team import TEAM_SOURCE
+from dotagent.tools.team import TEAM_SOURCE, member_chat
 
 log = get_logger(__name__)
 # The calls of a run whose arguments the trace of its notes reads (item 1715), the newest.
@@ -787,6 +788,8 @@ class RunManager:
         self._left_claims: dict[str, Callable[[str], Awaitable[None]]] = {}
         # The runs the owner was told of past the hop limit, so that a fan-out from one tells them once (item 1741).
         self._hop_told: set[str] = set()
+        # The notes the agents of a group chat sent each other and took in, by run (item 2895).
+        self._peers: PeerLedger = PeerLedger()
         # The runs at work that other processes (dotx commands) drive, as the relay saw them last
         # (:meth:`relay_elsewhere`).
         self._elsewhere: frozenset[str] = frozenset()
@@ -2664,6 +2667,116 @@ class RunManager:
             )
         except asyncio.QueueShutDown as exc:
             raise RunConflict("the run is not active", {"run_id": run_id}) from exc
+
+    def peer_note(self, run_id: str, text: str, taints: bool) -> None:
+        """Hand the running agent ``run_id`` a note from another agent of its group chat (item 2895), which it reads
+        before its next step as it reads a steer, and a run about to end reads first (:meth:`RunInbox.asks`). It is
+        Dot's words around an agent's, which no one's instruction: it clears no mark and says nothing to the reviewer,
+        and it never cuts a model call short, so that two agents writing to each other do not abort each other's
+        calls. ``taints`` marks the reading run when the writer read content third parties can author. Refused like a
+        steer to a run that has ended."""
+        handle: RunHandle = self._handle(run_id)
+        try:
+            handle.inbox.put_nowait(
+                UserInput(
+                    text=text,
+                    files=(),
+                    question_id=None,
+                    vouches=False,
+                    said="",
+                    reaction="quiet",
+                    taints=taints,
+                    of_dot=True,
+                    of_peer=True,
+                )
+            )
+        except asyncio.QueueShutDown as exc:
+            raise RunConflict("the run is not active", {"run_id": run_id}) from exc
+
+    async def _live_members(self, chat_id: str, *, besides: str) -> list[RunRecord]:
+        """The runs of agents working in the group chat ``chat_id`` in this process now, other than ``besides``."""
+        store: Store = self._runtime.store
+        found: list[RunRecord] = []
+        for handle in list(self._handles.values()):
+            if handle.parent_run_id is None or handle.run_id == besides:
+                continue
+            run: RunRecord = await store.get_run(handle.run_id)
+            member: tuple[str, TeamRecord] | None = await member_chat(store, run)
+            if member is not None and member[0] == chat_id and run.status in WORKING_STATUSES:
+                found.append(run)
+        return found
+
+    async def tell_member(self, from_run_id: str, to_agent_id: str, text: str) -> None:
+        """Write ``text`` from the run ``from_run_id`` to the agent ``to_agent_id`` of the same group chat (item 2895):
+        the agent's run that works reads it before its next step. Starts nothing: an agent that does not work is told
+        so, and the writer puts it in its answer, which the lead reads. Refused, with a ``RunConflict``, a message that
+        says nothing (:func:`is_chatter`) and what the limits of :class:`PeerLedger` keep (a run's messages, those to
+        one agent, the notes a run takes in)."""
+        store: Store = self._runtime.store
+        sender: RunRecord = await store.get_run(from_run_id)
+        member: tuple[str, TeamRecord] | None = await member_chat(store, sender)
+        if member is None or sender.agent_id is None:
+            raise RunConflict(
+                "only an agent working in a group chat writes to another agent here", {"run_id": from_run_id}
+            )
+        if is_chatter(text):
+            raise RunConflict(
+                "that message says nothing the other does not know (ok, ready, thanks): write what it needs, or write "
+                "nothing and go on with your part",
+                {"run_id": from_run_id},
+            )
+        names: str = (await store.get_agent(to_agent_id)).name
+        target: RunRecord | None = next(
+            (run for run in await self._live_members(member[0], besides=from_run_id) if run.agent_id == to_agent_id),
+            None,
+        )
+        if target is None:
+            raise RunConflict(
+                f"{names} does not work now: its answer is in the group already or goes to Dot. Put what it needs in "
+                "your answer, which the lead reads",
+                {"run_id": from_run_id, "agent": names},
+            )
+        refusal: str | None = self._peers.refusal(from_run_id, to_agent_id, target.id)
+        if refusal is not None:
+            raise RunConflict(refusal, {"run_id": from_run_id, "agent": names})
+        writer: str = (await store.get_agent(sender.agent_id)).name
+        tainted: bool = (held := self._handles.get(from_run_id)) is not None and held.gate.tainted
+        self.peer_note(target.id, message_note(writer, text), tainted)
+        self._peers.sent(from_run_id, to_agent_id, target.id)
+        log.info("agent_told", run_id=from_run_id, to_run_id=target.id, chat_id=member[0])
+
+    async def _share_member_answer(self, run: RunRecord, answer: str) -> None:
+        """An agent of a group chat ended done and said ``answer`` in the group (item 2895): the agents of the chat that
+        still work read it as a note before their next step, as the lead reads it in the reply, so that a part that
+        waited on this result has it. A run that has taken in as many notes as it may does not."""
+        store: Store = self._runtime.store
+        member: tuple[str, TeamRecord] | None = await member_chat(store, run)
+        if member is None or run.agent_id is None or not answer.strip():
+            return
+        note: str = answer_note((await store.get_agent(run.agent_id)).name, answer)
+        tainted: bool = await self._ended_tainted(run.id)
+        for other in await self._live_members(member[0], besides=run.id):
+            if not self._peers.has_room(other.id):
+                continue
+            try:
+                self.peer_note(other.id, note, tainted)
+            except RunConflict:
+                continue
+            self._peers.took(other.id)
+
+    async def _after_recorded_end(self, run: RunRecord, status: RunStatus, result: str) -> None:
+        """What a run's recorded end leaves to do: its trace of notes (:meth:`_trace_notes`) and, for an agent of a
+        group chat that ended done, its answer to the agents that still work (:meth:`_share_member_answer`, item
+        2895). What goes wrong in the sharing is logged: the run's end is recorded and the lead reads its reply all
+        the same."""
+        await self._trace_notes(run.id, result)
+        self._peers.forget(run.id)
+        if status != "done" or self._stopping:
+            return
+        try:
+            await self._share_member_answer(run, result)
+        except Exception:
+            log.exception("member_answer_not_shared", run_id=run.id)
 
     async def note_chat(self, thread_id: str, note: ChatNote) -> str | None:
         """Hand ``note`` to the run at work in the chat ``thread_id`` (item 957), the chat's own run before a helper's,
@@ -6125,7 +6238,7 @@ class RunManager:
         # its run, and the chat's queue moves on all the same, once the run no longer holds the chat.
         try:
             if recorded:
-                await self._trace_notes(run.id, result)
+                await self._after_recorded_end(run, status, result)
             if not self._stopping:
                 # The tabs the run left (items 696 and 2152) close, unless it ended needing the owner in one of them.
                 # Before the queue moves on, so that the chat's next run starts tidy, and never in another chat's tabs.
