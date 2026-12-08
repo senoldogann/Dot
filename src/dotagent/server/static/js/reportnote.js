@@ -22,6 +22,32 @@ export function reportNote(reported) {
 }
 
 /**
+ * Whether `reported` is a member's reply in a group chat that a page draws as the member's own message (item 2912): a
+ * group chat's bot, named, with its id for its face.
+ * @param {import("./helperreport.js").HelperReport} reported
+ */
+export function isMemberMessage(reported) {
+  return reported.group && reported.agentId !== null && reported.agentName !== null;
+}
+
+/**
+ * A member's late reply in a group chat (item 2912), as its own message: the bot's face and name over its words, drawn
+ * with the chat's Markdown and file chips as a bot's answer is, where before a grey folded line, "A helper reported
+ * back", stood. Dot's next words wear Dot's face after it, as after anyone else's.
+ * @param {import("./helperreport.js").HelperReport} reported a report `isMemberMessage` says is a member's
+ */
+export function memberMessage(reported) {
+  const name = reported.agentName ?? "";
+  return el(
+    "article",
+    { class: "answer member-message", "aria-label": name },
+    el("span", { class: "turn-face" }, actorFace(reported.agentId ?? DOT_ID, "idle", null)),
+    el("div", { class: "member-name" }, name),
+    prose(reported.report),
+  );
+}
+
+/**
  * A work order that came back to the run that gave it (item 2451): one folded line, "Research Desk finished: … · waits
  * for review", that opens to the agent's own words, without the note's words to the model nor its fence. The line is
  * laid out as the chat's other cards (item 2760): the face of the bot that worked on it (Dot's for a report written

@@ -3,8 +3,9 @@ one, on a served daemon with chats, agents, schedules and notes.
 
 On a phone, a touch screen of a phone's width, on every page and in the open sidebar:
 
-- no text is under 13 px, and at least nine characters in ten are 15 px or more (the body is 16 px, as iOS's own);
-  code keeps the size chosen for it, 13 px, and is held to the first alone;
+- no text is under 13 px, and at least 85 characters in a hundred are 15 px or more (the body is 16 px, as iOS's own;
+  a message's foot, its time and a step's line are the phone's 13 px since item 2778); code keeps the size chosen for
+  it, 13 px, and is held to the first alone;
 - nothing that is tapped is under 32 by 32 px, but a link inside a line of text (item 401: 36 px buttons, 40 px rows
   of the conversation, 32 px for what sits in a line);
 - a step's duration shows without a hover, and a tap anywhere on a setting's row turns its switch.
@@ -14,6 +15,8 @@ text 13 or 14 px, the switch 34 by 20 px and most controls under 32 px. The mode
 """
 
 # Test-change: A phone-style tool row opens the recorded call, with no duration shown in the heading.
+# Test-change: the share of 15 px text is 85 in a hundred, not 90: the one scale of item 2778 sets the foot of a
+# message, its time, a step's line and the sidebar's counts at the phone's 13 px.
 
 import asyncio
 import time
@@ -60,7 +63,7 @@ _SETTINGS: tuple[str, ...] = (
 # A phone's text: nothing under the least size, and at least the share of the characters at the reading size or more.
 _LEAST_PX: float = 13.0
 _READ_PX: float = 15.0
-_READ_SHARE: float = 0.9
+_READ_SHARE: float = 0.85
 # The least side of what a finger taps (item 401): a phone's buttons are 36, a row of the conversation 40, and what sits
 # in a line, such as a chip or a way to a page, 32.
 _FINGER_PX: float = 32.0

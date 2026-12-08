@@ -18,7 +18,7 @@ from typing import Literal
 import pytest
 from playwright.async_api import Browser, Locator, Page, async_playwright, expect
 
-import dotagent.browser.login as login
+import dotagent.browser.channels as channels
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
 from dotagent.runtime import Runtime, build_runtime, close_runtime
@@ -92,12 +92,14 @@ async def _served(home: Path) -> AsyncIterator[tuple[Runtime, str]]:
 
 
 def _make_home(tmp_path: Path) -> tuple[Path, Path]:
-    """A Dot home whose browser is Dot's own Chrome, hidden, and the program that stands in for a plain Chrome."""
+    """A Dot home whose browser is Dot's own Chrome, hidden, and the program that stands in for a plain Chrome: inside a
+    ``Google Chrome.app`` of a folder that stands for /Applications (:data:`channels.APPLICATIONS`), where the sign-in
+    window looks for the Chrome app of its channel (item 2774)."""
     home: Path = tmp_path / "home"
     home.mkdir()
     (home / "config.toml").write_text("[browser]\nheadless = true\n", encoding="utf-8")
-    stand_in: Path = tmp_path / "chrome" / "Google Chrome"
-    stand_in.parent.mkdir()
+    stand_in: Path = tmp_path / "applications" / "Google Chrome.app" / "Contents" / "MacOS" / "Google Chrome"
+    stand_in.parent.mkdir(parents=True)
     stand_in.write_text(_STAND_IN, encoding="utf-8")
     stand_in.chmod(0o755)
     return home, stand_in
@@ -141,7 +143,7 @@ async def test_the_browser_card_opens_dots_profile_to_sign_in_and_follows_the_wi
     home, stand_in = await asyncio.to_thread(_make_home, tmp_path)
     monkeypatch.setenv("DOT_HOME", str(home))
     monkeypatch.setenv("DOT_CHROME_DIR", str(tmp_path / "users-chrome"))
-    monkeypatch.setattr(login, "_CHROME_BINARY", stand_in)
+    monkeypatch.setattr(channels, "APPLICATIONS", tmp_path / "applications")
     async with _served(home) as (runtime, address), async_playwright() as playwright:
         port: int = int(address.rpartition(":")[2])
         # Dot's own Chrome is open, as after a run that browsed.

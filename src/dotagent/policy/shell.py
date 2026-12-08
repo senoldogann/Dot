@@ -542,6 +542,19 @@ _CODE_HOST_READS: frozenset[str] = frozenset(
     {"view", "list", "ls", "status", "diff", "checks", "search", "browse", "clone", "download", "checkout", "watch"}
 )
 _CODE_HOST_SENDS: frozenset[str] = frozenset({"-f", "-F", "--field", "--raw-field", "--input"})
+# Code-host subcommands that post publicly in the owner's name (item 2927): carry ``public_post`` alongside ``upload``
+# so voice runs and ask/auto modes guard them as public posts.
+_CODE_HOST_POSTS: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("pr", "comment"),
+        ("pr", "create"),
+        ("pr", "review"),
+        ("issue", "comment"),
+        ("issue", "create"),
+        ("release", "create"),
+        ("gist", "create"),
+    }
+)
 _GIT_CLONE_VALUES: frozenset[str] = frozenset(
     {
         "-b",
@@ -3118,6 +3131,8 @@ def _assess_code_host(command: str, args: list[str]) -> Finding:
     else:
         sends = bool(words) and not _CODE_HOST_READS.intersection(words[:2])
     if sends:
+        if len(words) >= 2 and (words[0], words[1]) in _CODE_HOST_POSTS:
+            return _fetching("high", ("upload", "public_post"), f"{command} {words[0]} {words[1]} posts on a code host")
         return _fetching("medium", ("upload",), f"{command} changes something on a code host")
     return _fetching("low", (), f"{command} reads from a code host")
 

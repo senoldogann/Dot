@@ -208,7 +208,8 @@ async def _one_size(
     await expect(chips).to_have_count(1)
     await page.get_by_role("button", name="Start", exact=True).click()
     await expect(page).to_have_url(re.compile(r"#/runs/run_"))
-    await expect(page.locator(".bubble.user")).to_contain_text("See the attached file.")
+    # The bot's one chat (item 2608) keeps the earlier sizes' sends above this one, so the new message is the last.
+    await expect(page.locator(".bubble.user").last).to_contain_text("See the attached file.")
 
     # On a run at work an empty box makes the send its Stop; a long paste leaves the box empty and the send a send.
     await page.goto(f"{address}/#/runs/{working.id}")

@@ -8072,6 +8072,14 @@ summary::-webkit-details-marker {
   grid-column: 2;
 }
 
+/* A member's late reply in a group chat (item 2912): its name over its words, which are the answer's bubble. */
+.member-name {
+  margin-bottom: var(--space-1);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-title);
+}
+
 .answer-alert {
   display: flex;
   align-items: center;

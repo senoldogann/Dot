@@ -1031,7 +1031,7 @@ a background command's note), whose 👍 would stand on words you never wrote; a
 | Browser         | `browser_open`, `browser_snapshot`, `browser_find`, `browser_links`, `browser_read_text`, `browser_requests`, `browser_extract` (item 714), `browser_captcha` (the human check in front of the page, [Captchas](captcha.md)), `browser_action_save` and `browser_action_run` (a chat's browser steps kept as a site action and replayed, item 2638), `browser_console` and `browser_viewport` (item 746), `browser_wait_text`, `browser_act`, `browser_eval`, `browser_scroll`, `browser_screenshot`, `browser_upload`, `browser_back`, `browser_new_tab`, `browser_switch_tab`, `browser_close_tab`, `browser_create_login` (item 740), `browser_extension_load`, `browser_extension_list` and `browser_extension_remove` (item 2322), and, while 1Password is connected or the vault holds a login, `browser_logins` and `browser_fill_login` (items 493 and 621) |
 | Vault           | `vault_contacts` (item 621): the contact details you saved in Settings › Vault and the billing address of each card, for a run to type where a form asks; it never shows a password, a card number, an expiry or a security code (a card is kept, and no tool of a run fills it) |
 | Video           | `watch_video` (item 1212, tool group `video`): a video file or a link, as frames with their moments and a transcript by the minute ([Watching videos](video.md)) |
-| Pictures        | `generate_image` (item 1969, tool group `images`): a PNG saved in the workspace and shown in the chat, drawn by Dot's browser from an SVG or HTML the run writes, or a photo from Google's picture model on the owner's `GOOGLE_API_KEY` ([Making pictures](image-generation.md)) |
+| Pictures        | `generate_image` (item 1969, tool group `images`): a PNG saved in the workspace and shown in the chat, drawn by Dot's browser from an SVG or HTML the run writes, a photo from Google's picture model on the owner's `GOOGLE_API_KEY`, or an edit of a picture the owner attached (`image`, item 2911) by the same model ([Making pictures](image-generation.md)) |
 | Proof           | `add_proof` (item 1853, tool group `proof`): a command that must exit 0 before the run counts as done ([Autonomy](autonomy.md)) |
 | Scopes          | `scope_add`, `scope_list` (item 2215): a bug bounty program's scope registered by the run, and the owner's hosts and the scopes listed ([Recon](recon.md)) |
 | Recon           | `recon` (item 776): the addresses, TLS certificate, HTTP headers and technology of a site, and with `depth = "ports"` the open ports of a host in `[recon] owned_hosts` or a registered scope ([Recon](recon.md)) |
@@ -1632,7 +1632,10 @@ segment reads **N members at work** and stays after the lead's run ended, as lon
 a phone the Agents sheet of a group chat leads with "N members are working at the same time" while two or more work.
 A call of `message_agent` (item 2263) is released the same way, by your own message only (a note of Dot's from another run
 does not release it): the agent is not stopped, and its reply reaches the chat as a note that names the agent when it
-ends (item 2717). The lead of a group chat is released from its `message_agent` calls to the team's agents at once
+ends (item 2717). The web and Dot Next draw that reply by where it came: in a group chat it stands as the member's own message
+(item 2912: the member's face and name over its report, drawn as Markdown with the files it names as chips, its event
+says `group: true`); in any other chat it stays the one quiet folded line "Scout reported back", which opens to the
+report. The lead of a group chat is released from its `message_agent` calls to the team's agents at once
 (item 2893, as `delegate` with `wait` false is): each returns when the agent's run has started, so the agents work
 side by side whether the lead sends their parts in one step or in several, and the chat keeps at most eight of them
 going (a ninth is refused before it is launched). A part sent to an agent that still works on one of the chat is
