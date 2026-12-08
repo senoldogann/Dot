@@ -1,6 +1,6 @@
 """The forms that open in a dialog (item 615), on a phone: each is a sheet of the window's width standing on the
 window's foot, with its head, its fields and its foot inside the window and no wider than it, the buttons of its foot on
-the screen: on the narrowest iPhone and the owner's in WebKit and on a Pixel in Chrome. With the keyboard up, and the
+the screen: on the narrowest iPhone and the owner's in WebKit and on a Pixel in Chromium. With the keyboard up, and the
 page panned as iOS 26 leaves it, the sheet's foot stands on what is seen, above the keyboard, and its fields scroll.
 
 No network and no model service is used: the model is a scripted one."""
@@ -151,9 +151,7 @@ async def test_every_form_is_a_sheet_that_fits_the_phone_with_its_foot_in_view(
     own_home: Path, mac_at_rest: None, tmp_path: Path, engine: str, device: str
 ) -> None:
     async with _served(own_home) as address, async_playwright() as playwright:
-        browser: Browser = await getattr(playwright, engine).launch(
-            **({"channel": "chrome"} if engine == "chromium" else {}), headless=True
-        )
+        browser: Browser = await getattr(playwright, engine).launch(headless=True)
         try:
             context = await browser.new_context(**playwright.devices[device], reduced_motion="reduce")
             await context.add_init_script("sessionStorage.setItem('dot.opened', '1')")

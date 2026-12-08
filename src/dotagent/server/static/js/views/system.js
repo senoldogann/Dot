@@ -26,6 +26,7 @@ import {
 import { copyText, dateTimeFull, duration, el } from "../dom.js";
 import { engageFailsafe, releaseFailsafe } from "../failsafe.js";
 import { saveAssistant } from "../assistant.js";
+import { levelLabel } from "../efforts.js";
 import { dotName, NAME_CHARS } from "../face.js";
 import { OWNER_CHARS, ownerName, shownOwner } from "../presence.js";
 import { icon } from "../icons.js";
@@ -48,6 +49,7 @@ import {
 } from "../panels.js";
 import { voiceLanguage } from "../readaloud.js";
 import { approvalLabel } from "../runmodes.js";
+import { statusWord } from "../statuswords.js";
 import { t, UI_LANGUAGE_KEY, UI_LANGUAGES, uiLanguage, tCount } from "../i18n.js";
 import { removePref, writePref } from "../prefs.js";
 import { getSnapshot, onChange, refresh } from "../state.js";
@@ -132,7 +134,7 @@ function statusGroups(status) {
     {
       title: t("views.system.whatItWorksWith"),
       rows: [
-        entry(t("views.system.scheduler"), status.scheduler_running ? "running" : "stopped"),
+        entry(t("views.system.scheduler"), status.scheduler_running ? statusWord("running") : "stopped"),
         entry(
           t("views.system.phoneNotifications"),
           status.notifications === "down" ? "stopped" : status.notifications === "ok" ? "watching" : "off",
@@ -147,7 +149,7 @@ function statusGroups(status) {
       title: t("views.system.models"),
       rows: [
         entry(t("views.system.mainModel"), status.models.main),
-        entry(t("views.system.reasoningEffort"), orDash(status.models.effort)),
+        entry(t("views.system.reasoningEffort"), status.models.effort === null || status.models.effort === "" ? NOT_SET : levelLabel(status.models.effort)),
       ],
     },
   ];
@@ -774,7 +776,8 @@ const DETAIL_SHOWN = 180;
 
 /** What a check found, its first lines alone when it says much, with the button that shows the rest. */
 function healthDetail(text) {
-  const detail = el("span", { class: "health-detail" }, text);
+  // The one finding the daemon words as a bare status of a permission ("granted"): the catalogue has its words.
+  const detail = el("span", { class: "health-detail" }, text === "granted" ? t("views.system.granted") : text);
   if (text.length <= DETAIL_SHOWN) {
     return detail;
   }
@@ -1573,7 +1576,7 @@ function buildBrowser(isDisposed, head) {
     const portLabel = view.port === null ? "" : t("views.system.portPort", { port: view.port });
     const stands = attachStanding(view);
     facts.replaceChildren(
-      entry("Chrome", view.chrome_running ? "running" : t("views.system.notRunning")),
+      entry("Chrome", view.chrome_running ? statusWord("running") : t("views.system.notRunning")),
       entry(t("views.system.remoteDebugging"), view.remote_debugging ? `on${portLabel}` : "off"),
       entry(t("views.system.dotSConnection"), stands === null ? (view.connected ? "connected" : t("views.system.notConnected")) : stands.word),
       entry(t("views.system.connectTimeout"), `${view.attach_timeout_s} s`),
@@ -1931,7 +1934,7 @@ export function mountSystem(root, ctx) {
     if (status === null || snapshot.stream !== "live") {
       tiles.daemon.set("warn", snapshot.stream === "live" ? "Reading" : "Not answering", "");
     } else {
-      tiles.daemon.set("ok", "Running", `For ${duration(Math.max(0, Date.now() / 1000 - status.started_at))}`);
+      tiles.daemon.set("ok", t("timeline.rowRunning"), `For ${duration(Math.max(0, Date.now() / 1000 - status.started_at))}`);
     }
   }
 

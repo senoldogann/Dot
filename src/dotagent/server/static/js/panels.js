@@ -7,10 +7,10 @@ import { explain } from "./errors.js";
 import { icon } from "./icons.js";
 import { rowsShown, rowsToggle } from "./panelrows.js";
 import { readPref, writePref } from "./prefs.js";
+import { statusWord } from "./statuswords.js";
 import { attempt, detailsFold } from "./ui.js";
 import { t } from "./i18n.js";
 
-const STATUS_LABEL = { blocked: "waiting", ending: t("panels.savingTheEnd") };
 const FOLD_KEY_PREFIX = "dot.fold.";
 
 // The settings page that holds a page of its own (views/settings.js, item 1336): its head is the settings' own, so the
@@ -197,7 +197,7 @@ export function errorPanel(error, retry) {
 
 /** The badge for the status of a run; a run that waits for an approval reads "waiting". */
 export function statusBadge(status) {
-  return el("span", { class: `badge s-${status}` }, STATUS_LABEL[status] ?? status);
+  return el("span", { class: `badge s-${status}` }, statusWord(status));
 }
 
 /**

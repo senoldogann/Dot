@@ -3,7 +3,7 @@
 // Fri at 18:30), as the loop line over the composer and the mark of a chat in the sidebar say them, in the interface's
 // language (i18n.js). Pure, so that it runs under Node without a page.
 
-import { t, uiLocale } from "./i18n.js";
+import { t, uiLanguage, uiLocale } from "./i18n.js";
 
 // A day alone by its name ("on Mondays at 09:00"), days together by their short names, so that the time after them
 // stays in sight on a phone's line (item 592: "on Mondays, Wednesdays and Frid…" lost it).
@@ -104,6 +104,20 @@ export function lastMoment(at, now) {
   const when = new Date(at * 1000);
   const time = HOUR_MINUTE.format(when);
   return DAY_KEY.format(when) === DAY_KEY.format(new Date(now * 1000)) ? time : `${DAY_MONTH.format(when)} ${time}`;
+}
+
+// A moment as the daemon writes it for the owner's list of schedules (item 778): "Mon 2026-12-07 03:43".
+const STAMP = /^[A-Z][a-z]{2}(?= (\d{4})-(\d{2})-(\d{2}) )/;
+
+/** A moment the daemon wrote ("Mon 2026-12-07 03:43") with its weekday in the interface's language ("Pzt 2026-12-07
+ * 03:43"); English keeps it as it is written, and text that is no such moment is returned as it is. */
+export function stampWords(stamp) {
+  const found = uiLanguage() === "en" ? null : STAMP.exec(stamp);
+  if (found === null) {
+    return stamp;
+  }
+  const day = new Date(Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3])));
+  return `${new Intl.DateTimeFormat(uiLocale(), { weekday: "short", timeZone: "UTC" }).format(day)}${stamp.slice(3)}`;
 }
 
 /** When a schedule that runs once runs (`at`, seconds), in few words (items 1178 and 1179), from `now` (seconds too):
