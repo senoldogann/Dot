@@ -437,24 +437,30 @@ struct DotNoteRow: View {
     }
 }
 
-/// A helper's report (item 2329): one line, "A helper reported back", under Dot's face; a tap opens the report as the
-/// helper wrote it. Folded at first, as a step is: the report is for the run that asked, and the answer that follows it
-/// says what came of it.
+/// A helper's report (item 2329): one line, "A helper reported back" under Dot's face, or "Scout reported back" under
+/// the bot's own when a bot's reply is the report (item 2899); a tap opens the report as the helper wrote it, drawn with
+/// the chat's Markdown. Folded at first, as a step is: the report is for the run that asked, and the answer that follows
+/// it says what came of it.
 struct HelperReportRow: View {
-    let text: String
+    let report: HelperReport
+    let look: AgentLook?
     @Environment(\.disclosureToggled) private var disclosureToggled: @MainActor () -> Void
     @State private var open: Bool = false
 
     var body: some View {
+        let head: String = helperReportHead(report)
         VStack(alignment: .leading, spacing: Space.xs) {
             Button {
                 open.toggle()
                 disclosureToggled()
             } label: {
                 HStack(spacing: Space.xs) {
-                    DotFace(size: 18)
-                    Text(String(localized: "A helper reported back", comment: "Chat: a helper that worked in the background brought its report; tap to read it"))
-                        .textRole(.footnote).foregroundStyle(Tone.secondary)
+                    if let agentId = report.agentId {
+                        BotFace(id: agentId, look: look, size: 18)
+                    } else {
+                        DotFace(size: 18)
+                    }
+                    Text(head).textRole(.footnote).foregroundStyle(Tone.secondary)
                     Spacer(minLength: Space.xs)
                     Symbol(name: open ? "chevron.up" : "chevron.down", context: .chevron).foregroundStyle(Tone.glyph)
                 }
@@ -464,9 +470,11 @@ struct HelperReportRow: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isButton)
             .accessibilityValue(open ? String(localized: "Open", comment: "VoiceOver: a folded row is open") : String(localized: "Folded", comment: "VoiceOver: a folded row is closed"))
+            .accessibilityIdentifier("helperReport.head")
             if open {
-                AnswerBody(markdown: text, writing: false)
+                AnswerBody(markdown: report.report, writing: false)
                     .padding(.leading, 18 + Space.xs)
+                    .accessibilityIdentifier("helperReport.body")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -518,6 +526,15 @@ struct WorkReportRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+}
+
+/// The folded line of a helper's report (item 2899), the web's `reportNote` title: the bot's name when a bot's reply is
+/// the report, else "A helper".
+func helperReportHead(_ report: HelperReport) -> String {
+    guard let name = report.agentName else {
+        return String(localized: "A helper reported back", comment: "Chat: a helper that worked in the background brought its report; tap to read it")
+    }
+    return String(localized: "\(name) reported back", comment: "Chat: a bot's reply to a message came after the call returned; the argument is the bot's name; tap to read it")
 }
 
 /// The folded line of a work order that came back (item 2451), the web's `workReportHead`: the agent, the order's title and

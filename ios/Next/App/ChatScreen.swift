@@ -613,8 +613,8 @@ struct ChatScreen: View {
             .swipeToQuote(text, quote: quoteMessage)
         case .note(_, let text):
             DotNoteRow(text: text)
-        case .helperReport(_, let text):
-            HelperReportRow(text: text)
+        case .helperReport(_, let report):
+            HelperReportRow(report: report, look: report.agentId.flatMap { lookOf($0, in: model.agents) })
         case .workReport(_, let report):
             WorkReportRow(report: report, look: report.agentId.flatMap { lookOf($0, in: model.agents) })
         case .taskResult(_, let shown):

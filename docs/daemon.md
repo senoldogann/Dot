@@ -348,7 +348,10 @@ item 1187 the dialogs' own Cancel, Close and question before dropping what was t
 sheet and the buttons of a block of code and of a table. Item 1977 brought the rest: every page of Settings, the first
 conversation, the cards that ask (an approval, a question, a secret), the composer and the notes between steps are in
 Turkish too, and `tests/js/i18n-literals.test.js` fails for a line of English that a module writes in its code and that
-reaches the screen (`tests/js/i18n-exempt.json` names the few lines only the program reads, each with its reason). What
+reaches the screen (`tests/js/i18n-exempt.json` names the few lines only the program reads, each with its reason). A word
+the daemon sends as a bare name the page says in the language of its own catalogue (item 2901, issue 1931): a run's status
+(`done`, `running`, `cancelled`) on its badge, a schedule's last status, the scheduler and Chrome rows, a reasoning level,
+`granted` and a one-time schedule's "Once, Mon 2026-12-07 03:43", whose weekday takes the language. What
 the daemon writes itself and sends as data (the descriptions of the agent templates, of the search engines, of the
 connectors and of the plugins in the gallery, a macOS tool's message) is English still. The markdown
 in the box shows as it reads (item 207):

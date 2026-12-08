@@ -499,6 +499,17 @@
         }
       }
     },
+    "%@ reported back": {
+      "comment": "Chat: a bot's reply to a message came after the call returned; the argument is the bot's name; tap to read it",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ raporunu getirdi"
+          }
+        }
+      }
+    },
     "%@ reviewed the team %@": {
       "comment": "Manager review: who reviewed and when; the second argument is a span such as 2 hours ago",
       "localizations": {
