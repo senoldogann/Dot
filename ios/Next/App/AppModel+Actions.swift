@@ -17,6 +17,12 @@ extension AppModel {
         await write { api throws(DaemonRequestError) in try await api.rewind(run: run, files: files) }
     }
 
+    /// New chat from here (item 2864): a chat of its own that holds the chat up to and including the answer of `run`; the
+    /// same `key` for the same answer is the one chat, so a tap that is sent again makes no second.
+    func newChatFromHere(thread: String, run: String, key: String) async -> Result<BranchedChat, SettingsFailureBox> {
+        await write { api throws(DaemonRequestError) in try await api.branch(thread: thread, run: run, key: key) }
+    }
+
     /// Retry (item 1185): the rewind, then the message again with the chat's choices, in the chat the rewind left.
     func retry(run: RunRecord, files: RewindFiles, choices: ChatChoices?) async -> Result<RetryOutcome, SettingsFailureBox> {
         switch await editFromHere(run: run.id, files: files) {

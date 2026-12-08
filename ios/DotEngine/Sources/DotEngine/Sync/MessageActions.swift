@@ -132,6 +132,40 @@ public func runOfEndCard(_ itemId: String) -> String? {
     itemId.hasPrefix("e:") ? String(itemId.dropFirst(2)) : nil
 }
 
+/// The run a run's final answer belongs to (`r:<run>`); `nil` for an answer inside a run's work (`a:`), one being written
+/// (`w:`) or any other row. Only a final answer starts a chat (item 2864).
+public func runOfFinalAnswer(_ itemId: String) -> String? {
+    itemId.hasPrefix("r:") ? String(itemId.dropFirst(2)) : nil
+}
+
+/// Whether the answer of `run` can start a chat of its own (New chat from here, item 2864; the web's `canBranch`,
+/// `branchrules.js`): a finished answer of the chat's own, in a chat that is no task of another, not a helper's, nor one
+/// that failed or was stopped, as the daemon holds (`store/branching.py`). Pure.
+public func canStartChat(from run: RunRecord, in thread: ThreadRecord) -> Bool {
+    run.status == "done" && run.parentRunId == nil && thread.laneOf == nil
+}
+
+/// The keys of New chat from here's calls: one per answer, kept until its call went through, so that a tap sent again
+/// after a failure is the same call and makes one chat, never two (the daemon answers a repeated key with the chat it
+/// made). Pure.
+public struct BranchKeys: Sendable {
+    private var kept: [String: String] = [:]
+    private let make: @Sendable () -> String
+
+    public init(make: @escaping @Sendable () -> String = { UUID().uuidString }) { self.make = make }
+
+    /// The key of the call for the answer of `run`: the same until `done`.
+    public mutating func key(for run: String) -> String {
+        if let key: String = kept[run] { return key }
+        let key: String = make()
+        kept[run] = key
+        return key
+    }
+
+    /// The call for `run` went through: a later tap is a new call.
+    public mutating func done(_ run: String) { kept[run] = nil }
+}
+
 /// What the owner may do with a message of theirs: Edit from here and Retry need a chat that can go back to before it
 /// (`rewindable`), a message of their own in a run of the chat's own (not a helper's), and no run at work in the chat
 /// (the daemon refuses a rewind under a working run).

@@ -18,6 +18,7 @@
 // it belongs on, a closed fold with the file and the reason (`GET /api/skills/left-out`, item 1405).
 
 import { api, query } from "../api.js";
+import { addToDraft, NEW_CHAT_DRAFT } from "../composer.js";
 import { customizeHead } from "../customizehead.js";
 import { ago, clip, el, foldSearch, } from "../dom.js";
 import { icon } from "../icons.js";
@@ -516,6 +517,22 @@ function skillCard({ name, description, mark, facts, actions, have, haveMark = "
   );
 }
 
+/**
+ * Try (item 2863): the buttons of a skill that has an example prompt, none for one without. Pressing it puts the example into
+ * the box of a new chat as an unsent draft (after what is typed there) and opens that chat, to read, change and send.
+ */
+function tryActions(skill) {
+  if (typeof skill.example !== "string" || skill.example === "") {
+    return [];
+  }
+  const button = el("button", { class: "btn ghost sm", type: "button", title: t("views.skills.tryTitle"), "aria-label": t("views.skills.tryName", { name: skill.name }) }, t("views.skills.try"));
+  button.addEventListener("click", () => {
+    addToDraft(NEW_CHAT_DRAFT, skill.example);
+    location.hash = "#/runs";
+  });
+  return [button];
+}
+
 /** The mark `mark` (an icon's name) of a skill on its quiet tile, in the tile's ink (item 946). */
 function skillTile(mark) {
   return el("span", { class: "skill-mark", "aria-hidden": "true" }, icon(mark));
@@ -824,7 +841,7 @@ export function mount(root) {
     const copies = imported();
     const own = palette.skills.filter((skill) => OWN_SOURCES.has(skill.source) && !copies.has(skill.name) && matches(skill.name, skill.description));
     const ownCards = own.map((skill) =>
-      skillCard({ name: skill.name, description: skill.description, mark: skillMark(skill), facts: factsOf([], [skill.source === "home" ? t("views.skills.inDotSSkillsFolder") : t("views.skills.inAFolderInDot")]), actions: [], have: t("views.skills.installed") }),
+      skillCard({ name: skill.name, description: skill.description, mark: skillMark(skill), facts: factsOf([], [skill.source === "home" ? t("views.skills.inDotSSkillsFolder") : t("views.skills.inAFolderInDot")]), actions: tryActions(skill), have: t("views.skills.installed") }),
     );
     const importedCards = [...copies.values()]
       .filter((skill) => matches(skill.name, skill.description))
@@ -832,7 +849,8 @@ export function mount(root) {
         const remove = el("button", { class: "btn ghost sm", type: "button" }, t("views.skills.remove"));
         remove.addEventListener("click", () => attempt(async () => foundChanged(await removeImported(skill))));
         const from = skill.gone ? t("views.skills.importedFromAgentWhichNo", { agent: skill.agent }) : t("views.skills.importedFromAgent", { agent: skill.agent });
-        return skillCard({ name: skill.name, description: skill.description, mark: IMPORTED_SKILL_MARK, facts: factsOf([], [from]), actions: [remove], have: t("views.skills.installed") });
+        const example = palette.skills.find((offered) => offered.name === skill.name)?.example;
+        return skillCard({ name: skill.name, description: skill.description, mark: IMPORTED_SKILL_MARK, facts: factsOf([], [from]), actions: [...tryActions({ name: skill.name, example }), remove], have: t("views.skills.installed") });
       });
     // Awake first, then those that rest, then the retired ones; each in the order the list gave.
     const rank = (skill) => (skill.retired ? 2 : skill.resting ? 1 : 0);
@@ -869,13 +887,13 @@ export function mount(root) {
       section(
         "builtin",
         t("views.skills.comesWithDot"),
-        builtin.map((skill) => skillCard({ name: skill.name, description: skill.description, mark: skillMark(skill), facts: factsOf([], [t("views.skills.comesWithDot")]), actions: [], have: t("views.skills.installed") })),
+        builtin.map((skill) => skillCard({ name: skill.name, description: skill.description, mark: skillMark(skill), facts: factsOf([], [t("views.skills.comesWithDot")]), actions: tryActions(skill), have: t("views.skills.installed") })),
       ),
       section(
         "plugins",
         t("views.skills.fromPlugins"),
         fromPlugins.map((skill) =>
-          skillCard({ name: skill.name, description: skill.description, mark: skillMark(skill), facts: factsOf([el("span", { class: "chip" }, skill.source.slice(PLUGIN_SOURCE.length))], []), actions: [], have: t("views.skills.installed") }),
+          skillCard({ name: skill.name, description: skill.description, mark: skillMark(skill), facts: factsOf([el("span", { class: "chip" }, skill.source.slice(PLUGIN_SOURCE.length))], []), actions: tryActions(skill), have: t("views.skills.installed") }),
         ),
       ),
     ];

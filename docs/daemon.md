@@ -21,44 +21,33 @@ page of their own.
 
 The sidebar opens with your **Bots**, as the phone's home lists them (item 2256): one list for bots and group chats
 (item 2721), Dot first, then the pinned ones, then those that need you, work or have an unread chat, then the rest by
-latest activity. A group chat shows two of a team's bots' faces and its name, to its page; a bot has its face, where it stands (Needs you,
-Working…, else its newest chat's last words), the age of that chat and the unread dot, to its conversation; a group
-chat's row says where the chats its team leads stand in the same words (item 2277), so a team at work shows as
-Working… there. The section folds. Under them it lists your chats (the conversation threads) as one list, newest activity first, the pinned ones
-above it, and a chat opens at its latest run. A chat is a row of three quiet lines (item 1327, after the reference
-app's): its agent's **face** (item 2256, where two letters stood until then: 20 px, still, living while its run works; a
-group chat's two of its bots' faces) and its name, with the run's age at the right; the chat's title under them, in the heavier
-weight, on one line cut by an ellipsis; and a last line that holds the mark of its loop, the team it is
-with, what it delegated and its last words (the answer of its latest run in plain words, or your message after "You:" while
-the run works; for a run its model's service stopped or that ended for a fault of Dot's, a few words of what stopped it (item 1981: "Stopped: Dot ran into a problem"); "Stopped" for a run you stopped, item 1980) and the dot of an unread chat; a chat at work or one that waits for you says so there instead (below). A chat is
-the team's when it leads it, else the agent's of its latest run, else Dot's. The mark of a chat's loop (item 580) is a small
-line icon of two arrows: a chat that asks again by itself, with a loop of `/loop` or a schedule a run of it made that goes
-on in it, wears it, and its tooltip and the row's name for a screen reader say how often and when next ("Loops every 30
-minutes, next 15:30", "Loops on Mon, Wed and Fri at 18:30, next Fri 18:30": a rhythm of days and times in words too, item
-590, days together by their short names, item 592); stopped, the loop takes its mark with it. The mark neither glows nor moves.
+latest activity. A group chat shows two of a team's bots' faces and its name, to its page; a bot has its face and its name, and the unread dot,
+to its conversation. A row shows nothing else (the owner's ask of 2026-12-08): where a bot or a group chat stands (Needs you
+or Working…, item 2277) is its face's, and its name for a screen reader says it, with the unread. The section folds. Under them it lists your chats (the conversation threads) as one list, newest activity first, the pinned ones
+above it, and a chat opens at its latest run. A chat is a row of two lines (items 1327 and 2872): its agent's **face** (item 2256, where two letters stood until then: 20 px,
+still, living while its run works; a group chat's two of its bots' faces) and name, with the dot of an unread chat at the right,
+and the chat's title under them, in the heavier weight, on one line cut by an ellipsis. A chat whose title is its agent's
+name, or that has none, shows the name once. That is all a row shows (the owner's ask of 2026-12-08): no age, no last words,
+no mark of a loop, a team or the helpers, and no word of where the run stands; the row's name for a screen reader still says
+them, how often a loop asks again and when next ("Loops every 30 minutes, next 15:30", item 580, 590 and 592), what it delegated
+(item 507), the state of the run and what waits. A chat is the team's when it leads it, else the agent's of its latest run, else Dot's.
 Each chat stands once (item 202), in the iPhone app's sections (item 1920): **Pinned** first, then **Needs you** (what
 waits for you), **Working** (what works), then the days, all in the list that scrolls. While its latest run works or waits
 for you, a chat leaves its day for Needs you or Working, and goes back once the run ends; a pinned chat stays under Pinned,
 saying there what it does. Working's label counts what works and folds it; Needs you has no fold and no count: a step that
 needs your answer is not folded out of sight. Working's fold is kept in that browser under a key of its own, so that one
-kept from before item 836 is not read as it. A chat at work says **Working…** in its last line, in place of its last words,
-still in the muted ink (a shimmer on every row at work redrew the list each frame), and wears at its right, in place of its age, the live mark: three 4 px dots that brighten
-in turn (still under reduced motion), as the iPhone app's rows do; when it was asked for is the mark's tooltip, and nothing
-in the row counts the seconds. What a chat delegated (item 507), the runs at work and those that ended, is one quiet count
-in its last line while it rests (the users mark and how many), and its name for a screen reader says how many there are.
-A chat whose run waits on its helpers says **Waiting for 2 helpers…** in its last line, in place of Working…, shimmering as
-the work line does, and a chat at rest with something still working for it (a helper let go, a command in the background,
-its loop) says **Waiting · ** and the first of them, quiet (item 2010, as the iPhone app's rows do; read from `GET
-/api/threads/view` beside the list, so a phone with no link shows what the list alone tells). Nothing hangs under the
+kept from before item 836 is not read as it. A chat at work wears its agent's face living (and says it works in its name for a screen reader); a chat whose run waits on
+its helpers, or that rests while something works for it (a helper let go, a command in the background, its loop), says so in
+that name too (item 2010; read from `GET /api/threads/view` beside the list, so a phone with no link shows what the list
+alone tells). Nothing hangs under the
 row: a click on it opens the chat, whose conversation and Lineage hold those runs. A run another run delegated stands under the
 chat its work came from, never as a row of its own, also once the run that delegated it has ended (item 1074: a work
 order's try outlives the lead's turn that gave it): that chat stands at work while it works, and the home's Today strip
 lists no such run either. A chat that waits for you (item 836) stands under Needs you as its own row with its menu: its
-last line says **Needs you** in the text's ink and the label's weight, its age stands at its right, and its name for a
-screen reader names each thing that waits (without the policy's reason for asking, item 1979) and how it waits. A chat
+name for a screen reader names each thing that waits (without the policy's reason for asking, item 1979) and how it waits. A chat
 that waits while its run goes on (a step kept for you, item 482) stands once, with what waits. What waits that is no
 listed chat's (a run whose chat is not listed) is a row of the same shape: its agent's face and
-name, what waits and **Needs you**. A search keeps what waits in sight, and its Enter and the arrows walk the rows in the
+name and what waits. A search keeps what waits in sight, and its Enter and the arrows walk the rows in the
 list's order as the search finds them. **Select** stands on the line of Pinned's label, or on a line of its own over the chats. The
 chats are one list under no day's heading, the latest activity first (item 2763; until then Today, Yesterday, Previous 7
 days and a folded **Settled** for the chats resting past a week).
@@ -176,8 +165,7 @@ Above the chats stand, while they have rows, what waits for you (the approvals a
 left or kept for you, and a run whose browser you took over) and what works (the runs going on, and a run delegated
 by another; a schedule about to fire is no work yet, and stands under the home's **Due
 today**, item 608), each a chat's row under a label, **Needs you** and **Working N** (items 836 and 2102); a row opens the run. A run at work that is no chat's latest run is drawn as a
-chat is (item 705): its agent's face and name over what it is, and the live mark where its age would stand and
-**Working…** in its last line. They are `GET
+chat is (item 705): its agent's face, living, and name over what it is. They are `GET
 /api/activity`, which carries the runs that ended today too, for the home's **Today** strip; the Activity page that
 showed it all is gone (item 364), and its address leads to the home. A run that ended shows how long
 it took and what it cost in tokens. The rows of what waits and what works, and the strip, follow the lifecycle
@@ -228,8 +216,8 @@ banner floats under the bar, so nothing on the page moves, and a page left out o
 out of sight. The daemon serves the pages as it read them when it started, hidden files
 left out (item 309): files changed on disk while it runs (a merge, a batch of work ported in) wait for its next start,
 so that a page never asks the daemon's API for a field or a route only a newer daemon has. A run delegated by another
-run stands in the sidebar as one count in the last line of the row of the run that delegated it, the users mark and how
-many (item 507; until item 1327 small faces, three at most), and the row's name says how many there are. In the chat, the delegated run has no line of the conversation while it
+run stands in the sidebar in the name, for a screen reader, of the row of the run that delegated it, which says how many
+there are (item 507; a count in the row's last line until item 2872, before it small faces, three at most). In the chat, the delegated run has no line of the conversation while it
 asks you nothing (item 2677): the helpers' part of the bar over the composer counts it and opens the Lineage, which
 leads to the run's own page.
 
@@ -1338,7 +1326,7 @@ keeps 12); only what floats casts a shadow (menus, dialogs, sheets and the panel
 icons of a 1.5 stroke against the interface's 1.75); the radii are a 0.5 rem scale, one token for each kind of box
 (`--radius-*` in `app.css`), and what is fully round takes `--radius-pill`, which is the one place that says what that is;
 the open row of the sidebar and the open tab of Settings are a flat tint of the ink, the row's name a step bolder; a
-chat's name and last line in the sidebar are cut with an ellipsis where they run out of room; motion has one calm easing
+chat's name in the sidebar is cut with an ellipsis where they run out of room; motion has one calm easing
 (`cubic-bezier(0.4, 0, 0.2, 1)`, no overshoot): a menu opens from 98 %, a sheet rises 16 px in 200 ms and a message you just sent
 180 ms, all still under reduced motion but for a fade; bold in an answer is 600 and its paragraphs wrap with no lone
 last word (`text-wrap: pretty`); section labels are sentence case; the facts of a row are spans a gap apart rather than one dotted

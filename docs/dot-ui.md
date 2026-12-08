@@ -268,6 +268,17 @@ what then leaves the Mac ([Safety](safety.md#what-leaves-this-mac)); it uses you
   the source `voice`, with the chat's own mode, model and approvals, queued behind a run at work there. The voice says
   each step as a fixed phrase for its kind ("Dot is reading a page"), never its arguments; when the run ends it says the
   gist of the answer (code, tables and links stay in the chat), and the chat holds the whole run as for a typed message.
+- **What you say and what Dot says are messages of the chat as they happen** (item 2883, `voice/talk_chat.py`). Each
+  exchange is a run of the chat of the source `voice`, in chat mode, that no model works: your spoken line is its goal
+  (the daemon's `heard` events carry the line while it grows, the speech as it was written down so far, and the line
+  settles into its final words), the words Dot says stream into its answer as a model's do (`delta` events), and the
+  run ends done with them as its result. So the chat shows the call as it shows typed messages, on the phone and on
+  the web, live and after a reload, and the chat holds one run at a time as always. A task the voice hands over ends
+  that run first and is the next run of the chat, with its steps and its answer (what Dot then says of the answer is
+  not written a second time). The captions go to the call screen first and to the chat beside it: nothing waits for the
+  chat but the start of a task, for a write or two to the local store, and never longer than two seconds. The words
+  of a call are kept for display: what the chat's model reads of the chat is left as it was, since Dot's spoken words
+  may carry what a page said. A line spoken while a run works in the chat stays out of it.
 - **A task started by voice waits for your tap on the screen before it sends a message or mail, posts, publishes or
   deletes, in every mode**, yolo and free mode included ([the freedom contract](freedom.md)): the microphone hears the
   room. So does a typed task that a queued spoken request is steered or moved into (the queue's Steer and Move), or that a

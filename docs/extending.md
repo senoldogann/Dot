@@ -889,9 +889,14 @@ Dot could not offer to a task (a `SKILL.md` that does not parse, a name another 
 at the foot of the tab it belongs on (Personal for your folders, System for a plugin's), a closed fold with the skill's
 file and the reason (`GET /api/skills/left-out`, item 1405). The old address `#/settings/skills` leads here.
 
+A skill whose `SKILL.md` gives an `example` has **Try** on its card (Personal and System). Try puts the example in the
+box of a new chat as a draft and opens that chat: nothing is sent, the words are yours to read, change and send, and what
+you had already typed there stays above it (item 2863). A skill with no example, or whose `example` is not text, has no Try.
+
 A skill is a folder of instructions for one kind of work, in the Agent Skills layout: `<name>/SKILL.md` with a YAML
 frontmatter (`name`, `description`, and Dot's own `icon`, the name of one of the interface's icons, item 408: a skill
-without one, or with one the interface lacks, shows the icon its words choose, else a spark) and optional `scripts/`,
+without one, or with one the interface lacks, shows the icon its words choose, else a spark; and Dot's own `example`, a
+prompt that shows the skill at work, at most 1,000 characters, item 2863) and optional `scripts/`,
 `references/` and `assets/`. Every model is given, in its instructions, the `name: description` line of each skill its
 run is offered, and reads the rest with the `skill` tool when a task matches; instructions longer than one tool result
 come in parts, each saying where the next one starts, so none is cut out of the middle. A run offered more than `listed`
@@ -915,7 +920,7 @@ picked and the embedding service fails, or the embeddings are still being made, 
 goes on, as it recalls its notes by words then. A skill that shares only some of the goal's words is kept, as a goal can
 ask for more than one kind of work. Dot always looks in `<home>/skills` and in the `skills/` folder of every plugin;
 `[skills] dirs` lists more directories (each holds skill folders; `~` expands). Skills written for Claude Code load
-unchanged: Dot reads only `name`, `description` and its own `icon` of the frontmatter, so other keys (a date or a nested
+unchanged: Dot reads only `name`, `description` and its own `icon` and `example` of the frontmatter, so other keys (a date or a nested
 map under `metadata`, a list of `allowed-tools`) do not leave a skill out, and neither does a `name` other than
 its folder's (a plugin's `canva-brand-check` in `brand-check`: the skill goes by its frontmatter's name, as Claude Code
 takes it) nor a description past the specification's 1,024 characters (cut there with an ellipsis; item 948). Dot's
