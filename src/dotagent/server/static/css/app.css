@@ -210,6 +210,9 @@
   --pad-card: var(--space-4);
   --pad-row: var(--space-3) var(--space-4);
   --pad-side: var(--space-2) var(--space-2);
+  /* The least height of a row of the sidebar's list (shell.css), a bot's, a group chat's and a chat's: a chat's two lines,
+     the first as tall as its 20 px face at least. */
+  --side-row-height: calc(max(20px, var(--leading-xs)) + var(--leading-sm) + 2 * var(--space-2));
   --gap-stack: var(--space-3);
   /* Motion (item 73): three durations and two easings for what changes, and the rhythms of what repeats; every
      transition and animation names one (tests/unit/test_css_tokens.py), and reduced motion keeps the fades. */
