@@ -1027,7 +1027,6 @@ const CORE = {
   "side.unreadShown": "Okunmamış sohbetler ({count}) · Tümünü göster",
   "side.noUnread": "Okunmamış sohbet yok.",
   "side.search": "Sohbetlerde ara",
-  "side.select": "Seç",
   "side.chatOwners": "Botlar ve grup sohbetleri",
   "side.agents": "Botlar",
   "side.showOlder": "Daha eski sohbetleri göster",

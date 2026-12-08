@@ -642,7 +642,9 @@ async def test_the_sidebar_and_the_pages_beside_it_say_what_they_mean(browser: B
         opener: Locator = page.get_by_role("button", name="Show sidebar")
         if width < 720 and await opener.is_visible():
             await opener.click()
-        await page.locator(".side-list-head").get_by_role("button", name="Select").click()
+        # The last row is an ordinary chat of the list: a chat that waits or works stands above it with no Select.
+        await page.locator("button[aria-label^='More for']").last.click()
+        await page.get_by_role("menu").get_by_role("menuitem", name="Select", exact=True).click()
         await reader.read("The sidebar while chats are chosen")
         await page.keyboard.press("Escape")
         await reader.go("/agents", "Bots", "main.page")
