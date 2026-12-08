@@ -246,7 +246,7 @@
    where the answer stands with its face and its foot. The rule is drawn down the middle of the face's column, where the
    steps' marks stand, so the words keep the conversation's lane (a border and padding pushed them off it, item 1182).
    An update that wears the face has the face in that place instead. */
-:root:not([data-work="messages"]) .run-thread :is(.bubble.say, .turn-say).say-progress:not([data-either], :has(> .turn-face)) {
+:root:not([data-work="messages"]) .run-thread[data-team] :is(.bubble.say, .turn-say).say-progress:not([data-either], :has(> .turn-face)) {
   background: linear-gradient(var(--border-strong), var(--border-strong)) no-repeat calc(28px / 2 - 1px) 0 / 2px 100%;
   border-radius: 0;
 }

@@ -199,12 +199,13 @@
     smoothing: switched("dot.smoothing", "on", "data-smoothing", "off", "off"),
     /** Long lines of code in an answer, "off" (scrolled sideways, Dot's) or "on" (wrapped). */
     wrapCode: switched("dot.wrapCode", "off", "data-wrap-code", "on", ""),
-    /** Dot's messages (item 2283): "bubble" (on a fill of their own, Dot's, item 2122) or "plain" (on no fill). */
+    /** Dot's messages (item 2283): "plain" (on no fill, the default, since the owner's ask of 2026-12-08) or "bubble" (on a
+     * fill of their own, item 2122). */
     dotMessages: {
       key: "dot.messageStyle",
-      initial: () => "bubble",
+      initial: () => "plain",
       parse: oneOf(["bubble", "plain"]),
-      paint: (value, _kept, root) => flag(root, "data-dot-messages", value === "plain" ? "plain" : null),
+      paint: (value, _kept, root) => flag(root, "data-dot-messages", value === "bubble" ? "bubble" : null),
     },
   };
 

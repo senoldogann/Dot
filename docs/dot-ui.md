@@ -236,8 +236,10 @@ take their own row in the bar. See [On a bad link: the web app](phone.md).
 
 The run page is drawn as a developer tool draws a thread, plain and professional, the same language on a Mac and on a
 phone: what you wrote is a raised, rounded box, and a routine's message (item 2021) a compact "Routine" row on that
-surface that unfolds its words; what Dot says stands in a quiet bubble of its own at the left (item 2122), or plain on the chat's ground when Settings ›
-Appearance › Dot's messages says Plain (item 2283, `data-dot-messages`); the steps of a turn are one
+surface that unfolds its words; what Dot says stands plain on the chat's ground across the column, with no card or border (items 2283 and 2918), or in a quiet
+bubble of its own (item 2122) when Settings › Appearance › Dot's messages says In a bubble (`data-dot-messages`). A chat with one
+speaker draws no face beside the words; a group chat (`data-team` on `.run-thread`) keeps a small face at the start of each
+speaker's words, where it says who speaks; the steps of a turn are one
 quiet line each. The modules of the conversation and the panel, and what each holds:
 
 | Module | What it draws |
