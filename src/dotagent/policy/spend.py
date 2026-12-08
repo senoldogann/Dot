@@ -27,16 +27,16 @@ DAY_S: float = 86400.0
 # as 150, "CHF 1'234.50" as 1).
 _GROUPING: str = "[.,'\u2019\u00a0\u202f ]"
 _NUMBER: str = rf"(?<![\d.,'\u2019])(?:\d{{1,3}}(?:{_GROUPING}\d{{3}})+(?:[.,]\d{{1,2}})?|\d+(?:[.,]\d{{1,2}})?)(?!\d)"
-_CODES: str = r"USD|EUR|GBP|TRY|TL|CHF|JPY|CAD|AUD|SEK|NOK|DKK|PLN"
-_SIGNS: str = r"[$€£₺¥]"
+CURRENCY_CODES: str = r"USD|EUR|GBP|TRY|TL|CHF|JPY|CAD|AUD|SEK|NOK|DKK|PLN"
+CURRENCY_SIGNS: str = r"[$€£₺¥]"
 _AMOUNT: re.Pattern[str] = re.compile(
-    rf"(?i)(?:(?P<sign>{_SIGNS})\s?(?P<a>{_NUMBER})|(?P<code>\b(?:{_CODES})\b)\s?(?P<b>{_NUMBER})"
-    rf"|(?P<c>{_NUMBER})\s?(?:(?P<sign2>{_SIGNS})|(?P<code2>\b(?:{_CODES})\b)))"
+    rf"(?i)(?:(?P<sign>{CURRENCY_SIGNS})\s?(?P<a>{_NUMBER})|(?P<code>\b(?:{CURRENCY_CODES})\b)\s?(?P<b>{_NUMBER})"
+    rf"|(?P<c>{_NUMBER})\s?(?:(?P<sign2>{CURRENCY_SIGNS})|(?P<code2>\b(?:{CURRENCY_CODES})\b)))"
 )
 # The same patterns in parts, for :func:`find_amounts`: an amount that starts with its currency, the currency after a
 # number, and a stretch of the characters a number is written with.
-_LEADING: re.Pattern[str] = re.compile(rf"(?i)(?:{_SIGNS})\s?{_NUMBER}|\b(?:{_CODES})\b\s?{_NUMBER}")
-_TRAILING: re.Pattern[str] = re.compile(rf"(?i)\s?(?:{_SIGNS}|\b(?:{_CODES})\b)")
+_LEADING: re.Pattern[str] = re.compile(rf"(?i)(?:{CURRENCY_SIGNS})\s?{_NUMBER}|\b(?:{CURRENCY_CODES})\b\s?{_NUMBER}")
+_TRAILING: re.Pattern[str] = re.compile(rf"(?i)\s?(?:{CURRENCY_SIGNS}|\b(?:{CURRENCY_CODES})\b)")
 _NUMERIC_RUN: re.Pattern[str] = re.compile(r"[\d.,'\u2019\u00a0\u202f ]+")
 _GROUPINGS: str = ".,'\u2019\u00a0\u202f "
 _BLANK_GROUPINGS: str = "\u00a0\u202f "

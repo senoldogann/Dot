@@ -400,9 +400,9 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    payment is read from a control of a page or an application (below) and from the name of an MCP tool ([Extending
    Dot](extending.md)); a command that pays through a service's API (`curl` to it), an MCP tool whose name does not say
    it pays (a plain order, a trade), a page's script that presses a pay button (`browser_eval`, or JavaScript sent to a
-   browser through AppleScript) and the tools of an outside coding agent Dot hands work to are not read as one; so
-   `browser_eval` is refused outright, in every mode, on a page that shows a control that pays (item 2976), while a
-   script that calls a page's payment API on a page with no such control is still not read as a payment. A
+   browser through AppleScript) and the tools of an outside coding agent Dot hands work to are not read as one; so a
+   `browser_eval` script's press on a control that pays is stopped in the page, in every mode, `yolo` and free mode
+   too (item 2976, below), while a script that calls a page's payment API is still not read as a payment. A
    payment under the caps of its site (above) is a question to you instead of a hand-off, unless one of your rules
    hands that step to you (item 385); over them it is a hand-off. A
    click is about money when its control's label asks for it: at the start of the label or of a sentence in it, after a
@@ -1239,10 +1239,7 @@ checks hold for such a run, and neither asks you:
   of the run in it (item 554); a form the page was the answer of is not sent again, and the run is told in its next view.
   You act there, not Dot: nothing passes the policy,
   and in Dot's own Chrome the URL rules judge where your taps lead as they judge a run's; in your own Chrome (`attach`)
-  they do not, as for a run's clicks. In `yolo` nothing is masked (item 443): the run reads all it is shown. In every
-  mode, `yolo` and free mode too, a page script (`browser_eval`) is refused on a page with a control whose press
-  `browser_act` would judge a payment, and on one it cannot read in time to tell (item 2976): a script's click passes
-  no payment's ask and no allowance, so the button is pressed with `browser_act`, where the payment is asked. A page
+  they do not, as for a run's clicks. In `yolo` nothing is masked (item 443): the run reads all it is shown. A page
   script (`browser_eval`) reads a field's value whole, a value Chrome filled in from its password manager too, so
   outside `yolo` it is refused on a page that holds such a field, in any frame (item 533: use the other browser tools,
   which hide it, or take over), and from then on no text a browser tool of that chat gives back, no page text a judge
@@ -1254,6 +1251,30 @@ checks hold for such a run, and neither asks you:
   cookie a script wrote into the text of a page shows in it; the other lines of Dot's log that write an address write it
   as it is, a login's values among them; the live Screen view you watch is not masked.
   A key that pastes (`Control+V`, `Meta+V`, `Shift+Insert`) is refused in such a field as typed text is.
+- **A page script presses no control that pays** (item 2976), in every mode, `yolo` and free mode too: a script's
+  press passes no payment's ask and no allowance, which bind to a named button of `browser_act`. Before a chat's
+  script runs, Dot puts a guard into every document of the chat's tabs, their frames too, and from the first script on
+  among the init scripts of its browser context, so every document loaded after it has the guard from its start (a
+  frame or a window the script opens, the next page); a document keeps it for its life, and a script whose
+  `document.open()` erased it has it put back by the next. The guard listens, before the page's own listeners, for
+  the events a press is made of (a click, a pointer, mouse or touch press, a key) and for a form's submit. A press a
+  script made (an event the page did not get from real input: `el.click()`, `dispatchEvent`, `requestSubmit()`) on a
+  control whose label calls to pay as `browser_act` judges a click (the same words, carried to the page; an amount is
+  read more loosely, so the page errs towards stopping), a button no step can reach included (under an overlay,
+  taking no pointer), is stopped and its default cancelled: no handler of the page sees it, no form is sent. So are a
+  button that appears while the script runs, and the press of a timer, an observer or a listener a script left in the
+  page that fires later, when `browser_act` has led the page to its checkout. The call's value still comes back, and
+  the call fails, saying how many presses were stopped and to press that button with `browser_act`, where the payment
+  is asked. A real press passes: `browser_act`'s click (judged before it happens) and yours, and for 5 seconds after a
+  real press on a control that pays, the presses and the submit the page makes of its own (a page may press a hidden
+  button from the handler of the one it shows); a leftover script's press in those seconds passes too. A script can
+  still read such a page: a read pays nothing. What the guard cannot see, as no check of a script's text could
+  either: a press that never reaches the window as an event (an element taken out of the page or moved into a
+  document without the guard, `form.submit()`, the page's handler or its API called directly), a control renamed
+  before its press, and a document of another chat's tab that was open before the first script and that a script
+  reaches by its window's name. A script runs with the page's whole power, so one that sets out to hide a payment
+  can; the guard keeps an ordinary script, and what it leaves behind, from paying unasked. In your own Chrome
+  (`attach`) the guard is in the documents Dot's connection loads while it lasts, yours too; it stops no real press.
 - The clipboard can hold a password you have just copied from your password manager. Outside a `yolo` run the sandbox
   refuses the clipboard's service to every process of a run (below), so no command, terminal session or AppleScript of a
   run can read it itself, whatever the line says; what another application does for a run is outside the sandbox (Apple

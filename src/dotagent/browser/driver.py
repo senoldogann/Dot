@@ -2126,33 +2126,18 @@ def _frame_of_ref(ref: str) -> str:
     return ref.partition("e")[0]
 
 
-def refs_of_one_frame(refs: Sequence[str], url: str) -> None:
-    """:class:`BrowserError` when the refs ``refs`` a script is given are in two frames of the page at ``url``, told by
-    their names alone (a ref names its frame: ``f2e7`` is in the frame Playwright numbered 2, ``e7`` in the page's own),
-    before the page is asked anything (item 1021), which a busy page may be slow to answer. A ref of the wrong format
-    is left to :func:`live_locator`, which says so."""
+async def _elements_of(page: Page, refs: Sequence[str]) -> tuple[Frame, list[ElementHandle]]:
+    """The elements the refs ``refs`` of the latest snapshot stand for (:func:`live_locator`), and the frame they share:
+    a script runs in one document, so the elements of two frames cannot be given to one script."""
+    # A ref names its frame (`f2e7` is in the frame Playwright numbered 2, `e7` in the page's own): refs of two frames
+    # are told by their names, before the page is asked anything (item 1021), which a busy page may be slow to answer.
+    # A ref of the wrong format is left to live_locator, which says so.
     well_formed: bool = all(_REF_FORMAT.fullmatch(ref) is not None for ref in refs)
     if well_formed and len({_frame_of_ref(ref) for ref in refs}) > 1:
         raise BrowserError(
             "the refs are in different frames of the page: give one script the elements of one frame",
-            {"action": "script", "refs": ", ".join(refs), "url": url},
+            {"action": "script", "refs": ", ".join(refs), "url": page.url},
         )
-
-
-async def page_lines(page: Page, timeout_ms: int) -> tuple[SnapshotLine, ...]:
-    """The lines of one AI snapshot of the whole page, its frames too, read within ``timeout_ms``, for a look at its
-    controls (item 2976). It keeps the refs of the elements that did not change, as every snapshot does; a page that
-    cannot be read whole in time raises :class:`BrowserError`."""
-    raw: str = await _again_after_navigation(
-        page, "reading the page's controls failed", lambda: page.aria_snapshot(mode="ai", timeout=timeout_ms)
-    )
-    return parse_snapshot(raw)
-
-
-async def _elements_of(page: Page, refs: Sequence[str]) -> tuple[Frame, list[ElementHandle]]:
-    """The elements the refs ``refs`` of the latest snapshot stand for (:func:`live_locator`), and the frame they share:
-    a script runs in one document, so the elements of two frames cannot be given to one script."""
-    refs_of_one_frame(refs, page.url)
     handles: list[ElementHandle] = []
     frames: list[Frame] = []
     for ref in refs:
@@ -2221,6 +2206,35 @@ async def run_script(page: Page, script: str, timeout_s: float, refs: Sequence[s
             return "navigated", ""
         return "error", _script_error(str(error))
     return "value", json.dumps(value, ensure_ascii=False, default=str)
+
+
+async def put_in_every_frame(pages: Sequence[Page], script: str, timeout_s: float) -> None:
+    """Evaluate ``script``, one that puts something into its document once (item 2976's guard), in every frame of
+    ``pages``, all at once, within ``timeout_s``. A frame that is gone, or whose document was replaced meanwhile, is
+    passed over: the next document gets it as an init script of the context. Any other failure raises
+    :class:`BrowserError`, as a frame without it cannot be told apart from one with it."""
+    frames: list[tuple[Page, Frame]] = [
+        (page, frame) for page in pages if not page.is_closed() for frame in page.frames if not frame.is_detached()
+    ]
+
+    async def put(page: Page, frame: Frame) -> None:
+        try:
+            await frame.evaluate(script)
+        except PlaywrightError as error:
+            if page.is_closed() or frame.is_detached() or _CONTEXT_DESTROYED in str(error):
+                return
+            raise _failure(
+                "putting Dot's payment guard into the page failed", page, {"frame": frame.url}, error
+            ) from error
+
+    try:
+        async with asyncio.timeout(timeout_s):
+            await asyncio.gather(*(put(page, frame) for page, frame in frames))
+    except TimeoutError as error:
+        raise BrowserError(
+            "putting Dot's payment guard into the page took too long: wait for the page to settle and try again",
+            {"url": ", ".join(dict.fromkeys(page.url for page, _ in frames)), "timeout_s": timeout_s},
+        ) from error
 
 
 async def holds_secret_field(page: Page) -> bool:

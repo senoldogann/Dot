@@ -24,7 +24,6 @@ from dotagent.policy.elements import (
     asks_to_pay,
     assessment_for,
     clicking_reasons,
-    label_asks_to_pay,
     looks_like_key,
     naming_reasons,
     quiet_assessment,
@@ -63,9 +62,6 @@ _FOCUS_KEEPING_ACTIONS: frozenset[StepAction] = frozenset({"hover", "scroll_into
 _TEXT_FIELD_ROLES: frozenset[str] = frozenset({"textbox", "searchbox", "combobox", "spinbutton"})
 # The other controls of a form that Enter submits it from (a checkbox, a radio button), as a text field does.
 _ENTER_SUBMITS_ROLES: frozenset[str] = frozenset({"checkbox", "radio"})
-# The controls a page-wide look for a payment reads (item 2976): those a click presses, as a click is judged by its
-# element's name (``generic`` is the page's own ``div`` that pays, item 682).
-_PRESSED_ROLES: frozenset[str] = _CONTROL_ROLES | {"radio", "generic"}
 _SUBMITTING_KEYS: frozenset[str] = frozenset({"enter", "numpadenter"})
 _SECRET_KINDS: dict[str, SecretKind] = {kind: kind for kind in get_args(SecretKind)}
 # Keys that move, delete, submit or modify rather than put a character in (Playwright's key names, lower case).
@@ -446,20 +442,6 @@ def assess_step(
     if step.action in _QUIET_ACTIONS and not reasons:
         return quiet_assessment()
     return assessment_for(reasons)
-
-
-def paying_controls(lines: Sequence[SnapshotLine]) -> tuple[Element, ...]:
-    """The controls of a page that pay when pressed, as the payment detector of ``browser_act`` flags a click on them
-    as financial (item 2976, :func:`naming_reasons`, as :func:`assess_step` judges a click). Only lines a step can act
-    on (with a ref) and of a pressed control's role count, so that prose about a purchase is not a control that makes
-    one; a card field is none, as typing into it moves no money (:func:`payment_steps`). Each control once, in the
-    page's order."""
-    found: list[Element] = []
-    for line in lines:
-        element: Element | None = parse_element(line.text) if line.ref is not None else None
-        if element is not None and element.role in _PRESSED_ROLES and label_asks_to_pay(element.name):
-            found.append(element)
-    return tuple(dict.fromkeys(found))
 
 
 def unexplained_clicks(steps: Sequence[tuple[Step, Element | None]]) -> tuple[Element, ...]:
