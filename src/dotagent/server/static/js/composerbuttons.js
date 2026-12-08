@@ -1,7 +1,8 @@
 // The composer's one button, as Dot Next decides it (`composerButtons` in ios/DotEngine/Sources/DotEngine/Sync/ChatRules.swift,
-// item 2664): Stop over an empty box while the run works; the words then steer the run, or, for a run that takes no
-// steer, wait in the chat's queue; an edit of a queued message is confirmed (item 2772: a message sent while a run works is a steer, the owner's decision of
-// 2026-12-07, so the button offers no other way); words with no run at work are sent. The glyph and the words are the
+// items 2664 and 2946): Send, which stays Send while the run works (item 2950, the owner's decision of 2026-12-08: the run's Stop is
+// on its live status line, never in the composer): the words steer the run (item 2772: a message sent while a run works
+// is a steer, the owner's decision of 2026-12-07), or, for a run that takes no steer, wait in the chat's queue; an edit
+// of a queued message is confirmed. The glyph and the words are the
 // phone's (`ComposerButton` and `composerActionWords` in ios/Next/App/Words.swift). Pure, so that it runs under Node
 // without a page.
 
@@ -29,10 +30,8 @@ export function composerButtons({ hasContent, runActive, followUp, editing }) {
   if (editing) {
     return { primary: "confirmEdit", enabled: hasContent };
   }
-  if (runActive) {
-    return hasContent ? { primary: followUp, enabled: true } : { primary: "stop", enabled: true };
-  }
-  return { primary: "send", enabled: hasContent };
+  // A run at work keeps the Send: its words steer the run, or wait in the queue of a run another process drives.
+  return { primary: runActive && followUp === "queue" ? "queue" : "send", enabled: hasContent };
 }
 
 /** The icon of an action of the button. */

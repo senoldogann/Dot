@@ -42,7 +42,7 @@ async def test_the_sidebar_keeps_its_width_and_only_resizes_when_docked(
             await expect(handle).to_have_attribute("aria-orientation", "vertical")
             await expect(handle).to_have_attribute("aria-valuemin", "220")
             await expect(handle).to_have_attribute("aria-valuemax", "480")
-            await expect(sidebar).to_have_css("width", "272px")
+            await expect(sidebar).to_have_css("width", "280px")
 
             await _drag(page, handle, -160, 220)
             await _drag(page, handle, 500, 480)
@@ -56,11 +56,11 @@ async def test_the_sidebar_keeps_its_width_and_only_resizes_when_docked(
             await expect(sidebar).to_have_css("width", "360px")
 
             await handle.dblclick()
-            await expect(sidebar).to_have_css("width", "272px")
+            await expect(sidebar).to_have_css("width", "280px")
             await handle.press("ArrowRight")
-            await expect(sidebar).to_have_css("width", "288px")
+            await expect(sidebar).to_have_css("width", "296px")
             await handle.press("ArrowLeft")
-            await expect(sidebar).to_have_css("width", "272px")
+            await expect(sidebar).to_have_css("width", "280px")
             await handle.press("Home")
             await expect(sidebar).to_have_css("width", "220px")
             await handle.press("End")
