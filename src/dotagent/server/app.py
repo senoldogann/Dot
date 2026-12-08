@@ -63,6 +63,7 @@ from dotagent.server.bodylimit import PUBLIC_MOST as PUBLIC_BODY_MOST
 from dotagent.server.bodylimit import BodyLimit
 from dotagent.server.compress import GzipExceptEventStreams
 from dotagent.server.context import ServerContext
+from dotagent.server.gallery import chat_gallery_router
 from dotagent.server.guard import LocalGuard, is_hook_call, needs_token
 from dotagent.server.kept_pages import KeptPages, ServedPages, keep_pages
 from dotagent.server.phones import PairedPhones
@@ -304,6 +305,7 @@ def create_app(ctx: ServerContext) -> FastAPI:
     app.include_router(themes_router())
     app.include_router(pages_router(ctx))
     app.include_router(saved_router(ctx))
+    app.include_router(chat_gallery_router(ctx))
     looks: QuickLook = open_quick_look(looks_dir())
     app.include_router(files_router(ctx, looks))
     app.include_router(looks_router(looks))

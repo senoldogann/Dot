@@ -95,6 +95,7 @@ from dotagent.store.models import (
     EventRecord,
     FileHit,
     FollowUpOf,
+    GalleryAsset,
     LiveActivity,
     MemoryOrder,
     MemoryOrigin,
@@ -253,9 +254,8 @@ CREATE TABLE IF NOT EXISTS shown_pages (
 CREATE INDEX IF NOT EXISTS shown_pages_run ON shown_pages(run_id);
 CREATE TABLE IF NOT EXISTS saved_outputs (
     id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL, pinned_at REAL,
-    created_at REAL NOT NULL, updated_at REAL NOT NULL, revision INTEGER NOT NULL
+    created_at REAL NOT NULL, updated_at REAL NOT NULL, revision INTEGER NOT NULL, asset_ref TEXT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS saved_outputs_title ON saved_outputs(thread_id, title);
 CREATE TABLE IF NOT EXISTS saved_output_revisions (
     output_id TEXT NOT NULL, revision INTEGER NOT NULL, page_id TEXT NOT NULL UNIQUE, run_id TEXT NOT NULL,
     html TEXT NOT NULL, source TEXT NOT NULL, created_at REAL NOT NULL, PRIMARY KEY (output_id, revision)
@@ -746,7 +746,7 @@ def _saved_output(row: aiosqlite.Row) -> SavedOutput:
         id=row["id"],
         thread_id=row["thread_id"],
         title=row["title"],
-        kind="page",
+        kind=row["kind"],
         pinned_at=row["pinned_at"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
@@ -1672,6 +1672,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
     if "seen_at" in await _add_columns(connection, "threads", _ADDED_THREAD_COLUMNS):
         # The chats of a store from before item 131 are taken as seen, so that none of them shows up unread at once.
         await connection.execute("UPDATE threads SET seen_at = ?", (time.time(),))
+    await _add_columns(connection, "saved_outputs", (("asset_ref", "TEXT"),))
     await _add_columns(connection, "queue_holds", (("reason", "TEXT NOT NULL DEFAULT 'owner'"),))
     # The phone whose key registered a web push subscription (item 1311), so that removing the phone removes it; one
     # registered with the installation's token, or before this column, belongs to no phone.
@@ -1710,7 +1711,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
 # or renamed, data rewritten) is a step of ``_MIGRATIONS`` under the next version, and raises this. A database below
 # the version is copied first; one of a later version (a newer Dot wrote it) is refused, so that this one never writes
 # what it does not know. test_store_schema.py pins the tables of the version.
-SCHEMA_VERSION: int = 9
+SCHEMA_VERSION: int = 10
 
 
 async def _drop_trading_tables(connection: aiosqlite.Connection) -> None:
@@ -1873,6 +1874,14 @@ async def _make_post_shares(connection: aiosqlite.Connection) -> None:
     await connection.execute("CREATE INDEX IF NOT EXISTS post_shares_run ON post_shares(share_run_id)")
 
 
+async def _limit_saved_title_uniqueness_to_pages(connection: aiosqlite.Connection) -> None:
+    """Version 10 (item 2956): keep updating saved pages by title, but let distinct files share a name."""
+    await connection.execute("DROP INDEX IF EXISTS saved_outputs_title")
+    await connection.execute(
+        "CREATE UNIQUE INDEX saved_outputs_title ON saved_outputs(thread_id, title) WHERE kind = 'page'"
+    )
+
+
 # The steps after the additive layer, each under the version it brings the database to, in order. Version 1 is the
 # additive layer itself, which every open applies: no step.
 _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]], ...] = (
@@ -1884,6 +1893,7 @@ _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]]
     (7, _make_post_shares),
     (8, _drop_campaign_tables),
     (9, _drop_meeting_tables),
+    (10, _limit_saved_title_uniqueness_to_pages),
 )
 # Where the copy made before a migration goes, beside the database, in a folder of the version it was copied from,
 # which keeps its newest two (``_copy_before_upgrade``); runs neither read nor change them (``runtime._guarded_files``),
@@ -6243,6 +6253,39 @@ class Store:
         await self._db.commit()
         return page
 
+    async def gallery_records(
+        self, thread_id: str, run_id: str | None = None
+    ) -> tuple[list[EventRecord], list[tuple[str, str, float, str, int]]]:
+        """Only this chat's visible runs: relevant events and shown-page metadata (not HTML)."""
+        await self.get_thread(thread_id)
+        scope: str = "r.thread_id = ? AND r.rewound_at IS NULL"
+        params: tuple[str, ...] = (thread_id,)
+        if run_id is not None:
+            scope += " AND r.id = ?"
+            params += (run_id,)
+        events = await self._all(
+            "SELECT e.* FROM runs AS r JOIN events AS e ON e.run_id = r.id"
+            f" WHERE {scope} AND (e.kind IN ('attachments', 'steer', 'page_shown')"
+            " OR (e.kind = 'tool_result'"
+            " AND json_extract(e.data, '$.tool') IN ('generate_image', 'write_file', 'edit_file')"
+            " AND json_extract(e.data, '$.ok') = 1))",
+            params,
+        )
+        pages = await self._all(
+            "SELECT p.id, p.run_id, p.created_at, p.title, length(CAST(p.html AS BLOB)) AS size"
+            f" FROM runs AS r JOIN shown_pages AS p ON p.run_id = r.id WHERE {scope}",
+            params,
+        )
+        return (
+            [_event(row) for row in events],
+            [(row["id"], row["run_id"], row["created_at"], row["title"], row["size"]) for row in pages],
+        )
+
+    @property
+    def image_dir(self) -> Path:
+        """Where the store keeps the images it names in tool receipts."""
+        return self._image_dir
+
     async def shown_page_ids(self, run_id: str) -> frozenset[str]:
         """The ids of the pages run ``run_id`` showed, as their rows keep them (item 2581's receipts of a page)."""
         rows = await self._all("SELECT id FROM shown_pages WHERE run_id = ?", (run_id,))
@@ -6255,7 +6298,7 @@ class Store:
         if row is None:
             row = await self._one(
                 "SELECT r.page_id AS id, r.run_id, o.title, r.html, r.created_at FROM saved_output_revisions AS r"
-                " JOIN saved_outputs AS o ON o.id = r.output_id WHERE r.page_id = ?",
+                " JOIN saved_outputs AS o ON o.id = r.output_id WHERE r.page_id = ? AND o.kind = 'page'",
                 (page_id,),
             )
         if row is None:
@@ -6292,6 +6335,41 @@ class Store:
         )
         return [_saved_revision(row) for row in rows]
 
+    async def saved_asset(self, output_id: str) -> GalleryAsset:
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT asset_ref FROM saved_outputs WHERE id = ? AND asset_ref IS NOT NULL", (output_id,)
+        )
+        if row is None:
+            raise NotFoundError("saved file not found", {"output_id": output_id})
+        return GalleryAsset.model_validate_json(str(row["asset_ref"]))
+
+    @_writing
+    async def save_gallery_asset(self, thread_id: str, run_id: str, key: str, asset: GalleryAsset) -> SavedOutput:
+        """Keep a reference to the original, in the same list as saved pages; a repeat is the same saved output."""
+        await self.get_thread(thread_id)
+        run = await self._one(
+            "SELECT id FROM runs WHERE id = ? AND thread_id = ? AND rewound_at IS NULL", (run_id, thread_id)
+        )
+        if run is None:
+            raise NotFoundError("the file's message is no longer in this chat", {"run_id": run_id})
+        page_id: str = f"asset_{key}"
+        kept: aiosqlite.Row | None = await self._one(
+            "SELECT output_id FROM saved_output_revisions WHERE page_id = ?", (page_id,)
+        )
+        if kept is not None:
+            return await self.get_saved_output(str(kept["output_id"]))
+        output_id: str = f"saved_{secrets.token_urlsafe(_PAGE_ID_BYTES)}"
+        now: float = time.time()
+        await self._db.execute(
+            "INSERT INTO saved_outputs(id, thread_id, title, kind, pinned_at, created_at, updated_at, revision,"
+            " asset_ref)"
+            " VALUES(?, ?, ?, ?, NULL, ?, ?, 0, ?)",
+            (output_id, thread_id, asset.name, asset.kind, now, now, asset.model_dump_json()),
+        )
+        await self._push_saved_revision(output_id, page_id, run_id, "", "save", now)
+        await self._db.commit()
+        return await self.get_saved_output(output_id)
+
     @_writing
     async def save_page(self, page_id: str) -> SavedOutput:
         """Save the page ``page_id`` (a run showed it, or a saved output keeps it): a saved output of the chat of the
@@ -6309,7 +6387,7 @@ class Store:
             raise NotFoundError("the chat that showed the page is gone", {"page_id": page_id})
         thread_id: str = str(run["thread_id"])
         found: aiosqlite.Row | None = await self._one(
-            "SELECT id FROM saved_outputs WHERE thread_id = ? AND title = ?", (thread_id, page.title)
+            "SELECT id FROM saved_outputs WHERE thread_id = ? AND title = ? AND kind = 'page'", (thread_id, page.title)
         )
         now: float = time.time()
         if found is not None:
@@ -6333,7 +6411,7 @@ class Store:
         row: aiosqlite.Row | None = await self._one(
             "SELECT o.id, c.html FROM saved_outputs AS o JOIN runs AS r ON r.thread_id = o.thread_id"
             " JOIN saved_output_revisions AS c ON c.output_id = o.id AND c.revision = o.revision"
-            " WHERE r.id = ? AND o.title = ?",
+            " WHERE r.id = ? AND o.title = ? AND o.kind = 'page'",
             (page.run_id, page.title),
         )
         if row is None or row["html"] == page.html:

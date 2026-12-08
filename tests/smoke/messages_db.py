@@ -119,30 +119,33 @@ class MessagesDb:
         ``balloon`` is the bundle of the rich content the row holds (a link preview's: the row of a link Messages split
         off a message); the database must have the column."""
         self._guids += 1
-        cursor: sqlite3.Cursor = self._db.execute(
-            "INSERT INTO message(guid, text, attributedBody, date, is_from_me, service, cache_has_attachments, "
-            "associated_message_type, item_type, handle_id) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (
-                f"guid-{self._guids}",
-                text,
-                body,
-                None if at is None else apple_date(at),
-                int(from_me),
-                service,
-                int(attachment),
-                reaction,
-                item_type,
-                sender,
-            ),
-        )
-        rowid: int | None = cursor.lastrowid
-        assert rowid is not None
-        for column, value in (later or {}).items():
-            self._db.execute(f"UPDATE message SET {column} = ? WHERE ROWID = ?", (value, rowid))
-        if balloon is not None:
-            self._db.execute("UPDATE message SET balloon_bundle_id = ? WHERE ROWID = ?", (balloon, rowid))
-        self._db.execute("INSERT INTO chat_message_join(chat_id, message_id) VALUES(?, ?)", (chat, rowid))
-        return rowid
+        # A concurrent reader advances past the newest message, even if its chat join is still missing.
+        with self._db:
+            self._db.execute("BEGIN")
+            cursor: sqlite3.Cursor = self._db.execute(
+                "INSERT INTO message(guid, text, attributedBody, date, is_from_me, service, cache_has_attachments, "
+                "associated_message_type, item_type, handle_id) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    f"guid-{self._guids}",
+                    text,
+                    body,
+                    None if at is None else apple_date(at),
+                    int(from_me),
+                    service,
+                    int(attachment),
+                    reaction,
+                    item_type,
+                    sender,
+                ),
+            )
+            rowid: int | None = cursor.lastrowid
+            assert rowid is not None
+            for column, value in (later or {}).items():
+                self._db.execute(f"UPDATE message SET {column} = ? WHERE ROWID = ?", (value, rowid))
+            if balloon is not None:
+                self._db.execute("UPDATE message SET balloon_bundle_id = ? WHERE ROWID = ?", (balloon, rowid))
+            self._db.execute("INSERT INTO chat_message_join(chat_id, message_id) VALUES(?, ?)", (chat, rowid))
+            return rowid
 
     def attach(
         self, rowid: int, path: str, name: str, mime: str = "", uti: str = "", size: int = 0, sticker: bool = False

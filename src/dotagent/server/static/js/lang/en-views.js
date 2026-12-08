@@ -2168,10 +2168,10 @@ export const EN_VIEWS = {
   "access.neverTold": "Your iPhone has not said yet: open Dot Next on it. Connect these in Dot Next, Settings › Access.",
   // views/saved.js and savedviewer.js
   "views.saved.title": "Saved",
-  "views.saved.about": "The pages you saved from a chat, the pinned ones first. When Dot updates a saved page it shows again in that chat, the new page becomes a new revision; open one to look at an earlier revision or restore it. Deleting a chat deletes what was saved from it.",
+  "views.saved.about": "Photos, files and pages you saved from chats. Pinned items come first. A saved page can have earlier versions you can restore. Deleting a chat also deletes the items saved from it.",
   "views.saved.search": "Search saved pages by title",
   "views.saved.emptyTitle": "Nothing saved yet",
-  "views.saved.emptyLine": "Press Save over a page Dot shows in a chat, and it is kept here.",
+  "views.saved.emptyLine": "Choose Save in a chat or its Gallery to keep something here.",
   "views.saved.noMatchTitle": "No saved page has that title",
   "views.saved.meta": "Revision {number}, changed {when}",
   "views.saved.fromChat": "Chat: {title}",

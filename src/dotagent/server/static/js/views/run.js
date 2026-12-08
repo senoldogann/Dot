@@ -1,6 +1,7 @@
 // One run as a conversation: the question, what Dot did about it, its answer, and the box to queue a message for after
 // the run, steer it or follow up on it.
 
+import { openGallery, revealGalleryOnOpen, saveGalleryBubble, takeGalleryReveal, showGalleryAnchor } from "../gallery.js";
 import { actorFace, DOT_ID, dotFace, liveFace, liven, setActorState, teamDuo } from "../actors.js";
 import { agentList } from "../agentlist.js";
 import { revealFind } from "../chatfind.js";
@@ -2373,6 +2374,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
           name: chatWith,
           items: () => [
             ...(talk === null ? [] : [talk.entry()]),
+            { label: t("gallery.title"), icon: "image", run: () => openGallery({ thread: run.thread_id, signal, reveal: showGalleryItem }) },
             ...(isTask() ? [{ label: t("tasks.sendResult"), icon: "layers", run: () => sendResultToChat() }] : []),
           ],
         })
@@ -2382,7 +2384,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   chatMore?.setAttribute("data-testid", "chat-more");
   paintChatMore = () => {
     if (chatMore !== null) {
-      chatMore.hidden = talk === null && !isTask();
+      chatMore.hidden = false;
     }
   };
   paintChatMore();
@@ -2405,9 +2407,19 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       }
     },
   });
+  function showGalleryItem(item) {
+    endHold();
+    following = false;
+    if (showGalleryAnchor(root, item)) {
+      return;
+    }
+    revealGalleryOnOpen(item);
+    location.hash = `#/runs/${encodeURIComponent(item.run_id)}`;
+  }
+
   const thread = el(
     "div",
-    { class: "run-thread" },
+    { class: "run-thread", dataset: { galleryRun: runId } },
     el("h1", { class: "visually-hidden" }, run.goal),
     problem,
     earlier,
@@ -2447,6 +2459,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // dock is measured once it stands in the page and whenever it changes (its first height, the bar over the composer, a
   // queued message, a draft of several lines), and a reader at the end stays there as the foot moves with it (item 446).
   threadBox = thread;
+  thread.addEventListener("click", (event) => saveGalleryBubble(run.thread_id, event));
   thread.addEventListener(
     "pointerdown",
     (event) => {
@@ -3051,7 +3064,13 @@ export function mount(root, ctx) {
     requestAnimationFrame(() => {
       root.dispatchEvent(new CustomEvent(PAGE_READY_EVENT, { bubbles: true }));
       // Opened from a find of the chat search: at the message it found, once the chat stands where it opens.
-      requestAnimationFrame(() => revealFind(root, runId));
+      requestAnimationFrame(() => {
+        revealFind(root, runId);
+        const item = takeGalleryReveal(runId);
+        if (item !== null) {
+          showGalleryAnchor(root, item) || toast("error", t("gallery.messageUnavailable"));
+        }
+      });
     });
   }
 
