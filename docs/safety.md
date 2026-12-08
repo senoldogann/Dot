@@ -410,7 +410,7 @@ nobody started (item 2016) and the guard's asks outside yolo are what keep runs 
    `tea issues create` or `edit`, `tea pulls create` or `edit`, `tea releases create` or `edit`,
    `tea repos create`, and `tea repos edit` with `--description` or `--desc`, including those commands' short forms. This also covers `gh gist edit`,
    closing or reopening an issue or pull request with `--comment`/`-c`, and `gh repo edit` with
-   `--description`/`-d`, item 2961. Approval and review messages on `glab` and `tea` and snippets are outside
+   `--description`/`-d`, item 2961. Approval, review and merge messages on `glab` and `tea`, their close commands (which take no message) and snippets are outside
    this command classification, which covers direct posts and edits; `gh pr merge` and its
    `gh api` PUT, a `gh api` DELETE, a GraphQL query that is no mutation and a `gh api` read are no post) wait for a yes in every mode that asks, whatever your rules say: yours in `supervised`
    and `ask`, the main model's in `auto`, where it answers the policy's questions; only a rule that hands the step to

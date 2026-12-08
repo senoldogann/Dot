@@ -544,7 +544,8 @@ _CODE_HOST_READS: frozenset[str] = frozenset(
 # Code-host subcommands that post publicly in the owner's name (items 2927, 2943 and 2961): carry ``public_post``
 # alongside ``upload`` so voice runs and ask/auto modes guard them as public posts. ``pr merge`` is no post and is not
 # here.
-# Approval/review messages passed with -m on glab and tea, and snippets, stay out of scope.
+# Approval/review/merge messages passed with -m on glab and tea, their close commands (which take no message), and
+# snippets stay out of scope: they keep the plain upload flag.
 _CODE_HOST_POSTS: frozenset[tuple[str, str]] = frozenset(
     {
         ("pr", "comment"),
