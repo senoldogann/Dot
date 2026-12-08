@@ -395,9 +395,10 @@ function buildFlock() {
  * it said in its steps (item 586); null where the timeline shows none. `onReactionHold(held)` says that the owner holds
  * the run with a ✋, which waits for what they write next, or that the hold is over. `onAsk(node)` takes a card that waits
  * for the owner's answer once it stands in its place, and `onAnswered(node)` gives it back to that place once it is
- * answered (item 973: the page holds it at the composer's place meanwhile).
+ * answered (item 973: the page holds it at the composer's place meanwhile). `branchOf(runId)` gives what starts a new chat
+ * from the finished answer of the page's own run (item 2862), or null where it cannot.
  */
-export function createTimeline({ chat = null, rootRunId, actorId, startedAt, revealing, onGrow, onPlan, onStats, onScaffold, onSetup, onCalls, onTool, onMemory, onCompacted, onRunStatus, onAnswer, onImage, onQuestionLeft, onHeld, onBrowserStep, onGoalFiles, onGoalPicks, onUseHere, actor, onAsk, onAnswered, onDotReaction = (/** @type {string} */ _reaction) => undefined, reactions = null, onReactionHold = (/** @type {boolean} */ _held) => undefined }) {
+export function createTimeline({ chat = null, rootRunId, actorId, startedAt, revealing, onGrow, onPlan, onStats, onScaffold, onSetup, onCalls, onTool, onMemory, onCompacted, onRunStatus, onAnswer, onImage, onQuestionLeft, onHeld, onBrowserStep, onGoalFiles, onGoalPicks, onUseHere, actor, onAsk, onAnswered, onDotReaction = (/** @type {string} */ _reaction) => undefined, reactions = null, onReactionHold = (/** @type {boolean} */ _held) => undefined, branchOf = (/** @type {string} */ _runId) => null }) {
   const element = el("div", { class: "timeline" });
   const steps = stepGroups(!foldSteps());
   // The timeline says once it holds a group of steps or a thought (`data-steps`), for run.css to show the way to the
@@ -1065,6 +1066,8 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         readNow: isRoot && revealing(),
         // The reactions on the page's own run (item 586); a delegated run's answer is read in the row that holds it.
         reactions: isRoot ? reactions : null,
+        // New chat from here, on the page's own run's finished answer (item 2862).
+        branch: isRoot && outcome === "done" ? branchOf(scope.runId) : null,
         runId: scope.runId,
         stoppedWords,
         errored: typeof record.data.error === "object" && record.data.error !== null,
