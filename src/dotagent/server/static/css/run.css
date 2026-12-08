@@ -171,14 +171,16 @@
 .branch-origin {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   color: var(--muted);
   font-size: var(--text-xs);
   text-decoration: none;
 }
 
-.branch-origin:hover {
-  color: var(--text);
+@media (hover: hover) {
+  .branch-origin:hover {
+    color: var(--text);
+  }
 }
 
 .run-main > * + * {
