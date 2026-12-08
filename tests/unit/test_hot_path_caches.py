@@ -62,14 +62,16 @@ def test_all_held_values_caches_files_and_respects_expiry(tmp_path: Path, monkey
     save_secret("thr_cache_test", "TOKEN_A", "Token A", "super-secret-held-token-999", now=1_000.0)
 
     read_calls = 0
-    real_read = held_mod._read
+    real_read_with_stat = held_mod._read_with_stat
 
-    def counting_read(path: Path) -> dict[str, dict[str, object]]:
+    def counting_read(
+        path: Path,
+    ) -> tuple[held_mod._HeldStatSig, dict[str, dict[str, object]]] | None:
         nonlocal read_calls
         read_calls += 1
-        return real_read(path)
+        return real_read_with_stat(path)
 
-    monkeypatch.setattr(held_mod, "_read", counting_read)
+    monkeypatch.setattr(held_mod, "_read_with_stat", counting_read)
 
     first = all_held_values(now=1_010.0)
     second = all_held_values(now=1_020.0)
@@ -141,13 +143,67 @@ def test_known_secrets_propagates_env_permission_error(tmp_path: Path, monkeypat
     monkeypatch.setenv("DOT_HOME", str(tmp_path))
     env = tmp_path / ".env"
     write_env_value(env, "API_KEY", "secret-must-not-fail-open")
-    secrets_mod._invalidate_env_cache()
+    # Warm the cache first: chmod 0o000 must still raise PermissionError without manual invalidation.
+    assert "secret-must-not-fail-open" in known_secrets(filled=False)
     env.chmod(0o000)
     try:
         with pytest.raises(PermissionError):
             known_secrets(filled=False)
     finally:
         env.chmod(0o600)
+    # Deleting .env must clear cached secret values from RAM.
+    env.unlink()
+    assert "secret-must-not-fail-open" not in known_secrets(filled=False)
+    assert secrets_mod._env_cache_key is None
+    assert secrets_mod._env_cache_values == {}
+
+
+def test_all_held_values_does_not_cache_transient_read_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DOT_HOME", str(tmp_path))
+    save_secret("thr_transient_err", "TOK", "Tok", "transient-secret-value-777", now=1_000.0)
+    real_read_with_stat = held_mod._read_with_stat
+    fail_once = True
+
+    def flaky_read(
+        path: Path,
+    ) -> tuple[held_mod._HeldStatSig, dict[str, dict[str, object]]] | None:
+        nonlocal fail_once
+        if fail_once:
+            fail_once = False
+            return None
+        return real_read_with_stat(path)
+
+    monkeypatch.setattr(held_mod, "_read_with_stat", flaky_read)
+    assert all_held_values(now=1_005.0) == ()
+    # Next call sees identical file stat and must still read & mask the secret.
+    assert "transient-secret-value-777" in all_held_values(now=1_006.0)
+
+
+async def test_store_list_rules_sees_cross_process_commit_and_rollback(tmp_path: Path) -> None:
+    db_path = tmp_path / "dot.sqlite3"
+    img_dir = tmp_path / "images"
+    store_a = await Store.open(db_path, img_dir)
+    store_b = await Store.open(db_path, img_dir)
+    try:
+        r1 = await store_a.add_rule("allow", "shell", "echo .*", "allow echo")
+        assert [r.id for r in await store_a.list_rules()] == [r1.id]
+        # Another process/connection adds an ask rule and deletes r1.
+        r2 = await store_b.add_rule("ask", "shell", "rm .*", "ask before rm")
+        await store_b.delete_rule(r1.id)
+        # store_a must immediately observe the cross-connection commit via PRAGMA data_version.
+        assert [r.id for r in await store_a.list_rules()] == [r2.id]
+
+        # A failed/rolled-back commit must leave the cache invalidated so r2 stays visible.
+        with (
+            patch.object(store_a._db, "commit", side_effect=RuntimeError("simulated commit failure")),
+            pytest.raises(RuntimeError, match="simulated commit failure"),
+        ):
+            await store_a.delete_rule(r2.id)
+        assert store_a._rules_cache is None
+        assert [r.id for r in await store_a.list_rules()] == [r2.id]
+    finally:
+        await store_b.close()
+        await store_a.close()
 
 
 def test_all_held_values_prunes_cache_when_last_file_is_deleted(
