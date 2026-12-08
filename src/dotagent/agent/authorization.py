@@ -8,6 +8,7 @@ from typing import Literal
 
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import FrozenModel
+from dotagent.policy.payment_allow import PaymentAllowance
 from dotagent.policy.types import Decision, DecisionSource, Preset, Verdict
 
 # Who answered for a step that went ahead.
@@ -33,6 +34,8 @@ class Authorization(FrozenModel):
 
     note: str
     decision: StepDecision
+    # The owner's yes to this one payment click, for the tool to check right before it clicks (item 2965).
+    allowance: PaymentAllowance | None = None
 
 
 def step_decision(decision: Decision, answered_by: Answerer, preset: Preset, tainted: bool) -> StepDecision:

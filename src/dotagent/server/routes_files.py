@@ -5,6 +5,8 @@ file with ``located_file``, so none reaches a file outside the places the panel 
 
 import asyncio
 import mimetypes
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from pathlib import Path
 
 from fastapi import APIRouter
@@ -13,6 +15,7 @@ from fastapi.responses import FileResponse, Response
 from dotagent.agent.attachments import StoredAttachment, load_attachment
 from dotagent.core.errors import InvalidValueError
 from dotagent.core.types import FrozenModel
+from dotagent.previews.delivery import download_name, serve_asset, serve_thumbnail
 from dotagent.previews.paths import (
     HEAD_BYTES,
     OFFICE_KINDS,
@@ -26,6 +29,7 @@ from dotagent.previews.pdfpages import page_png
 from dotagent.previews.quicklook import PAGE, QuickLook, media_type, part_path
 from dotagent.previews.shown import MAX_OFFICE_BYTES, ShownFile, shown_file
 from dotagent.server.context import ServerContext
+from dotagent.server.gallery import Gallery
 from dotagent.server.guard import LOOKS_PREFIX
 
 
@@ -86,10 +90,46 @@ def _playable_type(name: str, kind: str) -> str:
     return "video/mp4" if kind == "video" else "audio/mpeg"
 
 
+@dataclass(frozen=True)
+class GalleryFiles:
+    gallery: Gallery
+    image_at_path: Callable[[str], Awaitable[FileResponse]]
+
+    async def image(
+        self, path: str | None = None, thread_id: str | None = None, item_id: str | None = None
+    ) -> Response:
+        """Show an image at a file path or with its chat-scoped Gallery reference."""
+        if thread_id is not None and item_id is not None and path is None:
+            asset, _ = await self.gallery.describe(await self.gallery.find(thread_id, item_id))
+            return await asyncio.to_thread(
+                serve_asset, asset, self.gallery.workspace, self.gallery.store.image_dir, inline=True
+            )
+        if path is None or thread_id is not None or item_id is not None:
+            raise InvalidValueError("Choose one file or one item in this chat.", {})
+        return await self.image_at_path(path)
+
+    async def thumbnail(self, thread_id: str, item_id: str) -> Response:
+        """Show a thumbnail after proving the photo belongs to this chat."""
+        asset, _ = await self.gallery.describe(await self.gallery.find(thread_id, item_id))
+        return await serve_thumbnail(asset, self.gallery.workspace, self.gallery.store.image_dir)
+
+    async def download(self, thread_id: str, item_id: str) -> Response:
+        """Download a file or page this chat produced or received."""
+        record = await self.gallery.find(thread_id, item_id)
+        if record.source == "page":
+            page = await self.gallery.store.get_shown_page(record.ref)
+            return Response(
+                page.html, media_type="application/octet-stream", headers=download_name(f"{page.title}.html")
+            )
+        asset, _ = await self.gallery.describe(record)
+        return await asyncio.to_thread(serve_asset, asset, self.gallery.workspace, self.gallery.store.image_dir)
+
+
 def files_router(ctx: ServerContext, looks: QuickLook) -> APIRouter:
     router: APIRouter = APIRouter(prefix="/api")
     workspace: Path = ctx.runtime.workspace
     home: Path = Path.home()
+    gallery = Gallery(ctx.runtime.store, workspace)
 
     def located(raw: str) -> Path:
         return located_file(raw, home, workspace)
@@ -145,14 +185,17 @@ def files_router(ctx: ServerContext, looks: QuickLook) -> APIRouter:
         found: Path = await asyncio.to_thread(located, path)
         return Response(await asyncio.to_thread(page_png, found, number, width), media_type="image/png")
 
-    @router.get("/files/image")
-    async def file_image(path: str) -> FileResponse:
-        """The image at ``path``, of a kind every browser draws."""
+    async def image_at_path(path: str) -> FileResponse:
         found: Path = await asyncio.to_thread(located, path)
         media_type: str | None = image_type(await asyncio.to_thread(_head, found))
         if media_type is None:
             raise InvalidValueError("the file is no image the panel shows", {"path": path})
         return FileResponse(found, media_type=media_type)
+
+    gallery_files = GalleryFiles(gallery, image_at_path)
+    router.add_api_route("/files/image", gallery_files.image, methods=["GET"])
+    router.add_api_route("/files/thumbnail", gallery_files.thumbnail, methods=["GET"])
+    router.add_api_route("/files/download", gallery_files.download, methods=["GET"])
 
     @router.get("/files/media")
     async def file_media(path: str) -> FileResponse:
@@ -170,7 +213,7 @@ def files_router(ctx: ServerContext, looks: QuickLook) -> APIRouter:
         """The picture of an image attached to a message: its thumbnail in the box that edits a queued message
         (item 376)."""
         stored: StoredAttachment = await asyncio.to_thread(load_attachment, workspace, attachment_id)
-        return await file_image(str(stored.path))
+        return await image_at_path(str(stored.path))
 
     @router.get("/attachments/{attachment_id}/media")
     async def attachment_media(attachment_id: str) -> FileResponse:

@@ -17,7 +17,7 @@ import secrets
 import shutil
 import time
 import weakref
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Annotated, Literal, Self
@@ -27,6 +27,7 @@ from pydantic import AliasChoices, Field, SecretStr, model_validator
 
 from dotagent.agent.judge import ClickFacts, ClickJudgment, PageCheck, PageFacts, render_page_check
 from dotagent.agent.pages import LIBRARY_HOSTS
+from dotagent.agent.parking import kept_digest
 from dotagent.browser.render import (
     describe_step,
     render_act_outcome,
@@ -94,6 +95,7 @@ from dotagent.phone.ports import phone_ports
 from dotagent.policy.elements import Element, StepAssessment, assessment_for, combine_assessments
 from dotagent.policy.pace import pace_class, paced_in_batch
 from dotagent.policy.paths import PathClass, classify_path, expand_path
+from dotagent.policy.payment_allow import PaymentAllowance, refusal
 from dotagent.policy.spend import amount_in_label, render_amount, total_on_page
 from dotagent.policy.types import ActionInfo, ActionKind, Amount, Flag, PaceClass, Risk
 from dotagent.secrets import hold_filled
@@ -862,6 +864,15 @@ async def judge_batch(
     action: ActionInfo = _action(facts.tool, kind, assessment.risk, summary, target, assessment.flags)
     if "financial" not in assessment.flags:
         return action
+    # The one payment the owner may let Dot click itself: a batch of one click of an element (item 2965).
+    action = action.model_copy(
+        update={
+            "lone_click": facts.tool == "browser_act"
+            and len(steps) == 1
+            and steps[0].action == "click"
+            and steps[0].ref is not None
+        }
+    )
     amount: Amount | None = _largest_amount([element for _, element, _ in judged], await page_text())
     if amount is None:
         return action
@@ -885,10 +896,61 @@ def named_on_card(
     return named
 
 
+async def _allowance_refusal(
+    allowance: PaymentAllowance,
+    steps: Sequence[Step],
+    named: Mapping[str, Element],
+    authorized: ActionInfo,
+    ctx: ToolContext,
+) -> str | None:
+    """Why the owner's yes to one payment click does not cover this call (item 2965), read right before it acts. The
+    allowance is taken from the broker first, so it is spent whatever comes of the click: one yes, one click at most.
+    It covers the click of one named button and nothing else, in the run and of the step the yes was given to, before
+    it lapsed, on the page and at the amount it was asked at. An amount the page does not say whole (more text than is
+    read) is none."""
+    held: PaymentAllowance | None = ctx.runtime.approvals.take_allowance(allowance.id)
+    if held != allowance:
+        return "the owner's yes to this payment was used already, or never given"
+    step: Step | None = steps[0] if len(steps) == 1 else None
+    if step is None or step.action != "click" or step.ref is None or step.ref not in named:
+        return "the owner's yes to a payment covers one click of the button it was asked for, and nothing else"
+    page: TextView = await ctx.browser.read_text(ctx.thread_id, None, 0, _AMOUNT_PAGE_CHARS)
+    read: list[Amount | None] = (
+        []
+        if page.total_chars > _AMOUNT_PAGE_CHARS
+        else [amount_in_label(named[step.ref].name), total_on_page(page.text)]
+    )
+    amounts: list[Amount] = [amount for amount in read if amount is not None]
+    url: str = ctx.browser.current_url(ctx.thread_id) or ""
+    return refusal(allowance, ctx.run_id, kept_digest(authorized), url, amounts, time.time())
+
+
+async def _refuse_unpaid_click(
+    ctx: ToolContext, steps: Sequence[Step], named: Mapping[str, Element], authorized: ActionInfo
+) -> None:
+    """Refuse a payment the owner's yes does not cover (item 2965): a step that pays with no allowance, or one its
+    allowance does not cover. Nothing is clicked, and the run is told. Nothing for a step that does not pay."""
+    if ctx.allowance is None and "financial" not in authorized.flags:
+        return
+    refused: str | None = (
+        "a payment is made only under the owner's proven yes to it"
+        if ctx.allowance is None
+        else await _allowance_refusal(ctx.allowance, steps, named, authorized, ctx)
+    )
+    if refused is not None:
+        _log.warning("payment_click_refused", run_id=ctx.run_id, reason=refused)
+        raise ToolInputError(
+            f"The payment was not made: {refused}. Nothing was clicked; the owner is asked again.",
+            {"run_id": ctx.run_id},
+        )
+
+
 def checks_approved(ctx: ToolContext) -> bool:
     """Whether a batch checks, right before each step acts, that its elements still have the names its card showed
     (item 2647): when the owner or the main model said yes to it, outside yolo and free mode, which stay as they were
     (the freedom contract) though a payment asks there."""
+    if ctx.allowance is not None:
+        return True
     return ctx.approved and ctx.approvals != "yolo" and not ctx.runtime.approvals.free
 
 
@@ -959,13 +1021,17 @@ def _act_tool() -> RegisteredTool:
 
         # A step the owner or the main model said yes to on a card that named its element acts only while the
         # element still has that name (item 2647).
+        # A payment the owner let Dot click is checked in every mode, yolo and free mode too (:func:`checks_approved`),
+        # and accepts no dialog.
         approved: dict[str, Element] = on_cards.get(id(args), {}) if checks_approved(ctx) else {}
+        await _refuse_unpaid_click(ctx, steps, approved, authorized)
+        accept: bool = args.accept_dialogs and ctx.allowance is None
         outcome: ActOutcome = (
             await ctx.browser.act_as_approved(
-                ctx.thread_id, steps, args.accept_dialogs, noting, hides_secrets(ctx.approvals), approved
+                ctx.thread_id, steps, accept, noting, hides_secrets(ctx.approvals), approved
             )
             if approved
-            else await ctx.browser.act(ctx.thread_id, steps, args.accept_dialogs, noting, hides_secrets(ctx.approvals))
+            else await ctx.browser.act(ctx.thread_id, steps, accept, noting, hides_secrets(ctx.approvals))
         )
         # A second, scripted click of a step that sends, posts, pays or removes would do it twice where the first one
         # acted slowly (the review of every module): such a batch is not retried; the page says where it stands.

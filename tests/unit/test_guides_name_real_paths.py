@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 GUIDES: tuple[str, ...] = (
+    "AGENTS.md",
     "CLAUDE.md",
     "REVIEW.md",
     "roadmap/README.md",

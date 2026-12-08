@@ -117,7 +117,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |
 | One team | `teams.js` | A team's bots, its name and purpose, and a box to message it; under it a bot's page's sections in a bot's page's order (item 2289, the one profile standard below): the schedules of its chats (by their `thread_id`) and its chats. |
 | Watch | `watch.js` | The Mac's screen, live, whether a task works or not; a question or hand-off that waits on you shows a banner over it (`livebanner.js`, item 2936) that opens its card in a dialog, the view staying open behind it. |
-| Saved | `saved.js` | The pages saved from a chat (item 2867, `#/saved`, the bookmark at the sidebar's foot): the pinned ones first, then the latest; a search by title; each row says its revision, when it changed and its chat, and pins, removes or opens: opened, the output is the page full screen in the viewer of pages, the same sandboxed frame, with a picker of its revisions in the head (`savedviewer.js`) and Restore for an earlier one, which sends the revision the viewer saw as current (another change since restores nothing and says so). Save is the button over the corner of a shown page, by Full screen; once saved it leads here. See Saved outputs in [Runs](runs.md). |
+| Saved | `saved.js` | Photos, files and pages saved from a chat (`#/saved`, the bookmark in the sidebar). Pinned items come first. Saved pages still have revisions you can open or restore. |
 | Scheduled tasks | `schedules.js` | Settings › Scheduled tasks: goals once or on a cron schedule while the daemon runs, a list of rows and a page for the form. |
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
 | Settings | `settings.js` | The settings shell: the breadcrumb in the bar, the page of the open tab (the nav is in the sidebar, `settingsnav.js`), and on a phone the sheet of the pages. Every setting with a route is on these pages; the iPhone app Dot Next has each of them too, or shows it read only where the daemon refuses a phone's key (owner's decision 2026-11-29; the table is [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)). |
@@ -277,6 +277,19 @@ quiet line each. The modules of the conversation and the panel, and what each ho
 Colours and radii of these are tokens (`var(--accent-strong)` for the colour of work, `--ok`, `--bad`, `--border`,
 `--surface`, `--radius`); no sheet draws a literal colour. The sizes of the marks, rows and the list's cut are plain
 pixel values of their own rules.
+
+### Gallery
+
+Choose **Gallery** from the chat's **⋯** menu. **Photos** shows a grid from newest to oldest; open a photo for a
+full-screen view, then use the arrows to move between photos. **Files** lists videos, documents, and pages Dot showed,
+with their name, size and date. **Show in chat** takes you to the message. **Save** is available in the Gallery and
+beside the photos and attachments in the conversation. Gallery files come from attachments, pages Dot showed,
+and recorded work that produced a file in this chat, including pictures a helper made for it. A file written or
+edited many times is one row, at its newest change. A filename mentioned in an answer is not enough. **Save**
+keeps a reference in the existing **Saved** list; **Download** gives you a separate copy. Thumbnails are drawn two at a
+time on a pool of their own, so a Gallery full of photos never holds up the rest of the daemon. A download is read
+into the page before it is saved: Dot's token travels only in a request header, never in an address a plain link
+could carry.
 
 ## Talk to Dot (item 2652)
 

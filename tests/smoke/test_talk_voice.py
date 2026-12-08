@@ -15,9 +15,11 @@ import json
 import re
 import time
 import wave
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
+from itertools import count
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import httpx
 import numpy as np
@@ -543,6 +545,25 @@ async def test_a_page_that_sends_no_sound_is_told_and_the_log_says_where_it_stop
     _, port = served
     monkeypatch.setattr(talk_session, "NO_SOUND_WARN_S", 0.5)
     monkeypatch.setattr(talk_session, "NO_SOUND_END_S", 1.5)
+    watch = talk_session._watch
+
+    async def watch_on_test_time(
+        clock: talk_session._Clock,
+        bridge: talk_session.TalkBridge,
+        limits: talk_session.TalkLimits,
+        live: Callable[[], bool],
+        lags: list[float],
+        _loop: asyncio.AbstractEventLoop,
+        warn: Callable[[talk_session.Silence], Awaitable[None]],
+        thread_id: str,
+    ) -> str:
+        # Keep the real sleeps and socket, but let each watchdog tick advance its clock exactly one second.
+        # Otherwise a slow voice handshake or a stalled runner can cross the end deadline before the first tick.
+        samples = count(1)
+        loop = cast(asyncio.AbstractEventLoop, SimpleNamespace(time=lambda: clock.opened + next(samples) // 2))
+        return await watch(clock, bridge, limits, live, lags, loop, warn, thread_id)
+
+    monkeypatch.setattr(talk_session, "_watch", watch_on_test_time)
     live.own_turns = False
     live.broken = False
     thread: ThreadRecord = await runtime.store.create_thread("Talk", "ui")

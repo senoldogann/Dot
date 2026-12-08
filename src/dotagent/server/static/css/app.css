@@ -6998,6 +6998,14 @@ html[data-chat-details="on"] .chat-internal {
   overflow: auto;
 }
 
+.approval-pays {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
 .approval-actions {
   display: flex;
   flex-wrap: wrap;

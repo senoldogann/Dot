@@ -2809,6 +2809,28 @@
         }
       }
     },
+    "Allow Dot to do this payment": {
+      "comment": "Ask dock: lets Dot make one payment click after Face ID",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu ödemeyi Dot yapsın"
+          }
+        }
+      }
+    },
+    "Allow Dot to pay %@ on %@.": {
+      "comment": "Face ID prompt: why the owner lets Dot make one payment; the arguments are the amount and the site",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'un %2$@ üzerinde %1$@ ödemesine izin verin."
+          }
+        }
+      }
+    },
     "Allow all": {
       "comment": "Ask dock menu: allows every waiting step of the run that may hold",
       "localizations": {
@@ -3905,6 +3927,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "İş"
+          }
+        }
+      }
+    },
+    "Button: %@": {
+      "comment": "Ask dock: the button of the payment Dot may click, the argument",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düğme: %@"
           }
         }
       }
@@ -15503,6 +15536,17 @@
         }
       }
     },
+    "Pays %@ on %@": {
+      "comment": "Ask dock: the amount and the site of a payment Dot may make, the arguments",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ üzerinde %1$@ öder"
+          }
+        }
+      }
+    },
     "Pebble": {
       "comment": "Bot shape",
       "localizations": {
@@ -24963,6 +25007,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Başka bir sohbette zaten Dot ile konuşuyorsun. Önce onu bitir."
+          }
+        }
+      }
+    },
+    "You confirm with Face ID. Dot clicks this one button, once; the next payment asks you again.": {
+      "comment": "Ask dock: what allowing a payment does",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID ile onaylarsınız. Dot yalnızca bu düğmeye bir kez basar; sonraki ödeme yine sorar."
           }
         }
       }

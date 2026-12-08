@@ -98,6 +98,8 @@ DecisionSource = Literal[
     # The owner's tap on the screen for a message, a post, a release or a deletion of a run started by voice, in every
     # mode, yolo and free mode included (item 2652).
     "voice",
+    # The question a payment step already handed to the owner asks when they wrote their yes to it (item 2965).
+    "payment_yes",
 ]
 
 # Who answers a question the policy raised, strictest first: ``supervised`` the user, who is also asked before every
@@ -204,6 +206,9 @@ class ActionInfo(FrozenModel):
     # The files the step reads in Dot's own process besides its target (item 2026): a browser upload's, a web
     # tool's file sources; resolved, as the target of a read or a write is.
     reads: tuple[str, ...] = ()
+    # Whether the step is the lone click of one element of the page the browser tool judged (item 2965): the only
+    # kind of payment the owner may let Dot make itself; set by the tool that judged it, false for every other step.
+    lone_click: bool = False
 
 
 class Decision(FrozenModel):

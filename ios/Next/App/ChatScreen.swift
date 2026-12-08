@@ -289,6 +289,7 @@ struct ChatScreen: View {
     private var askActions: AskDockActions {
         AskDockActions(
             decide: { ask, approve, note, remember in model.decide(ask, approve: approve, note: note, remember: remember, thread: thread) },
+            allowPayment: { ask in model.approvePayment(ask, allowing: true) },
             giveSecret: { ask, value in model.giveSecret(ask, value: value) },
             giveSecrets: { ask, answers in model.giveSecrets(ask, answers: answers) },
             dismiss: { id in dismissedAsks.insert(id) },

@@ -377,7 +377,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
   const isKept = isLeft && approval.keptUntil !== null;
   let busy = false;
 
-  async function decide(approve, note, remember) {
+  async function decide(approve, note, remember, allowPayment = false) {
     if (busy) {
       return;
     }
@@ -391,8 +391,13 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
       // With no link the answer is kept and sent once the link is back, in order with what else was done in the chat
       // (item 1523); a card that was closed meanwhile is told then.
       const answer = remember ? { approve, note, remember } : { approve, note };
+      // The choice "Allow Dot to do this payment" of a hand-off's card (item 2965) is a payment's yes: it carries the
+      // owner's own proof too, and says it is that choice.
+      if (allowPayment) {
+        answer.allow_payment = true;
+      }
       // A payment's yes carries the owner's own proof (item 2339): a passkey of this device, which a click cannot give.
-      if (approve && isPayment(approval)) {
+      if (approve && (allowPayment || isPayment(approval))) {
         answer.proof = await passkeyProof(approval.id);
       }
       decided = await viaOutbox({ kind: "answer", chat: chat ?? approval.runId, method: "POST", path: `/approvals/${approval.id}/decision`, body: answer }, () =>
@@ -542,6 +547,20 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
     const yes = isQuestion ? t("approvals.sendAnswer") : isHandoff ? t("approvals.iDidIt") : isKept ? t("approvals.allowOnce") : t("approvals.allow");
     const no = isQuestion ? t("approvals.skip") : isHandoff ? t("approvals.skipThisStep") : isKept ? t("approvals.skip") : t("approvals.notNow");
     const yesButton = el("button", { class: "btn primary approval-yes", type: "button", onclick: () => submit(true) }, yes);
+    // The hand-off of one payment click that Dot may make itself (item 2965): what is paid, as far as Dot read it, and
+    // the choice, which asks the owner's own proof (a passkey of this device) and has Dot click that one button, once.
+    const pays = isHandoff && approval.status === "pending" && approval.args.allowable === true ? approval.args.pays : null;
+    const allowPaymentOffer =
+      pays === null || typeof pays !== "object"
+        ? null
+        : el(
+            "div",
+            { class: "approval-pays" },
+            el("div", { class: "small" }, t("approvals.paysOn", { amount: String(pays.amount), host: String(pays.host) })),
+            el("div", { class: "small muted" }, t("approvals.paysButton", { button: String(pays.button) })),
+            el("button", { class: "btn primary", type: "button", onclick: () => decide(true, "", false, true) }, t("approvals.allowThisPayment")),
+            el("div", { class: "small muted" }, t("approvals.allowThisPaymentNote")),
+          );
     if (isStep && !isLeft) {
       approvalControls.set(node, {
         id: approval.id,
@@ -601,6 +620,7 @@ export function approvalCard({ approval, heading, onSettled, leftNote, onUseHere
         isQuestion ? options : targetBlocks(approval.args),
         isQuestion || isHandoff ? null : foldedDetails(chipsOf(approval.args, words?.cut ? text : ""), approval.severity, policyWords),
         isQuestion || isHandoff ? null : asks !== null ? el("div", { class: "small muted" }, asks) : ruleOffer(approval),
+        allowPaymentOffer,
         isHandoff && approval.status === "pending" && approval.tool.startsWith("browser_") ? takeoverOffer(approval.runId, onUseHere) : null,
         el(
           "div",

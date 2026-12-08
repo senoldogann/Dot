@@ -3,6 +3,26 @@
 
 /** @type {Record<keyof typeof import("./en-app.js").EN_APP, string>} */
 export const TR_APP = {
+  // gallery.js
+  "gallery.title": "Galeri",
+  "gallery.photos": "Fotoğraflar",
+  "gallery.files": "Dosyalar",
+  "gallery.save": "Kaydet",
+  "gallery.saved": "Kaydedildi",
+  "gallery.download": "İndir",
+  "gallery.showInChat": "Sohbette göster",
+  "gallery.empty": "Bu sohbette henüz fotoğraf veya dosya yok",
+  "gallery.noPhotos": "Bu sohbette fotoğraf yok",
+  "gallery.noFiles": "Bu sohbette dosya yok",
+  "gallery.more": "Daha fazla göster",
+  "gallery.retry": "Tekrar dene",
+  "gallery.loading": "Galeri yükleniyor…",
+  "gallery.couldNotLoad": "Galeri açılamadı. {reason}",
+  "gallery.previous": "Önceki fotoğraf",
+  "gallery.next": "Sonraki fotoğraf",
+  "gallery.unavailable": "Bu dosyaya erişilemiyor",
+  "gallery.messageUnavailable": "Bu mesaja artık erişilemiyor",
+  "gallery.bytes": "bayt",
   // accounts.js
   "accounts.accounts": "Hesaplar",
   "accounts.gmailGoogleCalendarOutlookAnd": "Gmail, Google Takvim, Outlook ve Microsoft 365; kendi oturum açma ekranlarıyla",
@@ -147,6 +167,10 @@ export const TR_APP = {
   "approvals.noteForDot": "Dot için not",
   "approvals.sendAnswer": "Yanıtı gönder",
   "approvals.iDidIt": "Yaptım",
+  "approvals.paysOn": "{host} üzerinde {amount} öder",
+  "approvals.paysButton": "Düğme: {button}",
+  "approvals.allowThisPayment": "Bu ödemeyi Dot yapsın",
+  "approvals.allowThisPaymentNote": "Geçiş anahtarınla onaylarsın. Dot yalnızca bu düğmeye bir kez basar; sonraki ödeme yine sorar.",
   "approvals.allowOnce": "Bir kez izin ver",
   "approvals.allow": "İzin ver",
   "approvals.moreWaysToAllow": "Diğer izin seçenekleri",
