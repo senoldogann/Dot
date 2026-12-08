@@ -127,52 +127,96 @@ struct WorkLineView: View {
     let face: WorkLineFace
     /// The time of "Show steps" off (item 1976), `nil` beside the steps.
     let speaker: WorkLineSpeaker?
+    /// The run's Stop (item 2946, the owner's decision of 2026-12-08: the composer's button stays the Send while a run
+    /// works), at the line's right end, beside the tap that shows the steps; `nil` once it was pressed or for no run.
+    let stop: (() -> Void)?
     let toggle: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion: Bool
 
     var body: some View {
         if let words = summary.flatMap({ summarySays(now) ? middleCut($0, 90) : nil }) ?? workLineWords(now) {
-            Button(action: toggle) {
-                HStack(spacing: Space.xs) {
-                    // The face, never a tool's mark: the words say what the work is (item 2472).
-                    LivingBotFace(id: face.id, look: face.look, size: Metric.iconSlot, alive: workLineMoves(now))
-                        .frame(width: Metric.iconSlot)
-                    Group {
-                        if workLineMoves(now) {
-                            Text(words + "…").textRole(.footnote).lineLimit(1).modifier(Shimmer())
-                        } else {
-                            // A state that waits on the owner or for a stop is still: no shimmer redrawing it forever
-                            // (item 1932: the asks scene held the phone at 100 % CPU on this line).
-                            Text(words).textRole(.footnote).lineLimit(1).foregroundStyle(Tone.secondary)
+            HStack(spacing: Space.xs) {
+                Button(action: toggle) {
+                    HStack(spacing: Space.xs) {
+                        // The face, never a tool's mark: the words say what the work is (item 2472).
+                        LivingBotFace(id: face.id, look: face.look, size: Metric.iconSlot, alive: workLineMoves(now))
+                            .frame(width: Metric.iconSlot)
+                        Group {
+                            if workLineMoves(now) {
+                                Text(words + "…").textRole(.footnote).lineLimit(1).modifier(Shimmer())
+                            } else {
+                                // A state that waits on the owner or for a stop is still: no shimmer redrawing it forever
+                                // (item 1932: the asks scene held the phone at 100 % CPU on this line).
+                                Text(words).textRole(.footnote).lineLimit(1).foregroundStyle(Tone.secondary)
+                            }
                         }
-                    }
-                        .id(words)
-                        .transition(.opacity)
-                    if let speaker, workLineMoves(now) {
-                        // Once a second, the time only: the words keep their shimmer and fade.
-                        TimelineView(.periodic(from: speaker.since, by: 1)) { context in
-                            Text(verbatim: "· " + workedFor(context.date.timeIntervalSince(speaker.since)))
-                                .textRole(.footnote).monospacedDigit().foregroundStyle(Tone.tertiary).fixedSize()
+                            .id(words)
+                            .transition(.opacity)
+                        if let speaker, workLineMoves(now) {
+                            // Once a second, the time only: the words keep their shimmer and fade.
+                            TimelineView(.periodic(from: speaker.since, by: 1)) { context in
+                                Text(verbatim: "· " + workedFor(context.date.timeIntervalSince(speaker.since)))
+                                    .textRole(.footnote).monospacedDigit().foregroundStyle(Tone.tertiary).fixedSize()
+                            }
+                            .accessibilityHidden(true)
                         }
-                        .accessibilityHidden(true)
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
+                    // A button alone on its line: the 44 pt tap target (the design bar), not a tool row's 28 pt pitch.
+                    .frame(minHeight: Metric.hit)
+                    .contentShape(Rectangle())
                 }
-                // A button alone on its line: the 44 pt tap target (the design bar), not a tool row's 28 pt pitch.
+                .buttonStyle(.plain)
+                .animation(motionAnimation(.message, reduceMotion: reduceMotion), value: words)
+                .haptic(.selection, trigger: stepsShown)
+                .accessibilityLabel(words)
+                .accessibilityHint(
+                    speaker != nil
+                        ? String(localized: "Opens This chat", comment: "VoiceOver hint of the live line with Show steps off: it opens the chat's This chat sheet (item 2128)")
+                        : stepsShown
+                        ? String(localized: "Hides the steps", comment: "VoiceOver hint of an open work-log group")
+                        : String(localized: "Shows the steps", comment: "VoiceOver hint of a closed work-log group"))
+                .accessibilityIdentifier("work.line")
+                if let stop { LineStopButton(stop: stop) }
+            }
+        } else if let stop {
+            // A run that writes its answer has no words on the line (the words are the stream's), but its Stop stays in
+            // reach (item 2946).
+            RunStopLine(stop: stop)
+        }
+    }
+}
+
+/// The run's Stop on its live line (item 2946): a small button in the danger colour at the line's right end, on the
+/// 44 pt target the design bar asks for. One Stop in the chat's line, as the web's `.work-stop`; the ask dock keeps its
+/// own, since the live line stands aside while the run waits on the owner.
+struct LineStopButton: View {
+    let stop: () -> Void
+
+    var body: some View {
+        Button(action: stop) {
+            Label(composerActionWords(.stop), systemImage: "stop.fill")
+                .textRole(.footnote).fontWeight(.medium)
+                .foregroundStyle(Tone.failure)
+                .padding(.horizontal, Space.s)
                 .frame(minHeight: Metric.hit)
                 .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .animation(motionAnimation(.message, reduceMotion: reduceMotion), value: words)
-            .haptic(.selection, trigger: stepsShown)
-            .accessibilityLabel(words)
-            .accessibilityHint(
-                speaker != nil
-                    ? String(localized: "Opens This chat", comment: "VoiceOver hint of the live line with Show steps off: it opens the chat's This chat sheet (item 2128)")
-                    : stepsShown
-                    ? String(localized: "Hides the steps", comment: "VoiceOver hint of an open work-log group")
-                    : String(localized: "Shows the steps", comment: "VoiceOver hint of a closed work-log group"))
-            .accessibilityIdentifier("work.line")
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(String(localized: "Stops the task", comment: "VoiceOver hint of the Stop on the live line of a run at work"))
+        .accessibilityIdentifier("work.stop")
+    }
+}
+
+/// The live line's place where none of its lines is drawn while the run works (the steps shown with their own rows): the
+/// run's Stop alone, at the right (item 2946).
+struct RunStopLine: View {
+    let stop: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Spacer(minLength: 0)
+            LineStopButton(stop: stop)
         }
     }
 }
@@ -192,22 +236,27 @@ func streamDrawsTheWork(_ now: WorkNow) -> Bool {
 /// The live line's place while the steps are open and the stream draws what the run does (item 2240): a still "Hide
 /// steps" that folds them back, never the run's work said a second time.
 struct HideStepsLine: View {
+    /// The run's Stop (item 2946); `nil` once it was pressed.
+    let stop: (() -> Void)?
     let toggle: () -> Void
 
     var body: some View {
-        Button(action: toggle) {
-            HStack(spacing: Space.xs) {
-                Symbol(name: "chevron.up", context: .status).foregroundStyle(Tone.tertiary).frame(width: Metric.iconSlot)
-                Text(String(localized: "Hide steps", comment: "Work line with the steps open: folds the chat's steps back (item 2240)"))
-                    .textRole(.footnote).lineLimit(1).foregroundStyle(Tone.secondary)
-                Spacer(minLength: 0)
+        HStack(spacing: Space.xs) {
+            Button(action: toggle) {
+                HStack(spacing: Space.xs) {
+                    Symbol(name: "chevron.up", context: .status).foregroundStyle(Tone.tertiary).frame(width: Metric.iconSlot)
+                    Text(String(localized: "Hide steps", comment: "Work line with the steps open: folds the chat's steps back (item 2240)"))
+                        .textRole(.footnote).lineLimit(1).foregroundStyle(Tone.secondary)
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: Metric.hit)
+                .contentShape(Rectangle())
             }
-            .frame(minHeight: Metric.hit)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityHint(String(localized: "Hides the steps", comment: "VoiceOver hint of an open work-log group"))
+            .accessibilityIdentifier("work.line")
+            if let stop { LineStopButton(stop: stop) }
         }
-        .buttonStyle(.plain)
-        .accessibilityHint(String(localized: "Hides the steps", comment: "VoiceOver hint of an open work-log group"))
-        .accessibilityIdentifier("work.line")
     }
 }
 
@@ -242,13 +291,15 @@ func waitingWords(_ step: HelperStep) -> String? {
 }
 
 /// One quiet line under the stream while the run waits on something: the terminal's prompt, "Waiting · Watching pull
-/// request #554" and Details, a plain text button that opens the run inspector. Stop is the composer's: one Stop on the
-/// screen (items 1909 and 2105).
+/// request #554" and Details, a plain text button that opens the run inspector, and the run's Stop at its right end (items 1909 and
+/// 2946).
 struct WaitingLine: View {
     let words: String
     /// The run whose `wait_until` is at work, which the X ends (item 2754); `nil` for a step that waits on anything else.
     let endsWaitOf: String?
     let details: () -> Void
+    /// The run's Stop (item 2946), after Details; `nil` once it was pressed.
+    let stop: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
@@ -261,6 +312,7 @@ struct WaitingLine: View {
                 .accessibilityIdentifier("waiting.details")
             if let run = endsWaitOf { EndWaitButton(run: run) }
             Spacer(minLength: 0)
+            if let stop { LineStopButton(stop: stop) }
         }
         .frame(minHeight: Metric.hit)
     }
