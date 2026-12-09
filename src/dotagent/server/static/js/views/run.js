@@ -2429,6 +2429,16 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
           el("span", { class: "chat-hero-name" }, chatWith),
         )
       : null;
+  // Turns before those shown are still to load: the head waits for the top of the conversation, as Dot Next's does.
+  if (hero !== null && earlier !== null) {
+    const paintHero = () => {
+      hero.hidden = earlier.querySelector(".load-earlier") !== null;
+    };
+    paintHero();
+    const earlierWatch = new MutationObserver(paintHero);
+    earlierWatch.observe(earlier, { childList: true });
+    signal.addEventListener("abort", () => earlierWatch.disconnect(), { once: true });
+  }
   const thread = el(
     "div",
     { class: "run-thread", dataset: { galleryRun: runId } },
