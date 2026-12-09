@@ -189,13 +189,13 @@ public actor Supervisor {
     private func loop(_ key: Key) async {
         var attempt: Int = 0
         while !Task.isCancelled, !halted {
+            // Save the wake generation before deciding to wait: the link can return while the offline state is published.
+            let seen: Int = await waker.current
             if !link.state.online {
                 await store.set(transport: .offline)
-                let seen: Int = await waker.current
                 await waker.wait(seconds: 30, clock: clock, seen: seen)
                 continue
             }
-            let seen: Int = await waker.current
             let ending: Ending = await connect(key)
             switch ending {
             case .gone, .halted:
