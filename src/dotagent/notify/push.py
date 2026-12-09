@@ -219,7 +219,8 @@ def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
     """The message an event of a run is worth, or ``None``: an approval or a question asked or left; a draft written
     for the owner to send (item 314); a successful, failed, blocked or waiting (item 2070) end of a run with no parent,
     apart from a scheduled run, which its schedule tells at its notice level. Nothing of a code review's run (item
-    2761): its findings go to a GitHub issue, never to the owner."""
+    2761): its findings go to a GitHub issue, never to the owner. A routine look with nothing to follow up stays
+    in its chat without a Done notice."""
     if run.source == REVIEW_SOURCE:
         return None
     if event.kind == PHONE_TAKE_ASKED_EVENT:
@@ -248,6 +249,8 @@ def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
             return task_notice(WAITING_TITLE, run.id, "waiting")
         if event.data.get("goal_blocked") is True or status == "blocked":
             return task_notice("A task is blocked", run.id, "waiting")
+        if status == "done" and event.data.get("quiet_background_look") is True:
+            return None
         if status == "done" or (status == "failed" and event.data.get("end_reason") in CHECK_TROUBLE):
             # A run the goal check's own trouble ended failed (it could not run, the provider refused it, its answer
             # was no verdict) finished its work: the pages show it as a finished answer, and so does this (item 2981).

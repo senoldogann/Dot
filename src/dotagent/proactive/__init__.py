@@ -15,6 +15,8 @@ NOTICE_SOURCE: str = "notice"
 # The source of a run Dot starts on its own initiative (item 715, :mod:`dotagent.proactive.initiative`): nobody asked
 # for it and nobody watches it, and its goal is Dot's words, never the owner's instruction.
 INITIATIVE_SOURCE: str = "initiative"
+# The fixed goal only the daemon's routine look uses, not the work it takes from Dot's list.
+INITIATIVE_LOOK_GOAL: str = "On my own initiative: look for work that helps the owner"
 # The source of the run a reply that came to a mail of a chat starts in that chat (item 926, :mod:`dotagent.tools.
 # replies`): a run of a schedule found the reply, which a third party wrote; nobody watches the run, and its goal is
 # Dot's words.

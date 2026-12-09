@@ -945,7 +945,9 @@ foreground. Allow notifications in iOS Settings › Notifications › Dot Next. 
 controls which task alerts the Mac sends to this phone. A task that ends waiting on you or blocked uses
 **Dot needs you**, and a regular success or failure uses **Done, failed or blocked**. An alert naming the current chat's
 latest run shows only its badge while that chat is open. A bot profile's Notifications switch controls counts on the
-phone's home.
+phone's home. When Dot checks for useful work on its own and finds nothing to add to its list, the check
+still appears in its chat but doesn't send a Done notification on the web or the phone. Checks you
+steer, checks that ask a helper for work, new work, questions and failures keep their usual notifications.
 
 If the daemon logs `400 DeviceTokenNotForTopic`, check that `[apns].topic` is `dev.dotagent.phone.next`. APNs refused
 the push for that topic, so Dot drops the rejected token. Open Dot Next after correcting the topic so it can register

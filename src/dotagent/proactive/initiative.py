@@ -34,7 +34,7 @@ from dotagent.core.logs import get_logger
 from dotagent.core.paths import failsafe_path
 from dotagent.desktop.presence import idle_seconds
 from dotagent.notify.owner import tell_owner
-from dotagent.proactive import INITIATIVE_SOURCE, NOTICE_SOURCE, WATCHER_SOURCE
+from dotagent.proactive import INITIATIVE_LOOK_GOAL, INITIATIVE_SOURCE, NOTICE_SOURCE, WATCHER_SOURCE
 from dotagent.proactive.brief import BRIEF_CLOSE, BRIEF_OPEN, Quoted, record_parts
 from dotagent.proactive.text import one_line, quoted
 from dotagent.proactive.todos import (
@@ -131,7 +131,6 @@ Change nothing else and send nothing. End with two sentences for the owner: what
 you would make.
 
 {record}"""
-_LOOK_GOAL: str = "On my own initiative: look for work that helps the owner"
 _LOOK_OPENING: str = """You look for work to do for the owner on your own initiative (item 715). Read what you \
 remember of them (memory_search: their projects, their wishes, what they asked to be done later, and what they \
 said never to do or not to touch), the record below, what your last count of your own work found ({review_file} in the \
@@ -580,7 +579,7 @@ class Initiative:
         tainted: bool = await self._carries_taint(carried)
         run: RunRecord = await self._start(
             LOOK_TITLE,
-            _LOOK_GOAL,
+            INITIATIVE_LOOK_GOAL,
             _LOOK_OPENING.format(record="\n".join(lines), review_file=REVIEW_FILE),
             "research",
             tainted,
