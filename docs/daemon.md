@@ -1114,7 +1114,7 @@ first match; it reads each page's name, its line and its words), then the settin
 sheet), and at its foot **Back to chats**, to the chat last open (item 852). Every page that configures Dot is a row:
 **Access** (item 2623, [what Dot can reach](phone.md#access-what-dot-can-reach-items-2622-and-2623)), **General**,
 **Appearance** and **Snapshots**; under **Agents**
-Bots, Web search and **Scheduled tasks** (item 1337: what was the Schedules page); under **Connections** Connectors, Skills, AI services, Channels and Hooks; under
+Bots, Web search and **Scheduled tasks** (item 1337: what was the Schedules page); under **Connections** Connectors, AI services, Channels and Hooks; under
 **Maintenance** System, Problems, Diagnostics and Speed; under **About** Open source licences. The pages Access holds
 (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649: one place per job) have no row of their own: Access's rows
 open them, the search shows each as a row under Access while it matches, and on one of them Access is the marked row and
