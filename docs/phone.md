@@ -99,7 +99,7 @@ the Mac awake while it charges** (item 2209, `POST /api/phone/awake`); making a 
 hooks stay on the Mac. **Web search** (item 2210) lists the engines web_search asks in their order and the ones that
 are off; an engine's menu moves it, turns it on or off and tries one search, and a search API's key is saved or
 removed, write-only as AI services' keys are.
-**Memory** starts with **What Dot knows about you** (item 2211, `GET` and `PUT /api/memories/owner`): Dot's lines, which
+**Memory** starts with the notes by heading (facts, preferences, commitments, item 2996), then **What Dot knows about you** (item 2211, `GET` and `PUT /api/memories/owner`): Dot's lines, which
 the night rewrites, read only, and your own lines, added (**Tell Dot something about you**), changed or deleted here and
 kept as you write them; then **Notes about you** (item 2297, as on the Mac): a note a task saved from a page asks
 "Saved from a page Dot read — is it right?", and **Right** vouches for it in one tap, **Edit** opens its editor and

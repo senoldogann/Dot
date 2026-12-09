@@ -677,6 +677,11 @@ export const EN_VIEWS = {
   "views.memory.toCheck": "{count} to check",
   "views.memory.tasksAreHandedThisNote": "Tasks are handed this note again.",
   "views.memory.tellDotSomethingAboutYou": "Tell Dot something about you, one line each, for example: I read Turkish; answer me in Turkish.",
+  "views.memory.documentTitle": "Memory document",
+  "views.memory.documentFacts": "Facts",
+  "views.memory.documentPreferences": "Preferences",
+  "views.memory.documentCommitments": "Commitments",
+  "views.memory.documentIntro": "This is what Dot remembers. At the start of a conversation, Dot looks here for what fits. A nightly tidy sets aside exact copies and old expired notes. You can edit anything below or ask Dot to forget it.",
   "views.memory.notesDotKeepsBetweenTasks": "Notes Dot keeps between tasks. It recalls the ones that fit the task at hand.",
   // views/phone.js
   "views.phone.installTailscaleOnThePhone": "Install Tailscale on the phone",

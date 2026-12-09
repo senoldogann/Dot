@@ -17,12 +17,12 @@ func parsedTags(_ text: String) -> [String] {
 struct NotesState: Sendable {
     let items: [MemoryNote]
     let total: Int
+    let sections: [String: String]
+    let resting: Set<String>
 }
 
-/// Settings › Agents › Memory, what a phone needs of it (PLAN §26): at its head what Dot knows about you, the owner's
-/// lines and the notes about them, each saved from a page asking whether it is right (items 2211 and 2297), then the
-/// runs' proposed rewrites of the owner's notes (item 1711) to Use or Drop, a search, a new note, and every note, newest change first, to read, edit, pin or forget,
-/// and the trash to bring a forgotten note back from.
+/// Settings › Memory is one document grouped like the web. It still shows owner lines, proposals and trash,
+/// which use the same notes and editing tools.
 struct MemoryPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var proposals: Loadable<[MemoryNote]> = .loading
@@ -48,28 +48,9 @@ struct MemoryPage: View {
             if let notice {
                 Text(notice).textRole(.footnote).foregroundStyle(Tone.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.groupedGutter)
             }
-            OwnerLinesSection()
-            switch about {
-            case .loaded(let notes):
-                AboutYouNotesSection(
-                    about: notes, deciding: deciding,
-                    right: { note in Task { await vouch(note) } },
-                    edit: { note in editingAbout = note },
-                    forget: { note in forgetting = note })
-            // A Mac older than item 2297 has no notes about you to show; the rest of the page is there.
-            case .failed(.daemonTooOld), .loading: EmptyView()
-            case .failed(let failure): FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await loadAbout() } })
-            }
-            LoadedPage(state: proposals, macPlace: macPlace, retry: { Task { await load() } }) { list in
-                GroupedSection(
-                    header: String(localized: "Proposed changes", comment: "Memory: runs' rewrites of the owner's notes"),
-                    footer: list.isEmpty
-                        ? String(localized: "None waits. When a task wants to change a note you wrote, it waits here.", comment: "Memory: no proposals")
-                        : String(localized: "A task wants to change a note you wrote or approved. Your words stay until you choose.", comment: "Memory: what a proposal is")
-                ) {
-                    ForEach(list) { note in proposalCard(note) }
-                }
-            }
+            Text(String(localized: "This is what Dot remembers. At the start of a conversation, Dot looks here for what fits. A nightly tidy sets aside exact copies and old expired notes. You can edit anything below or ask Dot to forget it.", comment: "Memory: explanation at the top of the document"))
+                .textRole(.body).foregroundStyle(Tone.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, Space.groupedGutter)
             GroupedSection(header: String(localized: "Search", comment: "Memory: the search section"), footer: nil) {
                 HStack(spacing: Space.s) {
                     Symbol(name: "magnifyingglass", context: .row).foregroundStyle(Tone.secondary)
@@ -97,9 +78,16 @@ struct MemoryPage: View {
                             title: String(localized: "Nothing remembered yet", comment: "Memory: no notes"), systemImage: "brain",
                             detail: String(localized: "Ask Dot to remember something during a task.", comment: "Memory: how a note is made"), actionTitle: nil, action: {}).fillsScrollPage()
                     } else {
-                        GroupedSection(header: String(localized: "\(state.total) notes", comment: "Memory: the number of notes"), footer: nil) {
-                            ForEach(state.items) { note in noteRow(note) }
-                            if state.items.count < state.total {
+                        ForEach(MemorySection.allCases, id: \.self) { section in
+                            let entries = section.notes(in: state.items, sections: state.sections, resting: state.resting)
+                            if !entries.isEmpty {
+                                GroupedSection(header: sectionTitle(section), footer: nil) {
+                                    ForEach(entries) { note in noteRow(note, inDocument: section != .resting) }
+                                }
+                            }
+                        }
+                        if state.items.count < state.total {
+                            GroupedSection(header: nil, footer: nil) {
                                 Button { Task { await loadNotes(count: state.items.count + pageSize) } } label: {
                                     ListRow(systemImage: nil, title: String(localized: "Show more notes", comment: "Memory: reads the next notes"), description: nil, accessory: .none)
                                 }
@@ -107,6 +95,28 @@ struct MemoryPage: View {
                             }
                         }
                     }
+                }
+            }
+            OwnerLinesSection()
+            switch about {
+            case .loaded(let notes):
+                AboutYouNotesSection(
+                    about: notes, deciding: deciding,
+                    right: { note in Task { await vouch(note) } },
+                    edit: { note in editingAbout = note },
+                    forget: { note in forgetting = note })
+            // A Mac older than item 2297 has no notes about you to show; the rest of the page is there.
+            case .failed(.daemonTooOld), .loading: EmptyView()
+            case .failed(let failure): FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await loadAbout() } })
+            }
+            LoadedPage(state: proposals, macPlace: macPlace, retry: { Task { await load() } }) { list in
+                GroupedSection(
+                    header: String(localized: "Proposed changes", comment: "Memory: runs' rewrites of the owner's notes"),
+                    footer: list.isEmpty
+                        ? String(localized: "None waits. When a task wants to change a note you wrote, it waits here.", comment: "Memory: no proposals")
+                        : String(localized: "A task wants to change a note you wrote or approved. Your words stay until you choose.", comment: "Memory: what a proposal is")
+                ) {
+                    ForEach(list) { note in proposalCard(note) }
                 }
             }
             GroupedSection(header: nil, footer: String(localized: "A forgotten note waits here for a while, and can be brought back.", comment: "Memory: what the trash is")) {
@@ -146,10 +156,19 @@ struct MemoryPage: View {
         .refreshable { await load() }
     }
 
-    private func noteRow(_ note: MemoryNote) -> some View {
+    private func sectionTitle(_ section: MemorySection) -> String {
+        switch section {
+        case .facts: String(localized: "Facts", comment: "Memory document: factual notes heading")
+        case .preferences: String(localized: "Preferences", comment: "Memory document: preferences heading")
+        case .commitments: String(localized: "Commitments", comment: "Memory document: commitments heading")
+        case .resting: String(localized: "Resting", comment: "Memory: notes not normally recalled")
+        }
+    }
+
+    private func noteRow(_ note: MemoryNote, inDocument: Bool = false) -> some View {
         Button { opened = note } label: {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(note.content).textRole(.body).foregroundStyle(Tone.text).lineLimit(typeSize.isAccessibilitySize ? nil : 2).multilineTextAlignment(.leading)
+                Text(note.content).textRole(.body).foregroundStyle(Tone.text).lineLimit(inDocument || typeSize.isAccessibilitySize ? nil : 2).multilineTextAlignment(.leading)
                 if note.pinnedAt != nil || !note.tags.isEmpty {
                     Text(((note.pinnedAt != nil ? [String(localized: "Pinned", comment: "Memory: a pinned note")] : []) + note.tags.prefix(3).map { "#\($0)" }).joined(separator: " · "))
                         .textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
@@ -191,9 +210,9 @@ struct MemoryPage: View {
 
     private func load() async {
         notice = nil
+        await loadNotes(count: max(notes.value?.items.count ?? pageSize, pageSize))
         await loadAbout()
         proposals = await model.read { api throws(DaemonRequestError) in try await api.proposedNotes() }
-        await loadNotes(count: max(notes.value?.items.count ?? pageSize, pageSize))
         if hits != nil { await search() }
     }
 
@@ -221,6 +240,8 @@ struct MemoryPage: View {
     /// Reads the first `count` notes, the newest change first, in pages of at most 200 (the daemon's most).
     private func loadNotes(count: Int) async {
         var items: [MemoryNote] = []
+        var sections: [String: String] = [:]
+        var resting: Set<String> = []
         var total: Int = 0
         repeat {
             let offset: Int = items.count
@@ -229,6 +250,8 @@ struct MemoryPage: View {
             switch read {
             case .loaded(let list):
                 items += list.items
+                sections.merge(list.sections ?? [:]) { _, newer in newer }
+                resting.formUnion(list.resting)
                 total = list.total
                 if list.items.isEmpty { total = items.count }
             case .failed(let failure):
@@ -238,7 +261,7 @@ struct MemoryPage: View {
                 return
             }
         } while items.count < min(count, total)
-        notes = .loaded(NotesState(items: items, total: total))
+        notes = .loaded(NotesState(items: items, total: total, sections: sections, resting: resting))
     }
 
     private func search() async {
@@ -276,10 +299,11 @@ struct MemoryPage: View {
     /// Does what the open note's sheet asked; `nil` when the Mac did it (the sheet closes), else why not.
     private func apply(_ change: NoteChange, to note: MemoryNote) async -> SettingsFailure? {
         let id: String = note.id
+        let shown = note.updatedAt
         let result: Result<MemoryNote, SettingsFailureBox> =
             switch change {
-            case .edit(let write): await model.write { api throws(DaemonRequestError) in try await api.editMemory(id, note: write) }
-            case .forget: await model.write { api throws(DaemonRequestError) in try await api.forgetMemory(id) }
+            case .edit(let write): await model.write { api throws(DaemonRequestError) in try await api.editMemory(id, note: write, updatedAt: shown) }
+            case .forget: await model.write { api throws(DaemonRequestError) in try await api.forgetMemory(id, updatedAt: shown) }
             case .pin(let pinned): await model.write { api throws(DaemonRequestError) in try await api.pinMemory(id, pinned: pinned) }
             }
         switch result {

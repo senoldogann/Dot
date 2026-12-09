@@ -1,12 +1,13 @@
 """The life of a note (item 584): when it began to rest and which notes are proposed to be forgotten, the owner's
 Forget, Keep and Restore, a pin that keeps a note from resting, and a merge made earlier that can be taken back.
 
-Nothing here forgets a note by itself. A note that has rested for ``[memory] forget_after_days`` is only listed
-(:func:`forget_proposals`); it goes to the trash when the owner says so (:func:`forget_proposed`, which takes the ids
-the page showed and leaves out one that is no longer proposed: a note a run has used since is not forgotten unseen),
-stays there whole for ``[memory] trash_days`` (:func:`restore_note` brings it back awake) and is deleted for good by
-the store's hourly maintenance only then (:func:`purge_trash`) or at the owner's word (:func:`delete_for_good`). A
-merge made earlier put its sources to rest and kept them; :func:`undo_merge` wakes them and trashes the merged note.
+The proposals here never forget a note by themselves. A note that has rested for ``[memory] forget_after_days`` is
+only listed (:func:`forget_proposals`). It goes to the trash when the owner says so (:func:`forget_proposed`,
+which takes the ids the page showed and leaves out one that is no longer proposed: a note used since is not
+forgotten unseen). It stays there whole for ``[memory] trash_days`` (:func:`restore_note` brings it back awake) and
+is deleted for good by the store's hourly maintenance only then (:func:`purge_trash`) or at the owner's word
+(:func:`delete_for_good`). A merge made earlier put its sources to rest and kept them;
+:func:`undo_merge` wakes them and trashes the merged note.
 Every function reads the notes through the store and writes through the one method of it that does the whole change in
 a transaction.
 """

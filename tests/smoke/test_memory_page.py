@@ -429,6 +429,30 @@ async def test_a_runs_core_note_no_one_pinned_says_it_stands_once_pinned(
         await page.close()
 
 
+async def test_memory_is_one_document_with_the_three_headings(browser: Browser, address: str, runtime: Runtime) -> None:
+    notes = [
+        await runtime.store.add_memory(text, tags, None, None, None, False)
+        for text, tags in (
+            ("My garden has tulips.", ("status",)),
+            ("Use short answers.", ("preference",)),
+            ("Send the list on Monday.", ("commitment",)),
+        )
+    ]
+    page = await _open(browser, address, 390)
+    try:
+        shown = page.get_by_role("article", name="Memory document")
+        await expect(shown.get_by_role("heading")).to_have_text(["Facts", "Preferences", "Commitments"])
+        rows = shown.locator("[data-memory]")
+        await expect(rows).to_have_count(3)
+        for row, note in zip(await rows.all(), notes, strict=True):
+            await expect(row.locator(".note-text")).to_have_text(note.content)
+            await expect(row.locator(".note-clamp")).to_have_count(0)
+    finally:
+        await page.close()
+        for note in notes:
+            await runtime.store.delete_memory(note.id)
+
+
 async def test_a_note_is_folded_to_its_first_lines_and_opens_alone_or_with_all(
     browser: Browser, address: str, runtime: Runtime
 ) -> None:
@@ -444,7 +468,8 @@ async def test_a_note_is_folded_to_its_first_lines_and_opens_alone_or_with_all(
         await expect(row).to_have_class(re.compile(r"\bnote-folded\b"))
         await expect(row.locator(".chip")).to_have_text(["zyxwv", "invoices", "+2"])
         await expect(row.locator(".note-when")).to_have_count(0)
-        # Two lines of the words, not all of them.
+        # Search results show two lines, not the document's full paragraphs.
+        await expect(row.locator(".note-clamp")).to_be_visible()
         height: float = await row.locator(".note-clamp").evaluate("(node) => node.getBoundingClientRect().height")
         line: float = await row.locator(".note-clamp").evaluate(
             "(node) => parseFloat(getComputedStyle(node).lineHeight)"
@@ -464,13 +489,12 @@ async def test_a_note_is_folded_to_its_first_lines_and_opens_alone_or_with_all(
         await runtime.store.delete_memory(note.id)
 
 
-async def test_what_dot_knows_about_you_leads_and_a_note_saved_from_a_page_is_said_to_be_right(
+async def test_a_note_about_you_saved_from_a_page_can_still_be_said_to_be_right(
     browser: Browser, address: str, runtime: Runtime
 ) -> None:
     """Item 2297: every note about the owner had been saved by a task that had read a page, so tasks were not handed
-    them, and the one way to vouch for one was to open it and save it unchanged. What Dot knows about you leads the
-    page with the notes about you; one saved from a page asks whether it is right, Right says so in one tap, and the
-    count on Memory's row goes."""
+    them, and the one way to vouch for one was to open it and save it unchanged. Below the Memory document, one
+    saved from a page asks whether it is right. Right says so in one tap, and the count on Memory's row goes."""
     profile = await runtime.store.add_memory("The user studies in Oulu.", ("user",), "run_1", None, None, True)
     await runtime.store.set_memory_kind(profile.id, "profile", "run")
     fact = await runtime.store.add_memory("The user's site runs on Vercel.", ("site",), "run_1", None, None, False)
@@ -479,8 +503,7 @@ async def test_what_dot_knows_about_you_leads_and_a_note_saved_from_a_page_is_sa
     try:
         about: Locator = page.locator("[data-about-you]")
         await expect(about).to_be_visible()
-        leads: bool = await page.locator(".set-sections > *").first.evaluate("(node) => 'aboutYou' in node.dataset")
-        assert leads, "What Dot knows about you is not the first section"
+        await expect(page.locator(".notes-section + [data-about-you]")).to_be_visible()
         await expect(about.locator("[data-about]")).to_have_count(2)
         asking: Locator = about.locator(f'[data-about="{profile.id}"]')
         await expect(asking.locator(".about-check")).to_have_text("Saved from a page Dot read — is it right?")

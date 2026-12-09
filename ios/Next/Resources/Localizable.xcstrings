@@ -4949,6 +4949,17 @@
         }
       }
     },
+    "Commitments": {
+      "comment": "Memory document: commitments heading",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taahhütler"
+          }
+        }
+      }
+    },
     "Communication": {
       "comment": "Connect apps: a section of services",
       "localizations": {
@@ -8399,6 +8410,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bilgi"
+          }
+        }
+      }
+    },
+    "Facts": {
+      "comment": "Memory document: factual notes heading",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilgiler"
           }
         }
       }
@@ -16163,6 +16185,17 @@
         }
       }
     },
+    "Preferences": {
+      "comment": "Memory document: preferences heading",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tercihler"
+          }
+        }
+      }
+    },
     "Preferred order": {
       "comment": "Settings › Voice section: the order the microphones are taken in",
       "localizations": {
@@ -17485,7 +17518,7 @@
       }
     },
     "Resting": {
-      "comment": "Skills: a skill is resting",
+      "comment": "Memory: notes not normally recalled\nSkills: a skill is resting",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22618,6 +22651,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu iPhone'un kısıtlamaları (Ekran Süresi veya bir profil) Dot Next'in buna erişmesini engelliyor. Bunu yalnızca kısıtlamaları koyan kişi değiştirebilir."
+          }
+        }
+      }
+    },
+    "This is what Dot remembers. At the start of a conversation, Dot looks here for what fits. A nightly tidy sets aside exact copies and old expired notes. You can edit anything below or ask Dot to forget it.": {
+      "comment": "Memory: explanation at the top of the document",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bunları hatırlıyor. Her konuşmanın başında konuyla ilgili notlara bakıyor. Gece, birebir kopyaları ve süresi çoktan dolmuş notları ayırıyor. Aşağıdaki notları düzenleyebilir veya Dot’tan unutmasını isteyebilirsiniz."
           }
         }
       }
