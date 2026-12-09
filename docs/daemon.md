@@ -251,8 +251,10 @@ can answer. No chat, run or queued message is made by a refusal (`ModelUnavailab
 `problem` and `fallback`); a model its provider merely does not list is not refused. The Share sheet's message starts as
 before, on the default model, and gets the same refusal when that cannot answer.
 
-The home is a new chat, and before its first message it is one composer and nothing else (item 2733), standing in the
-middle of the space under the top bar, across and down: no face, no greeting, no starters and no card of first steps. The
+The home is a new chat. Before its first message, **What I can do for you** offers four to six drafts above the
+composer (item 3003). The bot's tools and signed-in accounts determine the examples. Picking one fills the box without
+sending. No model is called for these suggestions. The suggestions and composer stand in the middle under the top bar;
+there is no face, greeting or first-steps card. The
 box is as wide as the page's lane (768 px) and rests as a normal input does (item 2857; item 2733 had made it 152 px
 high): one line of words and the row of controls under it, about 100 px, growing as the text wraps, the words over the
 controls whatever it holds, on the page's own surface with no border. What else shows is only what
@@ -262,8 +264,7 @@ Settings › General, and the daemon keeps them for every browser and phone (`[a
 `PUT /api/assistant`, item 420); your name is the first name of your account on this Mac until you give one, and the
 model is told both. An open home takes a new name as soon as it is saved, also one saved on another page, in the box's
 **Message Dot**. One line says what is going on ("Working on 2 runs · 1 waits for
-you · 3 ended today · 2 things due today"; a quiet day says so), when the day is shown: a new chat is
-the composer alone until Settings › General › Chat › **Show the day in a new chat** is on (kept
+you · 3 ended today · 2 things due today"; a quiet day says so), when Settings › General › Chat › **Show the day in a new chat** is on (kept
 in that browser; off as it starts, since the owner asked for a new chat to be its composer alone on 2026-10-25, and
 then While you were away is not even read); the sidebar still lists the chats that wait and work. With it on, the line
 stands over the composer and, under it, the **Today** strip

@@ -368,13 +368,11 @@ check from the simulator with no Google key. The same by hand:
    task to stop or ask aside, `/` offers `/plan` and the skills and starters already available there. The lists are read
    when a composer opens, not on each letter (item 2999).
 
-   **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you (item
-   2184; the web's new chat is its composer alone, item 2733): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
-   Let's get started — what would you like me to do?") streams in word by word once, then stands at once (and with
-   Reduce Motion), with no model call. Over the composer stand its starters: today's email and today's calendar when
-   Google is ready for Dot, otherwise **Connect Google**, which opens Connect apps (read again when that sheet closes);
-   then tidy Downloads and what Dot can do, each filling the composer. It names no owner and offers no
-   sign-ins or pairing, which are set up on the Mac.
+   **New chat suggestions (item 3003).** In an empty chat, **What I can do for you** shows four to six examples.
+   Dot and each bot suggest what their available tools and signed-in accounts support. If the Mac's list is unavailable,
+   only conversation examples appear. Tap an example to put the words in the box. Nothing goes until you send it.
+   The examples do not animate or call a model. Dot's first welcome still greets you once, without an animation
+   when Reduce Motion is on.
 
    **On a bad link**, the app opens from its local cache and catches up with the daemon when it can reach it again.
    The chat capsule and chat list say *Mac asleep or unreachable since HH:MM* after five seconds without contact,

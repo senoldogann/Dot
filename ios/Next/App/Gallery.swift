@@ -228,7 +228,7 @@ private struct FeedbackGallery: View {
             VStack(spacing: Space.s) {
                 DotFace(size: 56)
                 WelcomeMessage(text: welcomeWords(name: "Dot"))
-                ForEach(welcomeStarters(googleReady: false), id: \.self) { WelcomeStarterRow(starter: $0, act: {}) }
+                ChatStarterList(cards: ChatStarter.plain, fill: { _ in })
             }
             .padding(Space.groupedGutter)
         }
