@@ -231,6 +231,8 @@
                     200,
                     #"{"addresses":["https://macbook-air.tail0a1b2.ts.net/"],"tailnet":{"installed":true,"running":true,"name":"macbook-air.tail0a1b2.ts.net","served":true,"reached":true,"written":true,"problem":null},"keep_awake":true}"#
                 )
+            case ("GET", "/api/payments/keys"):
+                return (200, #"{"phones":[],"pending":[],"passkeys":[{"id":"test-passkey","label":"The confirmed test passkey","origin":"https://macbook-air.tail0a1b2.ts.net","created_at":1795990000,"confirmed_by":"0123456789ab"}]}"#)
             case ("GET", "/api/phone/push-settings"), ("PUT", "/api/phone/push-settings"):
                 return (200, #"{"needs_you":true,"ready":true,"done":false}"#)
             case ("GET", "/api/models"): return (200, models)

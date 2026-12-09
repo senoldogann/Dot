@@ -25,11 +25,11 @@ final class UnverifiedEndTests: XCTestCase {
         XCTAssertFalse(endedUnverified(status: "done", endReason: "unverified"))
         // An end the goal check did not accept is not verified too (item 2249), not "The run failed".
         XCTAssertTrue(endedUnverified(status: "failed", endReason: "goal_check_refused"))
-        XCTAssertTrue(endedUnverified(status: "failed", endReason: "goal_check_unavailable"))
         XCTAssertTrue(endedUnverified(status: "failed", endReason: "unmet_evidence"))
-        XCTAssertTrue(endedUnverified(status: "failed", endReason: "provider_refusal"))
-        XCTAssertTrue(endedUnverified(status: "failed", endReason: "malformed_verdict"))
-        XCTAssertTrue(endedUnverified(status: "failed", endReason: "unavailable"))
+        // The check's own trouble is no end the owner reads (item 2981).
+        for reason in ["goal_check_unavailable", "provider_refusal", "malformed_verdict", "unavailable"] {
+            XCTAssertFalse(endedUnverified(status: "failed", endReason: reason), reason)
+        }
         XCTAssertFalse(endedUnverified(status: "failed", endReason: nil))
     }
 
@@ -45,15 +45,21 @@ final class UnverifiedEndTests: XCTestCase {
         XCTAssertEqual(switchMark(rowOf), .done)
     }
 
-    /// Each cause of an end the goal check did not accept is told apart, as the web tells it (item 2502).
-    func testEachCauseOfTheGoalCheckIsToldApart() {
-        XCTAssertEqual(unverifiedCause(endReason: "unmet_evidence"), .unmetEvidence)
-        XCTAssertEqual(unverifiedCause(endReason: "provider_refusal"), .providerRefusal)
-        XCTAssertEqual(unverifiedCause(endReason: "malformed_verdict"), .malformedVerdict)
-        XCTAssertEqual(unverifiedCause(endReason: "unavailable"), .unavailable)
-        XCTAssertEqual(unverifiedCause(endReason: "goal_check_unavailable"), .unavailable)
-        XCTAssertNil(unverifiedCause(endReason: "goal_check_refused"))
-        XCTAssertNil(unverifiedCause(endReason: "unverified"))
-        XCTAssertNil(unverifiedCause(endReason: nil))
+    /// The goal check's own trouble is a plain finished answer, as the web shows it (item 2981, `runoutcome.js`).
+    func testTheGoalChecksOwnTroubleShowsAsDone() throws {
+        for reason in ["unavailable", "goal_check_unavailable", "provider_refusal", "malformed_verdict"] {
+            XCTAssertTrue(endedCheckTrouble(status: "failed", endReason: reason), reason)
+            XCTAssertEqual(shownStatus("failed", endReason: reason), "done", reason)
+        }
+        // Only the store's failed end carries it, and a real outcome is never hidden.
+        XCTAssertFalse(endedCheckTrouble(status: "done", endReason: "malformed_verdict"))
+        for reason in ["unmet_evidence", "goal_check_refused", "unverified", "stalled", "limit", nil] {
+            XCTAssertFalse(endedCheckTrouble(status: "failed", endReason: reason), reason ?? "nil")
+            XCTAssertEqual(shownStatus("failed", endReason: reason), "failed", reason ?? "nil")
+        }
+        XCTAssertEqual(shownStatus("cancelled", endReason: nil), "cancelled")
+        // The chat's row marks it done, not failed.
+        let trouble: String = #"{"summary":\#(row.replacingOccurrences(of: #""unverified""#, with: #""malformed_verdict""#)),"revision":1,"asks":0}"#
+        XCTAssertEqual(switchMark(try JSONDecoder().decode(ThreadRow.self, from: Data(trouble.utf8))), .done)
     }
 }

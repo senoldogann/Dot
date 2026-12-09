@@ -93,7 +93,7 @@ def test_the_property_list_starts_the_daemon_at_login_and_after_a_crash_only() -
     assert parsed["WorkingDirectory"] == "/h/Dot"
     assert parsed["StandardOutPath"] == "/h/Logs/daemon.out.log"
     assert parsed["StandardErrorPath"] == "/h/Logs/daemon.err.log"
-    assert parsed["EnvironmentVariables"] == {"PATH": SERVICE_PATH}
+    assert parsed["EnvironmentVariables"] == {"PATH": SERVICE_PATH, "MallocSpaceEfficient": "1"}
 
 
 def test_the_home_and_the_log_directory_are_handed_on_only_when_the_environment_sets_them() -> None:
@@ -101,7 +101,7 @@ def test_the_home_and_the_log_directory_are_handed_on_only_when_the_environment_
     relocated: LaunchAgent = build_launch_agent(
         LAUNCHER, "/p", Path("/h"), Path("/l"), {"DOT_HOME": "/x", "DOT_LOG_DIR": "/y"}
     )
-    assert set(plain.environment) == {"PATH"}
+    assert set(plain.environment) == {"PATH", "MallocSpaceEfficient"}
     assert (relocated.environment["DOT_HOME"], relocated.environment["DOT_LOG_DIR"]) == ("/h", "/l")
 
 
@@ -110,8 +110,11 @@ def test_the_tools_of_the_desktop_app_come_before_the_standard_path_in_the_jobs_
     ripgrep on a Mac with no Homebrew, and an environment that does not name one leaves the path as it was."""
     tools: str = "/h/Dot/runtime/app-tools"
     agent: LaunchAgent = build_launch_agent(LAUNCHER, "/p", Path("/h"), Path("/l"), {TOOLS_ENV: tools})
-    assert agent.environment == {"PATH": f"{tools}:{SERVICE_PATH}"}
-    assert plistlib.loads(render_launch_agent(agent))["EnvironmentVariables"] == {"PATH": f"{tools}:{SERVICE_PATH}"}
+    assert agent.environment == {"PATH": f"{tools}:{SERVICE_PATH}", "MallocSpaceEfficient": "1"}
+    assert plistlib.loads(render_launch_agent(agent))["EnvironmentVariables"] == {
+        "PATH": f"{tools}:{SERVICE_PATH}",
+        "MallocSpaceEfficient": "1",
+    }
     assert service_path({}) == service_path({TOOLS_ENV: ""}) == SERVICE_PATH
 
 
@@ -126,7 +129,7 @@ def test_the_jobs_path_has_the_tools_folder_of_dots_home_when_no_variable_names_
     assert service_path({}, home) == f"{tools}:{SERVICE_PATH}"
     assert service_path({TOOLS_ENV: ""}, home) == f"{tools}:{SERVICE_PATH}"
     agent: LaunchAgent = build_launch_agent(LAUNCHER, "/p", home, tmp_path / "logs", {})
-    assert agent.environment == {"PATH": f"{tools}:{SERVICE_PATH}"}
+    assert agent.environment == {"PATH": f"{tools}:{SERVICE_PATH}", "MallocSpaceEfficient": "1"}
     named: str = "/named/by/the/app/app-tools"
     assert service_path({TOOLS_ENV: named}, home) == f"{named}:{SERVICE_PATH}"
     assert service_path({}, tmp_path / "another-home") == SERVICE_PATH

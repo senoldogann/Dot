@@ -8,13 +8,18 @@ dotx open       # open the web UI of the running daemon in your default browser,
 dotx url        # print its address with the sign-in token
 ```
 
-`dotx daemon` starts itself again at once, the same process with the same arguments, with `MallocSpaceEfficient=1` in
-its environment (item 730): macOS's malloc then gives the memory the daemon freed back to the system instead of keeping
+The installed service starts with `MallocSpaceEfficient=1` (item 2989). A foreground `dotx daemon` or older service
+without that setting still starts itself again once, with the same process ID and arguments (item 730). With the
+setting, macOS's malloc gives the memory the daemon freed back to the system instead of keeping
 it for later, which Activity Monitor counted as the daemon's memory (a run's step builds and drops megabytes: the
 conversation sent to the model, its JSON, the tool output). The processes it starts inherit it. The libraries only
 some tools need are loaded by their first use, not by the daemon's start (item 729): the Word, Excel and PowerPoint
 readers with numpy, macOS's Vision (the text of a screenshot) and the push notifications' sender with aiohttp, about
 40 MB. Measured on an M4 with the owner's database: 184 MB after start before, 132 MB after.
+
+At startup, Dot reads independent settings in parallel, and prepares memory and other local data while it discovers
+the configured tools (item 2989). The daemon waits for its startup checks and tool list before it serves. If a
+configured server cannot start, that server is left out with the reason, as before.
 
 The web UI is laid out like a chat app: the chats in a sidebar on the left, one page on the right, and the settings on a
 page of their own.
@@ -504,7 +509,7 @@ plan first, then do it), `/model` (switch the chat's model), `/stop` (stop the t
 modes `/auto`, `/task`, `/chat`, `/research`, which the box of a run reaches only so, and `/teach` in a chat), then the
 skills, as `GET /api/palette` lists them, then the prompts the connected MCP servers offer (the palette lists them too; a prompt
 picked asks for its arguments and puts the text its server expands it to in the box as a draft, nothing sent,
-`POST /api/mcp/prompts/expand`, item 2029). `@` offers the agents (`GET /api/agents`), the teams (`GET /api/teams`), the
+`POST /api/mcp/prompts/expand`, item 2029). `@` offers the agents (`GET /api/agents`), the teams with their purpose (`GET /api/teams`), the
 other chats by their titles, a bot's tasks and the group chats among them, newest first, each with whose it is
 (`GET /api/threads/mentions`, item 2755), the Google and Microsoft accounts signed in, and then, the web's own,
 the connected apps (the MCP servers with tools, by name and the number of their tools). `#` offers the files the chat's

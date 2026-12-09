@@ -59,6 +59,15 @@ async def test_every_task_of_the_catalog_is_sound(capsys: pytest.CaptureFixture[
     assert "Every task can be passed and cannot be passed by doing nothing." in printed
 
 
+async def test_the_reference_researches_both_upload_limits_before_choosing_the_newer_source(
+    config: AppConfig, login_env: dict[str, str]
+) -> None:
+    task = select_tasks(["research-current-value"])[0]
+    outcome = await replay_reference(task, config, login_env)
+    assert (outcome.status, outcome.passed, outcome.metrics.tool_errors) == ("done", True, 0), outcome
+    assert sum(step.kind == "tool" and step.name == "read_file" and step.ok is True for step in outcome.trace) == 2
+
+
 @pytest.fixture
 def sentinel_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """An empty directory that stands for the home of the user while a test runs."""

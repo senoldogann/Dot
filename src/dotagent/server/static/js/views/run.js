@@ -95,7 +95,7 @@ import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 import { followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
 import { startingMode } from "../startmode.js";
-import { isPartial, isUnverified } from "../runoutcome.js";
+import { isCheckTrouble, isPartial, isUnverified, shownStatus } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
 // A delegated run's goal in the bar and the words of its pill (item 82).
@@ -1454,7 +1454,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   function syncControls() {
     // A run whose model declined its task is restarted on a model the owner picks, not continued on the one that
     // declined it (item 1889).
-    resumeLine.hidden = active || !resumable || run.end_reason === MODEL_REFUSED;
+    // Nor is one that ended only for the goal check's own trouble (item 2981): its answer stands as a finished one.
+    resumeLine.hidden = active || !resumable || run.end_reason === MODEL_REFUSED || isCheckTrouble(run.status, run.end_reason);
     refusedLine.paint(active ? { ...run, finished_at: null } : run);
     resumeWords.textContent =
       cutOff !== null
@@ -2002,7 +2003,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       const endedAt = replayed ? endAtOpen : update.endedAt;
       // The tick is for an end that happens under the reader's eyes; a replayed end of a run opened later rests.
       if (active) {
-        setActorState(face, faceStateAtEnd(update.status));
+        // The tick of a run only the goal check's own trouble failed is the tick of a finished one (item 2981).
+        setActorState(face, faceStateAtEnd(shownStatus(update.status, update.endReason)));
       }
       liven(face, false, run.id);
       active = false;
@@ -2945,7 +2947,7 @@ export function mount(root, ctx) {
       // A run that was over when it was kept is drawn at once as it stood; its questions are read again below.
       opening.found();
       stopRun = showRun({ root, ctx, signal: controller.signal, detail: kept.detail, readNow: false, history: kept.history, historyProblem: null, reload: () => attempt(() => open(true)), kept });
-      shown();
+      shown(kept.detail.run.parent_run_id === null);
       return;
     }
     if (kept === undefined) {
@@ -3001,7 +3003,7 @@ export function mount(root, ctx) {
       // A run that was at work when it was kept may have ended since: drawn from what was read of its stream, with its
       // state read again. The chat opens at its foot with the answer drawn at once (item 446).
       stopRun = showRun({ root, ctx, signal: controller.signal, detail, readNow: true, history: kept.history, historyProblem: null, reload: () => attempt(() => open(true)), kept: { ...kept, detail } });
-      shown();
+      shown(detail.run.parent_run_id === null);
       return;
     }
     let history = { earlier: [], read: new Map() };
@@ -3017,7 +3019,7 @@ export function mount(root, ctx) {
     }
     const fresh = { detail, history, messages, verifiedAt: Date.now() };
     stopRun = showRun({ root, ctx, signal: controller.signal, detail, readNow: true, history, historyProblem, reload: () => attempt(() => open(true)), kept: fresh });
-    shown();
+    shown(detail.run.parent_run_id === null);
   }
 
   /**
@@ -3066,7 +3068,7 @@ export function mount(root, ctx) {
     }
     opening.found();
     noteCopy(saved.savedAt);
-    shown();
+    shown(saved.detail.run.parent_run_id === null);
     return true;
   }
 
@@ -3083,9 +3085,9 @@ export function mount(root, ctx) {
 
   // The page shows its chat, scrolled where it opens, or why it cannot (item 328): sent once the frame that scrolls it
   // has run.
-  function shown() {
+  function shown(topLevel = false) {
     requestAnimationFrame(() => {
-      root.dispatchEvent(new CustomEvent(PAGE_READY_EVENT, { bubbles: true }));
+      root.dispatchEvent(new CustomEvent(PAGE_READY_EVENT, { bubbles: true, detail: { runId, topLevel } }));
       // Opened from a find of the chat search: at the message it found, once the chat stands where it opens.
       requestAnimationFrame(() => {
         revealFind(root, runId);

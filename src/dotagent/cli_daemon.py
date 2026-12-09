@@ -67,7 +67,6 @@ from dotagent.launchd import (
 )
 from dotagent.mcp.types import LEFT_OUT_PATH, LeftOutTool
 from dotagent.restart_flag import NOTICE_AFTER_S, RestartFlag, read_flag
-from dotagent.server.daemon import run_daemon
 from dotagent.server.guard import PROOF_PATH, daemon_proof, read_token
 from dotagent.server.links import base_url, health_url, ui_url
 from dotagent.server.views import AwakeState, HealthView, PermissionsView, ProofView
@@ -78,7 +77,7 @@ _PROBE_TIMEOUT_S: float = 3.0
 # The daemon answers once macOS has been asked; the dialogs themselves wait for the user.
 _ASK_TIMEOUT_S: float = 15.0
 _POLL_S: float = 0.5
-# A start can include the servers of [[mcp]], the first of which may have to fetch its package.
+# A start includes discovery of the configured servers, which may have to fetch their packages.
 _START_WAIT_S: float = 60.0
 _BODY_CHARS: int = 300
 _OK: int = 200
@@ -269,6 +268,8 @@ async def open_in_browser(address: str) -> None:
 
 
 async def cmd_daemon(command: DaemonCommand) -> int:
+    from dotagent.server.daemon import run_daemon
+
     config: AppConfig = load_user_config()
     sys.stderr.write(
         f"Dot daemon on {base_url(config.server.host, config.server.port)}; log: {_own_log()}. "

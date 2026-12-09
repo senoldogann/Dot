@@ -46,8 +46,8 @@ page in the Mac App Store, where a click installs it; while it is installed but 
 Tailscale** opens its app, which shows its sign-in (`POST /api/phone/tailscale`); when Tailscale cannot be asked, its
 app closed or a call that failed, the step says what it said. **Dot on your Tailscale network**: **Set up** has `tailscale serve
 --bg <port>` present Dot over HTTPS and writes the Mac's name into `[server] reach` (`POST /api/phone/tailnet`, 422 with
-why when Tailscale is missing or not signed in, or when Dot itself does not answer its health check on that port, so
-the tailnet never points at a port where Dot is not); when the tailnet has HTTPS off, Tailscale names the page that turns it
+why when Tailscale is missing or not signed in, or when the daemon on that port does not prove it holds this Dot's
+key. The check never sends the key to the port); when the tailnet has HTTPS off, Tailscale names the page that turns it
 on, and the step offers it as **Turn on secure connections**, then Set up again. **Dot answers to the name**: the
 daemon answers to it from its next start, and **Restart Dot** starts it again once you say yes, and says when runs
 going on would stop with it (`GET /api/phone` reads the state). The card's switch **Keep this Mac awake while it
@@ -361,10 +361,12 @@ check from the simulator with no Google key. The same by hand:
    tap taking one back. A drag of the chat to the left (item 2450) slides
    its rows and shows when each message was written in a column at the right, springing back as the finger lifts; the
    scroll, the swipe to the right that quotes and the edge swipe back stay theirs. Live Activity taps and task
-   notifications open the linked run's chat. The composer's `/` panel offers Dot's skills, each installed plugin's among
-   them, and its `@` panel the accounts signed in, in a new chat as in an existing one; a skill or an account picked in
-   a new chat's first message goes with it (`skills` and `accounts` of `POST /api/runs`), and the lists are read again
-   each time a composer opens, so that a plugin installed since shows (item 2431).
+   notifications open the linked run's chat. Type `/` to see the commands and skills you can use. Type `@` to find bots, groups and signed-in accounts; in an existing chat,
+   it also finds other chats. Bots and groups show what they do when a role or purpose is available.
+   Type more letters to filter the list. Tap a row, or use the arrow keys and Return on a hardware keyboard. Escape closes
+   the list. Picking a command or mention puts its words in the message box without sending it. Where a new chat has no
+   task to stop or ask aside, `/` offers `/plan` and the skills and starters already available there. The lists are read
+   when a composer opens, not on each letter (item 2999).
 
    **New chat suggestions (item 3003).** In an empty chat, **What I can do for you** shows four to six examples.
    Dot and each bot suggest what their available tools and signed-in accounts support. If the Mac's list is unavailable,

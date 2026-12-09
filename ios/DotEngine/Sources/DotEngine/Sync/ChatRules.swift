@@ -411,10 +411,7 @@ public func putsKeyboardAway(_ action: ComposerAction, recording: Bool) -> Bool 
 
 /// The text with the word being typed after its mark replaced by `chosen` and a space.
 public func completing(_ text: String, with chosen: String) -> String {
-    var words: [Substring] = text.split(separator: " ", omittingEmptySubsequences: false)
-    guard !words.isEmpty else { return chosen + " " }
-    words.removeLast()
-    return (words.map(String.init) + [chosen]).joined(separator: " ") + " "
+    String(text[..<pickerWord(in: text).startIndex]) + chosen + " "
 }
 
 // MARK: The queue's edit
@@ -507,8 +504,11 @@ public func chatPhase(of view: ThreadView?) -> ChatPhase {
     case "blocked": return .waitingOnYou
     case "queued": return .starting
     case "running", "ending": return .working(since: newest.createdAt)
-    // A run that ended partly done (item 2581) delivered its answer: the chat's head does not say it failed.
-    case "failed": return endedPartial(status: newest.status, endReason: newest.endReason) ? .done : .failed
+    // A run that ended partly done (item 2581) delivered its answer: the chat's head does not say it failed. Nor does it
+    // for one the goal check's own trouble ended (item 2981).
+    case "failed":
+        return endedPartial(status: newest.status, endReason: newest.endReason)
+            || endedCheckTrouble(status: newest.status, endReason: newest.endReason) ? .done : .failed
     case "cancelled": return .stopped
     case "done": return .done
     default: return .idle

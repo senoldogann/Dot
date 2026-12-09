@@ -359,6 +359,43 @@ what no later call did, never what it acted on; the acts a run's cut list did no
 the goal check's notes by their first words. Only `--days` goes with it. It is where the verifier's false alarms are told
 from tasks that failed: a "not verified" that only lacked a read-back is the former. The database is only read.
 
+**The baseline of the prompt and tool diet** (item 3006): `dotx stats prompt` turns what the design of item 3005
+measures before and after each step of the diet into numbers anyone can run again. It counts the runs created in a
+window, all sources (the owner's chats, schedules, teams, helpers, initiative runs, reviews) and all harnesses, and
+cuts them by source, by harness (Dot's own loop, `claude_code`, `opencode`), by provider, by run mode and by approval
+mode (`ask`, `auto`, `yolo`), each with:
+
+- the runs, and how many of them recorded their first step (`seen`), with the median of what that step carried: the
+  system prompt's characters, the tools' characters and their tokens at Dot's estimate, the tools offered and the whole
+  request's tokens (`context_parts`);
+- how many of the runs that recorded their tool groups turned a group on while they ran, and how many times
+  (`tool_groups`), and, over every run, which group and in which source;
+- the tools by runs and not by calls: how many runs called each tool and what share of the runs that is, over the runs
+  that are not reviews, for all of them, each mode and each source, with the group of each tool and its calls beside;
+- cached over input tokens, per provider and harness, for the runs' own step calls and, apart, for every purpose's calls,
+  so that the Claude plan's calls do not hide the direct API's;
+- seconds from a run's creation to its first step call and to the first word of its reply, as a median and a slow end
+  (the nearest rank at 90 %);
+- the rate of tool calls whose arguments did not hold up (not JSON, or JSON that did not fit the tool);
+- the runs the owner marked "wrong" and has not taken back, per 100 runs.
+
+`--days N` takes the last N days (30 by default); `--since DATE --until DATE` takes the runs created from one UTC date to
+before another, which is what a before and an after of a step must share (`--until` is the day after the last day). It
+prints tables; `--json FILE` also writes the aggregate, with the names of tools, groups, sources and models and the
+numbers, and nothing the owner wrote: no message, goal, answer, note or argument of a call. A dash is a column the runs
+did not record. A run on the Claude plan's program records no first-step parts and no tool groups, so its `seen` and
+`turned on` are empty (its tools are Dot's, which it calls through the door and which are counted; the program's own
+`ToolSearch` loads are not Dot calls and are not). The runs of chats that were deleted keep only totals and are not
+counted, and a run whose events were pruned counts as a run with nothing recorded.
+
+The database is only read: it is opened with `mode=ro`, and the connection carries an authorizer that refuses to read
+any column but a run's source, mode, approvals, model, status and time, its events' kind, time and data, and a
+reaction's name: no message, goal, answer, note or draft can be selected, whatever a query says
+(`tests/unit/test_stats_prompt.py` runs the whole report against a store full of canary text). Of an event's data it
+takes only what a JSON function names: tool names, group names, numbers, and whether a result begins with the words
+Dot writes for arguments that did not fit. On a synthetic store of 2.4 GB (6,000 runs, 444,000 events) it took 10 to
+17 seconds. `--json` never writes over the store.
+
 **`dotx eval`** plays a catalog of small tasks against a model and judges each by what is left in a workspace of its
 own: file edits, shell work, fixing code until its test passes, recovering from an error, multi-step work, a goal that
 asks for as much as the files give, read-only research, a task that cannot be done and has to end as an honest failure,
@@ -377,7 +414,8 @@ them short, and ask whether a run takes it: a skill that states the house style 
 pass), a skill whose one command totals a quarter's paid orders, and a tool of a small MCP server the evals ship
 (`python -m dotagent.evals.tool_server`) that counts working days; the last two can also be done the hard way, by
 reading the files and working it out. Five choice tasks follow (item 659, below): what a run picks when nobody picks for
-it.
+it. The `research-current-value` task checks the selected limit and the dates of both conflicting sources;
+mentioning the right number without choosing the newer source does not pass.
 
 Each eval invocation writes to its own JSON file. After each attempt Dot replaces that file atomically, so an
 interrupted update leaves the last completed report readable.

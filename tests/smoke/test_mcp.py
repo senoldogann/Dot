@@ -15,7 +15,7 @@ import subprocess
 import sys
 import time
 import uuid
-from collections.abc import AsyncIterator, Iterator, Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -24,18 +24,21 @@ import pytest
 import pytest_asyncio
 from ollama_live import live_with
 
+from dotagent import runtime as boot
 from dotagent.agent.manager import RunManager
 from dotagent.agent.verify import new_facts
-from dotagent.config import McpServerConfig, load_config
-from dotagent.core.errors import McpError
+from dotagent.config import AppConfig, McpServerConfig, load_config
+from dotagent.core.errors import ConfigError, McpError
 from dotagent.core.paths import ensure_layout, workspace_dir
 from dotagent.core.types import JsonObject
 from dotagent.mcp import hub as mcp_hub
 from dotagent.mcp.connection import McpConnection
 from dotagent.mcp.hub import McpHub, ServerReport, inspect_servers, open_hub
 from dotagent.mcp.types import McpFailure
+from dotagent.memory.service import MemoryIndex
 from dotagent.policy.types import ActionInfo
 from dotagent.runtime import Runtime, build_runtime, close_runtime
+from dotagent.store.db import Store
 from dotagent.store.models import EventRecord, RunRecord
 from dotagent.tools.base import ACTING_MODES, ALL_MODES, RegisteredTool, ToolResult
 from dotagent.tools.context import ToolContext
@@ -283,6 +286,87 @@ async def _status_once_up(daemon: asyncio.subprocess.Process, home: Path, port: 
 
 
 # ----------------------------------------------------------------------------------------- the registered tools
+
+
+async def test_invalid_timezone_refuses_start_before_key_work(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    config = load_config(home / "config.toml")
+    config = config.model_copy(update={"scheduler": config.scheduler.model_copy(update={"timezone": "No/Such_Zone"})})
+    to_thread = asyncio.to_thread
+
+    async def checked[T, **P](read: Callable[P, T], /, *args: P.args, **kwargs: P.kwargs) -> T:
+        # Count submission, not whether cancellation happened to reach a worker before the job started.
+        if read in (boot.optional_secret, boot._startup_keys, boot.read_or_create_keys):
+            raise AssertionError("key work was submitted before the time zone was validated")
+        return await to_thread(read, *args, **kwargs)
+
+    monkeypatch.setattr(asyncio, "to_thread", checked)
+    with pytest.raises(ConfigError, match="unknown time zone") as failed:
+        await build_runtime(config)
+    assert failed.value.context["timezone"] == "No/Such_Zone"
+
+
+async def test_server_discovery_and_memory_open_overlap_without_losing_tools(
+    home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    together = asyncio.Barrier(2)
+    open_hub = boot.open_hub
+    open_memory = boot.open_memory_index
+
+    async def hub(configs: Sequence[McpServerConfig], login_env: Mapping[str, str]) -> McpHub:
+        await together.wait()
+        return await open_hub(configs, login_env)
+
+    async def memory(store: Store, config: AppConfig) -> MemoryIndex:
+        await together.wait()
+        return await open_memory(store, config)
+
+    monkeypatch.setattr(boot, "open_hub", hub)
+    monkeypatch.setattr(boot, "open_memory_index", memory)
+    async with asyncio.timeout(10):
+        runtime = await build_runtime(load_config(home / "config.toml"))
+    try:
+        assert "mcp__fixture__add" in runtime.registry.tools
+    finally:
+        await close_runtime(runtime)
+
+
+@pytest.mark.parametrize("connected", [False, True])
+async def test_failed_start_does_not_leave_server_discovery_running(
+    home: Path, monkeypatch: pytest.MonkeyPatch, connected: bool
+) -> None:
+    opening = asyncio.Event()
+    cancelled = asyncio.Event()
+    closed: list[McpHub] = []
+    real_close = McpHub.close
+
+    async def close(hub: McpHub) -> None:
+        await real_close(hub)
+        closed.append(hub)
+
+    async def hub(configs: Sequence[McpServerConfig], login_env: Mapping[str, str]) -> McpHub:
+        if connected:
+            result = await open_hub(configs, login_env)
+            opening.set()
+            return result
+        try:
+            opening.set()
+            await asyncio.Future[None]()
+        finally:
+            cancelled.set()
+        raise AssertionError("discovery cannot finish by itself")
+
+    async def memory(store: Store, config: AppConfig) -> MemoryIndex:
+        await opening.wait()
+        raise RuntimeError("memory could not open")
+
+    monkeypatch.setattr(boot, "open_hub", hub)
+    monkeypatch.setattr(boot, "open_memory_index", memory)
+    monkeypatch.setattr(McpHub, "close", close)
+    async with asyncio.timeout(10):
+        with pytest.raises(RuntimeError, match="memory could not open"):
+            await build_runtime(load_config(home / "config.toml"))
+    assert len(closed) == int(connected)
+    assert cancelled.is_set() != connected
 
 
 async def test_the_tools_of_the_server_are_registered_with_modes_and_schemas(runtime: Runtime) -> None:

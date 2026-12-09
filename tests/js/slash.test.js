@@ -31,7 +31,7 @@ const SOURCES = {
     { record: { id: "dot", name: "Dot", role: "Your assistant" } },
     { record: { id: "agt_1", name: "Lead Researcher", role: "Finds sources" } },
   ],
-  teams: [{ record: { id: "team_1", name: "Launch", agents: ["agt_1"] } }],
+  teams: [{ record: { id: "team_1", name: "Launch", agents: ["agt_1"], purpose: "Ships the release" } }],
   // As `GET /api/threads/mentions` answers (item 2755): every chat, a bot's task among them, the newest first.
   chats: [
     { id: "thr_here", title: "This one", latest_at: NOW, agent_id: "dot", team_id: null },
@@ -75,6 +75,14 @@ test("slash lists Dot's commands, then the skills; at the agents, the teams, the
     ["app", ["tavily"]],
   ]);
   assert.deepEqual(shown("#"), [["file", ["~/site/ci.yml"]]]);
+});
+
+test("the built-in rows describe words the composer actually reads", () => {
+  const commands = dotCommands();
+  assert.ok(commands.every((row) => row.detail.trim().length > 0));
+  const reads = commands.map(({ token }) => readBox(`${token}${({ "/btw": " why", "/side": " why", "/loop": " 30m check" })[token] ?? ""}`, CATALOG));
+  assert.deepEqual(reads.map(({ command, read }) => (read.planFirst ? "plan" : command.kind)), ["aside", "aside", "loop", "plan", "model", "stop"]);
+  assert.equal(CATALOG.teams[0].detail, "Ships the release");
 });
 
 test("letters filter by name or token, case and accents aside, and an empty section is left out", () => {

@@ -123,44 +123,42 @@ public struct MentionChat: Codable, Sendable, Hashable {
     }
 }
 
-/// Whether a run ended not verified (item 2096): stored failed with the reason `unverified` (an act of it was never seen
-/// to hold), `goal_check_refused` (its end the goal check did not accept, item 2249), or one of the causes of
-/// ``unverifiedCause(endReason:)`` (item 2502). It finished with its work and Dot could not confirm all of it: neither
-/// done nor "The run failed", as the web says it (`runoutcome.js`).
-public func endedUnverified(status: String, endReason: String?) -> Bool {
-    status == "failed"
-        && (endReason == "unverified" || endReason == "goal_check_refused" || unverifiedCause(endReason: endReason) != nil)
+/// The reasons a run ended stored failed only because the goal check itself could not give a verdict (items 1402 and
+/// 2502): no model could answer it (`unavailable`, and `goal_check_unavailable`, the name stored before), the provider
+/// refused it, or its answer was no verdict after its retry. As the web reads it (`runoutcome.js` `CHECK_TROUBLE`).
+private let checkTroubleReasons: Set<String> = ["unavailable", "goal_check_unavailable", "provider_refusal", "malformed_verdict"]
+
+/// Whether a run ended stored failed only for the goal check's own trouble (item 2981). The run's work stands and nothing
+/// in it failed, and the owner can do nothing about the check: the chat shows its answer as a plain finished one, with no
+/// "Not verified" card, no reviewer text and no Continue (``endOffer(run:newest:chatWorking:)``); the store, the run's
+/// steps and events and the run inspector keep the facts. Pure.
+public func endedCheckTrouble(status: String, endReason: String?) -> Bool {
+    status == "failed" && endReason.map(checkTroubleReasons.contains) == true
 }
+
+/// The status a chat shows a run's end under: `done` for one that ended only for the goal check's own trouble
+/// (``endedCheckTrouble(status:endReason:)``), else its stored status. Pure.
+public func shownStatus(_ status: String, endReason: String?) -> String {
+    endedCheckTrouble(status: status, endReason: endReason) ? "done" : status
+}
+
+/// Whether a run ended not verified (item 2096): stored failed with the reason `unverified` (an act of it was never seen
+/// to hold), `goal_check_refused` (its end the goal check did not accept, item 2249), or `unmet_evidence` (the evidence
+/// did not show the goal reached, item 2502). It finished with its work and Dot could not confirm all of it: neither
+/// done nor "The run failed", as the web says it (`runoutcome.js`). Not one the goal check's own trouble ended
+/// (``endedCheckTrouble(status:endReason:)``, item 2981).
+public func endedUnverified(status: String, endReason: String?) -> Bool {
+    status == "failed" && (endReason == "unverified" || endReason == "goal_check_refused" || endReason == unmetEvidence)
+}
+
+/// How a run ended whose goal check found the evidence not enough (`RunRecord.end_reason`, item 2502).
+public let unmetEvidence: String = "unmet_evidence"
 
 /// Whether a run ended partly done (item 2581): stored failed with the reason `partial`, which only the daemon's end
 /// writes. Its answer stands, and an outcome the owner asked for (a plan's page) was not delivered: "Partly done" in
 /// amber, never "The run failed", as the web says it (`runoutcome.js`).
 public func endedPartial(status: String, endReason: String?) -> Bool {
     status == "failed" && endReason == "partial"
-}
-
-/// The cause of an end the goal check did not accept (item 2502).
-public enum UnverifiedCause: Sendable, Hashable {
-    /// The check ran, and what the run showed does not establish the goal.
-    case unmetEvidence
-    /// The model refused the check: it declined, or a filter stopped its reply.
-    case providerRefusal
-    /// The reviewer answered, and the answer was not a verdict.
-    case malformedVerdict
-    /// No model could answer the check.
-    case unavailable
-}
-
-/// The cause `endReason` names, as the web reads it (`runoutcome.js` `CAUSE_LINE`); `goal_check_unavailable` is the
-/// name a check that could not run was stored under before. `nil` for any other end. Pure.
-public func unverifiedCause(endReason: String?) -> UnverifiedCause? {
-    switch endReason {
-    case "unmet_evidence": .unmetEvidence
-    case "provider_refusal": .providerRefusal
-    case "malformed_verdict": .malformedVerdict
-    case "unavailable", "goal_check_unavailable": .unavailable
-    default: nil
-    }
 }
 
 public struct ThreadRow: Codable, Sendable, Hashable {
