@@ -23,7 +23,10 @@ What holds:
   2718): only a plain return goes on in the chat of the attempt it sends back, and so reads what that attempt did; the
   first attempt and a reassignment start fresh, with no history and no taint of an earlier job.
 - :meth:`WorkDesk.follow_up`, from the scheduler's tick and with no model call, sends to review the order whose run
-  failed, was cancelled or was lost with a daemon that stopped, and the one past its due time."""
+  failed, was cancelled or was lost with a daemon that stopped, and the one past its due time. One that waits in
+  review past its timeout goes to the owner instead (item 3047), as an escalated one does.
+- An escalated order is the owner's to answer (:meth:`WorkDesk.owner_answer`, item 3047): the answer sends it back
+  to the lead's review with the owner's words in its note and told to the lead, or the owner drops it."""
 
 import asyncio
 import contextlib
@@ -73,6 +76,7 @@ BRIEF_CHARS: int = 6000
 ACCEPTANCE_CHARS: int = 2000
 NOTES_CHARS: int = 3000
 _ANSWER_CHARS: int = 6000
+_OWNER_ANSWER_CHARS: int = 2000
 _NOTE_CHARS: int = 300
 _LINE_CHARS: int = 160
 # How long an order waits for its run to start before the follow-up sends it to review, and how long one waits for the
@@ -541,6 +545,43 @@ class WorkDesk:
         log.info("work_order_escalated", order_id=order.id, attempts=order.attempts)
         return f"Work order {order.id} is escalated: the owner is told, and it waits for them."
 
+    async def owner_answer(self, order_id: str, answer: str, drop: bool) -> WorkOrderRecord:
+        """The owner's answer to an escalated order (item 3047): ``drop`` cancels it; else it goes back to the
+        lead's review, its note holding the owner's words, and the lead is told as when an attempt ends. An order
+        that does not wait for the owner is refused, as is an empty answer that does not drop it."""
+        said: str = one_line(answer, _OWNER_ANSWER_CHARS)
+        if not drop and not said:
+            raise ToolInputError("an answer needs words, or drop the order", {"order_id": order_id})
+        note: str = (
+            one_line(f"the owner dropped it: {said}" if said else "the owner dropped it", _OWNER_ANSWER_CHARS)
+            if drop
+            else f"the owner answered: {said}"
+        )
+        moved: WorkOrderRecord | None = await self._runtime.store.move_work_order(
+            order_id, "cancelled" if drop else "in_review", ("escalated",), note=note
+        )
+        if moved is None:
+            order: WorkOrderRecord = await self._runtime.store.get_work_order(order_id)
+            raise ToolInputError(f"it is {order.status} now, not waiting for the owner", {"order_id": order_id})
+        log.info("work_order_owner_answered", order_id=order_id, dropped=drop)
+        if not drop:
+            agent: str = await self._agent_name(moved.agent_id)
+            text: str = (
+                f"[Note from Dot: work order {moved.id} ({one_line(moved.title, _LINE_CHARS)!r}) waited for the "
+                f"owner, who answered: {said} It waits for your review again: judge it with review_work.]"
+            )
+            report: WorkReport = WorkReport(
+                order_id=moved.id,
+                order_title=moved.title,
+                agent=agent,
+                agent_id=moved.agent_id,
+                ended_as="stuck",
+                report=f"the owner answered: {said}",
+                attempt_run_id=None,
+            )
+            await self._tell_lead(moved, text, report, moved.tainted, ())
+        return moved
+
     async def _again(
         self,
         lead: RunRecord,
@@ -641,11 +682,23 @@ class WorkDesk:
 
     # ----- the follow-up --------------------------------------------------------------------
 
-    async def follow_up(self, now: float) -> None:
+    async def _escalate_stale_reviews(self, now: float, review_timeout_s: float) -> None:
+        """Hand to the owner each order that waited in review for ``review_timeout_s`` or more (item 3047); 0 waits
+        for the lead however long. An order the lead judged in the same moment is left as the lead made it."""
+        if review_timeout_s <= 0:
+            return
+        for order in await self._runtime.store.list_work_orders(("in_review",), 200):
+            if now - order.updated_at >= review_timeout_s:
+                with contextlib.suppress(ToolInputError):
+                    await self._escalate(order, "it waited in review past its time", "", order.tainted)
+
+    async def follow_up(self, now: float, review_timeout_s: float) -> None:
         """Send to review the order that waits on a run that is gone: its run failed, was cancelled, or was lost with a
         daemon that stopped (the task that followed it did not survive), or never started; and the order past its due
-        time, whose run still works. No model is called. An order whose run ended and which this process follows is left
-        to the task that follows it, which settles it with the answer."""
+        time, whose run still works. One in review for ``review_timeout_s`` or more goes to the owner instead
+        (item 3047; 0 waits for the lead however long). No model is called. An order whose run ended and which this
+        process follows is left to the task that follows it, which settles it with the answer."""
+        await self._escalate_stale_reviews(now, review_timeout_s)
         for order in await self._runtime.store.list_work_orders(("assigned", "returned", "working"), 200):
             following: bool = self.following(order.id)
             if order.status in ("assigned", "returned"):

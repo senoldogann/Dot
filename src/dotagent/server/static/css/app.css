@@ -12527,6 +12527,19 @@ span.sent-picture {
   gap: 8px;
 }
 
+/* The owner's answer to an escalated order (item 3047). */
+.work-answer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.work-answer-row .work-answer {
+  flex: 1 1 200px;
+}
+
 .template-card > .btn,
 .catalogue-card > .btn {
   margin-top: auto;

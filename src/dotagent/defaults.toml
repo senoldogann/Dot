@@ -485,6 +485,9 @@ undo_keep_days = 30
 # on when a comparison on your own runs shows less time per task at the same success (ROADMAP open decision 29).
 step_router = false
 step_router_threshold = 0.6
+# A work order that waits in review for its lead longer than this goes to you instead, with the answer and drop
+# controls of an escalated order (item 3047), so it does not wait for a lead that never judges it. 0: it waits.
+work_order_review_timeout_hours = 24.0
 
 [policy]
 # aggressive: act without asking except for what is the owner's to decide (privilege, system settings, an install, a

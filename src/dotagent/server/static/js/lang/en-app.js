@@ -1837,6 +1837,9 @@ export const EN_APP = {
   "workorders.nothingHandedOutYetWhen": "Nothing handed out yet. When Dot gives your bots work as orders, they show here with where each stands.",
   "workorders.orders": "Orders",
   "workorders.workOrders": "Work orders",
+  "workorders.yourAnswer": "Your answer",
+  "workorders.answer": "Answer",
+  "workorders.drop": "Drop",
   // teamreview.js
   "teamreview.title": "Manager review",
   "teamreview.manager": "Manager",

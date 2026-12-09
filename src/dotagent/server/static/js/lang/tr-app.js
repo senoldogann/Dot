@@ -1838,6 +1838,9 @@ export const TR_APP = {
   "workorders.nothingHandedOutYetWhen": "Henüz dağıtılan bir şey yok. Dot botlarınıza iş emri olarak iş verdiğinde, her birinin durumuyla burada görünür.",
   "workorders.orders": "Emirler",
   "workorders.workOrders": "İş emirleri",
+  "workorders.yourAnswer": "Cevabınız",
+  "workorders.answer": "Cevapla",
+  "workorders.drop": "Bırak",
   // teamreview.js
   "teamreview.title": "Yönetici incelemesi",
   "teamreview.manager": "Yönetici",

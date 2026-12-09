@@ -425,6 +425,7 @@ POST /api/watchers
 POST /api/watchers/{watcher_id}/try
 POST /api/web/search/keys/{engine}
 POST /api/web/search/try/{engine}
+POST /api/work-orders/{order_id}/answer
 PUT /api/agent/resume
 PUT /api/agents/{agent_id}
 PUT /api/agents/{agent_id}/look

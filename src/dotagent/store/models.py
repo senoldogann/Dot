@@ -62,7 +62,8 @@ TodoStatus = Literal["open", "doing", "done", "dropped"]
 # Where a work order stands (item 907): ``assigned`` is recorded and its run not started; ``working`` an attempt's run
 # is at work; ``in_review`` the attempt ended (or ran past its time, or failed) and the lead has not judged it;
 # ``returned`` the lead sent it back and the next attempt has not started; ``accepted`` and ``cancelled`` are final;
-# ``escalated`` waits for the owner: the lead can only cancel it.
+# ``escalated`` waits for the owner: the lead can only cancel it, and the owner's answer sends it back to review
+# (item 3047) or drops it.
 WorkOrderStatus = Literal["assigned", "working", "in_review", "returned", "accepted", "escalated", "cancelled"]
 # The moves between them: the store refuses any other, so that a late end of an attempt cannot undo a verdict. A move
 # to the status an order has changes only its note and the rest.
@@ -72,7 +73,7 @@ WORK_ORDER_MOVES: dict[WorkOrderStatus, frozenset[WorkOrderStatus]] = {
     "in_review": frozenset({"accepted", "returned", "assigned", "escalated", "cancelled"}),
     # Back to review when the attempt it was sent back for never started (item 1237).
     "returned": frozenset({"working", "in_review", "assigned", "cancelled", "escalated"}),
-    "escalated": frozenset({"cancelled"}),
+    "escalated": frozenset({"in_review", "cancelled"}),
     "accepted": frozenset(),
     "cancelled": frozenset(),
 }

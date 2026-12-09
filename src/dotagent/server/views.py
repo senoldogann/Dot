@@ -1308,6 +1308,14 @@ class TeamReviewSettings(FrozenModel):
     every: ReviewEvery
 
 
+class WorkOrderAnswer(FrozenModel):
+    """The owner's answer to an escalated work order (item 3047): ``answer`` sends it back to the lead's review
+    with those words; ``drop`` cancels it instead, the answer then optional."""
+
+    answer: str = ""
+    drop: bool = False
+
+
 class WorkOrderView(FrozenModel):
     """A work order as the Agents page lists it (item 907): the record, the name of the agent that has it ("" when that
     agent is gone) and the title of the objective it serves (``None`` for none)."""
