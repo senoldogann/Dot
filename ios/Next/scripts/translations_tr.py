@@ -20,6 +20,15 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    "Dot could not turn off private previews. Try again, or set Show Previews to Never in iPhone Settings.": "Dot özel önizlemeleri kapatamadı. Tekrar deneyin veya iPhone Ayarları’nda Önizlemeleri Göster’i Asla olarak ayarlayın.",
+    "Task finished.": "Görev tamamlandı.",
+    "Made an image.": "Bir görsel oluşturdu.",
+    "The task failed.": "Görev başarısız oldu.",
+    "The task could not continue.": "Görev devam edemedi.",
+    "Part of the task is done.": "Görevin bir kısmı tamamlandı.",
+    "The result could not be verified.": "Sonuç doğrulanamadı.",
+    "Private task previews": "Özel görev önizlemeleri",
+    "Show the bot and a short outcome only when iPhone previews are set to When Unlocked.": "Botu ve kısa sonucu yalnızca iPhone önizlemeleri Kilit Açıkken olarak ayarlandığında göster.",
     # Item 2942: a run's action card, its button and the settings it opens.
     "Choose": "Seç",
     "Open page": "Sayfayı aç",

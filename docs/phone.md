@@ -1529,8 +1529,24 @@ an alert, `apns-topic: <bundle id>.push-type.liveactivity` and `apns-push-type: 
 **What a payload may carry.** Apple reads what APNs carries, so a push holds a title that is one of Dot's fixed lines, the
 fixed line "Open Dot to see it.", a route, an id and a number, and nothing a person did or was asked: **never a command, an
 address, page text, a file name, a credential, a question or an answer.** What a thing asks is read in the app, over the
-phone's own key, after Face ID (the `/api/activity` list, the run's page). The Live Activity alone holds the chat's title (40
-characters at most), the agent's name and a fixed word for what the run does now ("Thinking", "Browsing the web").
+phone's own key, after Face ID (the `/api/activity` list, the run's page).
+
+**Private task previews (Dot Next).** This is off by default. In **Settings › Notifications**, turn on **Private task
+previews** and set iPhone notification previews to **When Unlocked**. A task alert can then show a redacted label from a bot you named and a
+fixed line such as “Made an image.”, “The task failed.” or “Waiting for you”. Use names that do not contain sensitive
+information. The alert does not use a prompt, question, chat title, file name or tool output as text. The private part
+travels encrypted and is read on the phone, not by Apple. The encrypted alert omits the app icon badge count.
+A locked phone, missing key, old Mac, or expired alert keeps the same generic notice. Turning previews off or forgetting
+the paired Mac tries to remove the phone's preview key. If removal failed, the notification setting shows a warning and
+stops renewing the key. Retry while the phone is unlocked, or set **Show Previews** to **Never** in iPhone Settings.
+Dot rechecks the key just before handing the preview to iOS. A preview racing that last handoff can still appear.
+Dot cannot take back one already handed off, including one queued to appear or mirrored by iOS.
+
+Dot Next's remote Live Activity stays generic on the updated Mac, with a work/wait state and timer. It sends no
+chat or bot name. Earlier Macs may still send the previous Live Activity fields until the Mac updates. Rich private
+Live Activity text is not enabled yet; the widget's protected rendering needs verification on a signed phone.
+The opt-in key is enrolled on the same proved HTTPS link as the app's device registration, kept in the Mac daemon's
+memory, and enrolled again when the app returns to the foreground after a daemon restart.
 
 An **alert** (`alert_payload`):
 

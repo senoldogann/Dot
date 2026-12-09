@@ -38,6 +38,7 @@ targets:
           - "scripts/**"
           - "README.md"
       - path: Shared/DotFleetAttributes.swift
+      - path: Shared/PrivateTaskPreview.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.dotagent.phone.next
@@ -62,9 +63,10 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: true
-        # The app uses only the system's encryption (HTTPS/TLS), which is exempt: App Store Connect asks nothing per build.
+        # The app uses system encryption for HTTPS/TLS and local private notification previews.
         ITSAppUsesNonExemptEncryption: false
         DotApsEnvironment: $(APS_ENVIRONMENT)
+        DotPreviewAccessGroup: $(AppIdentifierPrefix)dev.dotagent.phone.previews
         NSSupportsLiveActivities: true
         NSSupportsFrequentLiveActivityUpdates: true
         UILaunchScreen:
@@ -104,6 +106,7 @@ targets:
     dependencies:
       - package: DotEngine
       - target: DotNextLiveActivity
+      - target: DotNextNotificationService
       - target: DotNextShare
     entitlements:
       path: Next/DotNext.entitlements
@@ -111,6 +114,7 @@ targets:
         aps-environment: $(APS_ENVIRONMENT)
         keychain-access-groups:
           - $(AppIdentifierPrefix)dev.dotagent.phone.next
+          - $(AppIdentifierPrefix)dev.dotagent.phone.previews
         com.apple.security.application-groups:
           - group.dev.dotagent.phone.next
     scheme:
@@ -118,6 +122,40 @@ targets:
         - DotNextTests
         - DotNextUITests
         - package: DotEngine/DotEngineTests
+
+  DotNextNotificationService:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: NextNotificationService
+      - path: Shared/PrivateTaskPreview.swift
+      - path: Next/Resources/Localizable.xcstrings
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.dotagent.phone.next.notification
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+    info:
+      path: NextNotificationService/Info.plist
+      properties:
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations:
+          - en
+          - tr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        DotPreviewAccessGroup: $(AppIdentifierPrefix)dev.dotagent.phone.previews
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.usernotifications.service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
+    entitlements:
+      path: NextNotificationService/DotNextNotificationService.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)dev.dotagent.phone.previews
 
   DotNextLiveActivity:
     type: app-extension

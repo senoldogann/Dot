@@ -5,6 +5,8 @@ import asyncio
 import base64
 import json
 import re
+import sqlite3
+import struct
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -12,7 +14,10 @@ import pytest
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
+from dotagent import secrets
 from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.manager import BACKGROUND_SOURCE
 from dotagent.config import ApnsConfig, AppConfig, load_config, load_default_config
@@ -60,6 +65,7 @@ from dotagent.notify.apns_watch import (
 from dotagent.notify.live_now import LiveNow, tool_now
 from dotagent.notify.live_start import keep_live_start_token, live_start_token_of
 from dotagent.notify.owner import OWNER_TOLD_EVENT
+from dotagent.notify.private_preview import PreviewKeys
 from dotagent.notify.settings import PushSettings, keep_push_settings
 from dotagent.proactive import UNWATCHED_SOURCES
 from dotagent.runtime import _guarded_files
@@ -975,9 +981,126 @@ async def test_dotnext_sends_only_task_alerts_and_ends_its_card_with_the_last_ru
             for _, headers, body in apple.posted
             if headers["apns-topic"] == f"{config.topic}.push-type.liveactivity"
         ]
-        assert "Running a command" in json.dumps(activity_pushes)
+        assert "Running a command" not in json.dumps(activity_pushes)
+        assert "Find ten leads" not in json.dumps(activity_pushes)
+        rows = _state(_starts(apple)[0])["rows"]
+        assert isinstance(rows, list) and isinstance(rows[0], dict)
+        assert rows[0]["title"] == "Dot" and rows[0]["line"] == "Working"
         ended: object = activity_pushes[-1]["aps"]
         assert isinstance(ended, dict) and ended["event"] == "end" and ended["dismissal-date"] == int(_NOW + 7)
         assert await store.live_activities_of(FLEET_ID) == []
+    finally:
+        await store.close()
+
+
+def _open_preview(key: bytes, phone: str, payload: JsonObject) -> JsonObject:
+    preview = payload["preview"]
+    assert isinstance(preview, dict)
+    at, box, route = preview["at"], preview["box"], payload["route"]
+    assert isinstance(at, int) and isinstance(box, str) and isinstance(route, str)
+    info = b"dot/phone/alert/v1"
+    aad = b"".join(
+        struct.pack(">I", len(part)) + part for part in (info, phone.encode(), route.encode(), str(at).encode())
+    )
+    words = base64.b64decode(box)
+    derived = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=info).derive(key)
+    content: JsonObject = json.loads(AESGCM(derived).decrypt(words[:12], words[12:], aad))
+    return content
+
+
+@pytest.mark.parametrize(
+    ("kind", "status", "plaintext", "outcome"),
+    [
+        ("run_finished", {"status": "done"}, "A task is done", "image"),
+        ("run_finished", {"status": "failed"}, "A task failed", "failed"),
+        ("approval_requested", {"severity": "question"}, "Dot has a question", "waiting"),
+    ],
+)
+async def test_dotnext_enrolled_alerts_carry_only_the_encrypted_safe_outcome(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str, status: JsonObject, plaintext: str, outcome: str
+) -> None:
+    store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        apple = _Apple({})
+        config = _CONFIG.model_copy(update={"topic": "dev.dotagent.phone.next"})
+        keys = PreviewKeys()
+        key = b"\xe7" * 32
+        keys.set("p1", _DEVICE, base64.b64encode(key).decode())
+        watch = ApnsWatch(store, ApnsSender(config, ec.generate_private_key(ec.SECP256R1()), apple), preview_keys=keys)
+        await store.set_apns_device("p1", _DEVICE, None, "sandbox", _NOW)
+        await store.set_apns_device("p2", _OTHER_DEVICE, None, "sandbox", _NOW)
+        filled = "vault-marker-" + "x" * 17
+        monkeypatch.setattr(secrets, "_filled", frozenset())
+        secrets.hold_filled(filled)
+        agent = await store.create_agent(
+            f"Vesper {filled}", "Drafter", "secret instructions", None, None, (), None, None
+        )
+        thread = await store.create_thread("Unsent secret chat", "web")
+        run = await store.create_run(
+            thread.id,
+            "secret goal",
+            "task",
+            "m:m",
+            None,
+            "web",
+            "medium",
+            "standard",
+            None,
+            "ask",
+            False,
+            agent.id,
+            None,
+        )
+        await store.add_event(
+            run.id,
+            "tool_result",
+            {"tool": "generate_image", "ok": True, "images": ["secret.png"], "text": "secret text"},
+        )
+        await watch.on_event(_event(run.id, kind, {**status, "summary": "secret", "answer": "secret"}), _NOW)
+        alerts = {
+            url.rsplit("/", 1)[1]: body for url, headers, body in apple.posted if headers["apns-topic"] == config.topic
+        }
+        assert _open_preview(key, "p1", alerts[_DEVICE]) == {"bot": "Vesper ***", "outcome": outcome}
+        assert "preview" not in alerts[_OTHER_DEVICE]
+        assert "secret" not in json.dumps(alerts) and "Vesper" not in json.dumps(alerts)
+        assert len(json.dumps(alerts[_DEVICE]).encode()) < 4_096
+        for device in (_DEVICE, _OTHER_DEVICE):
+            aps = alerts[device]["aps"]
+            assert isinstance(aps, dict)
+            assert aps["alert"] == {"title-loc-key": plaintext, "loc-key": ALERT_BODY}
+    finally:
+        await store.close()
+
+
+async def test_dotnext_sends_the_generic_task_alert_when_its_preview_receipt_read_fails(tmp_path: Path) -> None:
+    store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        apple = _Apple({})
+        config = _CONFIG.model_copy(update={"topic": "dev.dotagent.phone.next"})
+        keys = PreviewKeys()
+        keys.set("p1", _DEVICE, base64.b64encode(b"\xe7" * 32).decode())
+        watch = ApnsWatch(store, ApnsSender(config, ec.generate_private_key(ec.SECP256R1()), apple), preview_keys=keys)
+        await store.set_apns_device("p1", _DEVICE, None, "sandbox", _NOW)
+        await store.set_apns_device("p2", _OTHER_DEVICE, None, "sandbox", _NOW)
+        run = await _run(store, "web", None)
+
+        # The real database refuses only the optional receipt query. The run and notification settings still read.
+        async with store._db.execute("ALTER TABLE events RENAME TO inaccessible_events"):
+            await store._db.commit()
+        with pytest.raises(sqlite3.OperationalError, match="no such table: events"):
+            await store.events_of_kind(run.id, "tool_result", 32)
+
+        await watch.on_event(_event(run.id, "run_finished", {"status": "done"}), _NOW)
+        alerts = [body for _, headers, body in apple.posted if headers["apns-topic"] == config.topic]
+        assert (
+            alerts
+            == [
+                {
+                    "aps": {"alert": {"title-loc-key": "A task is done", "loc-key": ALERT_BODY}, "sound": "default"},
+                    "route": f"#/runs/{run.id}",
+                },
+            ]
+            * 2
+        )
     finally:
         await store.close()

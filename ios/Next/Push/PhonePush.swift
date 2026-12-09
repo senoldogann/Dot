@@ -87,6 +87,7 @@ final class PhonePush {
     private var api: DaemonAPI?
     private var deviceToken: PhonePushToken?
     private var postedDevice: PhonePushToken?
+    private var previewRevision = 0
     private var deviceWork: Task<Void, Never>?
     private var startWork: Task<Void, Never>?
     private var activityWork: Task<Void, Never>?
@@ -130,6 +131,9 @@ final class PhonePush {
 
     func foreground() {
         guard !Self.isSimulator else { return }
+        if UserDefaults.standard.bool(forKey: PreviewKeyStore.revocationPending) {
+            PreviewKeyStore.changePreference(false)
+        }
         guard api != nil else { return }
         Task {
             do {
@@ -152,6 +156,7 @@ final class PhonePush {
     /// Each cancelled task checks `Task.isCancelled` after its next wake and writes nothing more here; a request already
     /// on its way when it was cancelled may still reach the Mac, with the old key.
     func disconnect() {
+        PreviewKeyStore.changePreference(false)
         let paired: DaemonAPI? = api
         api = nil
         postedDevice = nil
@@ -186,6 +191,19 @@ final class PhonePush {
         postDevice()
     }
 
+    func previewSettingChanged() {
+        previewRevision += 1
+        postedDevice = nil
+        postDevice()
+    }
+
+    private func previewKey(for api: DaemonAPI) -> Data? {
+        guard PreviewKeyStore.wantsEnrollment, api.host.origin.scheme == "https",
+            let phone = phoneId(ofKey: api.key)
+        else { return nil }
+        return PreviewKeyStore.enroll(phone)?.key
+    }
+
     private func postDevice() {
         guard let api, let deviceToken, deviceToken != postedDevice, deviceWork == nil else { return }
         guard let entitlement = Bundle.main.object(forInfoDictionaryKey: "DotApsEnvironment") as? String,
@@ -199,11 +217,15 @@ final class PhonePush {
             var next: PhonePushToken? = deviceToken
             // Serialize rotations so a retry of the old token cannot overwrite the new one.
             while let token = next, !Task.isCancelled {
-                let posted: Bool = await Self.post("device token", { () async throws(DaemonRequestError) in try await api.registerDevicePush(token, environment: environment) })
+                let revision = previewRevision
+                let previewKey = previewKey(for: api)
+                let posted: Bool = await Self.post("device token") { () async throws(DaemonRequestError) in
+                    try await api.registerDevicePush(token, environment: environment, previewKey: previewKey)
+                }
                 // Cancelled by `disconnect()`, which does not wait: the state belongs to the next link now (item 2187).
                 if Task.isCancelled { return }
-                if posted { postedDevice = token }
-                next = self.deviceToken == token ? nil : self.deviceToken
+                if posted && revision == previewRevision { postedDevice = token }
+                next = self.deviceToken == token && revision == previewRevision ? nil : self.deviceToken
             }
             if !Task.isCancelled { deviceWork = nil }
         }
@@ -317,7 +339,7 @@ final class PhonePush {
                 let summary: ThreadSummary = row.summary
                 let waiting: Bool = summary.latestStatus == "blocked"
                 return DotFleetAttributes.Row(
-                    runId: summary.latestRunId, title: summary.title, agent: "", status: waiting ? "waiting" : "working",
+                    runId: summary.latestRunId, title: "Dot", agent: "", status: waiting ? "waiting" : "working",
                     kind: waiting ? "waiting" : "working", line: waiting ? "Waiting for you" : "Working", startedAt: summary.latestCreatedAt)
             }
             let activity: Activity<DotFleetAttributes> = try Activity.request(
