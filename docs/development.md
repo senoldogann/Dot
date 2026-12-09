@@ -58,4 +58,19 @@ A guard that fails says what to do; its message is the rule. What no check holds
   polls it with `page.evaluate`: `wait_for_function` takes the promise it returns for true at once (item 359).
 - On your Mac, rustup's `cargo` goes first in `PATH`: Homebrew's ignores `desktop/src-tauri/rust-toolchain.toml`.
 
+## Repeatable browser timing without a model
+
+Run the ten-step browser timing fixture against its own scratch browser and loopback pages:
+
+```bash
+export DOT_HOME="$(mktemp -d)" DOT_LOG_DIR="$(mktemp -d)" DOT_CHROME_DIR="$(mktemp -d)"
+DOT_SPEED_TASK_RUNS=30 uv run pytest -qs tests/smoke/test_chrome_speed.py::test_a_task_of_ten_steps_through_the_loop
+```
+
+The `SPEED task_latency` row reports the sample count, median, and nearest-rank 95th percentile for the daemon's
+receipt of the first queued event and first successful browser result, and task completion. These start at submission to the run manager,
+not at a UI paint. The first sample includes attaching to the already-running scratch browser; compare runs on the same
+host and browser version. No model service, personal profile, or desktop interaction is used. A failed browser step or a result from the wrong page fails the fixture rather than contributing a fast-looking failed
+run to the report.
+
 Releasing, and the commands that measure the agent: [Releasing and measuring the agent](operations.md).
