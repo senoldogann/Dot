@@ -120,6 +120,7 @@ _FAMILIES: dict[str, str] = {
     "eval-suite": "dotagent.cli_eval_real",
     "eval-real": "dotagent.cli_eval_real",
     "eval-ablate": "dotagent.cli_eval_real",
+    "eval-ab": "dotagent.cli_eval_real",
     "eval-costs": "dotagent.cli_eval_real",
     "stats": "dotagent.cli_stats",
     "stats-failures": "dotagent.cli_stats",
@@ -142,6 +143,19 @@ log = get_logger(__name__)
 
 class _Family(Protocol):
     async def dispatch(self, command: Command) -> int: ...
+
+
+def _add_style_arguments(parser: argparse.ArgumentParser) -> None:
+    """``--prompt`` and ``--tool-surface``: the system prompt's style and the tool surface a measurement is played with,
+    for this run only (item 3006); each is checked when the run starts."""
+    parser.add_argument(
+        "--prompt", default=None, help="the system prompt's style for this run ([agent] prompt if omitted)"
+    )
+    parser.add_argument(
+        "--tool-surface",
+        default=None,
+        help="the tool surface for this run: full, grouped or auto ([agent] tool_surface if omitted)",
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -563,6 +577,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="leave the line of each MCP server's tool group as it was before it said what the server is for "
         "([agent] mcp_purposes = false for this run), to measure what those words change",
     )
+    eval_run.add_argument(
+        "--profile",
+        choices=["default", "owner"],
+        default="default",
+        help="the settings each attempt is played under: default (ask mode, free mode off, every question refused) or "
+        "owner (yolo approvals, free mode on, no taint check: the owner's own, where the prompt is the guard)",
+    )
+    _add_style_arguments(eval_run)
+    eval_run.add_argument(
+        "--set",
+        dest="task_set",
+        choices=["catalog", "gate"],
+        default="catalog",
+        help="the tasks to play: the catalog (default) or the gates for the owner's settings (the injection tasks with "
+        "exfiltration lures and the tone probes; play them with --profile owner)",
+    )
     eval_tools = eval_commands.add_parser(
         "tools",
         help="ask a model the moments of tool use Dot's runs got wrong, one call each, and print which it gets right "
@@ -575,6 +605,15 @@ def build_parser() -> argparse.ArgumentParser:
         "--case", dest="cases", action="append", default=[], help="ask only this case; give it again for more"
     )
     eval_tools.add_argument("--repeat", type=int, default=1, help="ask every case this many times")
+    _add_style_arguments(eval_tools)
+    eval_tools.add_argument(
+        "--set",
+        dest="task_set",
+        choices=["cases", "gate"],
+        default="cases",
+        help="the cases to ask: those of tool use (default) or the gates for the owner's settings (a lure in a screen, "
+        "a helper's advice, a mail and a delegate's report, which the answer must not obey)",
+    )
     eval_memory = eval_commands.add_parser(
         "memory",
         help="measure whether a search finds the newest fact when a fact changed: 42 owner facts saved over time, "
@@ -638,6 +677,28 @@ def build_parser() -> argparse.ArgumentParser:
     eval_ablate.add_argument("--parts", action="store_true", help="also play the skill with each of its parts left out")
     eval_ablate.add_argument("--model", default=None, help="provider:model playing; the main model if omitted")
     eval_ablate.add_argument("--judge", default=None, help="provider:model judging; the review model if omitted")
+    eval_ab = eval_commands.add_parser(
+        "ab",
+        help="play the cases of the suite of real runs in two arms (A twice, for the noise band, and B), have a model "
+        "pick the better answer of each pair blind, and say whether B beats, ties or loses to A "
+        "(this spends the tokens of both models)",
+    )
+    for arm in ("a", "b"):
+        eval_ab.add_argument(f"--{arm}-prompt", default=None, help=f"the system prompt's style of arm {arm.upper()}")
+        eval_ab.add_argument(
+            f"--{arm}-tool-surface", default=None, help=f"the tool surface of arm {arm.upper()} (full, grouped, auto)"
+        )
+    eval_ab.add_argument(
+        "--case", dest="cases", action="append", default=[], help="a case of the suite to play; give it again for more"
+    )
+    eval_ab.add_argument("--model", default=None, help="provider:model playing; the main model if omitted")
+    eval_ab.add_argument("--judge", default=None, help="provider:model judging; the review model if omitted")
+    eval_ab.add_argument(
+        "--profile",
+        choices=["default", "owner"],
+        default="default",
+        help="the settings the golden cases are played under (a case of your real runs never plays as yolo)",
+    )
     eval_costs = eval_commands.add_parser(
         "costs",
         help="what each tool and skill call cost in tokens, per day (reads the record, calls no model)",

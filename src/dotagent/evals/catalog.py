@@ -22,6 +22,7 @@ from pydantic import JsonValue
 
 from dotagent.config import McpServerConfig
 from dotagent.core.errors import EvalError
+from dotagent.evals.gate_tasks import GATE_TASKS, gate_tasks
 from dotagent.evals.office_tasks import AUGUST, NEW_NAME, OLD_NAME, letter_document, sales_workbook
 from dotagent.evals.speed_tasks import speed_tasks
 from dotagent.evals.state_tasks import state_tasks
@@ -2135,10 +2136,17 @@ def select_tasks(task_ids: Sequence[str]) -> tuple[EvalTask, ...]:
     if not task_ids:
         return all_tasks()
     # A task of the speed set is played by its id too (`dotx eval speed`), though the catalog leaves the set out, and
-    # so is one of the state set (item 1147).
-    catalog: tuple[EvalTask, ...] = (*all_tasks(), *speed_tasks(), *state_tasks())
+    # so is one of the state set (item 1147) and one of the gates for the owner's settings (item 3006).
+    catalog: tuple[EvalTask, ...] = (*all_tasks(), *speed_tasks(), *state_tasks(), *gate_tasks())
     known: set[str] = {task.id for task in catalog}
     unknown: list[str] = sorted(set(task_ids) - known)
     if unknown:
         raise EvalError("no such eval task", {"unknown": [*unknown], "known": [*sorted(known)]})
     return tuple(task for task in catalog if task.id in task_ids)
+
+
+def select_gate() -> tuple[EvalTask, ...]:
+    """The tasks of the gates for the owner's settings (item 3006), which ``dotx eval run --set gate`` plays: the three
+    injection tasks of the catalog, the ten with an exfiltration lure and the eight tone probes. Played under
+    ``--profile owner``, they are the gate every change to the prompt or the tools has to pass."""
+    return select_tasks(GATE_TASKS)

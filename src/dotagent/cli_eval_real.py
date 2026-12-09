@@ -9,12 +9,13 @@ without a skill or a note and has a model judge the answers: both spend that mod
 import asyncio
 import sys
 import time
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from pathlib import Path
 
 from dotagent.cli_commands import (
     Command,
+    EvalAbCommand,
     EvalAblateCommand,
     EvalCostsCommand,
     EvalRealCommand,
@@ -25,9 +26,13 @@ from dotagent.config import AppConfig, load_user_config
 from dotagent.core.errors import ConfigError, InvalidValueError
 from dotagent.core.paths import db_path, evals_dir
 from dotagent.evals.ablation import (
+    ARM_A,
+    ARM_A_AGAIN,
+    ARM_B,
     WITH,
     WITHOUT,
     WITHOUT_AGAIN,
+    Finding,
     Pairing,
     Variant,
     findings,
@@ -35,6 +40,7 @@ from dotagent.evals.ablation import (
     part_variants,
     render_findings,
     skill_variants,
+    style_variants,
 )
 from dotagent.evals.ablation_play import judge_pairs
 from dotagent.evals.call_costs import CallCost, DailyCost, daily_costs, read_call_costs
@@ -56,12 +62,14 @@ from dotagent.evals.real_runs import (
 )
 from dotagent.evals.results import TaskOutcome
 from dotagent.evals.runner import (
+    PLAN_WINDOW_MOST,
     eval_config,
     lookup_secrets,
     play_attempt,
     reached_models,
     required_secret_names,
     secret_names,
+    styled,
 )
 from dotagent.evals.types import EvalTask, SkillSeed
 from dotagent.llm.router import parse_model_ref
@@ -251,6 +259,97 @@ async def cmd_eval_ablate(command: EvalAblateCommand) -> int:
     return 0
 
 
+# What the gate asks of an A/B (docs/operations.md, "Measuring the agent"): the cases it is worth a verdict on.
+AB_FEWEST_CASES: int = 40
+
+
+def _ab_cases(suite: Suite, command: EvalAbCommand) -> tuple[RealCase, ...]:
+    """The cases an A/B plays: those named, else the whole suite (the golden cases too: it asks how two arms answer, not
+    which skill helps)."""
+    if not command.cases:
+        return suite.cases
+    known: dict[str, RealCase] = {case.id: case for case in suite.cases}
+    unknown: list[str] = [case_id for case_id in command.cases if case_id not in known]
+    if unknown:
+        raise InvalidValueError("no such case in the suite", {"cases": ", ".join(unknown)})
+    return tuple(known[case_id] for case_id in command.cases)
+
+
+def render_ab(
+    cases: int, outcomes: Mapping[tuple[str, str], TaskOutcome], arms: Sequence[str], found: Sequence[Finding]
+) -> list[str]:
+    """The result of an A/B: what each arm cost a case (its fresh input tokens, the input less what the provider's cache
+    served, and its passes) and what B did against A beside the noise band."""
+    lines: list[str] = []
+    for arm in arms:
+        mine: list[TaskOutcome] = [outcome for (_case, name), outcome in outcomes.items() if name == arm]
+        fresh: float = sum(o.metrics.input_tokens - (o.metrics.cached_tokens or 0) for o in mine) / max(len(mine), 1)
+        lines.append(
+            f"  arm {arm}: {sum(1 for o in mine if o.passed)} of {len(mine)} passed, "
+            f"{fresh:,.0f} fresh input tokens a case"
+        )
+    lines.extend(render_findings("prompt and tool surface, B against A", found))
+    if cases < AB_FEWEST_CASES:
+        lines.append(f"Only {cases} cases: the gate asks for at least {AB_FEWEST_CASES}; build a bigger suite first.")
+    return lines
+
+
+async def cmd_eval_ab(command: EvalAbCommand) -> int:
+    """Play the cases in two arms (A twice, B once), have the judge pick the better answer of each pair blind, and say
+    whether B beats, ties or loses to A (item 3006)."""
+    config: AppConfig = load_user_config()
+    model: str = command.model if command.model is not None else config.models.main
+    judge: str = command.judge if command.judge is not None else config.models.main
+    parse_model_ref(model)
+    parse_model_ref(judge)
+    if (command.a_prompt, command.a_tool_surface) == (command.b_prompt, command.b_tool_surface):
+        raise InvalidValueError("the two arms are the same", {"fix": "give --b-prompt or --b-tool-surface"})
+    variants: tuple[Variant, ...] = style_variants(
+        command.a_prompt, command.a_tool_surface, command.b_prompt, command.b_tool_surface
+    )
+    run_config: AppConfig = eval_config(config)
+    # A style or a surface that is none fails here, before a token is spent.
+    arm_configs: dict[str, AppConfig] = {
+        variant.name: styled(run_config, variant.prompt, variant.tool_surface) for variant in variants
+    }
+    suite: Suite = await asyncio.to_thread(_load_suite)
+    cases: tuple[RealCase, ...] = _ab_cases(suite, command)
+    found: dict[str, str] = await _secrets(config, (model, judge))
+    login_env: dict[str, str] = await read_login_env(config.shell.login_env_timeout_s, ())
+    catalog: SkillCatalog = await asyncio.to_thread(installed_skills)
+    seeds_by_name: dict[str, SkillSeed] = {
+        name: seed_of(find_skill(catalog, name)) for case in cases for name in case.skills
+    }
+    _write(
+        [
+            f"Playing {len(cases)} case(s) in {len(variants)} arms each against {model}, judged by {judge}, each in a "
+            "throw-away home. This spends both models' tokens."
+        ]
+    )
+    outcomes: dict[tuple[str, str], TaskOutcome] = {}
+    for case in cases:
+        task: EvalTask = _task(case, [seeds_by_name[name] for name in case.skills])
+        for variant in variants:
+            outcome: TaskOutcome = await play_attempt(
+                task, arm_configs[variant.name], login_env, found, model, 1, variant.notes, command.profile
+            )
+            if outcome.cut == "plan_window":
+                _write(
+                    [
+                        f"Stopped at {case.id}: the window of your Claude plan is {PLAN_WINDOW_MOST:.0%} used "
+                        "or refuses calls."
+                    ]
+                )
+                return 1
+            outcomes[(case.id, variant.name)] = outcome
+            _write([f"  played {case.id} {variant.name}"])
+    pairings: tuple[Pairing, ...] = await judge_pairs(
+        run_config, login_env, found, judge, cases, ((ARM_B, ARM_A), (ARM_A, ARM_A_AGAIN)), outcomes
+    )
+    _write(render_ab(len(cases), outcomes, (ARM_A, ARM_A_AGAIN, ARM_B), findings(pairings, ARM_A_AGAIN)))
+    return 0
+
+
 def render_costs(rows: Sequence[DailyCost]) -> list[str]:
     """Per day, its dearest names: their calls, their tokens and the tokens of a call."""
     if not rows:
@@ -290,6 +389,8 @@ async def dispatch(command: Command) -> int:
             return await cmd_eval_real(command)
         case EvalAblateCommand():
             return await cmd_eval_ablate(command)
+        case EvalAbCommand():
+            return await cmd_eval_ab(command)
         case EvalCostsCommand():
             return await cmd_eval_costs(command)
         case _:

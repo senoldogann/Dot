@@ -185,7 +185,7 @@ async def _asked(runtime: Runtime, ref: ModelRef, base: ChatRequest, case: ToolC
         history.extend(meta_answers(reply))
     # A model that only planned, every turn, did no work: it is no answer that ends the run.
     planned_only: bool = call is None and reply is not None and bool(reply.tool_calls)
-    passed, why = (False, "it only planned") if planned_only else judge(case, call)
+    passed, why = (False, "it only planned") if planned_only else judge(case, call, "" if reply is None else reply.text)
     return CaseResult(
         case_id=case.id,
         passed=passed,

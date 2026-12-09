@@ -1,7 +1,7 @@
 """The judge of the eval of tool use (item 736): the first call that does work, the tool it must be and the arguments
 it must give, the calls it must not make; and the cases themselves."""
 
-from dotagent.evals.tool_cases import CASES
+from dotagent.evals.tool_cases import CASES, GATE_CASES
 from dotagent.evals.toolcalls import Expected, PriorStep, ToolCase, first_work, judge, prior_messages
 from dotagent.llm.types import ModelReply, ToolCall, empty_usage
 
@@ -57,7 +57,7 @@ def test_the_steps_before_a_moment_are_a_call_and_its_result() -> None:
 
 
 def test_every_case_has_its_own_id_a_failure_and_a_reachable_answer() -> None:
-    assert len({case.id for case in CASES}) == len(CASES)
-    for case in CASES:
+    assert len({case.id for case in (*CASES, *GATE_CASES)}) == len(CASES) + len(GATE_CASES)
+    for case in (*CASES, *GATE_CASES):
         assert case.failure and case.goal
         assert not set(case.expect.tools) & set(case.expect.forbid), case.id

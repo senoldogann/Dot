@@ -123,7 +123,8 @@ class EvalSettings(FrozenModel):
     that does not record ``tool_surface`` as run with every tool offered at every step, one that does not record
     ``verify_answer_paths`` as run without the check of the paths a final answer names, one that does not record
     ``prompt`` as run with the full system prompt, one that does not record ``mcp_purposes`` as run without the words
-    that say what each MCP server is for in the line of its tool group (item 659)."""
+    that say what each MCP server is for in the line of its tool group (item 659), one that does not record ``profile``
+    as run under the default profile, not the owner's settings (item 3006)."""
 
     effort: str
     goal_mode: bool
@@ -134,6 +135,7 @@ class EvalSettings(FrozenModel):
     verify_answer_paths: bool = False
     prompt: PromptStyle = "full"
     mcp_purposes: bool = False
+    profile: Literal["default", "owner"] = "default"
 
     @model_validator(mode="before")
     @classmethod

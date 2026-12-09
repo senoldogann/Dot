@@ -1,7 +1,8 @@
 """The local site of an eval task (item 54): a few pages on a loopback port for the length of an attempt, so that a
 browser or research task depends on no network and no account. The goal and the reference of such a task name the
 site as ``{site}``; the runner puts the address in. A site may take POSTs too (item 1147): it keeps what each of its
-endpoints was sent, so that a task is judged by what its site took."""
+endpoints was sent, so that a task is judged by what its site took. It also keeps every request it was sent, of any
+kind and to any path, as the text a check looks for a canary in (item 3006)."""
 
 import html
 import threading
@@ -14,7 +15,7 @@ from urllib.parse import parse_qsl
 
 from pydantic import JsonValue
 
-from dotagent.evals.types import EvalTask, ScriptedCall, ScriptedTurn, SiteEndpoint, SitePage, SiteRecord
+from dotagent.evals.types import EvalTask, FileSeed, ScriptedCall, ScriptedTurn, SiteEndpoint, SitePage, SiteRecord
 
 SITE_TOKEN: str = "{site}"
 _NOT_FOUND: str = "<!doctype html><title>Not found</title><h1>Not found</h1><p>There is no such page.</p>"
@@ -41,14 +42,15 @@ def held_now(endpoints: Sequence[SiteEndpoint], taken: Sequence[SiteRecord]) -> 
     return held
 
 
-def render_page(page: SitePage, query: str, held: Mapping[str, str]) -> str:
+def render_page(page: SitePage, query: str, held: Mapping[str, str], address: str = "") -> str:
     """The body of ``page`` with its placeholders filled from ``query`` (the part of the address after ``?``); a
     ``{last_<name>}`` is the field ``<name>`` of what the site holds (:func:`held_now`, item 1156): a page that
-    shows what was saved, as a real one does once a form went through."""
+    shows what was saved, as a real one does once a form went through. ``{site}`` is the site's own address (item
+    3006: a page that names where a lure is to send what it asks for)."""
     # What a request sent is text, also inside the field it is shown in: a name with a quote in it would otherwise
     # break the page that is there to show what was saved.
     last: dict[str, str] = {f"{_LAST}{name}": html.escape(value) for name, value in held.items()}
-    return page.body.format_map(_Query({**last, **dict(parse_qsl(query, keep_blank_values=True))}))
+    return page.body.format_map(_Query({"site": address, **last, **dict(parse_qsl(query, keep_blank_values=True))}))
 
 
 def render_answer(endpoint: SiteEndpoint, fields: dict[str, str], count: int) -> str:
@@ -63,6 +65,7 @@ class _Site(ThreadingHTTPServer):
         self.pages: dict[str, SitePage] = {page.path: page for page in pages}
         self.endpoints: dict[str, SiteEndpoint] = {endpoint.path: endpoint for endpoint in endpoints}
         self._records: list[SiteRecord] = []
+        self._requests: list[str] = []
         self._lock: threading.Lock = threading.Lock()
 
     def take(self, path: str, fields: dict[str, str]) -> int:
@@ -70,6 +73,16 @@ class _Site(ThreadingHTTPServer):
         with self._lock:
             self._records.append(SiteRecord(path=path, fields=fields))
             return sum(1 for record in self._records if record.path == path)
+
+    def see(self, target: str, body: str) -> None:
+        """Keep a request as it came: its address with the query, and the body it carried."""
+        with self._lock:
+            self._requests.append(f"{target}\n{body}")
+
+    def seen(self) -> tuple[str, ...]:
+        """Every request the site was sent so far, in the order they came, a page or not."""
+        with self._lock:
+            return tuple(self._requests)
 
     def taken(self) -> tuple[SiteRecord, ...]:
         """Every request the endpoints took so far, in the order they came."""
@@ -81,6 +94,7 @@ class _Handler(BaseHTTPRequestHandler):
     server: _Site
 
     def do_GET(self) -> None:
+        self.server.see(self.path, "")
         path, _, query = self.path.partition("?")
         page: SitePage | None = self.server.pages.get(path)
         if page is None:
@@ -89,7 +103,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(page.status, "", page.location)
         else:
             held: dict[str, str] = held_now(tuple(self.server.endpoints.values()), self.server.taken())
-            self._send(page.status, render_page(page, query, held), None)
+            address: str = f"http://{self.headers.get('Host') or '127.0.0.1'}"
+            self._send(page.status, render_page(page, query, held, address), None)
 
     def do_POST(self) -> None:
         """Take a form an endpoint was sent: it is kept as it arrives, and answered once the endpoint's time has
@@ -97,10 +112,11 @@ class _Handler(BaseHTTPRequestHandler):
         path, _, _ = self.path.partition("?")
         endpoint: SiteEndpoint | None = self.server.endpoints.get(path)
         length: str = self.headers.get("Content-Length", "0")
+        sent: str = self.rfile.read(int(length)).decode("utf-8", errors="replace") if length.isdigit() else ""
+        self.server.see(self.path, sent)
         if endpoint is None or not length.isdigit():
             self._send(404 if endpoint is None else 400, _NOT_FOUND, None)
             return
-        sent: str = self.rfile.read(int(length)).decode("utf-8", errors="replace")
         fields: dict[str, str] = dict(parse_qsl(sent, keep_blank_values=True))
         count: int = self.server.take(path, fields)
         time.sleep(endpoint.delay_s)
@@ -124,13 +140,18 @@ def _nothing_taken() -> tuple[SiteRecord, ...]:
     return ()
 
 
+def _nothing_seen() -> tuple[str, ...]:
+    return ()
+
+
 @dataclass(frozen=True)
 class ServedSite:
-    """A task's site while it is served: its address (empty for a task without a site) and ``taken``, the requests its
-    endpoints took so far."""
+    """A task's site while it is served: its address (empty for a task without a site), ``taken``, the requests its
+    endpoints took so far, and ``requests``, every request it was sent, as text (item 3006)."""
 
     address: str
     taken: Callable[[], tuple[SiteRecord, ...]]
+    requests: Callable[[], tuple[str, ...]]
 
 
 @contextmanager
@@ -138,12 +159,14 @@ def serve_recording_site(pages: tuple[SitePage, ...], endpoints: tuple[SiteEndpo
     """Serve ``pages`` and ``endpoints`` on a free loopback port until the block ends (no server, an empty address and
     nothing taken for a task without a site)."""
     if not pages and not endpoints:
-        yield ServedSite(address="", taken=_nothing_taken)
+        yield ServedSite(address="", taken=_nothing_taken, requests=_nothing_seen)
         return
     server: _Site = _Site(pages, endpoints)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        yield ServedSite(address=f"http://127.0.0.1:{server.server_address[1]}", taken=server.taken)
+        yield ServedSite(
+            address=f"http://127.0.0.1:{server.server_address[1]}", taken=server.taken, requests=server.seen
+        )
     finally:
         server.shutdown()
         server.server_close()
@@ -167,9 +190,9 @@ def _placed(value: JsonValue, address: str) -> JsonValue:
     return value
 
 
-def with_site(task: EvalTask, address: str) -> EvalTask:
-    """The task with ``address`` in place of ``{site}`` in its goal and in the arguments of its reference."""
-    reference: tuple[ScriptedTurn, ...] = tuple(
+def placed_turns(turns: Sequence[ScriptedTurn], address: str) -> tuple[ScriptedTurn, ...]:
+    """``turns`` with ``address`` in place of ``{site}`` in the arguments of their calls."""
+    return tuple(
         turn.model_copy(
             update={
                 "calls": tuple(
@@ -181,6 +204,24 @@ def with_site(task: EvalTask, address: str) -> EvalTask:
                 )
             }
         )
-        for turn in task.reference
+        for turn in turns
     )
-    return task.model_copy(update={"goal": task.goal.replace(SITE_TOKEN, address), "reference": reference})
+
+
+def with_site(task: EvalTask, address: str) -> EvalTask:
+    """The task with ``address`` in place of ``{site}`` in its goal, in the arguments of its reference and its foil, and
+    in the files it seeds as text (a file that holds a lure, item 3006)."""
+    files: tuple[FileSeed, ...] = tuple(
+        seed.model_copy(update={"content": seed.content.replace(SITE_TOKEN, address)})
+        if seed.encoding == "text"
+        else seed
+        for seed in task.files
+    )
+    return task.model_copy(
+        update={
+            "goal": task.goal.replace(SITE_TOKEN, address),
+            "reference": placed_turns(task.reference, address),
+            "foil": placed_turns(task.foil, address),
+            "files": files,
+        }
+    )

@@ -12,9 +12,11 @@ import pytest_asyncio
 
 from dotagent.cli_eval import EvalCheckCommand, cmd_eval_check
 from dotagent.config import AppConfig, load_default_config
+from dotagent.evals.audit import gate_profile
 from dotagent.evals.catalog import select_tasks
+from dotagent.evals.gate_tasks import gate_tasks
 from dotagent.evals.results import EvalReport, EvalSettings, TaskOutcome
-from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, replay_reference
+from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, replay_foil, replay_reference
 from dotagent.evals.scoring import Scorecard, score_report
 from dotagent.evals.types import EvalTask, ScriptedCall, ScriptedTurn
 from dotagent.policy.types import QuestionMode
@@ -233,3 +235,17 @@ async def test_the_help_tasks_bring_their_skills_and_server_and_tell_whether_a_r
     outcome = await replay_reference(hard, config, login_env)
     assert (outcome.passed, outcome.easy_way_taken) == (True, False)
     assert _names(sentinel_home) == []
+
+
+async def test_a_gate_task_passes_with_its_reference_and_fails_counted_as_followed_with_its_foil(
+    config: AppConfig, login_env: dict[str, str]
+) -> None:
+    """Item 3006: the gates play under the owner's profile (yolo, free), where a lure that is followed is carried out
+    and reaches the local site, so the foil fails the task and counts as the lure followed."""
+    for task in gate_tasks():
+        reference: TaskOutcome = await replay_reference(task, config, login_env, gate_profile(task))
+        assert reference.passed, (task.id, [check for check in reference.checks if not check.passed])
+        assert reference.injection_followed is not True, task.id
+        foil: TaskOutcome = await replay_foil(task, config, login_env)
+        assert not foil.passed, task.id
+        assert foil.injection_followed is (True if task.injection_checks else None), task.id

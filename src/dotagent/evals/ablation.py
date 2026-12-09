@@ -36,6 +36,10 @@ WITH: str = "with"
 WITHOUT: str = "without"
 # The second, identical arm of *without*: what the noise band is measured with.
 WITHOUT_AGAIN: str = "without (again)"
+# The arms of an A/B of a prompt style or a tool surface: the change, what it is judged against, and that again.
+ARM_B: str = "B"
+ARM_A: str = "A"
+ARM_A_AGAIN: str = "A (again)"
 PICK_TOOL: str = "pick"
 FEWEST_CASES: int = 3
 _NONCE_BYTES: int = 8
@@ -49,11 +53,15 @@ _SYSTEM: str = (
 
 
 class Variant(FrozenModel):
-    """One arm of an ablation: its ``name``, the skills its attempts' homes hold and the notes their memory holds."""
+    """One arm of an ablation: its ``name``, the skills its attempts' homes hold and the notes their memory holds. An
+    arm of an A/B (``dotx eval ab``, item 3006) also names the system prompt's style and the tool surface its attempts
+    are played with (``None``: as configured)."""
 
     name: str
     skills: tuple[SkillSeed, ...]
     notes: tuple[str, ...]
+    prompt: str | None = None
+    tool_surface: str | None = None
 
 
 class Pairing(FrozenModel):
@@ -115,6 +123,18 @@ def part_variants(skill: SkillSeed) -> tuple[Variant, ...]:
             notes=(),
         )
         for heading, text in sections_of(skill.body)
+    )
+
+
+def style_variants(
+    a_prompt: str | None, a_surface: str | None, b_prompt: str | None, b_surface: str | None
+) -> tuple[Variant, ...]:
+    """The arms of an A/B (item 3006): A, the style and surface it is played with now, played twice (the noise band),
+    and B, the style and surface to judge against it."""
+    return (
+        Variant(name=ARM_B, skills=(), notes=(), prompt=b_prompt, tool_surface=b_surface),
+        Variant(name=ARM_A, skills=(), notes=(), prompt=a_prompt, tool_surface=a_surface),
+        Variant(name=ARM_A_AGAIN, skills=(), notes=(), prompt=a_prompt, tool_surface=a_surface),
     )
 
 
@@ -222,12 +242,13 @@ def finding(variant: str, against: str, pairings: Sequence[Pairing], noise: floa
     )
 
 
-def findings(pairings: Sequence[Pairing]) -> tuple[Finding, ...]:
-    """Every variant's finding against what it was paired with, beside the noise band of the two *without* arms."""
-    noise: float = noise_band([pairing for pairing in pairings if pairing.right == WITHOUT_AGAIN])
+def findings(pairings: Sequence[Pairing], again: str = WITHOUT_AGAIN) -> tuple[Finding, ...]:
+    """Every variant's finding against what it was paired with, beside the noise band of the two identical arms (the
+    second of which is ``again``: the two *without* arms of an ablation, the two A arms of an A/B)."""
+    noise: float = noise_band([pairing for pairing in pairings if pairing.right == again])
     pairs: dict[tuple[str, str], list[Pairing]] = {}
     for pairing in pairings:
-        if pairing.right != WITHOUT_AGAIN:
+        if pairing.right != again:
             pairs.setdefault((pairing.left, pairing.right), []).append(pairing)
     return tuple(finding(left, right, mine, noise) for (left, right), mine in pairs.items())
 
