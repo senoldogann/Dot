@@ -12,8 +12,15 @@ enum BotShape: String, CaseIterable, Sendable {
 
     static let samples: Int = 64
 
+    // Every shape is immutable, independent of the frame. Array storage is shared between faces.
+    private static let profiles: [BotShape: [Double]] = Dictionary(
+        uniqueKeysWithValues: BotShape.allCases.map { ($0, $0.makeRadii()) }
+    )
+
     /// The profile's radii, the largest near 1 (the web's numbers).
-    var radii: [Double] {
+    var radii: [Double] { Self.profiles[self]! } // Built from allCases above.
+
+    private func makeRadii() -> [Double] {
         switch self {
         case .circle: return Array(repeating: 1, count: Self.samples)
         case .pebble: return normalized(angles.map { 1 + 0.075 * cos(2 * $0 + 0.5) + 0.035 * cos(3 * $0 + 2.1) }, peak: 1.02)
