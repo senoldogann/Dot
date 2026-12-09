@@ -276,9 +276,11 @@ async def served(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Serv
     patch.setattr(mac, "automation_state", lambda bundle_id: "not_open")
     patch.setattr(mac, "installed_app", lambda bundle_id: Path("/Applications") / f"{bundle_id}.app")
     patch.setattr(perms, "responsible_program", lambda: Path("/Users/someone/Library/Application Support/Dot/Dot.app"))
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
         "[browser]\nheadless = true\n\n[memory]\nembed_enabled = false\n\n"
-        f'[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
+        f'[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))

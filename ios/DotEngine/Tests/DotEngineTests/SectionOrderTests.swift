@@ -45,4 +45,15 @@ final class SectionOrderTests: XCTestCase {
         XCTAssertEqual(ids(withMoved(choices, from: IndexSet(integer: 0), to: 4)), ["recap", "helpers", "background", "run"])
         XCTAssertEqual(ids(withMoved(choices, from: IndexSet(integer: 0), to: 2)), ["recap", "run", "helpers", "background"])
     }
+
+    func testASectionTheListLeftOutKeepsItsPlaceAndItsChoice() {
+        let all: [SectionChoice] = withShown(defaultChoices(defaults), id: "helpers", shown: false)
+        let shown: [SectionChoice] = all.filter { $0.id != "helpers" }
+        let moved: [SectionChoice] = withMoved(shown, from: IndexSet(integer: 0), to: 3)
+        XCTAssertEqual(withLeftOut(moved, all: all), [
+            SectionChoice(id: "recap", shown: true), SectionChoice(id: "background", shown: false),
+            SectionChoice(id: "helpers", shown: false), SectionChoice(id: "run", shown: true),
+        ])
+        XCTAssertEqual(withLeftOut(defaultChoices(defaults), all: all), defaultChoices(defaults), "a reset holds every section")
+    }
 }

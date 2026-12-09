@@ -64,6 +64,7 @@ struct SettingsSheet: View {
         case .loaded(let assistant):
             owner = assistant.owner
             ownerProblem = nil
+            model.keep(assistant)
         case .failed(let failure): ownerProblem = failure
         case .loading: break
         }
@@ -119,7 +120,10 @@ struct SettingsSheet: View {
             }
             GroupedSection(header: String(localized: "System", comment: "Settings section: health, version"), footer: nil) {
                 PageRow(page: .maintenance, systemImage: "arrow.triangle.2.circlepath", title: String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart"), description: nil, detail: nil)
-                PageRow(page: .system, systemImage: "heart.text.square", title: String(localized: "Health and version", comment: "Settings row: the daemon's health, version, emergency stop"), description: nil, detail: nil)
+                // Health and version is developer mode's (item 3020); the emergency stop's release stays below.
+                if model.developerMode {
+                    PageRow(page: .system, systemImage: "heart.text.square", title: String(localized: "Health and version", comment: "Settings row: the daemon's health, version, emergency stop"), description: nil, detail: nil)
+                }
             }
             stopBlock
             Text(String(localized: "More settings are on your Mac.", comment: "Settings: the quiet footnote at the end; what is set up at the computer is done on the Mac"))
@@ -165,7 +169,7 @@ struct SettingsSheet: View {
     // MARK: Search
 
     private var results: some View {
-        let index: [(SettingsEntry, SettingsPage)] = settingsIndex()
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex().filter { listsPage($0.1, developerMode: model.developerMode) }
         let found: [SettingsEntry] = searchSettings(query, in: index.map(\.0))
         return Group {
             if found.isEmpty {
@@ -274,6 +278,15 @@ func transportWord(_ transport: Transport) -> String {
 
 /// Every place the search finds, with the page it opens: the native pages, each with synonyms in English (whatever the
 /// app's language, as the web's words) and in the app's language.
+/// The pages only developer mode lists (item 3020): off, their rows and their search entries are left out. Problems and
+/// Diagnostics are rows of Maintenance, which leaves them out itself.
+let developerPages: Set<SettingsPage> = [.system, .speed]
+
+/// Whether Settings lists `page` while developer mode is `developerMode`. Pure.
+func listsPage(_ page: SettingsPage, developerMode: Bool) -> Bool {
+    developerMode || !developerPages.contains(page)
+}
+
 func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
     // Each entry's path is the group it stands in on the sheet; the unheaded groups have none.
     let agents: String = String(localized: "Bot", comment: "Settings section: how Dot and the bots work")

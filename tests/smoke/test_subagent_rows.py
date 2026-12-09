@@ -75,7 +75,11 @@ class _Routing(ScriptedProvider):
 
 @asynccontextmanager
 async def _daemon(login_env: dict[str, str]) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
-    config: AppConfig = eval_config(load_default_config())
+    base: AppConfig = eval_config(load_default_config())
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
+    config: AppConfig = base.model_copy(
+        update={"assistant": base.assistant.model_copy(update={"developer_mode": True})}
+    )
     runtime: Runtime = await open_runtime(config, login_env)
     try:
         await runtime.router.register(_PROVIDER, _Routing())

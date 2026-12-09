@@ -24,7 +24,7 @@ import pytest_asyncio
 from playwright.async_api import Browser, FloatRect, Locator, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
-from dotagent.config import load_default_config
+from dotagent.config import AppConfig, load_default_config
 from dotagent.evals.runner import eval_config, eval_environment, scratch_home
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server.app import create_app
@@ -62,7 +62,12 @@ def logs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @asynccontextmanager
 async def _daemon(login_env: dict[str, str]) -> AsyncIterator[tuple[Runtime, str]]:
     """A daemon in the home of the environment, served at the address it yields."""
-    runtime: Runtime = await open_runtime(eval_config(load_default_config()), login_env)
+    config: AppConfig = eval_config(load_default_config())
+    # Developer mode on (item 3020): Diagnostics is listed only then.
+    developer: AppConfig = config.model_copy(
+        update={"assistant": config.assistant.model_copy(update={"developer_mode": True})}
+    )
+    runtime: Runtime = await open_runtime(developer, login_env)
     try:
         manager: RunManager = RunManager(runtime)
         stopping: asyncio.Event = asyncio.Event()

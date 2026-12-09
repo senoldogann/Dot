@@ -35,6 +35,9 @@ TR: dict[str, str] = {
     "Tasks Dot starts by itself": "Dot'un kendiliğinden başlattığı görevler",
     "The apps and services Dot works with": "Dot'un çalıştığı uygulamalar ve hizmetler",
     "The keys of the AI services": "Yapay zekâ hizmetlerinin anahtarları",
+    # Item 3020: developer mode in Settings › General.
+    "Developer mode": "Geliştirici modu",
+    "Shows the technical controls too: health and version details, Problems, Diagnostics, Speed, a task's cost and model, and a chat's mode, goal mode, plan first, reasoning and fast mode. Kept on your Mac, for the web and this iPhone alike.": "Teknik denetimleri de gösterir: sağlık ve sürüm ayrıntıları, Sorunlar, Tanılama, Hız, bir görevin maliyeti ve modeli, bir sohbetin modu, hedef modu, önce planı, akıl yürütmesi ve hızlı modu. Mac'inizde saklanır; web'de ve bu iPhone'da aynı geçerlidir.",
     # Item 2970: Settings › Appearance › App icon.
     "App icon": "Uygulama simgesi",
     "appIcon.minimal": "Sade",

@@ -52,11 +52,13 @@ _ROWS: list[str] = [
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
         # No embedder: a note is saved without one, as no test reaches a model (the Ollama of a Mac that has one
         # answered it here, and the nightly runner, which has none, failed).
         f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false\n\n'
-        '[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n',
+        '[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

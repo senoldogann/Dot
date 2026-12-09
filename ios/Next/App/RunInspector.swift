@@ -96,14 +96,19 @@ struct RunInspector: View {
             }
         }
         .sheet(isPresented: $customizing) {
-            InspectorSectionsSheet(choices: choices, change: { keptSections = encodeChoices($0) }, close: { customizing = false })
+            InspectorSectionsSheet(choices: choices, change: { keptSections = encodeChoices(withLeftOut($0, all: allChoices)) }, close: { customizing = false })
         }
         .inspectorSheet(title: String(localized: "This chat", comment: "Title of the run inspector"), close: close)
     }
 
     // MARK: Sections
 
-    private var choices: [SectionChoice] { arrangeSections(InspectorPart.defaults, saved: parseChoices(keptSections)) }
+    private var allChoices: [SectionChoice] { arrangeSections(InspectorPart.defaults, saved: parseChoices(keptSections)) }
+    /// The sections in the viewer's order; off, developer mode (item 3020) leaves out the model, the cost and Mac at a
+    /// glance, from the sheet and from its list of sections alike, and a change of the list keeps their choice.
+    private var choices: [SectionChoice] {
+        allChoices.filter { model.developerMode || !(InspectorPart(rawValue: $0.id)?.developerOnly ?? false) }
+    }
     private var shownParts: [InspectorPart] { choices.filter(\.shown).compactMap { InspectorPart(rawValue: $0.id) } }
     private func shows(_ part: InspectorPart) -> Bool { shownParts.contains(part) }
     /// What decides the reads: the run and the SET of shown sections, so a reorder alone reads nothing again.
@@ -149,8 +154,11 @@ struct RunInspector: View {
             if let approvals = run.approvals {
                 FactRow(title: String(localized: "Approval mode", comment: "Inspector row: the run's approval mode"), value: approvalWords(approvals))
             }
-            // The model the run worked on, which the chat's own choice below may not be (item 2071).
-            FactRow(title: String(localized: "Model used", comment: "Inspector row: the model the newest run worked on"), value: model.modelLabel(run.model))
+            // The model the run worked on, which the chat's own choice below may not be (item 2071); developer mode's
+            // (item 3020).
+            if model.developerMode {
+                FactRow(title: String(localized: "Model used", comment: "Inspector row: the model the newest run worked on"), value: model.modelLabel(run.model))
+            }
             // What the goal check made of the run's end: its words are this sheet's, never the answer's (item 2130).
             if let note = goalCheckNote(run.result) {
                 NoteRow(title: String(localized: "Did Dot reach the goal?", comment: "Inspector row: what the goal check made of the run's end (item 2130)"), note: note)
@@ -609,6 +617,15 @@ enum InspectorPart: String, CaseIterable, Hashable {
     case macStats
 
     static let defaults: [SectionDefault] = allCases.map { SectionDefault(id: $0.rawValue, shownAtFirst: true) }
+
+    /// Whether only developer mode shows the section (item 3020): the chat's model with its service and chat space, the
+    /// cost, and Mac at a glance.
+    var developerOnly: Bool {
+        switch self {
+        case .model, .cost, .macStats: true
+        case .messages, .run, .recap, .helpers, .changes, .background: false
+        }
+    }
 
     /// The name of the list of what This chat shows, and of its button.
     static var listTitle: String { String(localized: "Show in This chat", comment: "This chat sheet: the button and list that choose its sections and their order (item 2174)") }

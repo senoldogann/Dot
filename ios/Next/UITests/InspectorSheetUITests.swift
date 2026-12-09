@@ -3,11 +3,11 @@ import XCTest
 /// The "This chat" sheet (owner's report of 2026-11-26: rows far too tall, raised cards, too much space): plain 44 pt rows
 /// with hairlines on the sheet's own ground, the model said readably with its provider apart. The measures are of the
 /// element frames, in points; `DOTNEXT_SHOTS` (a folder, given to the runner as `TEST_RUNNER_DOTNEXT_SHOTS`) also gets a
-/// PNG of each look.
+/// PNG of each look. Developer mode is on (item 3020), so every section shows.
 final class InspectorSheetUITests: XCTestCase {
     private func launch(dark: Bool, language: String, locale: String) -> XCUIApplication {
         let app: XCUIApplication = XCUIApplication()
-        app.launchArguments = ["-DotNextScene", "n2-inspector", "-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-colorScheme", dark ? "dark" : "light"]
+        app.launchArguments = ["-developerMode", "YES", "-DotNextScene", "n2-inspector", "-AppleLanguages", "(\(language))", "-AppleLocale", locale, "-colorScheme", dark ? "dark" : "light"]
         app.launch()
         return app
     }
@@ -119,6 +119,28 @@ final class InspectorSheetUITests: XCTestCase {
 
     /// Item 2174: the list of what This chat shows: a section unchecked leaves the sheet, the others stay, and Reset to
     /// default brings it back. (The order's moves are DotEngine's `SectionOrderTests`.)
+    /// Developer mode off (item 3020, the default): This chat keeps the task, the recap, the helpers and the changes, and
+    /// shows neither the chat's model with its service and chat space, nor the cost, nor Mac at a glance, nor the model a
+    /// task used; the list of sections offers none of them.
+    func testDeveloperModeOffLeavesOutTheModelTheCostAndTheMac() {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-developerMode", "NO", "-DotNextScene", "n2-inspector", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["This chat"].waitForExistence(timeout: 20))
+        XCTAssertTrue(header(app, "Task").waitForExistence(timeout: 10), "the task's section stays")
+        XCTAssertTrue(header(app, "Changes").exists, "the changes stay")
+        for hidden in ["Model for this chat", "Cost", "Mac at a glance"] {
+            XCTAssertFalse(header(app, hidden).exists, "\(hidden) is developer mode's")
+        }
+        header(app, "Task").tap()
+        XCTAssertTrue(row(app, "State,").waitForExistence(timeout: 5))
+        XCTAssertFalse(row(app, "Model used,").exists, "the model a task used is developer mode's")
+        app.buttons["inspector.customize"].tap()
+        XCTAssertTrue(app.navigationBars["Show in This chat"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Mac at a glance"].exists, "the list offers no section developer mode hides")
+        XCTAssertTrue(app.staticTexts["Changes"].exists)
+    }
+
     func testTheViewerHidesASectionAndResetToDefaultBringsItBack() {
         let app: XCUIApplication = launch(dark: false, language: "en", locale: "en_US")
         XCTAssertTrue(app.navigationBars["This chat"].waitForExistence(timeout: 20))
@@ -212,7 +234,7 @@ final class InspectorSheetUITests: XCTestCase {
         for look in looks {
             let app: XCUIApplication = XCUIApplication()
             app.launchArguments =
-                ["-DotNextScene", "n2-inspector", "-AppleLanguages", "(\(look.language))", "-AppleLocale", look.locale, "-colorScheme", look.dark ? "dark" : "light"]
+                ["-developerMode", "YES", "-DotNextScene", "n2-inspector", "-AppleLanguages", "(\(look.language))", "-AppleLocale", look.locale, "-colorScheme", look.dark ? "dark" : "light"]
                 + look.extra
             app.launch()
             let helpers: XCUIElement = app.buttons.matching(NSPredicate(format: "identifier == 'inspector.section' AND label BEGINSWITH %@", look.language == "tr" ? "Yardımcılar," : "Helpers,")).firstMatch

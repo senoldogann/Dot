@@ -27,6 +27,7 @@ import {
 import { copyText, dateTimeFull, duration, el } from "../dom.js";
 import { engageFailsafe, releaseFailsafe } from "../failsafe.js";
 import { saveAssistant } from "../assistant.js";
+import { developerMode } from "../developer.js";
 import { levelLabel } from "../efforts.js";
 import { dotName, NAME_CHARS } from "../face.js";
 import { OWNER_CHARS, ownerName, shownOwner } from "../presence.js";
@@ -554,7 +555,24 @@ function buildChatCard() {
   return section(t("views.system.chat"), null, el("div", { class: "card-pad stack" }, lines.element, day.element, time.element, mascot.element));
 }
 
-/** The ways to Diagnostics (item 370) and Open source licences (item 371), pages of their own. */
+/** Developer mode (item 3020): one switch, kept by the daemon, that shows the technical controls on the web and the
+ * phone too. */
+function buildDeveloperCard() {
+  const developer = switchSetting({
+    label: t("views.system.developerMode"),
+    hint: t("views.system.developerModeHint"),
+    read: () => developerMode(),
+    write: async (on) => {
+      await saveAssistant({ developer_mode: on });
+    },
+    onToggled: () => developer.paint(),
+  });
+  developer.paint();
+  return section(t("views.system.advanced"), null, el("div", { class: "card-pad stack" }, developer.element));
+}
+
+/** The ways to Diagnostics (item 370; developer mode's, item 3020) and Open source licences (item 371), pages of their
+ * own. */
 function buildAbout() {
   const row = (href, title, text) =>
     el("a", { class: "list-row about-row", href }, el("div", { class: "row-main" }, el("div", { class: "row-title" }, title), el("div", { class: "row-text small muted" }, text)), icon("chevron"));
@@ -565,7 +583,7 @@ function buildAbout() {
     body: el(
       "div",
       { class: "list" },
-      row("#/settings/diagnostics", t("views.system.diagnostics"), t("views.system.whichProgramsDotRunsHow")),
+      developerMode() ? row("#/settings/diagnostics", t("views.system.diagnostics"), t("views.system.whichProgramsDotRunsHow")) : null,
       row("#/settings/licences", t("views.system.openSourceLicences"), t("views.system.theNoticesOfTheOpen")),
     ),
     openByDefault: true,
@@ -602,7 +620,8 @@ function buildDaemon() {
     id: "system-daemon",
     title: t("views.system.details"),
     actions: null,
-    body: el("div", null, body, el("div", { class: "card-pad daemon-resume" }, goOn.element)),
+    // Off, developer mode (item 3020) leaves the daemon's facts out; going on after a restart stays.
+    body: el("div", null, developerMode() ? body : null, el("div", { class: "card-pad daemon-resume" }, goOn.element)),
     openByDefault: false,
   });
   return {
@@ -1859,6 +1878,7 @@ export function mountGeneral(root, ctx) {
     voice.element,
     buildChatCard(),
     buildReactionsCard(),
+    buildDeveloperCard(),
     buildTokenCard(),
   );
   return () => {
@@ -1949,13 +1969,16 @@ export function mountSystem(root, ctx) {
   }
 
   ctx.head.setLead(t("views.system.whetherDotIsRunningWell"));
+  // Off, developer mode (item 3020) leaves out the health and version details: the tiles, the health checks (which
+  // then do not run) and the daemon's facts. The emergency stop, the permissions and going on after a restart stay.
+  const developer = developerMode();
   root.append(
     el(
       "div",
       { class: "set-sections" },
-      el("div", { class: "set-tiles" }, tiles.daemon.element, tiles.permissions.element, tiles.health.element),
+      developer ? el("div", { class: "set-tiles" }, tiles.daemon.element, tiles.permissions.element, tiles.health.element) : null,
       failsafe.element,
-      doctor.element,
+      developer ? doctor.element : null,
       daemon.element,
       permissions.element,
       buildAbout(),
@@ -1965,7 +1988,9 @@ export function mountSystem(root, ctx) {
   paint(getSnapshot());
   attempt(refresh);
   attempt(permissions.load);
-  attempt(doctor.run);
+  if (developer) {
+    attempt(doctor.run);
+  }
   return () => {
     disposed = true;
     stop();

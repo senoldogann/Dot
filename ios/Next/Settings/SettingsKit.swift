@@ -82,6 +82,17 @@ extension AppModel {
         return fixtureAPI
     }
 
+    /// Takes developer mode as the Mac says it in `assistant` (item 3020); a Mac before the setting says nothing, and the
+    /// phone's copy stays.
+    func keep(_ assistant: AssistantView) {
+        if let on = assistant.developerMode, on != developerMode { developerMode = on }
+    }
+
+    /// Reads developer mode from the Mac (item 3020): at the start and whenever Settings reads the names.
+    func readDeveloperMode() async {
+        if case .loaded(let assistant) = await read({ api throws(DaemonRequestError) in try await api.assistant() }) { keep(assistant) }
+    }
+
     /// One read of a settings page.
     func read<Value: Sendable>(_ call: (DaemonAPI) async throws(DaemonRequestError) -> Value) async -> Loadable<Value> {
         guard let api: DaemonAPI = settingsAPI else { return .failed(.unreachable) }

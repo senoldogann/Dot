@@ -1,6 +1,7 @@
 """Who Dot is to its owner (item 420): the name the owner calls it by and the owner's own name, kept in ``[assistant]``
 and changed live from the web UI. Until the owner gives a name of their own, the owner's name is the first word of the
-full name macOS keeps for their account."""
+full name macOS keeps for their account. ``[assistant]`` also keeps developer mode (item 3020), which the web and the
+phone read to show the technical controls or leave them out."""
 
 import os
 import pwd
@@ -43,23 +44,28 @@ def called_lines(name: str) -> tuple[str, ...]:
 
 class AssistantView(FrozenModel):
     """``name``: what the owner calls Dot; ``owner``: the name the owner gave, empty when none; ``mac_name``: the first
-    name of the owner's account on this Mac, the owner's name until they give one."""
+    name of the owner's account on this Mac, the owner's name until they give one; ``developer_mode``: whether the web
+    and the phone show the technical controls (item 3020)."""
 
     name: str
     owner: str
     mac_name: str | None
+    developer_mode: bool
 
 
 class Assistant:
-    """The names in use now: the config's at the daemon's start, then as the owner changes them."""
+    """The names and developer mode in use now: the config's at the daemon's start, then as the owner changes them."""
 
     def __init__(self, config: AssistantConfig, mac_name: str | None) -> None:
         self._name: str = config.name
         self._owner: str = config.owner
         self._mac_name: str | None = mac_name
+        self._developer_mode: bool = config.developer_mode
 
     def view(self) -> AssistantView:
-        return AssistantView(name=self._name, owner=self._owner, mac_name=self._mac_name)
+        return AssistantView(
+            name=self._name, owner=self._owner, mac_name=self._mac_name, developer_mode=self._developer_mode
+        )
 
     def name(self) -> str:
         """The name the owner calls Dot by."""
@@ -74,3 +80,6 @@ class Assistant:
 
     def name_owner(self, owner: str) -> None:
         self._owner = owner
+
+    def set_developer_mode(self, on: bool) -> None:
+        self._developer_mode = on

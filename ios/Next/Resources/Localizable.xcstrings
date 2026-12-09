@@ -2627,7 +2627,7 @@
       }
     },
     "Advanced": {
-      "comment": "Settings: advanced controls",
+      "comment": "General section: developer mode (item 3020)\nSettings: advanced controls",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6086,6 +6086,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayrıntı metni"
+          }
+        }
+      }
+    },
+    "Developer mode": {
+      "comment": "General: shows the technical controls too (item 3020)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geliştirici modu"
           }
         }
       }
@@ -19518,6 +19529,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adımları gösterir"
+          }
+        }
+      }
+    },
+    "Shows the technical controls too: health and version details, Problems, Diagnostics, Speed, a task's cost and model, and a chat's mode, goal mode, plan first, reasoning and fast mode. Kept on your Mac, for the web and this iPhone alike.": {
+      "comment": "General: what developer mode shows (item 3020)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teknik denetimleri de gösterir: sağlık ve sürüm ayrıntıları, Sorunlar, Tanılama, Hız, bir görevin maliyeti ve modeli, bir sohbetin modu, hedef modu, önce planı, akıl yürütmesi ve hızlı modu. Mac'inizde saklanır; web'de ve bu iPhone'da aynı geçerlidir."
           }
         }
       }

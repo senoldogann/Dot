@@ -4,6 +4,7 @@
 import { openGallery, revealGalleryOnOpen, saveGalleryBubble, takeGalleryReveal, showGalleryAnchor } from "../gallery.js";
 import { actorFace, DOT_ID, dotFace, facesMove, liveFace, liven, setActorState, teamDuo } from "../actors.js";
 import { agentList } from "../agentlist.js";
+import { developerMode } from "../developer.js";
 import { revealFind } from "../chatfind.js";
 import { agentPanel } from "../agentpanel.js";
 import { automationsPanel } from "../automations.js";
@@ -232,8 +233,13 @@ function keepRun(runId, kept) {
   }
 }
 
+// The sections of the panel only developer mode shows (item 3020): off, the panel, its list of sections and the ways
+// that open them leave them out.
+const DEVELOPER_SECTIONS = new Set(["lineage", "automations", "more", "macStats"]);
+
 function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, reload, kept }) {
   const runId = detail.run.id;
+  const developer = developerMode();
   let run = detail.run;
   let status = run.status;
   // Dot's face on Dot's own run; a delegated run wears the face of its own hue (item 83); a run of an agent wears the
@@ -981,7 +987,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // left, and the way down at its right end, all in one pane of glass.
   const capsule = createCapsule({
     onWork: () => inspector.openSection("outcome"),
-    onHelpers: () => inspector.openSection("lineage"),
+    // The helpers' part opens the Lineage, which only developer mode shows (item 3020); off, the part only tells.
+    onHelpers: developer ? () => inspector.openSection("lineage") : null,
     onQueued: () => {
       queue.expand();
       queue.element.scrollIntoView({ block: "nearest" });
@@ -1617,18 +1624,20 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       el(
         "div",
         { class: "dock-helpers-actions" },
-        el(
-          "button",
-          {
-            class: "btn",
-            type: "button",
-            onclick: () => {
-              sheets.close("helpers");
-              inspector.openSection("lineage");
-            },
-          },
-          t("capsule.details"),
-        ),
+        developer
+          ? el(
+              "button",
+              {
+                class: "btn",
+                type: "button",
+                onclick: () => {
+                  sheets.close("helpers");
+                  inspector.openSection("lineage");
+                },
+              },
+              t("capsule.details"),
+            )
+          : null,
         el(
           "button",
           {
@@ -2174,7 +2183,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       { id: "macScreen", label: t("screen.mac"), shownAtFirst: false, nodes: [macScreen.element] },
       { id: "more", label: t("panelSections.more"), shownAtFirst: true, nodes: [more.element] },
       { id: "macStats", label: t("macStats.title"), shownAtFirst: true, nodes: [macStats.element] },
-    ],
+    ].filter((section) => developer || !DEVELOPER_SECTIONS.has(section.id)),
     screensIn: "computer",
     onFile: (source) => {
       if (source === null) {
@@ -2211,7 +2220,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     try {
       const count = await agents.refresh();
       if (!signal.aborted) {
-        helpersButton.hidden = count === 0;
+        // The button opens the Lineage, which only developer mode shows (item 3020).
+        helpersButton.hidden = count === 0 || !developer;
         setText(helpersCount, String(count));
       }
     } catch (error) {

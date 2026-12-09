@@ -544,7 +544,8 @@ def prepare_home(model: str, approvals: str, chat_tasks: int, talk: bool) -> Non
         f'{CONFIG_MARK}\n[models]\nmain = "{model}"\n\n[browser]\nheadless = true\n\n'
         # No floor of free space: a check of the phone is not refused (507) by how full the Mac it runs on is.
         f'[policy]\napprovals = "{approvals}"\n\n[store]\nmin_free_gb = 0\n\n[agent]\nchat_tasks = {chat_tasks}\n'
-        + ("\n[voice]\nlive = true\n" if talk else ""),
+        # The walks check every control, so developer mode (item 3020) is on: the phone shows them all.
+        "\n[assistant]\ndeveloper_mode = true\n" + ("\n[voice]\nlive = true\n" if talk else ""),
         encoding="utf-8",
     )
 

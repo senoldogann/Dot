@@ -1780,6 +1780,8 @@ export const EN_VIEWS = {
   "views.system.showDotInChatsHint": "Dot in the middle of the bar of a chat with Dot, with a word of what it is doing: it thinks, works, listens while you write, waits for you and is glad when it is done. Off, the bar names the chat as before. Kept in this browser.",
   "views.system.showWorkingTime": "Show working time",
   "views.system.theLineWorkedFor2m": "The line \"Worked for 2m 14s\" under an answer, once its task is over, which also opens the steps. Off, as it starts, the answer stands alone; the steps are a press away in its foot (Show steps). Kept in this browser.",
+  "views.system.developerMode": "Developer mode",
+  "views.system.developerModeHint": "Shows the technical controls too: Dot's health and version details, Problems, Diagnostics, Speed and Hooks, a task's cost and model, and a chat's mode, goal mode, plan first, reasoning and fast mode. Kept on your Mac, for the web and your iPhone alike.",
   "views.system.overTheComposerOfA": "Over the composer of a new chat, one line of what is going on today; under it, what waits for you, what works, what is due today and what ended, and While you were away. Off, as it starts, a new chat is Dot's greeting and the composer alone; the sidebar still lists the chats that wait or work. Kept in this browser.",
   "views.system.whenDotStartsAgainA": "When Dot starts again, a task you started here that a stop or a crash cut off in the last {minutes} min goes on by itself, as long as every step it cut off only reads; any other task waits for you to continue it.",
   "views.system.macosAskedSwitchDotOn": "macOS asked; switch Dot on where it did not grant.",

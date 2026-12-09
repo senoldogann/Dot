@@ -18,6 +18,11 @@ extension DaemonAPI {
         try await send("PUT", "/api/assistant", body: Self.json(change))
     }
 
+    /// `PUT /api/assistant` with developer mode alone (item 3020): the daemon keeps it for the web and the phone.
+    public func setDeveloperMode(_ on: Bool) async throws(DaemonRequestError) -> AssistantView {
+        try await send("PUT", "/api/assistant", body: Self.json(DeveloperModeChange(developerMode: on)))
+    }
+
     /// `GET /api/health` (public; sent without the key).
     public func health() async throws(DaemonRequestError) -> HealthView {
         var built: URLRequest = request(method: "GET", path: "/api/health", query: [], body: nil)
