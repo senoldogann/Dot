@@ -1,4 +1,4 @@
-"""QR codes of the addresses a phone opens in Settings › Phone (item 421), made by macOS's own Core Image generator as
+"""QR codes of the addresses a phone opens in Settings › Devices (item 421), made by macOS's own Core Image generator as
 PNG: a phone's camera opens them without anything typed."""
 
 import Quartz
@@ -13,7 +13,7 @@ _MODULE_PX: int = 8
 _CORRECTION: str = "M"
 # The transform is made here, once, on the thread that imports this module: PyObjC binds a Core Graphics function the
 # first time the name is read, and two worker threads reading a name that is still unbound at once make the second one
-# fail with a KeyError. Settings › Phone asks for two codes together, each on a worker thread.
+# fail with a KeyError. Settings › Devices asks for two codes together, each on a worker thread.
 _SCALE = Quartz.CGAffineTransformMakeScale(_MODULE_PX, _MODULE_PX)
 
 

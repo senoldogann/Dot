@@ -248,7 +248,7 @@ class AwakeRequest(FrozenModel):
 
 
 class PairingView(FrozenModel):
-    """A pairing code (item 267), as Settings › Phone shows it, and when it stops being good (seconds since the
+    """A pairing code (item 267), as Settings › Devices shows it, and when it stops being good (seconds since the
     epoch)."""
 
     code: str
@@ -297,7 +297,7 @@ class PairedView(FrozenModel):
 
 
 class PhoneDeviceView(FrozenModel):
-    """A phone that holds a key of its own (item 670), as Settings › Phone lists it; never its key or the key's hash."""
+    """A phone that holds a key of its own (item 670), as Settings › Devices lists it; never its key or its hash."""
 
     id: str
     name: str

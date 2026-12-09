@@ -468,7 +468,7 @@ async def _refused(route: Route) -> None:
 async def test_settings_phone_shows_the_link_to_the_iphone_where_its_notice_lands(
     login_env: dict[str, str], standin: PhoneStandIn, tmp_path: Path
 ) -> None:
-    """The pre-push review of item 1196: the keeper's notice opens Settings › Phone, which says how the link stands."""
+    """The pre-push review of item 1196: the keeper's notice opens Settings › Devices, which says the link's state."""
     standin.up, standin.locked = True, True
     async with (
         _served(_config(load_default_config(), standin), login_env) as (runtime, address),

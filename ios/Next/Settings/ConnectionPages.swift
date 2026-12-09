@@ -99,7 +99,7 @@ func diagnosisReport(_ run: DiagnosisRun, host: String, appVersion: String, syst
     ] + hops).joined(separator: "\n")
 }
 
-/// Settings › This Mac: the link's state, the address, the proof of the key, the hop-by-hop diagnosis with Copy
+/// Settings › Devices: this Mac and iPhone, the proof of the key, the hop-by-hop diagnosis with Copy
 /// diagnostics, and this phone's key.
 struct MacPage: View {
     @Environment(AppModel.self) private var model: AppModel
@@ -107,20 +107,28 @@ struct MacPage: View {
     @State private var diagnosing: Bool = false
     @State private var setup: Loadable<PhoneSetupView> = .loading
     @State private var health: HealthView?
+    @State private var devices: Loadable<AccessView> = .loading
     @State private var forgetAsked: Bool = false
     @State private var toast: ToastMessage?
     @State private var switchingAwake: Bool = false
     @State private var awakeProblem: SettingsFailure?
 
     var body: some View {
-        SettingsScroll(title: String(localized: "This Mac", comment: "Settings row: the paired Mac")) {
+        SettingsScroll(title: String(localized: "Devices", comment: "Access row: the phones paired with Dot")) {
             if model.transport == .notYourDot {
                 FailureBanner(failure: .notYourDot, macPlace: "", retry: nil)
             } else if model.transport == .keyRefused || run?.diagnosis.firstFailure?.1.refusesTheKey == true {
                 FailureBanner(failure: .keyRefused, macPlace: "", retry: nil)
             }
-            GroupedSection(header: nil, footer: nil) {
+            GroupedSection(
+                header: String(localized: "This Mac", comment: "Settings row: the paired Mac"),
+                footer: String(localized: "Manages pairing and device access.", comment: "Devices: what the Mac can manage")
+            ) {
                 ListRow(systemImage: "dot.radiowaves.left.and.right", title: String(localized: "Status", comment: "This Mac: the link's state"), description: nil, accessory: .detail(transportWord(model.transport)))
+                    .accessibilityIdentifier("devices.macStatus")
+                if let at = model.lastContact {
+                    ListRow(systemImage: "clock", title: String(localized: "Last connected", comment: "Devices: last successful connection to the Mac"), description: nil, accessory: .detail(Date(timeIntervalSince1970: at).formatted()))
+                }
                 ListRow(systemImage: "network", title: String(localized: "Address", comment: "This Mac: the Mac's tailnet address"), description: nil, accessory: .detail(host))
                     .contextMenu {
                         Button(String(localized: "Copy", comment: "Context menu: copies the text"), systemImage: "doc.on.doc") { UIPasteboard.general.string = host }
@@ -133,6 +141,22 @@ struct MacPage: View {
                 }
                 ListRow(systemImage: "checkmark.seal", title: String(localized: "Proof of key", comment: "This Mac: whether the Mac proved it holds the phone's key"), description: proofWords, accessory: .none)
             }
+            GroupedSection(
+                header: String(localized: "This iPhone", comment: "Devices: the phone that is using Dot Next"),
+                footer: String(localized: "To see or remove paired phones, open Settings › Devices on your Mac.", comment: "Devices: the Mac manages the list and revokes keys")
+            ) {
+                ListRow(systemImage: "iphone", title: String(localized: "Phones paired with Dot", comment: "Access: the line under Devices"), description: nil, accessory: .detail(pairedWords))
+                    .accessibilityIdentifier("devices.pairedCount")
+                ListRow(systemImage: "key", title: String(localized: "Phone access", comment: "Devices: the phone's access level"), description: String(localized: "Can use Dot when connected. Only the Mac manages paired phones.", comment: "Devices: scope of a paired phone"), accessory: .none)
+                Button { forgetAsked = true } label: {
+                    ListRow(systemImage: "iphone.slash", title: String(localized: "Disconnect this iPhone", comment: "Devices: forget this phone’s local pairing"), description: nil, accessory: .none)
+                }
+                .buttonStyle(RowPressStyle())
+                .accessibilityIdentifier("devices.disconnect")
+                .confirmationDialog(String(localized: "Disconnect this iPhone? Pair again with a new code. To revoke its access, remove it on your Mac.", comment: "Devices: confirmation of local disconnect, not revocation"), isPresented: $forgetAsked, titleVisibility: .visible) {
+                    Button(String(localized: "Disconnect", comment: "Devices: confirm forgetting this phone’s local key"), role: .destructive) { Task { await model.forget() } }
+                }
+            }
             diagnosisSection
             if case .loaded(let phone) = setup {
                 GroupedSection(
@@ -141,7 +165,7 @@ struct MacPage: View {
                 ) {
                     ListRow(systemImage: "point.3.connected.trianglepath.dotted", title: String(localized: "Tailscale", comment: "This Mac: Tailscale on the Mac"), description: nil, accessory: .detail(phone.tailnet.running ? String(localized: "Running", comment: "This Mac: Tailscale runs") : String(localized: "Off", comment: "This Mac: Tailscale is off")))
                     ListRow(systemImage: "lock", title: String(localized: "Served over a secure connection", comment: "This Mac: Dot is served on the tailnet"), description: nil, accessory: .detail(phone.tailnet.served ? String(localized: "Yes", comment: "A yes value") : String(localized: "No", comment: "A no value")))
-                    // Item 2209: switched from here too, as the Mac's Settings › Phone switches it.
+                    // Item 2209: switched from here too, as the Mac's Settings › Devices switches it.
                     ToggleRow(
                         systemImage: "cup.and.saucer", title: String(localized: "Keep the Mac awake while it charges", comment: "This Mac: the switch that keeps the Mac awake while it charges (item 2209)"),
                         description: nil, isOn: Binding(get: { phone.keepAwake }, set: { on in Task { await switchAwake(on) } }))
@@ -149,24 +173,13 @@ struct MacPage: View {
                         .accessibilityIdentifier("mac.keepAwake")
                 }
             }
-            if let awakeProblem { FailureBanner(failure: awakeProblem, macPlace: String(localized: "Settings › Phone", comment: "Where on the Mac: the Phone page"), retry: nil) }
+            if let awakeProblem { FailureBanner(failure: awakeProblem, macPlace: String(localized: "Settings › Devices", comment: "Where on the Mac: the Devices page"), retry: nil) }
             PhoneHandoverSection()
             PendingPaymentKeysSection()
             PaymentPasskeysSection()
-            GroupedSection(
-                header: String(localized: "This phone's key", comment: "This Mac section: the phone's own key"),
-                footer: String(
-                    localized: "To make a new code, remove a phone or change the hooks: open on the Mac Settings › Phone or Settings › Hooks. They are ways into Dot, which a phone's key cannot open.",
-                    comment: "This Mac: footer under the key: what only the Mac does (pairing codes, phones, hooks; item 2209)")
-            ) {
-                Button { forgetAsked = true } label: {
-                    ListRow(systemImage: "key", title: String(localized: "Forget this phone's key", comment: "Settings row: forgets the key this phone was paired with"), description: nil, accessory: .none)
-                }
-                .buttonStyle(RowPressStyle())
-                .confirmationDialog(String(localized: "Forget this phone's key? You pair again with a new code.", comment: "Confirmation of forgetting the phone's key"), isPresented: $forgetAsked, titleVisibility: .visible) {
-                    Button(String(localized: "Forget the key", comment: "Confirmation button that forgets the phone's key"), role: .destructive) { Task { await model.forget() } }
-                }
-            }
+        }
+        .task {
+            devices = await model.read { api throws(DaemonRequestError) in try await api.access() }
         }
         .task {
             await diagnoseNow()
@@ -175,6 +188,14 @@ struct MacPage: View {
             await model.lookAtPhoneLease()
         }
         .toastHost($toast, seconds: 2) { _ in }
+    }
+
+    private var pairedWords: String {
+        if case .loading = devices { return "…" }
+        guard let row = devices.value?.row(.devices) else {
+            return String(localized: "Unknown", comment: "Devices: the phone count is not available")
+        }
+        return accessWords(row.state, count: row.count, mode: row.mode)
     }
 
     private var host: String { model.host?.name ?? model.settingsAPI?.host.name ?? "—" }
