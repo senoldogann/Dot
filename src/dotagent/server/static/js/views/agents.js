@@ -22,6 +22,7 @@ import { messageText, readyToSend } from "../attachments.js";
 import { needBox } from "../needbox.js";
 import { AUTO_MODE, MESSAGE_MODES, runChoices } from "../choices.js";
 import { composerFrame, modeCommands } from "../composer.js";
+import { chatStarterList } from "../chatstarters.js";
 import { ago, clip, debounce, el, setText, switchRow } from "../dom.js";
 import { allModels, chosenLevel, KEPT_SPEED, levelLabel } from "../efforts.js";
 import { icon } from "../icons.js";
@@ -1529,6 +1530,8 @@ export function startComposer({ name, bounds, owner, ctx, follow }) {
     draftKey: null,
   });
   const { textarea: goal, attachments } = frame;
+  /** @type {ReturnType<typeof chatStarterList> | null} */
+  let starters = null;
   const choices = runChoices({
     frame,
     modes: MESSAGE_MODES,
@@ -1537,6 +1540,7 @@ export function startComposer({ name, bounds, owner, ctx, follow }) {
     more: () => [],
     onMode: (id) => {
       choices.goalMode.setAvailable(id !== "chat");
+      starters?.paint();
       goal.focus();
     },
     onChange: () => {},
@@ -1603,11 +1607,18 @@ export function startComposer({ name, bounds, owner, ctx, follow }) {
     }
   }
 
+  starters = chatStarterList(frame, () => ({
+    bot: "id" in bounds && typeof bounds.id === "string" ? bounds.id : null,
+    empty: (follow?.().threadId ?? null) === null,
+    light: choices.value().mode === "chat" || choices.value().mode === "research",
+  }));
+  starters.paint();
   return {
-    element: frame.element,
+    element: el("div", { class: "composer-stack" }, starters.element, frame.element),
     focus: () => goal.focus(),
     dispose: () => {
       stopStatus();
+      starters?.dispose();
       choices.dispose();
       frame.dispose();
     },
