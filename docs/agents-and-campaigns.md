@@ -34,8 +34,7 @@ wherever the bot shows, and until you choose one the shape and colour its id's h
 /api/agents/{id}/look` sets the look alone; Dot's own is the "Dot's look" card of Settings › General, kept by the daemon
 for every browser: its face and **Change**, which opens the picker and Save). The sidebar puts Dot first, then your bots and group chats in one list; **New
 bot** opens the editor; a bot's page greets with its face and role, takes a message for it ("Message Scout") and
-keeps Edit and Delete in the bar, and under its box lists its routines and what it learned (item 1266: the folds of
-its chats, its actions, its orders and its messages left the page). A bot is one conversation (item 1233, the owner's word of
+keeps Edit and Delete in the bar. A bot is one conversation (item 1233, the owner's word of
 2026-11-19 after Grok Bot, whose bots are each one ongoing chat: "a bot has one purpose, and its chat is used all the
 time"): its home chat is the newest of the chats that are its own — each chat a message to it reached, which the daemon
 binds to it (`threads.agent_id`), staying its own whichever run comes last in it, a message you send there going to
@@ -45,7 +44,7 @@ in `GET /api/agents` and `GET /api/agents/{id}`, not one a routine, a watcher, D
 or the bots' work among themselves started, nor a team's), its row in the
 bots' menu of the sidebar opens that chat, and its page's box goes on in it
 (item 898): to the run at work while there is one, as a steer (item 2772; a run a `dotx` command drives takes none, and the message waits in its chat's queue), and the
-chat opens. Nothing stands under the box (item 2856: the link **Open your chat with Scout** and the Routines section are gone; the chat is in the sidebar). **Start fresh** in the page's "…" (item
+chat opens. **Start fresh** in the page's "…" (item
 2609; it read New chat until then) is the one way to leave the conversation, on the web and the phone alike (a bot has
 one chat, so nothing says New chat): the daemon's pointer moves (below), the way back hides, and the next message
 starts the bot's new main chat.
@@ -110,6 +109,9 @@ bot's routines from starting anything by themselves until **Resume**: the list a
 routines' rows "<name> is paused" on their one line (see [Memory and schedules](memory-and-schedules.md)). What you send the bot, **Run
 now** of one of its routines and the messages of other bots still reach it, and runs already working go on, each with
 its Stop. Saving the bot in the editor, or a restart, keeps the pause; Dot is paused by switching its routines off.
+
+A bot’s profile shows its status, the connected apps and skills it can use, and its recent chats. Choose a chat to
+open that exact conversation. Open **Advanced** to get to instructions, approvals and tool settings.
 
 The Bots tab and the phone's home use one order (item 2721). Dot stays first. Pinned bots and group chats follow in pin
 order, then the ones that need you, are working or have an unread chat, then the rest. In both unpinned tiers the latest

@@ -15570,3 +15570,10 @@ dialog.product-sheet::backdrop {
     border-color: var(--accent);
   }
 }
+
+.agent-profile-role {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

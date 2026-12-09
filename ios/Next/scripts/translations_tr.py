@@ -2141,7 +2141,6 @@ TR.update(
         "Cloud": "Bulut",
         "Colour": "Renk",
         "Computer": "Bilgisayar",
-        "Set up the bot": "Botu ayarla",
         "Count this bot's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.": "Bu botun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar.",
         "Cream": "Krem",
         "Droplet": "Damla",
