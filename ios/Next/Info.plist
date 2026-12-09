@@ -38,6 +38,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>DotApsEnvironment</key>
 	<string>$(APS_ENVIRONMENT)</string>
+	<key>DotPreviewAccessGroup</key>
+	<string>$(AppIdentifierPrefix)dev.dotagent.phone.previews</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

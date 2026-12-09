@@ -24,9 +24,18 @@ public struct PhonePushToken: Equatable, Sendable {
 }
 
 extension DaemonAPI {
-    public func registerDevicePush(_ token: PhonePushToken, environment: PhonePushEnvironment) async throws(DaemonRequestError) {
-        let body: DevicePushBody = DevicePushBody(deviceToken: token.hex, environment: environment)
-        try await sendVoid("POST", "/api/phone/apns", body: Self.json(body))
+    public func registerDevicePush(
+        _ token: PhonePushToken, environment: PhonePushEnvironment, previewKey: Data? = nil
+    ) async throws(DaemonRequestError) {
+        let body = DevicePushBody(deviceToken: token.hex, environment: environment)
+        let path = "/api/phone/apns"
+        guard let previewKey, host.origin.scheme == "https" else {
+            try await sendVoid("POST", path, body: Self.json(body))
+            return
+        }
+        var built = request(method: "POST", path: path, query: [], body: Self.json(body))
+        built.setValue(previewKey.base64EncodedString(), forHTTPHeaderField: "X-Dot-Preview-V1")
+        _ = try await data(built, path: path, delegate: PreviewNoRedirect())
     }
 
     public func registerLiveStart(_ token: PhonePushToken) async throws(DaemonRequestError) {
@@ -47,6 +56,16 @@ extension DaemonAPI {
 
     private func sendVoid(_ method: String, _ path: String, query: [URLQueryItem]) async throws(DaemonRequestError) {
         _ = try await data(request(method: method, path: path, query: query, body: nil), path: path)
+    }
+}
+
+/// Do not forward the opted-in preview key even if an address redirects the registration.
+private final class PreviewNoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
     }
 }
 
