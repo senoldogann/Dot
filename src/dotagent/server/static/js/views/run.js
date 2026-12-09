@@ -94,7 +94,7 @@ import { keepChatLook, PAGE_READY_EVENT } from "../waiting.js";
 import { applyChatWork, applyStoredWork, narrowOr, PHONE, setChatSteps, stepsShown, touchFirst } from "../layout.js";
 import { followsAfterScroll, READER_MS, readerMovesUp } from "../followrules.js";
 import { startingMode } from "../startmode.js";
-import { isCheckTrouble, isPartial, isUnverified } from "../runoutcome.js";
+import { isCheckTrouble, isPartial, isUnverified, shownStatus } from "../runoutcome.js";
 
 const TERMINAL = new Set(["done", "failed", "cancelled"]);
 // A delegated run's goal in the bar and the words of its pill (item 82).
@@ -2002,7 +2002,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       const endedAt = replayed ? endAtOpen : update.endedAt;
       // The tick is for an end that happens under the reader's eyes; a replayed end of a run opened later rests.
       if (active) {
-        setActorState(face, faceStateAtEnd(update.status));
+        // The tick of a run only the goal check's own trouble failed is the tick of a finished one (item 2981).
+        setActorState(face, faceStateAtEnd(shownStatus(update.status, update.endReason)));
       }
       liven(face, false, run.id);
       active = false;

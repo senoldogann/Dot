@@ -415,6 +415,7 @@ async def tasks_view(ctx: ServerContext, thread_id: str) -> TasksView:
                 agent_id=actor,
                 agent_name=names.get(actor),
                 unread=task.thread_id in unread,
+                end_reason=task.end_reason,
             )
         )
     return TasksView(chat_id=chat.id, chat_title=chat.title, cap=ctx.runtime.config.agent.chat_tasks, tasks=tasks)

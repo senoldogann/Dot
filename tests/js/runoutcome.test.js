@@ -30,9 +30,12 @@ test("a run the goal check's own trouble ended is a plain finished answer (item 
     assert.equal(shownStatus("failed", reason), "done", reason);
     assert.equal(isCheckTrouble("failed", reason), true, reason);
     assert.equal(isUnverified("failed", reason), false, reason);
-    // What it asks of the owner stands as for any finished answer, in a block of its own, not under "Not verified".
+    // What it asks of the owner is not told under "Not verified" either.
     assert.equal(asksWhileUnverified(outcomeOf("failed", "Press Submit.", false, reason), "Press Submit."), false, reason);
-    assert.equal(outcomeOf("failed", "Press Submit.", false, reason), "done", reason);
+    // A run that asks the owner something waits on them, as the phone ends it ("Waiting for you"), and not a done
+    // answer with an ask block (item 2981).
+    assert.equal(outcomeOf("failed", "Press Submit.", false, reason), "waiting", reason);
+    assert.equal(outcomeOf("failed", "  ", false, reason), "done", reason);
   }
   // Only the store's failed end carries the reason, and a real outcome is never hidden.
   assert.equal(isCheckTrouble("done", "malformed_verdict"), false);

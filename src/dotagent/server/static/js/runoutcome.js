@@ -49,7 +49,8 @@ export function shownStatus(status, endReason) {
  * call was seen to hold, which is neither done nor a failure of its work. An end the goal check did not accept is not
  * verified too, with the line of its cause (`CAUSE_LINE`). A run stored failed with the reason `partial` (item 2581)
  * ended partly done: its answer stands, and an outcome the owner asked for (a plan's page) was not delivered. A run
- * that ended only for the goal check's own trouble (`isCheckTrouble`, item 2981) is a plain finished answer: `done`.
+ * that ended only for the goal check's own trouble (`isCheckTrouble`, item 2981) is a plain finished answer: `done`,
+ * unless it said what it needs from the owner: then it waits on them, as a failed run that asks does.
  * @param {string} status the run's stored status
  * @param {string} needs what the run said it needs from the owner, "" for nothing
  * @param {boolean} waiting whether the daemon ended it waiting on the owner
@@ -63,8 +64,9 @@ export function outcomeOf(status, needs, waiting, endReason) {
   if (isUnverified(status, endReason)) {
     return CAUSE_LINE[endReason ?? ""] ?? "unverified";
   }
-  const shown = shownStatus(status, endReason);
-  return waiting || (shown === "failed" && needs.trim() !== "") ? "waiting" : shown;
+  // A run stored failed that asks something of the owner waits on them, whatever the goal check's own trouble made of
+  // its end: the phone ends it "Waiting for you" too (item 2981).
+  return waiting || (status === "failed" && needs.trim() !== "") ? "waiting" : shownStatus(status, endReason);
 }
 
 /**

@@ -332,6 +332,20 @@ final class WorkLogTests: XCTestCase {
         XCTAssertEqual(items("unmet_evidence").last, .ended(id: "e:run_a", status: "failed", detail: note), "a check that found the goal not reached is told")
     }
 
+    /// A run the goal check's own trouble ended that asks something of the owner waits on them (item 2981), as the web
+    /// reads it: "Waiting for you" with the ask, its answer standing above, not a finished answer.
+    func testARunTheGoalChecksOwnTroubleEndedThatAsksTheOwnerWaitsOnThem() {
+        let needs: String = "The six-digit code."
+        for reason in ["malformed_verdict", "provider_refusal", "unavailable", "goal_check_unavailable"] {
+            let ended: ChatProjection = chat(
+                [run("run_a", status: "failed")],
+                [event(10, "run_finished", ["status": .string("failed"), "result": .string("Booked the car." + goalCheckMark + "the check could not run"),
+                    "end_reason": .string(reason), "needs": .string(needs)])])
+            let items: [TranscriptItem] = transcript(of: ended, pending: [], mode: .showAll, streaming: true, context: .none)
+            XCTAssertEqual(items.last, .ended(id: "e:run_a", status: waitingEnd, detail: askWords(needs)), reason)
+        }
+    }
+
     /// The owner's report of 2026-11-30: a run the goal check refused showed its report nowhere on the phone — only its
     /// first heading stood in the line that says the run failed. The report is the answer and stands whole; the line
     /// says why, the check's own note.

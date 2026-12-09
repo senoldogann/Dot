@@ -554,6 +554,18 @@
           ],
           "title": "Agent Name"
         },
+        "end_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Reason"
+        },
         "own": {
           "title": "Own",
           "type": "boolean"

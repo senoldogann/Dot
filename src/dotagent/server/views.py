@@ -704,6 +704,9 @@ class ChatTaskView(FrozenModel):
     agent_id: str
     agent_name: str | None
     unread: bool = False
+    # Why the newest run ended as the store keeps it (item 2981): the pages show a run only the goal check's own trouble
+    # ended as done, as the chat does. ``None`` while it works.
+    end_reason: str | None = None
 
 
 class TasksView(FrozenModel):
@@ -2640,6 +2643,9 @@ class AwayRun(FrozenModel):
     answer: str
     # The chat the run worked in (item 2289), so that a group chat's profile counts the runs of its team's chats.
     thread_id: str | None = None
+    # Why the run ended as the store keeps it (item 2981), so that the card shows a run only the goal check's own
+    # trouble ended as done, as the chat does.
+    end_reason: str | None = None
 
 
 class AwayDecisions(FrozenModel):

@@ -499,7 +499,12 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   work stands: the web UI and Dot Next show such a run as a plain finished answer, with no "Not verified" card, none of
   the reviewer's words and no **Continue** (the chat list marks it done, and the push says "A task is done"). The
   stored status and `end_reason`, the `goal_check` event with its `error` decision and reason, the note under the
-  mark (the run's page under More, "Goal check"), the log and `dotx stats` keep the fact. A check that **found the
+  mark (the run's page under More, "Goal check"), the log and `dotx stats` keep the fact. The check's trouble never
+  changes how the **agent** ended: a run whose finish said it failed (`success: false`) and whose check then faulted
+  stays that failure, stored `failed` with the agent's own words and no note of the check, and is shown as one. A
+  check-trouble run that says what it needs from the owner waits on them ("Waiting for you"), on the web and the
+  phone alike. The Tasks page and Home's "while you were away" rows, and the face at a live run's end, read the same
+  `end_reason` (`ChatTaskView` and `AwayRun` carry it). A check that **found the
   goal not reached** is an outcome the owner can act on and is still told: `unmet_evidence` says "Not verified: the
   evidence is not enough", any other end the check did not accept (`goal_check_refused`), "…: Dot could not confirm all
   of it", not "The task failed" and not that it stopped before it was done, which only a run that was cut off says

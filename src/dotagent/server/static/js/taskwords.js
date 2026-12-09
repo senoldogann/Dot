@@ -2,6 +2,7 @@
 // message went. Pure, so that it runs under Node without a page (tests/js/tasks.test.js); tasks.js draws them.
 
 import { t } from "./i18n.js";
+import { shownStatus } from "./runoutcome.js";
 
 /**
  * A task of the chat, as the daemon lists it (`ChatTaskView`).
@@ -10,6 +11,7 @@ import { t } from "./i18n.js";
  * @property {string} title
  * @property {string} run_id
  * @property {string} status
+ * @property {string | null} [end_reason] why its newest run ended as the store keeps it (item 2981); absent from an older daemon
  * @property {"working" | "waits" | "ended"} state
  * @property {boolean} own
  * @property {boolean} [unread] its newest run ended after the owner last saw it (item 2756); absent from an older daemon
@@ -50,7 +52,8 @@ export function taskStateWords(task) {
   if (task.status === "cancelled") {
     return t("tasks.stopped");
   }
-  return task.status === "failed" ? t("tasks.failed") : t("tasks.done");
+  // A run only the goal check's own trouble failed is a finished answer here, as in the chat (item 2981).
+  return shownStatus(task.status, task.end_reason) === "failed" ? t("tasks.failed") : t("tasks.done");
 }
 
 /**
