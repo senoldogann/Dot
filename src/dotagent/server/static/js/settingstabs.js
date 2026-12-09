@@ -85,6 +85,15 @@ export const SETTINGS_GROUPS = [
   },
 ];
 
+// The pages only developer mode lists (item 3020): off, the settings' groups, the nav and the search leave them out (an
+// address of one still opens it). The System page stays listed: it holds the emergency stop and the permissions.
+const DEVELOPER_TABS = new Set(["hooks", "repair", "diagnostics", "speed"]);
+
+/** Whether the settings list the page `id` while developer mode is `developer`. */
+export function listsTab(id, developer) {
+  return developer || !DEVELOPER_TABS.has(id);
+}
+
 // The pages Access holds (item 2649, the owner's ask of 2026-12-05: one place per job): Access's rows open them
 // (views/access.js), so the groups above have no row of their own for them. The settings' search still finds each, as a
 // row under Access that shows only while it matches, and a page of them is Access's in the nav and the breadcrumb.

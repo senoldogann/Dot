@@ -51,10 +51,12 @@ NONE: str = "rgba(0, 0, 0, 0)"
 
 
 async def runtime_in(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
-    """A runtime in a throw-away home; the folder and the Chrome's are the test's own."""
+    """A runtime in a throw-away home; the folder and the Chrome's are the test's own. Developer mode (item 3020) is on:
+    the panel shows every section, as the tests of its sections need."""
     home: Path = tmp_path_factory.mktemp("home")
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false\n\n'
+        "[assistant]\ndeveloper_mode = true\n",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

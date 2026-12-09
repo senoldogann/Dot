@@ -76,3 +76,19 @@ public func withMoved(_ choices: [SectionChoice], from: IndexSet, to: Int) -> [S
     rest.insert(contentsOf: moving, at: to - before)
     return rest
 }
+
+/// The list a viewer `edited`, with each section of `all` it did not hold (one the list left out, as developer mode
+/// does, item 3020) back at its place and with its choice: what the viewer could not see is kept as it was.
+public func withLeftOut(_ edited: [SectionChoice], all: [SectionChoice]) -> [SectionChoice] {
+    let editedIDs: Set<String> = Set(edited.map(\.id))
+    var rest: ArraySlice<SectionChoice> = edited[...]
+    var merged: [SectionChoice] = []
+    for choice in all {
+        if !editedIDs.contains(choice.id) {
+            merged.append(choice)
+        } else if let next = rest.popFirst() {
+            merged.append(next)
+        }
+    }
+    return merged + rest
+}

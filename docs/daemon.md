@@ -267,7 +267,8 @@ sending needs: the card that leads to a model while the default one cannot answe
 way back into it and **Start fresh**. Dot's name and yours are still yours to give in
 Settings › General, and the daemon keeps them for every browser and phone (`[assistant] name` and `owner`, `GET` and
 `PUT /api/assistant`, item 420); your name is the first name of your account on this Mac until you give one, and the
-model is told both. An open home takes a new name as soon as it is saved, also one saved on another page, in the box's
+model is told both. The same route keeps developer mode (`[assistant] developer_mode`, item 3020; see
+[The Dot interface](dot-ui.md)). An open home takes a new name as soon as it is saved, also one saved on another page, in the box's
 **Message Dot**. One line says what is going on ("Working on 2 runs · 1 waits for
 you · 3 ended today · 2 things due today"; a quiet day says so), when Settings › General › Chat › **Show the day in a new chat** is on (kept
 in that browser; off as it starts, since the owner asked for a new chat to be its composer alone on 2026-10-25, and

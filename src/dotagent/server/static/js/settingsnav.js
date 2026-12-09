@@ -9,7 +9,8 @@ import { api, query } from "./api.js";
 import { el, setText } from "./dom.js";
 import { icon } from "./icons.js";
 import { LAST_CHAT_KEY, readPref } from "./prefs.js";
-import { ACCESS_ROWS, listedAs, matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabAt, tabOf } from "./settingstabs.js";
+import { developerMode, onDeveloperMode } from "./developer.js";
+import { ACCESS_ROWS, listedAs, listsTab, matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabAt, tabOf } from "./settingstabs.js";
 import { t } from "./i18n.js";
 
 // The rows whose count or state the nav shows at their right (readValues); the main model's name, which ran long beside
@@ -65,12 +66,14 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
     el("div", { class: "settings-nav-foot" }, back),
   );
 
-  /** Show the rows that match `search` (all of them when it is empty) and the groups that still hold one. */
+  /** Show the rows that match `search` (all of them when it is empty) and the groups that still hold one; a page only
+   * developer mode lists (item 3020) shows only while it is on. */
   function filter() {
     const typed = search.value.trim();
+    const developer = developerMode();
     let shown = 0;
     for (const entry of entries) {
-      const match = typed === "" ? !entry.searched : matchesSearch(entry.tab, entry.line, typed);
+      const match = listsTab(entry.tab.id, developer) && (typed === "" ? !entry.searched : matchesSearch(entry.tab, entry.line, typed));
       entry.link.hidden = !match;
       shown += match ? 1 : 0;
     }
@@ -80,6 +83,9 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
     empty.hidden = shown !== 0;
   }
   search.addEventListener("input", filter);
+  filter();
+  // Developer mode switched in Settings › General (item 3020) lists or leaves out its pages at once.
+  const stopDeveloper = onDeveloperMode(() => filter());
   search.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && search.value !== "") {
       event.preventDefault();
@@ -162,6 +168,7 @@ export function buildSettingsNav({ homeHref, onNavigate, onCollapse }) {
       disposed = true;
       document.removeEventListener("keydown", onSlash);
       window.removeEventListener("dot:memory-counts", onMemoryCounts);
+      stopDeveloper();
     },
   };
 }

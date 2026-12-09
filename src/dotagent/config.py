@@ -772,10 +772,12 @@ SHOWN_NAME: str = r"^[^\x00-\x1f\x7f]*$"
 
 class AssistantConfig(FrozenModel):
     """Who Dot is to its owner (item 420): the name the owner calls it by and the owner's own name (empty: the first
-    name of their account on this Mac)."""
+    name of their account on this Mac); and whether the web and the phone show the technical controls too
+    (``developer_mode``, item 3020)."""
 
     name: str = Field(min_length=1, max_length=24, pattern=SHOWN_NAME)
     owner: str = Field(max_length=40, pattern=SHOWN_NAME)
+    developer_mode: bool
 
 
 class SnapshotsConfig(FrozenModel):

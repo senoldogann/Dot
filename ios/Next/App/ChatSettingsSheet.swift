@@ -4,13 +4,16 @@ import SwiftUI
 /// The chat's settings (PLAN §24, owner-refs/ref-model-picker-1/2.png), opened from the composer's model chip and
 /// before a new chat's first message, as inset groups the way iOS draws its settings (the owner's report of
 /// 2026-11-27): How Dot works on top (the mode as a menu with what each does, goal mode and plan first, which a chat
-/// has neither of; item 2204), the recent models, Options (reasoning level as a menu, a choice for this message only
+/// has neither of; item 2204; developer mode's, item 3020), the recent models, Options (reasoning level as a menu, a choice for this message only
 /// when the model offers one, fast mode only for a model that has it, approval mode), the providers as groups that fold (their mark, a count when folded), each model a row with its
 /// provider's mark, "Default" under the daemon's main, a ✓ on the chosen one and a quiet ★ on a favourite (a long press
 /// stars it; favourites float up); a floating "Find a model" search with a filter button; the switch to manage hidden
 /// models. ✕ leaves the chat's picks as they were; ✓ keeps them (the stars and hidden models are the phone's, kept
 /// at once).
 struct ChatSettingsSheet: View {
+    /// Off, developer mode (item 3020) leaves out How Dot works (the mode, goal mode, plan first) and the reasoning level,
+    /// the choice for one message and fast mode: the sheet keeps the models and the approvals.
+    @Environment(AppModel.self) private var app: AppModel
     let initial: ChatSettingsDraft
     let providers: [ProviderModels]
     /// The daemon's main model, approval mode and goal mode (`GET /api/status`), what "Default" means; `nil` until read.
@@ -48,7 +51,7 @@ struct ChatSettingsSheet: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.xl) {
                     // The mode, goal mode and plan first need no model: on top, at once, whatever the models' read does.
-                    if query.isEmpty { howDotWorks }
+                    if query.isEmpty, app.developerMode { howDotWorks }
                     ModelCatalog(
                         providers: providers, use: RunModels.of(draft.choices), defaultRef: defaults?.model, chosenRef: chosenRef, query: query,
                         filter: filter, managesHidden: managesHidden, marks: $marks,
@@ -141,33 +144,7 @@ struct ChatSettingsSheet: View {
     /// only for a model that has it; the approvals open their page.
     @ViewBuilder private var options: some View {
         InsetSection(header: String(localized: "Options", comment: "Chat settings section: reasoning, fast mode, approvals, plan first")) {
-            if let chosen, chosen.efforts.count >= 2 {
-                MenuPickerRow(
-                    title: String(localized: "Reasoning", comment: "Chat settings row: the model's reasoning level"),
-                    choices: [MenuChoice(value: String?.none, title: defaultLevelWords(chosen))]
-                        + chosen.efforts.map { MenuChoice(value: String?.some($0), title: effortTitle($0)) },
-                    selection: effortBinding(chosen))
-                    .accessibilityIdentifier("chatSettings.reasoning")
-            } else if chosen == nil, let effort = draft.choices.effort {
-                // The models could not be read: the level held is shown, to change once they are.
-                ListRow(systemImage: nil, title: String(localized: "Reasoning", comment: "Chat settings row: the model's reasoning level"), description: nil, accessory: .detail(effortTitle(effort)))
-            }
-            if let chosen, !OneMessage.offered(efforts: chosen.efforts).isEmpty {
-                ChoiceMenuRow(
-                    title: String(localized: "This message only", comment: "Chat settings row: a choice for the next message alone (Ultrathink, Ultracode)"),
-                    choices: [ChoiceMenuItem(value: String?.none, title: String(localized: "Off", comment: "Chat settings: no choice for one message"), hint: nil, systemImage: nil)]
-                        + OneMessage.offered(efforts: chosen.efforts).map {
-                            ChoiceMenuItem(value: String?.some($0.rawValue), title: oneMessageTitle($0), hint: oneMessageHint($0), systemImage: oneMessageSymbol($0))
-                        },
-                    selection: $draft.once)
-                    .accessibilityIdentifier("chatSettings.once")
-            }
-            if chosen?.fastMode == true {
-                ToggleRow(
-                    systemImage: nil, title: String(localized: "Fast mode", comment: "Chat settings row: the model's fast mode"), description: nil,
-                    isOn: Binding(get: { draft.choices.speed == "fast" }, set: { draft.choices = draft.choices.with(speed: $0 ? "fast" : "standard") }))
-                    .accessibilityIdentifier("chatSettings.fast")
-            }
+            if app.developerMode { modelOptions }
             NavigationLink {
                 approvalsPage
             } label: {
@@ -177,6 +154,38 @@ struct ChatSettingsSheet: View {
             }
             .buttonStyle(RowPressStyle())
             .accessibilityIdentifier("chatSettings.approvals")
+        }
+    }
+
+    /// The chosen model's own options (developer mode's, item 3020): the reasoning level, the choice for one message and
+    /// fast mode, each only when the model has it.
+    @ViewBuilder private var modelOptions: some View {
+        if let chosen, chosen.efforts.count >= 2 {
+            MenuPickerRow(
+                title: String(localized: "Reasoning", comment: "Chat settings row: the model's reasoning level"),
+                choices: [MenuChoice(value: String?.none, title: defaultLevelWords(chosen))]
+                    + chosen.efforts.map { MenuChoice(value: String?.some($0), title: effortTitle($0)) },
+                selection: effortBinding(chosen))
+                .accessibilityIdentifier("chatSettings.reasoning")
+        } else if chosen == nil, let effort = draft.choices.effort {
+            // The models could not be read: the level held is shown, to change once they are.
+            ListRow(systemImage: nil, title: String(localized: "Reasoning", comment: "Chat settings row: the model's reasoning level"), description: nil, accessory: .detail(effortTitle(effort)))
+        }
+        if let chosen, !OneMessage.offered(efforts: chosen.efforts).isEmpty {
+            ChoiceMenuRow(
+                title: String(localized: "This message only", comment: "Chat settings row: a choice for the next message alone (Ultrathink, Ultracode)"),
+                choices: [ChoiceMenuItem(value: String?.none, title: String(localized: "Off", comment: "Chat settings: no choice for one message"), hint: nil, systemImage: nil)]
+                    + OneMessage.offered(efforts: chosen.efforts).map {
+                        ChoiceMenuItem(value: String?.some($0.rawValue), title: oneMessageTitle($0), hint: oneMessageHint($0), systemImage: oneMessageSymbol($0))
+                    },
+                selection: $draft.once)
+                .accessibilityIdentifier("chatSettings.once")
+        }
+        if chosen?.fastMode == true {
+            ToggleRow(
+                systemImage: nil, title: String(localized: "Fast mode", comment: "Chat settings row: the model's fast mode"), description: nil,
+                isOn: Binding(get: { draft.choices.speed == "fast" }, set: { draft.choices = draft.choices.with(speed: $0 ? "fast" : "standard") }))
+                .accessibilityIdentifier("chatSettings.fast")
         }
     }
 

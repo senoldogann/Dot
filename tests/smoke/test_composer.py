@@ -103,10 +103,12 @@ _HARBOUR_PNG: str = (
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
         # No floor of free space: an upload is not refused by how full this Mac's disk is (item 1938 has its own test).
         f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n'
-        "[agent]\ngoal_mode = false\n\n[store]\nmin_free_gb = 0",
+        "[agent]\ngoal_mode = false\n\n[store]\nmin_free_gb = 0"
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     (home / "skills" / "scan-catalogue").mkdir(parents=True)

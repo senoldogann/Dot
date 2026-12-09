@@ -87,11 +87,15 @@ struct MaintenancePage: View {
         SettingsScroll(title: String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart")) {
             if let problem { FailureBanner(failure: problem, macPlace: macPlace, retry: nil) }
             LoadedPage(state: state, macPlace: macPlace, retry: { Task { await load() } }) { picture in
-                GroupedSection(header: String(localized: "Your Mac", comment: "Maintenance section: the paired Mac"), footer: nil) {
-                    NavigationRow(
-                        systemImage: "server.rack", title: model.macName ?? String(localized: "This Mac", comment: "Settings row: the paired Mac"),
-                        description: String(localized: "Dot and AI program versions", comment: "Maintenance: the Mac row's detail"), detail: nil
-                    ) { ProgramsPage(dotVersion: picture.health?.version ?? picture.status.version, programs: picture.programs) }
+                // Off, developer mode (item 3020) leaves out the versions, Diagnostics, Speed and this phone's
+                // performance; the updates, Dot app, Snapshots and the licences stay.
+                if model.developerMode {
+                    GroupedSection(header: String(localized: "Your Mac", comment: "Maintenance section: the paired Mac"), footer: nil) {
+                        NavigationRow(
+                            systemImage: "server.rack", title: model.macName ?? String(localized: "This Mac", comment: "Settings row: the paired Mac"),
+                            description: String(localized: "Dot and AI program versions", comment: "Maintenance: the Mac row's detail"), detail: nil
+                        ) { ProgramsPage(dotVersion: picture.health?.version ?? picture.status.version, programs: picture.programs) }
+                    }
                 }
                 GroupedSection(
                     header: String(localized: "Updates", comment: "Maintenance section: updates and restarts"),
@@ -103,13 +107,17 @@ struct MaintenancePage: View {
                 }
                 DesktopAppSection()
                 GroupedSection(header: nil, footer: nil) {
-                    NavigationRow(systemImage: "stethoscope", title: String(localized: "Diagnostics", comment: "Maintenance: diagnose Dot on the Mac"),
-                                  description: nil, detail: nil) { DiagnosticsPage() }
+                    if model.developerMode {
+                        NavigationRow(systemImage: "stethoscope", title: String(localized: "Diagnostics", comment: "Maintenance: diagnose Dot on the Mac"),
+                                      description: nil, detail: nil) { DiagnosticsPage() }
+                    }
                     PageRow(page: .snapshots, systemImage: "camera.viewfinder", title: String(localized: "Snapshots", comment: "Settings: capturing a Mac window for a message (item 2213)"), description: nil, detail: nil)
-                    PageRow(page: .speed, systemImage: "timer", title: String(localized: "Speed", comment: "Settings: how long Dot's work takes (item 2214)"), description: nil, detail: nil)
+                    if model.developerMode {
+                        PageRow(page: .speed, systemImage: "timer", title: String(localized: "Speed", comment: "Settings: how long Dot's work takes (item 2214)"), description: nil, detail: nil)
+                    }
                     PageRow(page: .licences, systemImage: "doc.text", title: String(localized: "Open source licences", comment: "Settings: the licences of what Dot uses (item 2214)"), description: nil, detail: nil)
                 }
-                if let performance = picture.performance { performanceSection(performance) }
+                if model.developerMode, let performance = picture.performance { performanceSection(performance) }
             }
         }
         .task { await load() }

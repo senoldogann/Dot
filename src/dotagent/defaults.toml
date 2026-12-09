@@ -911,6 +911,10 @@ language = "en"
 # first name of your account on this Mac). The web UI changes them live and writes them here.
 name = "Dot"
 owner = ""
+# Developer mode (item 3020): off, Settings, a chat's details and its settings show only what an ordinary owner uses;
+# on, they also show the technical controls (System, Problems, Diagnostics, Speed, Hooks, a run's cost and model, the
+# chat's mode, goal mode, plan first, reasoning and fast mode). Settings › General switches it, on the web and the phone.
+developer_mode = false
 
 [snapshots]
 # Snapshots (item 405): both Command keys pressed together (or, with double_tap, the Command key tapped twice), in any

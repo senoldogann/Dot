@@ -446,7 +446,7 @@ extension ComposerView {
     @ViewBuilder fileprivate func modelChip(_ style: ChipStyle) -> some View {
         if let model, let openSettings {
             let provider: String = providerOfModel(model.ref, in: app.models)
-            let detail: String? = chipDetail(mode: model.mode, effort: model.effort, once: model.once, fast: model.fast)
+            let detail: String? = shownChipDetail(model)
             let accessible: Bool = dynamicTypeSize.isAccessibilitySize
             Button(action: openSettings) {
                 HStack(spacing: Space.xs) {
@@ -483,7 +483,13 @@ extension ComposerView {
     }
 
     private func chipWords(_ choice: ModelChoice) -> String {
-        [choice.label, chipDetail(mode: choice.mode, effort: choice.effort, once: choice.once, fast: choice.fast)].compactMap { $0 }.joined(separator: " · ")
+        [choice.label, shownChipDetail(choice)].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// The mode, level and fast mode the chip says after the name; none while developer mode is off (item 3020), as the
+    /// chat's settings then offer none of them.
+    private func shownChipDetail(_ choice: ModelChoice) -> String? {
+        app.developerMode ? chipDetail(mode: choice.mode, effort: choice.effort, once: choice.once, fast: choice.fast) : nil
     }
 
     /// The microphone: the pill becomes the recorder; ✓ adds the words after what was typed.

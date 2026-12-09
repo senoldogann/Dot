@@ -108,8 +108,10 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory, go: asyncio.Event) -
     request of its own (``busy_parallel``): that asks the fast model, which no test calls, and a steer is routed too
     (item 2441)."""
     home: Path = tmp_path_factory.mktemp("home")
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{OPUS}"\n\n[agent]\ngoal_mode = false\nbusy_parallel = false',
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{OPUS}"\n\n[agent]\ngoal_mode = false\nbusy_parallel = false'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

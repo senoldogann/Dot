@@ -6,6 +6,7 @@
 
 import { api } from "./api.js";
 import { composerPill } from "./composer.js";
+import { developerMode } from "./developer.js";
 import { el, modelName, switchRow } from "./dom.js";
 import { t } from "./i18n.js";
 import { allModels, levelLabel, offersChoice, ONE_MESSAGE, oneMessageChoices, SPEED_HINTS } from "./efforts.js";
@@ -129,6 +130,9 @@ function levelBars(level, levels) {
  */
 export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onChange }) {
   let waiting = false;
+  // Off, developer mode (item 3020) leaves out the mode, the reasoning level, fast mode, goal mode and plan first: the
+  // box keeps the model and the approvals. What was chosen before still goes with a message.
+  const developer = developerMode();
   // What the model's pill adds after the name on a phone (item 1121), where it alone stands for the choices: the mode
   // when one is named and the reasoning level. The approval mode is not among them: the owner read "Pay" as a
   // part of the model's name. Painted once the pills exist.
@@ -191,7 +195,7 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
       );
       return [
         approvals.element,
-        ...(isChat ? [] : [executionGroup]),
+        ...(isChat || !developer ? [] : [executionGroup]),
         ...more(),
       ];
     },
@@ -208,7 +212,7 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
     modePill.setValue(option.label, "");
     modePill.setIcon(icon(option.icon));
     setTitle(modePill.element, option.hint);
-    modePill.element.hidden = modeId === AUTO_MODE.id;
+    modePill.element.hidden = modeId === AUTO_MODE.id || !developer;
     modeMenu.repaint();
   }
   function showMode(id) {
@@ -312,7 +316,7 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
     modelPill.element.setAttribute("aria-description", t("choices.modelChipHint"));
     const choice = info !== null && offersChoice(info);
     const shown = choice || info?.fast_mode === true;
-    reasoningPill.element.hidden = !shown;
+    reasoningPill.element.hidden = !shown || !developer;
     // The frame wears the choice for one message while it is armed (item 259): its border is the gradient.
     const boost = onceFor(info);
     typedShown = typedChoice();
@@ -525,13 +529,13 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
         el(
           "div",
           { class: "sheet-card sheet-options" },
-          ...(levels.length === 0 ? [] : [disclosure("reasoning", t("choices.reasoning"), levelWords, levels)]),
-          ...(fast === null ? [] : [fast]),
+          ...(levels.length === 0 || !developer ? [] : [disclosure("reasoning", t("choices.reasoning"), levelWords, levels)]),
+          ...(fast === null || !developer ? [] : [fast]),
           disclosure("approvals", t("options.approvals"), approvalsShown === null ? "" : approvalLabel(approvalsShown), [approvals.element]),
-          ...(plan === null ? [] : [plan]),
+          ...(plan === null || !developer ? [] : [plan]),
         ),
-        el("div", { class: "sheet-card" }, disclosure("mode", t("choices.mode"), mode === undefined ? "" : mode.label, [modeRows])),
-        el("div", { class: "sheet-card sheet-groups" }, ...(isChat ? [] : [executionGroup]), ...more()),
+        ...(developer ? [el("div", { class: "sheet-card" }, disclosure("mode", t("choices.mode"), mode === undefined ? "" : mode.label, [modeRows]))] : []),
+        el("div", { class: "sheet-card sheet-groups" }, ...(isChat || !developer ? [] : [executionGroup]), ...more()),
       ],
       foot: [models.search],
     };
@@ -548,7 +552,8 @@ export function runChoices({ frame, modes, kept, optionsTitle, more, onMode, onC
   paintPhonePill = () => {
     const option = modes.find((candidate) => candidate.id === modeId);
     const named = option === undefined || option.id === AUTO_MODE.id ? "" : option.label;
-    const extra = [named, reasoningShort].filter((word) => word !== "").join(" · ");
+    // Off, developer mode (item 3020) says neither the mode nor the level on the chip, as it offers neither.
+    const extra = developer ? [named, reasoningShort].filter((word) => word !== "").join(" · ") : "";
     const value = modelPill.element.querySelector(".composer-pill-value")?.textContent ?? "";
     modelPill.setValue(value, extra);
     // The one chip the bar keeps says the model, its level and fast mode to a screen reader in both shapes, as Dot Next's

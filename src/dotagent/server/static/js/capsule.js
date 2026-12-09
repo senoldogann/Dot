@@ -14,7 +14,8 @@ import { flockState } from "./timeline.js";
 import { waitCounts } from "./waitcounts.js";
 
 /**
- * The line. A tap on a part calls `onWork()`, `onHelpers()` or `onQueued()`; the plan's part is `plan`,
+ * The line. A tap on a part calls `onWork()`, `onHelpers()` (null: the helpers' part is no button) or `onQueued()`; the
+ * plan's part is `plan`,
  * whose popover (planbubble.js) opens on its click. Returns `element`, `plan`, `stopping()` (Stop was pressed: the line
  * says the run stops until it no longer works) and `paint({ status, plan, helpers, queued })`:
  * the run's status, how many of its plan's steps are done of how many
@@ -30,7 +31,11 @@ export function createCapsule({ onWork, onHelpers, onQueued }) {
   const planText = el("span");
   const plan = el("button", { class: "capsule-part capsule-plan", type: "button", hidden: true }, icon("squareCheck"), planText);
   const helpersText = el("span");
-  const helpers = el("button", { class: "capsule-part capsule-helpers", type: "button", onclick: onHelpers }, icon("users"), helpersText);
+  // With no `onHelpers` (developer mode off, item 3020: the Lineage it opened is not shown) the part only tells.
+  const helpers =
+    onHelpers === null
+      ? el("span", { class: "capsule-part capsule-helpers" }, icon("users"), helpersText)
+      : el("button", { class: "capsule-part capsule-helpers", type: "button", onclick: onHelpers }, icon("users"), helpersText);
   const queuedText = el("span");
   const queued = el("button", { class: "capsule-part capsule-queued", type: "button", onclick: onQueued }, icon("listOrdered"), queuedText);
   // A group, not a live region: its time changes every second, which a screen reader would read out each time.

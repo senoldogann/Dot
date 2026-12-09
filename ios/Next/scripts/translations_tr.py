@@ -35,6 +35,9 @@ TR: dict[str, str] = {
     "Tasks Dot starts by itself": "Dot'un kendiliğinden başlattığı görevler",
     "The apps and services Dot works with": "Dot'un çalıştığı uygulamalar ve hizmetler",
     "The keys of the AI services": "Yapay zekâ hizmetlerinin anahtarları",
+    # Item 3020: developer mode in Settings › General.
+    "Developer mode": "Geliştirici modu",
+    "Shows the technical controls too: health and version details, Problems, Diagnostics, Speed, a task's cost and model, and a chat's mode, goal mode, plan first, reasoning and fast mode. Kept on your Mac, for the web and this iPhone alike.": "Teknik denetimleri de gösterir: sağlık ve sürüm ayrıntıları, Sorunlar, Tanılama, Hız, bir görevin maliyeti ve modeli, bir sohbetin modu, hedef modu, önce planı, akıl yürütmesi ve hızlı modu. Mac'inizde saklanır; web'de ve bu iPhone'da aynı geçerlidir.",
     # Item 2970: Settings › Appearance › App icon.
     "App icon": "Uygulama simgesi",
     "appIcon.minimal": "Sade",
@@ -1411,6 +1414,7 @@ TR: dict[str, str] = {
     "Opens the Mac's live screen; nothing plays until you open it.": "Mac'in canlı ekranını açar; sen açana kadar hiçbir şey oynamaz.",
     "Recent": "Son",
     "Search chats": "Sohbetlerde ara",
+    "updates resume restart continue desktop app login language": "güncellemeler sürdür yeniden başlat devam masaüstü uygulama oturum açma dil",
     "updates versions resume restart continue performance battery hangs crashes desktop app login language": "güncellemeler sürümler sürdür yeniden başlat devam performans pil donma çökme masaüstü uygulama oturum açma dil",
     "updates versions resume restart continue": "güncellemeler sürümler sürdür yeniden başlat devam",
     # V1 (items 1838-1840): watch the Mac, follow a run live, take its page over. Words of the web's watch.* and

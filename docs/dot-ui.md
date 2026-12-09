@@ -11,6 +11,37 @@ loads the selected catalogue before the modules that draw the interface run. Sel
 the page to apply it throughout. The service worker keeps catalogue files by build as the browser fetches them, so
 switching to a language whose catalogue has yet to be kept needs a connection to the daemon.
 
+Settings › General › Advanced › **Developer mode** (item 3020) is off by default, so that Dot reads as a personal
+assistant and not a coding tool. It is one setting of the daemon, `[assistant] developer_mode`, read and switched with
+`GET` and `PUT /api/assistant`, so the web and Dot Next always agree (`developer.js` keeps the browser's copy, and
+`AppModel.developerMode` the phone's). While it is off:
+
+- the settings list no Problems, Diagnostics, Speed or Hooks (`DEVELOPER_TABS` in `settingstabs.js`; an address of one
+  still opens it), and the System page keeps the emergency stop, the permissions and going on after a restart but not
+  the tiles, the health checks or the daemon's facts; on Dot Next, Settings has no Health and version, and Maintenance
+  keeps the updates, Dot app, Snapshots and the licences but not the versions, Diagnostics, Speed or this phone's
+  performance (the app has no Problems page since item 3001);
+- the run's panel has no Lineage, Automations, Facts and cost (the task ID, the chat size, the model, who handed the
+  task over, the cost) or Mac at a glance (`DEVELOPER_SECTIONS` in `views/run.js`), and the top bar no helpers button;
+  Dot Next's This chat has no Model for this chat (the model, its service and the chat space used), no Helpers, no Cost,
+  no Mac at a glance and no Model used row; Recap, Changes and the results stay. The helpers go on both, because they
+  are the runs the model delegated (the Lineage is their list, and Dot Next's Helpers the same rows): a technical view
+  of how a task was done, which a personal assistant's owner reads in the conversation instead, where a helper that
+  asks something still shows; what runs in the background stays in Working in the background. The web and the phone
+  hide them together, so that one setting means one thing;
+- the chat's settings keep the models and the approvals and offer no Mode, Goal mode, Plan first, Reasoning (with the
+  choice for one message) or Fast mode, and the model's chip says the model alone. What a chat chose before still goes
+  with its next message;
+- Maintenance's search words leave out the pages it does not list (versions, performance, battery, hangs, crashes).
+
+Turning the mode off changes what shows, not what is set: a mode, Plan first, Goal mode, reasoning level or Fast mode
+chosen before stays in force for the chat (and for a new one that takes it from the settings) although its control is
+gone, and turning the mode on again shows it as it was. The panel's sections that the mode hides keep their saved place
+and their choice too (`withLeftOut` in `panelorder.js`, as in Dot Next's `SectionOrder.swift`): a section the viewer
+hid or moved before is where they left it when the mode comes on.
+
+Turned on, every one of them shows as it did before the switch.
+
 ## The shell around every page (items 1327 to 1330)
 
 The shell is one design on a Mac and on a phone, after the reference app's: plain, hairlines instead of shadows, no mascot in a list

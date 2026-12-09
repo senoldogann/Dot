@@ -121,6 +121,17 @@ final class SettingsWordsTests: XCTestCase {
         }
     }
 
+    /// Item 3020: with developer mode off, Maintenance is not found by the words of the pages it does not list.
+    func testMaintenanceIsNotFoundByTheTechnicalWordsWhileDeveloperModeIsOff() {
+        let on: [SettingsEntry] = settingsIndex(developerMode: true).map(\.0)
+        let off: [SettingsEntry] = settingsIndex(developerMode: false).map(\.0)
+        for word in ["battery", "hangs", "crashes", "performance", "versions"] {
+            XCTAssertTrue(searchSettings(word, in: on).contains { $0.id == "maintenance" }, "\(word) finds Maintenance on")
+            XCTAssertFalse(searchSettings(word, in: off).contains { $0.id == "maintenance" }, "\(word) leaves Maintenance off")
+        }
+        XCTAssertEqual(searchSettings("resume", in: off).map(\.id), ["maintenance"])
+    }
+
     /// Item 2649: the pages Access holds are found under Access, and a result opens over Access; the others alone.
     func testThePagesAccessHoldsAreFoundUnderAccess() {
         let index: [(SettingsEntry, SettingsPage)] = settingsIndex()

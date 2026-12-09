@@ -359,6 +359,12 @@ final class AppModel {
     var chatDefaults: ChatDefaults?
     /// Why the models could not be read, for the model picker to say with a retry; `nil` once they are.
     var modelsProblem: String?
+    /// Developer mode (item 3020): one setting of the Mac (`[assistant] developer_mode`) that the web and the phone both
+    /// follow. Off, Settings, This chat and the chat's settings leave out the technical controls. The phone keeps a copy
+    /// (`PrefKey.developerMode`) for the screens drawn before the Mac answers; each read of `/api/assistant` renews it.
+    var developerMode: Bool = UserDefaults.standard.bool(forKey: PrefKey.developerMode) {
+        didSet { UserDefaults.standard.set(developerMode, forKey: PrefKey.developerMode) }
+    }
     /// What the composer's pickers offer from the daemon: skills, agents, teams, accounts (PLAN §22).
     var palette: PaletteView?
     /// The chats the composer's `@` panel offers by their titles, the newest first (item 2755): each of a bot's chats and
@@ -554,6 +560,7 @@ final class AppModel {
         Task { await Self.registerPaymentFace(engine.api) }
         adoptShares(engine)
         Task { await tellAccess() }
+        Task { await readDeveloperMode() }
         perf.start()
         perf.appeared()
         Task { await perf.send(with: engine.api) }
