@@ -1492,7 +1492,6 @@ TR: dict[str, str] = {
     "Previous": "Önceki",
     "Researcher, Editor, Trader…": "Araştırmacı, Editör, Yatırımcı…",
     "Routines": "Rutinler",
-    "Search plugins": "Eklenti ara",
     "Share as template…": "Şablon olarak paylaş…",
     "Start a chat": "Sohbet başlat",
     "This bot is gone": "Bu bot artık yok",

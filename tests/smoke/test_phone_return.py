@@ -481,6 +481,17 @@ async def test_a_phone_back_from_the_background_keeps_its_chat_still_while_the_n
         try:
             context: BrowserContext = await _phone(browser, playwright, "dark", "allow")
             page: Page = await _chat_page(context, proxy, run)
+            # Dot's row shares the section cap, so the oldest fixture chat is behind Show more. Exercise that actual
+            # control before the watch so all three DOM nodes exist and the identity checks below cover them all.
+            await page.get_by_role("button", name="Show sidebar").click()
+            oldest: Locator = page.locator(f'.side-chat[data-chat="{earlier[0]}"]')
+            await expect(oldest).to_have_count(0)
+            await page.get_by_role("button", name="Show 1 more").click()
+            for chat_id in earlier:
+                await expect(page.locator(f'.side-chat[data-chat="{chat_id}"]')).to_be_visible()
+            await page.keyboard.press("Escape")
+            await expect(page.locator(".shell")).to_have_attribute("data-sidebar", "closed")
+            await expect(page.locator(".sidebar")).not_to_be_in_viewport()
             # Back while the network wakes: the chat stays still and says nothing; the missed steps come once the
             # network is there; the rows that did not change are the rows that were there.
             await _away_and_back(page, proxy, _WAKE_S)
