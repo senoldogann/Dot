@@ -15,7 +15,7 @@ from typing import Any
 import pytest
 import pytest_asyncio
 from dock_scenario import read_login, scene
-from playwright.async_api import Browser, BrowserContext, Page, async_playwright, expect
+from playwright.async_api import Browser, BrowserContext, CDPSession, Page, async_playwright, expect
 from pwa_scene import keep_shell, open_chat, phone, until_kept
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
@@ -99,6 +99,18 @@ def _fits(seen: dict[str, Any], where: str, lines: int, floating: bool = False) 
         assert seen["button"]["height"] >= 43.99, where
 
 
+async def _set_phone_offline(context: BrowserContext, page: Page, session: CDPSession, *, offline: bool) -> None:
+    """Switch both request transport and the link the Chromium page reports."""
+    await context.set_offline(offline)
+    # A cached navigation can change the renderer's reported link without restoring the actual transport.
+    # Set both independently so the page distinguishes offline from an unreachable Mac.
+    await session.send(
+        "Network.overrideNetworkState",
+        {"offline": offline, "latency": 0, "downloadThroughput": -1, "uploadThroughput": -1},
+    )
+    await page.wait_for_function("(online) => navigator.onLine === online", arg=not offline)
+
+
 async def test_the_line_says_how_the_link_stands_and_covers_nothing(login_env: dict[str, str], tmp_path: Path) -> None:
     async with scene(login_env, "work") as working, async_playwright() as playwright:
         chromium: Browser = await playwright.chromium.launch(
@@ -121,13 +133,26 @@ async def test_the_line_says_how_the_link_stands_and_covers_nothing(login_env: d
                     await page.close()
 
                     # No link: the chat is drawn from the copy, and the line says so and how old it is.
-                    await context.set_offline(True)
                     offline: Page = await context.new_page()
+                    session: CDPSession = await context.new_cdp_session(offline)
+                    await _set_phone_offline(context, offline, session, offline=True)
                     await offline.goto(f"{working.address}/#/runs/{working.run.id}")
+                    assert not await offline.evaluate("navigator.onLine"), where
                     line = offline.locator(".link-line:not([hidden])")
-                    await expect(line).to_contain_text(
-                        "Offline: showing saved chats, last updated 3 min ago", timeout=20_000
-                    )
+                    try:
+                        await expect(line).to_contain_text(
+                            "Offline: showing saved chats, last updated 3 min ago", timeout=20_000
+                        )
+                    except AssertionError as error:
+                        facts = await offline.evaluate(
+                            """() => ({
+                              online: navigator.onLine,
+                              touch: matchMedia("(hover: none) and (pointer: coarse)").matches,
+                              controlled: navigator.serviceWorker.controller !== null,
+                            })"""
+                        )
+                        error.add_note(f"Offline test inputs: {facts!r}")
+                        raise
                     await offline.wait_for_timeout(600)
                     seen: dict[str, Any] = await offline.evaluate(_MEASURE)
                     _fits(seen, f"copy {where}", lines)
@@ -158,7 +183,7 @@ async def test_the_line_says_how_the_link_stands_and_covers_nothing(login_env: d
                     )
 
                     # The link is back: the line goes and the message was sent.
-                    await context.set_offline(False)
+                    await _set_phone_offline(context, offline, session, offline=False)
                     await expect(offline.locator(".link-line:not([hidden])")).to_have_count(0, timeout=30_000)
                     await expect(offline.locator(".outbox-row")).to_have_count(0, timeout=30_000)
                     await context.close()
