@@ -51,7 +51,7 @@ final class ForgetTests: XCTestCase {
         let model: AppModel = AppModel()
         let push: PhonePush = PhonePush()
         model.bind(push: push)
-        model.load()
+        await model.load()?.value
         XCTAssertEqual(model.phase, .ready)
         XCTAssertNotNil(model.engine)
         XCTAssertNotNil(HostStore().load(loopbackAllowed: true))
@@ -71,6 +71,32 @@ final class ForgetTests: XCTestCase {
         XCTAssertNil(model.host)
         XCTAssertNil(HostStore().load(loopbackAllowed: true))
         XCTAssertNil(try PhoneKeyStore().read())
+    }
+
+    func testLaunchReadsAwayFromMainAndOnlyOnce() async {
+        let model: AppModel = AppModel()
+        let first = model.load {
+            XCTAssertFalse(Thread.isMainThread, "pairing and engine hydration must not block launch")
+            return .noStorage
+        }
+        let duplicate = model.load {
+            XCTFail("a second observer must share the same initial read")
+            return .unpaired
+        }
+        XCTAssertEqual(model.phase, .loading)
+        XCTAssertNil(model.engine)
+        await first?.value
+        await duplicate?.value
+        XCTAssertEqual(model.phase, .noStorage)
+    }
+
+    func testForgettingDuringLaunchDoesNotPublishTheOldLoad() async {
+        let model: AppModel = AppModel()
+        let pending = model.load { .noStorage }
+        await model.forget()
+        await pending?.value
+        XCTAssertEqual(model.phase, .unpaired)
+        XCTAssertNil(model.engine)
     }
 
     func testForgettingWithNoEngineStillEndsOnThePairingScreen() async {
