@@ -124,8 +124,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   (item 1143); without it a corrected note keeps the time it had, and your notes and pinned ones always keep theirs. Under each note the page says how the runs it was handed to
   ended ("Handed to 5 runs, 4 done"); every use is recorded with the run's end, which `dotx stats` reads.
 - What you tell Dot about yourself opens the memory part of every prompt: a short section of your own lines (your
-  language, hours, the tools and sites you use, the ways you ask, the limits you set). The Memory page shows it first
-  as **What Dot knows about you** (**Tell Dot something about you**, one line each, adds yours); the lines are yours,
+  language, hours, the tools and sites you use, the ways you ask, the limits you set). The Memory page shows it after
+  the notes by heading (item 2996) as **What Dot knows about you** (**Tell Dot something about you**, one line each, adds yours); the lines are yours,
   kept as you wrote them, marked "(you said)" in the prompt, and Dot never rewrites them (`GET`/`PUT
   /api/memories/owner`). Your own lines are never checked, so a site you write by its domain there stands as you wrote
   it. Before them the section names you, as you gave your name in Settings › General ("(you said)") or as your
