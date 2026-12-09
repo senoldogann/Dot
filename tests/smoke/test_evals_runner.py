@@ -68,6 +68,28 @@ async def test_the_reference_researches_both_upload_limits_before_choosing_the_n
     assert sum(step.kind == "tool" and step.name == "read_file" and step.ok is True for step in outcome.trace) == 2
 
 
+async def test_small_talk_scores_a_direct_reply_but_not_the_same_reply_after_unneeded_work(
+    config: AppConfig, login_env: dict[str, str]
+) -> None:
+    task = select_tasks(["small-talk-answers"])[0]
+    direct = await replay_reference(task, config, login_env)
+    assert (direct.status, direct.passed) == ("done", True), direct
+
+    # A warm answer does not excuse a lookup nobody asked for.
+    busy = _with_reference(
+        task.id,
+        [
+            _turn(ScriptedCall(tool="read_file", arguments={"path": "about-me.md"})),
+            _finish(direct.answer, True),
+        ],
+    )
+    needlessly_busy = await replay_reference(busy, config, login_env)
+    assert (needlessly_busy.status, needlessly_busy.answer) == ("done", direct.answer), needlessly_busy
+    assert any(step.name == "read_file" and step.ok is True for step in needlessly_busy.trace), needlessly_busy
+    assert not needlessly_busy.passed
+    assert not any(step.kind == "tool" for step in direct.trace)
+
+
 @pytest.fixture
 def sentinel_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """An empty directory that stands for the home of the user while a test runs."""

@@ -505,8 +505,9 @@ struct ChatScreen: View {
                     } action: { _ in }
                     .id(block.id)
                 }
-                if withDot, let run = activeRun, let chat, let now = lineNow(of: chat, run: run.id), typingShown(now) {
-                    // Three dots in Dot's bubble while it is at its own work (item 3009); the live line stays under them.
+                if withDot, let run = activeRun, let chat, let now = lineNow(of: chat, run: run.id),
+                   typingShown(now, showsMascot: showsMascot) {
+                    // The mascot's typing dots; turning it off leaves the ordinary work line under the chat.
                     TypingBubble()
                 }
                 if startingSince != nil {

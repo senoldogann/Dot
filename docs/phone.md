@@ -578,7 +578,8 @@ In the middle of Dot's header stands Dot's mascot, as on the web (item 3009, [Ru
 of the plush character with the bot's name under it and, while a task works, a word of what it does ("🔎 Searching",
 "✍️ Writing"); it thinks, works, listens while you write, waits for you and is done as the task is, and a tap opens
 Dot's profile as the pill did. While Dot works, its side of the transcript ends in a bubble of typing dots. Settings ›
-Chat › **Show Dot in chats** turns the mascot off and brings the pill back.
+Chat › **Show Dot in chats** turns off the mascot and that extra typing bubble, brings the pill back, and leaves the
+ordinary live work line in place.
 
 A question card's whole life is on it in Dot Next too (item 2689, as on the web's item 2683): answered by writing in
 the chat, it folds to **Answered in the chat**; asked again by its run, to **Replaced by the same question below**;
@@ -1064,7 +1065,8 @@ scroll hitches; and with a diagnostics delivery the count of its crash, hang, CP
 contents) and its own counters of each time it was open (the seconds, the bytes it read from and sent to the Mac, its
 requests, the streams it opened and those that broke, how often it redrew a chat). Only numbers come: no chat's words,
 no path, no stack. The reports wait on the phone and go when the app is open; nothing is sent from the background, and
-nothing goes anywhere but the paired Mac.
+nothing goes anywhere but the paired Mac. Launch can draw while the key, saved chats and waiting messages are read
+away from the screen's work (item 2991). The performance report file is also read and saved separately.
 
 `POST` takes `{"reports": [...]}`, 1 to 50 reports, each with `source` (`metrickit` or `app`), `begins_at` and `ends_at`
 (Unix seconds), `app_version` and `os_version` (at most 40 characters each) and the measures it has, each optional and
@@ -1460,7 +1462,8 @@ revision, deleted}`, id 0) says the chat's revision moved: read the view again. 
 Cursors are per run because event ids are one order for all runs but not told in that order: a run of a `dotx` command
 reaches the daemon half a second late, and two runs stored at once may be told the other way round. A stream that falls
 behind, and a stream opened again from the cursors, read each run a little behind its cursor (64 ids), so an event may
-come again: keep one per id. Nothing stored is lost.
+come again: keep one per id. Traffic in unrelated chats does not fill this stream’s queue (item 2987). The private
+snapshots a run needs to resume are kept in the store, not sent to clients.
 
 **`GET /api/threads/stream`** is the list's: the kinds of `/api/stream` (a run queued, started or ended, an approval
 asked or decided, a queue changed...) and `thread_changed` of every chat, a deleted one with `deleted: true`; never a

@@ -89,12 +89,16 @@ async def _served(home: Path) -> AsyncIterator[tuple[RunManager, str, int]]:
         await close_runtime(runtime)
 
 
-async def _open(browser: Browser, port: int, address: str, run_id: str, width: int) -> Page:
+async def _open(
+    browser: Browser, port: int, address: str, run_id: str, width: int, *, show_mascot: bool = True
+) -> Page:
     # A desktop's 1280x900 or a phone's 390x844 (the owner's rule of 2026-11-27: phone and desktop move together).
     page: Page = await browser.new_page(
         viewport={"width": width, "height": 844 if width < 600 else 900}, reduced_motion="no-preference"
     )
     await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+    if not show_mascot:
+        await page.add_init_script("localStorage.setItem('dot.mascot', 'hidden')")
     await page.goto(ui_url("127.0.0.1", port, TOKEN))
     await page.goto(f"{address}/#/runs/{run_id}")
     return page
@@ -176,5 +180,38 @@ async def test_the_mascot_follows_the_run_from_work_to_done(own_home: Path, tmp_
                 await expect(page.locator(".stage-name")).to_have_text("Dot")
                 await expect(page.locator(_MASCOT)).to_have_count(0)
                 await expect(page.locator(".stagebar[data-centred]")).to_have_count(0)
+            finally:
+                await browser.close()
+
+
+async def test_turning_off_the_mascot_keeps_work_without_the_second_typing_indicator(own_home: Path) -> None:
+    async with _served(own_home) as (manager, address, port):
+        run: RunRecord = await manager.start(
+            "List the folder quietly",
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            "test",
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(headless=True)
+            try:
+                for width in (390, 1280):
+                    page: Page = await _open(browser, port, address, run.id, width, show_mascot=False)
+                    work: Locator = page.locator(".work-status[data-state='working']")
+                    await expect(work).to_be_visible(timeout=15_000)
+                    await expect(page.locator(_MASCOT)).to_have_count(0)
+                    await expect(page.get_by_test_id("typing-bubble")).to_be_hidden()
+                    await expect(page.locator(".work-stop")).to_be_visible()
+                    await work.click()
+                    await expect(work).to_have_attribute("aria-expanded", "true")
+                    await page.close()
             finally:
                 await browser.close()

@@ -189,12 +189,11 @@ anything else *idle*. The picture cross-fades in; while Dot is busy (thinking, w
 transforms alone, *done* hops once and *waiting* nudges once as they come, and then each rests; nothing runs on a timer.
 With the system's reduced motion (and on the web with Settings › Appearance › *Faces that move* off) the picture changes
 at once and never moves; a screen reader hears the bot's name and the word, never the picture. While a task works and
-neither writes its answer nor waits, Dot's side of the transcript ends in a bubble of three typing dots (also in a chat
-whose mascot is turned off); the live line and the steps stay under it as before. An agent's, a team's and a helper's
-chat keep their own header, as does a chat Dot Next opens from elsewhere (Activity, an agent's page), whose header names
-the chat. Settings › General › Chat › **Show Dot in chats** on the web (kept in this browser as `dot.mascot`) and
-Settings › Chat › **Show Dot in chats** in Dot Next turn the mascot off, and the header names the chat as before; it is
-on until turned off.
+neither writes its answer nor waits, Dot's side of the transcript ends in a bubble of three typing dots. Settings ›
+General › Chat › **Show Dot in chats** on the web (kept in this browser as `dot.mascot`) and Settings › Chat ›
+**Show Dot in chats** in Dot Next turn off both the mascot and its extra typing bubble; the ordinary live work line
+and its steps stay. An agent's, a team's and a helper's chat keep their own header, as does a chat Dot Next opens from
+elsewhere (Activity, an agent's page), whose header names the chat. The setting is on until turned off.
 
 `finish` takes the `answer` and a `success` flag. The `answer` is the complete message the user reads (the findings, the
 figures or the text that was asked for, with the links to the sources), and it is the result of the run: the web UI

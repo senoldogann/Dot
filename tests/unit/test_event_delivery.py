@@ -1,0 +1,111 @@
+"""Event routing, replay bounds and hot reads for the daemon's streams."""
+
+import asyncio
+from collections.abc import AsyncIterator
+from pathlib import Path
+
+import pytest
+
+from dotagent.events import LOOP_STATE_EVENT, SYSTEM_RUN_ID, THREAD_CHANGED_EVENT, EventBus
+from dotagent.server import stream
+from dotagent.server.stream import EventReader, SentEvents, encode_event
+from dotagent.store.db import Store
+from dotagent.store.models import EventRecord
+
+
+@pytest.fixture
+async def bus(tmp_path: Path) -> AsyncIterator[EventBus]:
+    store: Store = await Store.open(tmp_path / "store.sqlite3", tmp_path / "images")
+    try:
+        yield EventBus(store)
+    finally:
+        await store.close()
+
+
+async def test_busy_other_chats_cannot_crowd_out_this_chats_runs_or_revision(bus: EventBus) -> None:
+    family: set[str] = {"existing"}
+    async with bus.subscribe_thread("this", family) as feed:
+        for i in range(10_000):
+            await bus.emit("other", "delta", {"text": "elsewhere"}, False)
+            if i % 100 == 0:
+                await bus.emit(SYSTEM_RUN_ID, THREAD_CHANGED_EVENT, {"thread_id": "other"}, False)
+        assert feed.queue.empty()
+        assert feed.dropped == 0
+        # A scoped start immediately registers its run, including a helper whose own chat differs.
+        bus.publish(EventRecord(id=1, run_id="new", ts=0, kind="run_queued", data={"thread_id": "this"}))
+        bus.publish(
+            EventRecord(
+                id=2, run_id="helper", ts=0, kind="run_queued", data={"thread_id": "elsewhere", "parent_run_id": "new"}
+            )
+        )
+        bus.publish(EventRecord(id=3, run_id="other", ts=0, kind="run_started", data={"thread_id": "elsewhere"}))
+        await bus.emit("helper", "delta", {"text": "from helper"}, False)
+        await bus.emit(SYSTEM_RUN_ID, THREAD_CHANGED_EVENT, {"thread_id": "this"}, False)
+        assert family == {"existing", "new", "helper"}
+        assert [(event.run_id, event.kind) for event in feed.waiting()] == [
+            ("new", "run_queued"),
+            ("helper", "run_queued"),
+            ("helper", "delta"),
+            (SYSTEM_RUN_ID, THREAD_CHANGED_EVENT),
+        ]
+
+
+async def test_loop_state_is_stored_but_not_delivered_even_if_relayed(bus: EventBus) -> None:
+    async with bus.subscribe(None) as feed:
+        snapshot: EventRecord = await bus.emit("run", LOOP_STATE_EVENT, {"state": "for resume"}, True)
+        assert snapshot.id > 0
+        bus.publish(snapshot)
+        following: EventRecord = await bus.emit("run", "assistant", {"text": "ready"}, True)
+        assert feed.waiting() == [following]
+
+
+async def test_reader_reuses_its_shutdown_waiter_and_never_schedules_a_queued_read(bus: EventBus) -> None:
+    stop: asyncio.Event = asyncio.Event()
+    async with bus.subscribe(None) as feed, EventReader(feed.queue, stop) as reader:
+        queued: EventRecord = await bus.emit("run", "delta", {"text": "hi"}, False)
+        assert await reader.next_event() is queued
+        assert reader.stopper is None
+        assert await reader.next_event(0.001) is None
+        waiter: asyncio.Task[bool] | None = reader.stopper
+        assert waiter is not None
+        assert await reader.next_event(0.001) is None
+        assert reader.stopper is waiter and not waiter.done()
+        pending: asyncio.Task[EventRecord | None] = asyncio.create_task(reader.next_event(10))
+        await asyncio.sleep(0)  # let the empty read wait for shutdown
+        assert not pending.done()
+        stop.set()
+        async with asyncio.timeout(1):
+            assert await pending is None
+    assert waiter.done()
+
+
+async def test_a_cancelled_read_does_not_consume_the_next_event(bus: EventBus) -> None:
+    stop: asyncio.Event = asyncio.Event()
+    async with bus.subscribe(None) as feed, EventReader(feed.queue, stop) as reader:
+        pending: asyncio.Task[EventRecord | None] = asyncio.create_task(reader.next_event(10))
+        await asyncio.sleep(0)  # let the reader create its queue waiter before cancelling
+        waiter: asyncio.Task[bool] | None = reader.stopper
+        assert waiter is not None
+        pending.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await pending
+        queued: EventRecord = await bus.emit("run", "delta", {"text": "still queued"}, False)
+        assert await reader.next_event() is queued
+    assert waiter.done()
+
+
+def test_shared_frame_uses_record_identity_not_the_live_id() -> None:
+    one: EventRecord = EventRecord(id=0, ts=0, kind="delta", run_id="run", data={"text": "first"})
+    two: EventRecord = one.model_copy(update={"data": {"text": "second"}})
+    assert encode_event(one) is encode_event(one)
+    assert b'"first"' in encode_event(one) and b'"second"' in encode_event(two)
+
+
+def test_sent_ids_are_bounded_without_treating_every_older_id_as_already_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(stream, "_SENT_KEPT", 3)
+    sent: SentEvents = SentEvents()
+    for event_id in (2, 4, 6, 8):
+        sent.add(EventRecord(id=event_id, run_id="run", ts=0, kind="assistant", data={}))
+    assert 2 not in sent and all(n in sent for n in (4, 6, 8))
+    # A late event below the high watermark can be new.
+    assert 5 not in sent and sent.newest == {"run": 8}

@@ -707,19 +707,19 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   let lineNow = active ? "typing" : "over";
   // Dot's mascot in the middle of the bar, with its name and what it does now (item 3009, the owner's word of
   // 2026-12-09), unless Settings › General › Chat › Show Dot in chats turned it off.
+  const showsMascot = withDot && settingValue(MASCOT) === "shown";
   const mascotHead =
-    withDot && settingValue(MASCOT) === "shown"
+    showsMascot
       ? createMascotHead(dotName(), mascotState(lineNow, input.value.trim() !== "", status), lineNow, facesMove())
       : null;
-  // Three dots in Dot's bubble under the conversation while Dot is at its own work and writes nothing in sight (item
-  // 3009); the live line stays under it.
+  // Three dots in Dot's bubble while the mascot is on and Dot is at its own work (item 3009); the live line stays.
   const typingBubble = withDot
     ? el("div", { class: "typing-bubble", "data-testid": "typing-bubble", "aria-hidden": "true", hidden: true }, el("span", { class: "typing-dots" }, el("span"), el("span"), el("span")))
     : null;
   /** The mascot and the typing bubble as the run, its end and the composer's words stand. */
   function paintMascot() {
     mascotHead?.show(mascotState(lineNow, input.value.trim() !== "", status), lineNow);
-    const typing = typingShown(lineNow);
+    const typing = typingShown(lineNow, showsMascot);
     if (typingBubble !== null && typingBubble.hidden === typing) {
       typingBubble.hidden = !typing;
     }
