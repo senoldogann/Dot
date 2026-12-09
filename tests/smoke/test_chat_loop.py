@@ -57,9 +57,11 @@ async def _daemon(turns: Sequence[ScriptedTurn]) -> AsyncIterator[tuple[RunManag
     defaults: AppConfig = eval_config(load_default_config())
     config: AppConfig = defaults.model_copy(
         update={
+            # Developer mode on (item 3020): the test reads the panel's Automations, which the mode hides.
+            "assistant": defaults.assistant.model_copy(update={"developer_mode": True}),
             "scheduler": defaults.scheduler.model_copy(
                 update={"max_schedules": _MAX_SCHEDULES, "min_interval_s": _MIN_INTERVAL_S}
-            )
+            ),
         }
     )
     login_env: dict[str, str] = await read_login_env(config.shell.login_env_timeout_s, ())

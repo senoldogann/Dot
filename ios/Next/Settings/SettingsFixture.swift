@@ -152,6 +152,9 @@
         nonisolated(unsafe) static var aboutChecked: Bool = false
         /// Whether Start fresh left the team Desk's main chat (item 2650).
         nonisolated(unsafe) static var deskFresh: Bool = false
+        /// Developer mode as the fixture's Mac keeps it (item 3020): the phone's copy as the test launched it
+        /// (`-developerMode YES`), then what a switch in Settings › General sent.
+        nonisolated(unsafe) static var developerMode: Bool = UserDefaults.standard.bool(forKey: PrefKey.developerMode)
 
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -222,7 +225,10 @@
             case ("GET", "/api/failsafe"): return (200, #"{"engaged":\#(behaviour == .stopped),"cancelled_runs":[]}"#)
             case ("DELETE", "/api/failsafe"): return (200, #"{"engaged":false,"cancelled_runs":[]}"#)
             case ("GET", "/api/assistant"), ("PUT", "/api/assistant"):
-                return (200, #"{"name":"Dot","owner":"Şenol","mac_name":"MacBook Air","introduced":true}"#)
+                if method == "PUT", let body = sentBody(), let change = try? JSONDecoder().decode(DeveloperModeChange.self, from: body) {
+                    Self.developerMode = change.developerMode
+                }
+                return (200, #"{"name":"Dot","owner":"Şenol","mac_name":"MacBook Air","introduced":true,"developer_mode":\#(Self.developerMode)}"#)
             case ("GET", "/api/phone"):
                 return (
                     200,

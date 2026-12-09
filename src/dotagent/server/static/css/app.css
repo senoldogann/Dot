@@ -13021,6 +13021,11 @@ span.sent-picture {
   cursor: pointer;
 }
 
+/* The helpers' part that only tells (developer mode off, item 3020) is no button. */
+span.capsule-part {
+  cursor: default;
+}
+
 .capsule-part[hidden] {
   display: none;
 }

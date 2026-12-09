@@ -55,7 +55,7 @@ type ConfigTable = Literal[
     "web",
 ]
 type AgentSetting = Literal["resume"]
-type AssistantSetting = Literal["name", "owner"]
+type AssistantSetting = Literal["name", "owner", "developer_mode"]
 type ChannelsSetting = Literal["imessage", "progress"]
 type BrowserSetting = Literal[
     "mode",

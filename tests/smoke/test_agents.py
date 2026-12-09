@@ -84,10 +84,12 @@ MODEL: _Recorder = _Recorder()
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
         f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"'
         "\n\n[memory]\nembed_enabled = false\n\n[agent]"
-        "\ngoal_mode = false",
+        "\ngoal_mode = false"
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

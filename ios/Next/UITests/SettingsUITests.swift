@@ -1,11 +1,12 @@
 import XCTest
 
 /// Settings on the fixture daemon (wave N3): the search with synonyms, the hop diagnosis, a write the Mac refuses to a
-/// phone, a schedule paused with its switch.
+/// phone, a schedule paused with its switch. Developer mode is on (item 3020), so every page shows, but where a test says
+/// otherwise.
 final class SettingsUITests: XCTestCase {
     private func launch(_ scene: String) -> XCUIApplication {
         let app: XCUIApplication = XCUIApplication()
-        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-developerMode", "YES", "-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         return app
     }
@@ -164,6 +165,51 @@ final class SettingsUITests: XCTestCase {
         // The fixture's Dot answers within a second, so the notice may already say that it is back.
         let restarted: XCUIElement = app.staticTexts.matching(NSPredicate(format: "label IN %@", ["Reconnecting…", "Dot is back"])).firstMatch
         XCTAssertTrue(restarted.waitForExistence(timeout: 5), "a confirmed restart says it reconnects, then that Dot is back")
+    }
+
+    /// Developer mode (item 3020) is off at first: Settings lists no Health and version, and Maintenance keeps the updates
+    /// and the licences but not Diagnostics or Speed. Switched on in General, through the Mac, they are listed.
+    func testDeveloperModeListsTheTechnicalPagesOnlyWhileOn() {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-developerMode", "NO", "-DotNextScene", "settings-home", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
+        func row(_ label: String) -> XCUIElement {
+            app.scrollViews.firstMatch.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")).firstMatch
+        }
+        func open(_ label: String) {
+            let target: XCUIElement = row(label)
+            for _ in 0..<8 where !(target.exists && target.isHittable) { app.scrollViews.firstMatch.swipeUp() }
+            target.tap()
+            XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 5), label)
+        }
+        func back() {
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        }
+
+        open("Maintenance")
+        XCTAssertTrue(app.staticTexts["Open source licences"].waitForExistence(timeout: 10), "the licences stay")
+        XCTAssertTrue(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Continue after restart")).firstMatch.exists, "the updates stay")
+        for hidden in ["Diagnostics", "Speed"] { XCTAssertFalse(app.buttons[hidden].exists, "\(hidden) is developer mode's") }
+        XCTAssertFalse(app.staticTexts["This phone's performance"].exists)
+        back()
+        for _ in 0..<8 { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(row("Maintenance").exists)
+        XCTAssertFalse(row("Health and version").exists, "Health and version is developer mode's")
+
+        open("General")
+        let developer: XCUIElement = app.switches["general.developerMode"]
+        for _ in 0..<8 where !(developer.exists && developer.isHittable) { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertEqual(developer.value as? String, "0", "off at first")
+        developer.tap()
+        let on: XCTestExpectation = expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: developer)
+        XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 5), .completed, "the switch turned and the Mac took it")
+        back()
+        for _ in 0..<8 { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(row("Health and version").waitForExistence(timeout: 5), "listed once developer mode is on")
+        open("Maintenance")
+        XCTAssertTrue(app.buttons["Diagnostics"].waitForExistence(timeout: 10), "Maintenance lists Diagnostics")
     }
 
     func testInstalledPluginRevertAsksFirst() {
@@ -448,7 +494,7 @@ final class SettingsUITests: XCTestCase {
     func testAKeysPageKeepsItsActionsReachableAtAX3() {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = [
-            "-DotNextScene", "settings-key", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-developerMode", "YES", "-DotNextScene", "settings-key", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXLarge",
         ]
         app.launch()

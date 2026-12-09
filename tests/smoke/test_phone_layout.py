@@ -110,8 +110,10 @@ def own_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 async def _served(home: Path, site: str) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
     """A daemon on the Dot home ``home`` whose main model is the scripted one and whose browser is headless: its
     runtime, its run manager and its address."""
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))

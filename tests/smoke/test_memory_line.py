@@ -18,7 +18,7 @@ from playwright.async_api import Browser, Locator, Page, async_playwright, expec
 from row_menu import more_of
 
 from dotagent.agent.manager import RunManager
-from dotagent.config import load_default_config
+from dotagent.config import AppConfig, load_default_config
 from dotagent.evals.runner import SCRIPTED_MODEL, eval_config, eval_environment, scratch_home
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
@@ -103,7 +103,12 @@ async def login_env() -> dict[str, str]:
 async def _daemon(login_env: dict[str, str]) -> AsyncIterator[tuple[Runtime, RunManager, Held, str]]:
     """The daemon in the home of the environment, with the notes the run works on (two of the owner's and one an
     earlier run saved) and a model that plays ``_turns`` once let go, served at the address it yields."""
-    runtime: Runtime = await open_runtime(eval_config(load_default_config()), login_env)
+    # Developer mode on (item 3020): the test reads the panel's Facts and cost, which the mode hides.
+    defaults: AppConfig = eval_config(load_default_config())
+    config: AppConfig = defaults.model_copy(
+        update={"assistant": defaults.assistant.model_copy(update={"developer_mode": True})}
+    )
+    runtime: Runtime = await open_runtime(config, login_env)
     try:
         # The note the run corrects is one an earlier run saved: a note the owner wrote keeps its words, and a run's
         # change of it waits for them on the Memory page (item 1865), which leaves no line here.

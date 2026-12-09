@@ -3,21 +3,38 @@ import Foundation
 // The daemon's settings routes as Settings on the phone reads them (wave N3). Each type holds the part the phone
 // shows; JSON keys the type does not name are ignored, so a daemon that adds a field breaks nothing.
 
-/// `GET/PUT /api/assistant`: Dot's shown name and the owner's.
+/// `GET/PUT /api/assistant`: Dot's shown name and the owner's, and developer mode (item 3020): whether the phone shows
+/// the technical controls too; `nil` from a daemon before it.
 public struct AssistantView: Codable, Sendable, Hashable {
     public let name: String
     public let owner: String
     public let macName: String?
+    public let developerMode: Bool?
 
-    public init(name: String, owner: String, macName: String?) {
+    public init(name: String, owner: String, macName: String?, developerMode: Bool?) {
         self.name = name
         self.owner = owner
         self.macName = macName
+        self.developerMode = developerMode
     }
 
     enum CodingKeys: String, CodingKey {
         case name, owner
         case macName = "mac_name"
+        case developerMode = "developer_mode"
+    }
+}
+
+/// The body of `PUT /api/assistant` that switches developer mode alone (item 3020); the names stay as they are.
+public struct DeveloperModeChange: Codable, Sendable, Hashable {
+    public let developerMode: Bool
+
+    public init(developerMode: Bool) {
+        self.developerMode = developerMode
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case developerMode = "developer_mode"
     }
 }
 

@@ -150,6 +150,8 @@ def _config(surface: ToolSurface) -> AppConfig:
             "agent": config.agent.model_copy(update={"tool_surface": surface}),
             "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "mcp": [McpServerConfig(name=SERVER, command=sys.executable, args=[str(FIXTURE)])],
+            # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
+            "assistant": config.assistant.model_copy(update={"developer_mode": True}),
         }
     )
 

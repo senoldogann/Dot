@@ -65,7 +65,9 @@ never words of the caller's, and only for the Mac's own key, as a phone makes no
 Next with the address and the code filled, and one tap pairs it. Dot Next's Settings are to hold every setting of the
 Mac's (the owner's decision of 2026-11-29, items 2205 on, which replaced "what you need away from the Mac"; the table of
 every setting and where it stands is in [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)); what the daemon refuses to a phone's key
-is shown read only, with the place on the Mac where it is set. Until the last of them is there the Settings list ends
+is shown read only, with the place on the Mac where it is set. Developer mode (item 3020, Settings › General, the
+same setting as the web's; [The Dot interface](dot-ui.md) says what it shows) leaves the technical pages and rows out
+until it is on. Until the last of them is there the Settings list ends
 with "More settings are on your Mac"; its pages are native (item 1791). **Connect apps** (items 1861, 1862 and 2998) is the place to find and manage connections. On the web,
 it is the former **Connectors** page; existing bookmarks still open it. In Dot Next it is available from Settings, the
 home and the composer. It brings the service catalogue and custom connections together with a **Manage plugins**

@@ -95,8 +95,10 @@ async def models() -> ThreeModels:
 async def runtime(tmp_path_factory: pytest.TempPathFactory, models: ThreeModels) -> AsyncIterator[Runtime]:
     """A runtime in a throw-away home on the three models, so that the chats are only the ones made here."""
     home: Path = tmp_path_factory.mktemp("home")
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false\n',
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false\n'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

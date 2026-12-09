@@ -327,7 +327,7 @@ struct NotificationsPage: View {
                         systemImage: "checkmark.circle", title: String(localized: "Done, failed or blocked", comment: "Push kind: a task ended"),
                         description: String(localized: "A task you started ended", comment: "Push kind description"), isOn: binding(settings, \.done))
                 }
-                GroupedSection {
+                GroupedSection(header: nil, footer: nil) {
                     ToggleRow(
                         systemImage: "lock.shield",
                         title: String(localized: "Private task previews", comment: "Notifications: display a private preview"),

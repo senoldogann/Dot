@@ -33,6 +33,9 @@ enum PrefKey {
     /// Whether Dot's messages stand in a bubble or plain on the page (item 2283), a `DotMessageStyle`; the web keeps the
     /// same values under its own key (`dot.messageStyle`, in the browser).
     static let dotMessageStyle: String = "dotMessageStyle"
+    /// The phone's copy of developer mode as the Mac last said it (item 3020): the Mac keeps the setting, and this copy
+    /// draws the screens before the Mac answers.
+    static let developerMode: String = "developerMode"
 }
 
 extension AppTheme {
