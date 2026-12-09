@@ -1,10 +1,11 @@
 import XCTest
 
 /// The chat's settings sheet (PLAN §24) and Settings › Voice (PLAN §25), drawn from the debug build's fixtures: no daemon.
+/// Developer mode is on (item 3020), so every option shows, but where a test says otherwise.
 final class ChatSettingsUITests: XCTestCase {
     private func launch(_ scene: String) -> XCUIApplication {
         let app: XCUIApplication = XCUIApplication()
-        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-models.favourites", "()", "-models.hidden", "()"]
+        app.launchArguments = ["-developerMode", "YES", "-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-models.favourites", "()", "-models.hidden", "()"]
         app.launch()
         return app
     }
@@ -107,7 +108,7 @@ final class ChatSettingsUITests: XCTestCase {
     func testTheCapsuleHoldsInDarkAndAtTheLargestAccessibilitySize() {
         for (name, extra) in [("dark", ["-colorScheme", "dark"]), ("ax3", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"])] {
             let app: XCUIApplication = XCUIApplication()
-            app.launchArguments = ["-DotNextScene", "n2-chat", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
+            app.launchArguments = ["-developerMode", "YES", "-DotNextScene", "n2-chat", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
             app.launch()
             let chip: XCUIElement = app.buttons["composer.model"]
             XCTAssertTrue(chip.waitForExistence(timeout: 10), "\(name): the chip")
@@ -157,7 +158,7 @@ final class ChatSettingsUITests: XCTestCase {
         app.terminate()
 
         let large: XCUIApplication = XCUIApplication()
-        large.launchArguments = ["-DotNextScene", "n2-chat", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXLarge"]
+        large.launchArguments = ["-developerMode", "YES", "-DotNextScene", "n2-chat", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXLarge"]
         large.launch()
         let bigChip: XCUIElement = large.buttons["composer.model"]
         XCTAssertTrue(bigChip.waitForExistence(timeout: 10))
@@ -170,12 +171,27 @@ final class ChatSettingsUITests: XCTestCase {
         add(bigShot)
     }
 
+    /// Developer mode off (item 3020, the default): the chat's settings keep the models and the approvals; the mode, goal
+    /// mode, plan first, the reasoning level and fast mode are not offered.
+    func testDeveloperModeOffLeavesTheModelsAndTheApprovals() {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-developerMode", "NO", "-DotNextScene", "n2-model", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Chat settings"].waitForExistence(timeout: 10))
+        XCTAssertTrue(any(app, "chatSettings.approvals").firstMatch.waitForExistence(timeout: 5), "the approvals stay")
+        XCTAssertTrue(any(app, "modelCatalog.model").firstMatch.exists, "the models stay")
+        for hidden in ["chatSettings.mode", "chatSettings.goalMode", "chatSettings.planFirst", "chatSettings.reasoning", "chatSettings.once", "chatSettings.fast"] {
+            XCTAssertFalse(any(app, hidden).firstMatch.exists, "\(hidden) is developer mode's")
+        }
+        XCTAssertFalse(app.staticTexts["How Dot works"].exists)
+    }
+
     /// How Dot works on top of the chat's settings (item 2204): the mode is a menu of the four, each with what it does in
     /// the web's words; goal mode and plan first are switches, and a chat has neither. 44 pt rows; shots light and dark.
     func testTheModeAndGoalModeArePickedAtTheTopOfTheChatsSettings() {
         for scheme in ["light", "dark"] {
             let app: XCUIApplication = XCUIApplication()
-            app.launchArguments = ["-DotNextScene", "n2-model", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-colorScheme", scheme]
+            app.launchArguments = ["-developerMode", "YES", "-DotNextScene", "n2-model", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-colorScheme", scheme]
             app.launch()
             XCTAssertTrue(app.navigationBars["Chat settings"].waitForExistence(timeout: 10), scheme)
             let mode: XCUIElement = any(app, "chatSettings.mode").firstMatch
@@ -224,7 +240,7 @@ final class ChatSettingsUITests: XCTestCase {
     func testTheModesRowHoldsAtTheLargestAccessibilitySize() {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = [
-            "-DotNextScene", "n2-model", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-UIPreferredContentSizeCategoryName",
+            "-developerMode", "YES", "-DotNextScene", "n2-model", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-UIPreferredContentSizeCategoryName",
             "UICTContentSizeCategoryAccessibilityXXXLarge",
         ]
         app.launch()
@@ -284,7 +300,7 @@ final class ChatSettingsUITests: XCTestCase {
         ] {
             let app: XCUIApplication = XCUIApplication()
             app.launchArguments =
-                ["-DotNextScene", "n2-model", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-models.favourites", "()", "-models.hidden", "()"] + extra
+                ["-developerMode", "YES", "-DotNextScene", "n2-model", "-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-models.favourites", "()", "-models.hidden", "()"] + extra
             app.launch()
             XCTAssertTrue(app.navigationBars["Chat settings"].waitForExistence(timeout: 10), name)
             let window: CGRect = app.windows.firstMatch.frame

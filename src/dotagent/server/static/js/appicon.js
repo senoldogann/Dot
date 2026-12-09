@@ -5,7 +5,7 @@
 // its home screen. The iPhone app offers the same two (Settings › Appearance › App icon); desktop/icons/render.py draws
 // every size of both from their masters.
 
-import { NOTIF_BLUE } from "./character/decor.js";
+import { DOT_LOOK, lookHex } from "./dotlook.js";
 import { readPref, writePref } from "./prefs.js";
 
 const APP_ICON_KEY = "dot.appIcon";
@@ -19,8 +19,11 @@ const DEFAULT_ICON = "minimal";
 const TAB_FILE = "favicon-64.png";
 const TAB_PX = 64;
 // The spot a state of the whole of Dot wears in the corner of the tab's icon (face.js `overallState`): amber while it
-// works, the character's notification blue while something waits for you; idle wears none.
-const STATE_SPOT = { working: "#f5a623", waiting: NOTIF_BLUE };
+// works, Dot's own colour (its look's, item 2983: no fixed blue) while something waits for you; idle wears none. Dot's
+// colour is amber until the owner chooses one, the colour of the working spot too, so the two never differ by colour
+// alone: working is a plain spot, waiting a larger one with a wide white centre (a ring that reads at 16 px), whatever Dot's colour is.
+const WORKING_SPOT = "#f5a623";
+let dotColour = lookHex(DOT_LOOK);
 
 /** The icon a saved value names: the default for none, or for a value no icon has. */
 export function appIconOf(saved) {
@@ -38,11 +41,23 @@ export function appIconFile(id, name) {
   return `${icon.folder}/${name}`;
 }
 
-/** The tab's icon as an SVG document: `picture` (the icon's 64 px PNG as a data: address) with the spot of `state`.
- * The state is named on the root, so a test can read it from the tab. */
-export function tabIconSvg(picture, state) {
-  const colour = STATE_SPOT[state];
-  const spot = colour === undefined ? "" : `<circle cx="52" cy="12" r="11" fill="${colour}" stroke="#fff" stroke-width="3"/>`;
+/** The colour of the spot of a state (pure): amber while Dot works, `waiting` (Dot's own colour) while something waits for
+ * you, none otherwise. */
+export function spotColour(state, waiting) {
+  return state === "working" ? WORKING_SPOT : state === "waiting" ? waiting : undefined;
+}
+
+/** The tab's icon as an SVG document: `picture` (the icon's 64 px PNG as a data: address) with the spot of `state`, the
+ * waiting one in `waiting`, Dot's colour. The state is named on the root, so a test can read it from the tab. */
+export function tabIconSvg(picture, state, waiting = dotColour) {
+  const colour = spotColour(state, waiting);
+  let spot = "";
+  if (colour !== undefined) {
+    spot = `<circle cx="52" cy="12" r="${state === "waiting" ? 12 : 11}" fill="${colour}" stroke="#fff" stroke-width="3"/>`;
+    if (state === "waiting") {
+      spot += `<circle cx="52" cy="12" r="7" fill="#fff"/>`;
+    }
+  }
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${TAB_PX} ${TAB_PX}" data-state="${state}">` +
     `<image href="${picture}" width="${TAB_PX}" height="${TAB_PX}"/>${spot}</svg>`
@@ -84,6 +99,17 @@ async function readPicture(id) {
   }
 }
 
+/** Dot wears the look `look` (the owner chose it, or the page read it): the waiting spot takes its colour at once. */
+export function dotLookChanged(look) {
+  const next = lookHex(look);
+  if (next !== dotColour) {
+    dotColour = next;
+    if (typeof document !== "undefined") {
+      paintTabIcon(tabState);
+    }
+  }
+}
+
 /** Draw the tab's icon: the chosen icon with the spot of `state` (face.js `overallState`). */
 export function paintTabIcon(state) {
   tabState = state;
@@ -102,7 +128,7 @@ export function paintTabIcon(state) {
     return;
   }
   link.type = "image/svg+xml";
-  link.href = `data:image/svg+xml,${encodeURIComponent(tabIconSvg(picture, state))}`;
+  link.href = `data:image/svg+xml,${encodeURIComponent(tabIconSvg(picture, state, dotColour))}`;
 }
 
 /** Point the page's home screen icons at the chosen icon's, each at its own size. */

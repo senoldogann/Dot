@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { asksWhileUnverified, isCheckTrouble, isPartial, isUnverified, outcomeOf, shownStatus } from "../../src/dotagent/server/static/js/runoutcome.js";
+import { asksWhileUnverified, endAlertStatus, isCheckTrouble, isPartial, isUnverified, outcomeOf, shownStatus } from "../../src/dotagent/server/static/js/runoutcome.js";
 
 test("a run stored failed with the reason unverified shows not verified, whatever it needs", () => {
   assert.equal(outcomeOf("failed", "", false, "unverified"), "unverified");
@@ -83,4 +83,14 @@ test("an end not verified or partly done that asks the owner for something holds
   assert.equal(asksWhileUnverified("done", needs), false);
   assert.equal(asksWhileUnverified("cancelled", needs), false);
   assert.equal(asksWhileUnverified("constructor", needs), false);
+});
+
+
+test("a quiet background look stays finished in its chat without a Done notification", () => {
+  assert.equal(endAlertStatus({ status: "done", quiet_background_look: true }), null);
+  assert.equal(endAlertStatus({ status: "done" }), "done");
+  assert.equal(endAlertStatus({ status: "done", quiet_background_look: "true" }), "done");
+  assert.equal(endAlertStatus({ status: "done", goal_blocked: true, quiet_background_look: true }), "blocked");
+  assert.equal(endAlertStatus({ status: "failed", quiet_background_look: true }), "failed");
+  assert.equal(endAlertStatus({ status: "cancelled" }), null);
 });

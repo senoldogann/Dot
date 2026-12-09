@@ -39,6 +39,25 @@ final class ReachSettingsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "web-research answered")).firstMatch.waitForExistence(timeout: 5))
     }
 
+    func testDevicesShowsTheMacAndPhoneAccessAndConfirmsDisconnect() {
+        let app: XCUIApplication = launch("settings-mac")
+        XCTAssertTrue(app.navigationBars["Devices"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.descendants(matching: .any)["devices.macStatus"].exists)
+        let count: XCUIElement = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == 'devices.pairedCount' AND label CONTAINS %@", "1 added")
+        ).firstMatch
+        XCTAssertTrue(count.waitForExistence(timeout: 10))
+        let disconnect: XCUIElement = app.buttons["devices.disconnect"]
+        for _ in 0..<4 where !disconnect.isHittable { app.swipeUp() }
+        XCTAssertTrue(disconnect.isHittable)
+        disconnect.tap()
+        let cancel: XCUIElement = app.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Disconnect"].exists)
+        cancel.tap()
+        XCTAssertTrue(app.navigationBars["Devices"].exists)
+    }
+
     func testTheMacIsKeptAwakeFromThePhone() {
         let app: XCUIApplication = launch("settings-mac")
         let awake: XCUIElement = app.switches["mac.keepAwake"]

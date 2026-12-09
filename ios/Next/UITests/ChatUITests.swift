@@ -298,9 +298,9 @@ final class ChatUITests: XCTestCase {
     }
 
     /// Item 2105 (the owner's word of 2026-11-28): a run that simply works has no segment in the capsule and the capsule
-    /// no Stop; the live line says it works and, since item 2946 (the owner's decision of 2026-12-08), carries the one
-    /// Stop at its right end, while the composer's button stays the Send.
-    func testAWorkingRunHasNoStatusOrStopInTheCapsuleAndItsStopIsOnTheLiveLine() {
+    /// no Stop; the live line says it works and has no Stop either (item 2982, the owner's decision of 2026-12-09), and
+    /// the composer's button, the field empty, is the one Stop, a tap away.
+    func testAWorkingRunHasNoStatusOrStopInTheCapsuleAndTheComposerIsItsStop() {
         let app: XCUIApplication = launch("n2-chat")
         let plan: XCUIElement = app.buttons["capsule.plan"]
         XCTAssertTrue(plan.waitForExistence(timeout: 10), "the capsule keeps what else it has to say")
@@ -308,11 +308,8 @@ final class ChatUITests: XCTestCase {
         XCTAssertFalse(app.buttons["capsule.stop"].exists, "no Stop in the capsule")
         let send: XCUIElement = app.buttons["composer.send"]
         XCTAssertTrue(send.exists)
-        XCTAssertEqual(send.label, "Send", "the composer's button stays the Send while the run works")
-        let stop: XCUIElement = app.buttons["work.stop"]
-        for _ in 0..<4 where !stop.exists { app.swipeUp() }
-        XCTAssertTrue(stop.waitForExistence(timeout: 5), "the run's Stop is on its live line")
-        XCTAssertEqual(stop.label, "Stop")
+        XCTAssertEqual(send.label, "Stop", "the composer's button stops the run")
+        XCTAssertFalse(app.buttons["work.stop"].exists, "the live line has no Stop")
         let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         shot.name = "capsule-working"
         shot.lifetime = .keepAlways
@@ -371,20 +368,21 @@ final class ChatUITests: XCTestCase {
         beside.terminate()
     }
 
-    /// Item 2946 (the owner's decision of 2026-12-08, after the order of 2026-11-25 that a long press offered Steer now
-    /// and Queue): while a run works the composer's button is the Send, the box says "Message Dot", a long press offers
-    /// no other way, and a tap sends the draft into the run. No Stop in the chat's header; the run's is on its live line.
-    func testWhileARunWorksTheSendStaysTheSendAndSteers() {
+    /// Items 2946 and 2982 (the owner's decisions of 2026-12-08 and 2026-12-09): while a run works the box says "Message
+    /// Dot"; the composer's button is the Stop over the empty box and the Send as soon as there are words, a long press
+    /// offers no other way, and a tap sends the draft into the run. No Stop in the chat's header.
+    func testWhileARunWorksTheButtonIsStopOverAnEmptyBoxAndTheSendOnceThereAreWords() {
         let app: XCUIApplication = launch("n2-chat")
         let field: XCUIElement = app.descendants(matching: .any).matching(identifier: "composer.field").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         XCTAssertFalse(app.navigationBars.buttons["Stop"].exists, "no Stop in the chat's header")
         XCTAssertEqual(field.placeholderValue, "Message Dot", "the box keeps its own words over a run at work")
         let words: String = "Look at the logs first"
+        let send: XCUIElement = app.buttons["composer.send"]
+        XCTAssertEqual(send.label, "Stop", "the empty box over a run at work: the button stops it")
         field.tap()
         field.typeText(words)
-        let send: XCUIElement = app.buttons["composer.send"]
-        XCTAssertEqual(send.label, "Send", "a tap sends, as the web's does")
+        XCTAssertEqual(send.label, "Send", "words in the box: a tap sends, as the web's does")
         send.press(forDuration: 1.2)
         XCTAssertFalse(app.buttons["composer.followUp.steer"].waitForExistence(timeout: 2), "no other way is offered")
         XCTAssertFalse(app.buttons["composer.followUp.queue"].exists)
@@ -847,7 +845,6 @@ final class ChatUITests: XCTestCase {
         // "No matches found for work.line" when the read met the redraw (run 47201544881).
         let waiting: XCTNSPredicateExpectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Waiting for you"), object: line)
         XCTAssertEqual(XCTWaiter.wait(for: [waiting], timeout: 5), .completed, "the line says what it waits for")
-        XCTAssertFalse(app.buttons["work.stop"].exists, "an ask waits: the dock's Stop is the run's one Stop (item 2946)")
         XCTAssertGreaterThanOrEqual(line.frame.height, 44 - 0.01, "the line is a button: a 44 pt tap target (the design bar; a frame comes out as 43.99999 on this simulator)")
         // The run's calls, one line in plain words since item 1909 ("Started 1 helper and opened 1 page").
         let step: XCUIElement = app.buttons["tools.group"].firstMatch

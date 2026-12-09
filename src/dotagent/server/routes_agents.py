@@ -111,7 +111,7 @@ _USAGE_ENOUGH: int = 3
 _ALWAYS_KEPT: frozenset[str] = frozenset({*AGENT_CORE_TOOLS, MESSAGE_AGENT_TOOL})
 # The most an import reads of a profile's file (item 2287): the longest text a profile may be, in UTF-8 at its widest.
 _PROFILE_BYTES: int = MOST_PROFILE_CHARS * 4
-# What Dot's page says it kept: nothing here, since Dot's skills are the Skills page.
+# This view lists individual bots’ learned skills, not Dot’s shared catalogue.
 _NOTHING_LEARNED: AgentLearning = AgentLearning(skills=())
 
 

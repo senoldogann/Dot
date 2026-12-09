@@ -1,4 +1,4 @@
-"""The services whose own MCP servers Settings › Connectors adds in one step (items 279, 316 and 408): each reached at
+"""The services whose own MCP servers Settings › Connect apps adds in one step (items 279, 316 and 408): each reached at
 its address over streamable HTTP, or started on this Mac by a command (``npx``, ``uvx``) and talked to over standard
 input and output. Those that sign in do so in the owner's browser, as MCP's authorization asks: OAuth with PKCE, Dot
 registering itself with the service's authorization server as a client without a secret. Those that take a key ask
@@ -76,7 +76,7 @@ documents, which Dot does not publish), Slack, Asana, Box, HubSpot's own server,
 Microsoft's (no registration), Square (as above), Firecrawl's hosted sign-in (no metadata at its address) and
 TubeAlfred (its server answered with an error). Item 2929 later normalized root trailing slashes on PRM discovery in
 ``DotOAuthClientProvider`` and added optional ``client_metadata_url`` (CIMD) support on ``[[mcp]]`` servers; Semgrep
-and Replicate still await live verification in Settings › Connectors before joining the catalogue."""
+and Replicate still await live verification in Settings › Connect apps before joining the catalogue."""
 
 import re
 import sys

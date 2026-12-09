@@ -68,6 +68,9 @@ final class AppModel {
     // The store's snapshot by part (item 1848): a screen is drawn again only when a part it reads changed, so a streamed word
     // redraws the open chat and not the chat list beneath it, the tab bar or Settings.
     private(set) var list: ListProjection = ListProjection()
+    /// How many of the newest chats the list asks the Mac for (item 2983): `ChatListWindow.first` until the owner taps
+    /// Show more at the end of a chats list.
+    private(set) var chatLimit: Int = ChatListWindow.first
     /// The open chats, each in a slot of its own (item 2239): a screen reads its chat through `chat(_:)` and is drawn again
     /// when that chat changed, never when another open chat did (a helper's chat streaming beside the one on screen, a
     /// team's bots at work). The dictionary itself changes only when a chat is opened or closed.
@@ -82,6 +85,9 @@ final class AppModel {
     private(set) var sentFiles: [String: SentFiles] = [:]
     private(set) var transport: Transport = .connecting
     private(set) var visibleLink: LinkLine?
+    /// When the Mac last answered (the engine's last contact), kept while the link is up too: `visibleLink` is `nil`
+    /// then, and Devices says the time as the web does, connected or not.
+    private(set) var lastContact: Double?
     @ObservationIgnored private var linkDelay: Task<Void, Never>?
     /// The app went to the background since it was last on the screen: an `.inactive` blip (Control Center, a banner)
     /// does not set it, so only a real return proves the address again before the key goes out (item 2957).
@@ -222,6 +228,7 @@ final class AppModel {
             forgetForParkedLink()
         }
         showLink(linkLine(transport: next.transport, lastContact: next.lastContact))
+        if next.lastContact != lastContact { lastContact = next.lastContact }
         if next.online != online { online = next.online }
         if next.savedAt != savedAt { savedAt = next.savedAt }
         if next.workingAt != workingAt { workingAt = next.workingAt }
@@ -352,6 +359,12 @@ final class AppModel {
     var chatDefaults: ChatDefaults?
     /// Why the models could not be read, for the model picker to say with a retry; `nil` once they are.
     var modelsProblem: String?
+    /// Developer mode (item 3020): one setting of the Mac (`[assistant] developer_mode`) that the web and the phone both
+    /// follow. Off, Settings, This chat and the chat's settings leave out the technical controls. The phone keeps a copy
+    /// (`PrefKey.developerMode`) for the screens drawn before the Mac answers; each read of `/api/assistant` renews it.
+    var developerMode: Bool = UserDefaults.standard.bool(forKey: PrefKey.developerMode) {
+        didSet { UserDefaults.standard.set(developerMode, forKey: PrefKey.developerMode) }
+    }
     /// What the composer's pickers offer from the daemon: skills, agents, teams, accounts (PLAN §22).
     var palette: PaletteView?
     /// The chats the composer's `@` panel offers by their titles, the newest first (item 2755): each of a bot's chats and
@@ -426,36 +439,56 @@ final class AppModel {
     }()
     @ObservationIgnored private let videoPreviews: NSCache<NSString, VideoPreviewBox> = NSCache()
     /// The app's own performance record, sent to the paired Mac (item 1926).
-    @ObservationIgnored let perf: PerfReporter = PerfReporter(file: PerfReporter.defaultFile)
+    @ObservationIgnored let perf: PerfReporter = PerfReporter()
     /// Debug builds only: the time each probe message was sent, by its client key (`LatencyProbe`).
     @ObservationIgnored var probeSent: [String: Date] = [:]
     @ObservationIgnored let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "app")
 
     init() {}
 
-    /// Reads the key and the address and starts the engine when both are there.
-    func load() {
-        guard phase == .loading else { return }
+    enum LaunchResult: Sendable {
+        case unpaired
+        case noStorage
+        case ready(DaemonHost, Engine, PhoneAskLoop)
+    }
+
+    @ObservationIgnored private var loading: (read: Task<LaunchResult, Never>, install: Task<Void, Never>)?
+    @ObservationIgnored private var inBackground: Bool = false
+    @ObservationIgnored private var foregroundStarted: Bool = false
+
+    /// The delegate returns before reading the Keychain or decoding saved state. Background push delivery can wait
+    /// on the same load rather than missing the asks that woke the app.
+    @discardableResult
+    func load() -> Task<Void, Never>? { load(read: Self.readLaunch) }
+
+    @discardableResult
+    func load(read: @escaping @Sendable () -> LaunchResult) -> Task<Void, Never>? {
+        guard phase == .loading, !forgetting else { return nil }
+        if let loading { return loading.install }
+        let reading: Task<LaunchResult, Never> = Task.detached(priority: .userInitiated) { read() }
+        let installing: Task<Void, Never> = Task { [weak self] in
+            let prepared: LaunchResult = await reading.value
+            guard !Task.isCancelled, let self, self.phase == .loading else { return }
+            self.loading = nil
+            self.install(prepared)
+        }
+        loading = (reading, installing)
+        return installing
+    }
+
+    nonisolated private static func readLaunch() -> LaunchResult {
         #if DEBUG
             if let address: String = UserDefaults.standard.string(forKey: "DotNextHost"),
                 let key: String = UserDefaults.standard.string(forKey: "DotNextKey"),
                 let host: DaemonHost = parseLoopbackDaemonHost(address) ?? (try? parseDaemonHost(address, buildHost: nil).get())
             {
-                start(host: host, key: key)
-                return
+                return prepare(host: host, key: key)
             }
         #endif
-        let saved: String?
-        do {
-            saved = try keys.read()
-        } catch {
-            saved = nil
+        guard let key: String = try? PhoneKeyStore().read(), let host: DaemonHost = HostStore().load(loopbackAllowed: loopbackAllowed) else {
+            return .unpaired
         }
-        guard let key: String = saved, let host: DaemonHost = hosts.load(loopbackAllowed: Self.loopbackAllowed) else {
-            phase = .unpaired
-            return
-        }
-        start(host: host, key: key)
+        return prepare(host: host, key: key)
     }
 
     nonisolated static var loopbackAllowed: Bool {
@@ -466,22 +499,41 @@ final class AppModel {
         #endif
     }
 
-    private func start(host: DaemonHost, key: String) {
-        guard let folder: URL = Engine.groupFolder() else {
-            phase = .noStorage
-            return
-        }
+    nonisolated private static func prepare(host: DaemonHost, key: String) -> LaunchResult {
+        guard let folder: URL = Engine.groupFolder() else { return .noStorage }
         let api: DaemonAPI = DaemonAPI(host: host, key: key, session: DaemonAPI.makeSession(), streamSession: DaemonAPI.makeStreamSession())
+        // An actor's synchronous initializer runs where it is called. Construct both cache-owning actors here,
+        // before publishing anything that could start a stream or send from the outbox. The engine's supervisor
+        // drives the phone-asks loop from the threads stream (item 2990): nothing here starts it or polls.
         let asks: PhoneAskLoop = PhoneAskLoop(api: api, handler: PhoneAsks(), clock: SystemClock())
-        self.asks = asks
         let engine: Engine = Engine(
             api: api, folder: folder, link: LinkWatcher.system(), clock: SystemClock(),
             jitter: { Double.random(in: 0...1) }, phoneAsks: asks
         )
+        return .ready(host, engine, asks)
+    }
+
+    private func install(_ prepared: LaunchResult) {
+        let host: DaemonHost
+        let engine: Engine
+        let asks: PhoneAskLoop
+        switch prepared {
+        case .unpaired:
+            phase = .unpaired
+            return
+        case .noStorage:
+            phase = .noStorage
+            return
+        case .ready(let address, let opened, let loop):
+            host = address
+            engine = opened
+            asks = loop
+        }
         self.engine = engine
         self.host = host
+        self.asks = asks
         phase = .ready
-        push?.connect(to: api)
+        push?.connect(to: engine.api)
         watching = Task { [weak self] in
             for await next in await engine.store.updates() {
                 guard let self else { return }
@@ -499,13 +551,19 @@ final class AppModel {
                 }
             }
         }
+        if !inBackground { beginForeground(engine) }
+    }
+
+    private func beginForeground(_ engine: Engine) {
+        foregroundStarted = true
         Task { await engine.supervisor.start() }
-        Task { await Self.registerPaymentFace(api) }
+        Task { await Self.registerPaymentFace(engine.api) }
         adoptShares(engine)
         Task { await tellAccess() }
+        Task { await readDeveloperMode() }
         perf.start()
         perf.appeared()
-        Task { await perf.send(with: api) }
+        Task { await perf.send(with: engine.api) }
     }
 
     /// A pairing the owner opened from a `dotnext://pair` link or a scanned code, waiting for their one tap.
@@ -559,7 +617,7 @@ final class AppModel {
             let key: String = try await DotEngine.pair(host: host, typedCode: code, session: DaemonAPI.makeSession(), keys: keys, hosts: hosts)
             pairingStartWaiting = nil
             phase = .loading
-            start(host: host, key: key)
+            await load { Self.prepare(host: host, key: key) }?.value
             return nil
         } catch {
             guard case .unreachable = error else { return .pairing(error) }
@@ -585,11 +643,20 @@ final class AppModel {
         visiblePushThread = nil
         watching?.cancel()
         watching = nil
-        let leaving: Engine? = engine
+        let pending = loading
+        pending?.install.cancel()
+        loading = nil
+        var leaving: Engine? = engine
         engine = nil
+        chatLimit = ChatListWindow.first
         host = nil
         let asking: PhoneAskLoop? = asks
         asks = nil
+        foregroundStarted = false
+        cameFromBackground = false
+        // A cancelled install can still have a read under way. Clear the cache it opened without letting it start.
+        let abandoned: LaunchResult? = await pending?.read.value
+        if case .ready(_, let opened, _)? = abandoned { leaving = opened }
         await asking?.stop()
         if let leaving {
             await leaving.supervisor.stop()
@@ -612,10 +679,16 @@ final class AppModel {
     // MARK: The scene
 
     func scene(_ phase: ScenePhase) {
+        if phase == .background { inBackground = true }
+        if phase == .active { inBackground = false }
         guard let engine else { return }
         switch phase {
         case .active:
             PhaseMeter.resume()
+            if !foregroundStarted {
+                beginForeground(engine)
+                return
+            }
             perf.appeared()
             adoptShares(engine)
             let returning: Bool = cameFromBackground
@@ -633,6 +706,7 @@ final class AppModel {
                 await perf.send(with: engine.api)
             }
         case .background:
+            guard foregroundStarted else { return }
             cameFromBackground = true
             PhaseMeter.enter("background")
             perf.disappeared()
@@ -656,6 +730,7 @@ final class AppModel {
     /// Woken in the background by the daemon's push (item 2335): answers the calendar asks that wait, within
     /// the time iOS gives a woken app. Nothing when the phone is not paired or the asks' loop already runs (in front).
     func answerWokenAsks() async -> Int {
+        await loading?.install.value
         guard let asks else { return 0 }
         return await asks.answerWaiting(within: 25)
     }
@@ -685,6 +760,17 @@ final class AppModel {
     }
 
     // MARK: Chats
+
+    /// Whether the Mac may hold chats the list does not show yet: it was full at its window, and the window can still grow.
+    var mayHaveMoreChats: Bool { ChatListWindow.mayHaveMore(shown: list.rows.count, limit: chatLimit) }
+
+    /// Show more at the end of a chats list: the list reads the next window of the Mac's chats.
+    func showMoreChats() {
+        guard let engine else { return }
+        chatLimit = ChatListWindow.next(after: chatLimit)
+        let limit: Int = chatLimit
+        Task { await engine.supervisor.showMoreChats(limit: limit) }
+    }
 
     func open(_ thread: String) {
         guard let engine else { return }

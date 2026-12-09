@@ -4,7 +4,7 @@
 // in the queue. Each part is the way to where it is told of. It says neither what the run does now, which the
 // conversation shows, nor how many commands run in the chat, which stand right under it (item 360). The line shows on
 // every width while one of its parts has something to say, and goes once none has; a part comes and goes as what it
-// tells does. The run is stopped from the Stop on its live status line (item 2950; item 120 had it as the composer's send); once it is
+// tells does. The run is stopped from the composer's send, a Stop while the box is empty (item 120, back with item 2982); once it is
 // pressed the line says it stops until the run ends.
 
 import { el, setText } from "./dom.js";
@@ -14,7 +14,8 @@ import { flockState } from "./timeline.js";
 import { waitCounts } from "./waitcounts.js";
 
 /**
- * The line. A tap on a part calls `onWork()`, `onHelpers()` or `onQueued()`; the plan's part is `plan`,
+ * The line. A tap on a part calls `onWork()`, `onHelpers()` (null: the helpers' part is no button) or `onQueued()`; the
+ * plan's part is `plan`,
  * whose popover (planbubble.js) opens on its click. Returns `element`, `plan`, `stopping()` (Stop was pressed: the line
  * says the run stops until it no longer works) and `paint({ status, plan, helpers, queued })`:
  * the run's status, how many of its plan's steps are done of how many
@@ -30,7 +31,11 @@ export function createCapsule({ onWork, onHelpers, onQueued }) {
   const planText = el("span");
   const plan = el("button", { class: "capsule-part capsule-plan", type: "button", hidden: true }, icon("squareCheck"), planText);
   const helpersText = el("span");
-  const helpers = el("button", { class: "capsule-part capsule-helpers", type: "button", onclick: onHelpers }, icon("users"), helpersText);
+  // With no `onHelpers` (developer mode off, item 3020: the Lineage it opened is not shown) the part only tells.
+  const helpers =
+    onHelpers === null
+      ? el("span", { class: "capsule-part capsule-helpers" }, icon("users"), helpersText)
+      : el("button", { class: "capsule-part capsule-helpers", type: "button", onclick: onHelpers }, icon("users"), helpersText);
   const queuedText = el("span");
   const queued = el("button", { class: "capsule-part capsule-queued", type: "button", onclick: onQueued }, icon("listOrdered"), queuedText);
   // A group, not a live region: its time changes every second, which a screen reader would read out each time.
@@ -78,7 +83,7 @@ export function createCapsule({ onWork, onHelpers, onQueued }) {
     );
     // How the helpers stand, and whether the run waits on them or they work on in the background, in the helpers' part's
     // name (item 2251): the line that said it over the composer, with the first helper's goal, Details and a second Stop,
-    // is gone (the owner, 2026-11-30: "it looks ugly"); the part opens the Lineage, the Stop is on the run's live status line.
+    // is gone (the owner, 2026-11-30: "it looks ugly"); the part opens the Lineage, the composer's send is the Stop.
     const told = waitsNow ? tCount(waitedFor, "capsule.waitOne", "capsule.waitMany") : letGo > 0 ? (team ? tCount(letGo, "capsule.membersOne", "capsule.membersMany") : tCount(letGo, "capsule.backgroundOne", "capsule.backgroundMany")) : "";
     const flock = flockState(statuses);
     helpers.setAttribute("aria-label", told === "" ? flock : `${flock}. ${told}`);

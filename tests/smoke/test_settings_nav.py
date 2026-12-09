@@ -38,7 +38,6 @@ _ROWS: list[str] = [
     "Web search",
     "Scheduled tasks",
     "Connect apps",
-    "Skills",
     "AI services",
     "Channels",
     "Hooks",
@@ -53,11 +52,13 @@ _ROWS: list[str] = [
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
         # No embedder: a note is saved without one, as no test reaches a model (the Ollama of a Mac that has one
         # answered it here, and the nightly runner, which has none, failed).
         f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false\n\n'
-        '[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n',
+        '[providers.ollama]\nbase_url = "http://127.0.0.1:9"\n'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
@@ -202,9 +203,11 @@ async def test_the_sidebar_holds_the_settings_in_groups_of_rows_and_follows_the_
     await page.goto(f"{base}/#/diagnostics")
     await expect(page).to_have_url(f"{base}/#/settings/diagnostics")
     await expect(open_tab.locator(".snav-label")).to_have_text("Diagnostics")
-    await page.goto(f"{base}/#/customize/skills")
-    await expect(page).to_have_url(f"{base}/#/settings/skills")
-    await expect(open_tab.locator(".snav-label")).to_have_text("Skills")
+    await expect(nav.get_by_role("link", name="Skills", exact=True)).to_have_count(0)
+    for old_skills in ("customize/skills", "settings/skills"):
+        await page.goto(f"{base}/#/{old_skills}")
+        await expect(page).to_have_url(f"{base}/#/settings/plugins")
+        await expect(page.locator("nav.crumbs")).to_contain_text("Plugins")
     await page.goto(f"{base}/#/schedules?schedule=abc")
     await expect(page).to_have_url(f"{base}/#/settings/schedules?schedule=abc")
 

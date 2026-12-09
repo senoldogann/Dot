@@ -295,13 +295,13 @@
         }
       }
     },
-    "%@ is not a Tailscale address. It ends in .ts.net; Settings › Phone on the Mac shows it.": {
+    "%@ is not a Tailscale address. It ends in .ts.net; Settings › Devices on the Mac shows it.": {
       "comment": "Pairing error: the address is not under ts.net; the argument is the host",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bir Tailscale adresi değil. Adres .ts.net ile biter; Mac'te Ayarlar › Telefon gösterir."
+            "value": "%@ bir Tailscale adresi değil. Adres .ts.net ile biter; Mac'te Ayarlar › Cihazlar gösterir."
           }
         }
       }
@@ -2461,6 +2461,17 @@
         }
       }
     },
+    "Add an app on your Mac": {
+      "comment": "Connect apps: opens the instructions for adding a custom connection",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac’inde uygulama ekle"
+          }
+        }
+      }
+    },
     "Add it": {
       "comment": "Rules: confirm adding the previewed draft",
       "localizations": {
@@ -2616,7 +2627,7 @@
       }
     },
     "Advanced": {
-      "comment": "Settings: advanced controls",
+      "comment": "General section: developer mode (item 3020)\nSettings: advanced controls",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -2732,17 +2743,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tüm eylemler"
-          }
-        }
-      }
-    },
-    "All chats": {
-      "comment": "Bot profile: opens every chat of the bot",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm sohbetler"
           }
         }
       }
@@ -3194,13 +3194,13 @@
         }
       }
     },
-    "Approve only a device you paired yourself. One you did not: remove it in Settings › Phone on your Mac.": {
+    "Approve only a device you paired yourself. One you did not: remove it in Settings › Devices on your Mac.": {
       "comment": "This Mac: footer under the waiting payment keys",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Telefon'dan kaldırın."
+            "value": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Cihazlar'dan kaldırın."
           }
         }
       }
@@ -4091,6 +4091,17 @@
         }
       }
     },
+    "Can use Dot when connected. Only the Mac manages paired phones.": {
+      "comment": "Devices: scope of a paired phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlıyken Dot’u kullanabilir. Eşleşen telefonları yalnızca Mac yönetir."
+          }
+        }
+      }
+    },
     "Can't reach your Mac": {
       "comment": "Connect apps: no answer from the Mac and nothing to show\nEmpty chat when offline with nothing saved",
       "localizations": {
@@ -4296,17 +4307,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu profil değiştirilsin mi?"
-          }
-        }
-      }
-    },
-    "Change this skill?": {
-      "comment": "Skills: asks before restoring or removing a learned skill",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beceri değiştirilsin mi?"
           }
         }
       }
@@ -4938,6 +4938,17 @@
         }
       }
     },
+    "Commitments": {
+      "comment": "Memory document: commitments heading",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taahhütler"
+          }
+        }
+      }
+    },
     "Communication": {
       "comment": "Connect apps: a section of services",
       "localizations": {
@@ -5544,17 +5555,6 @@
         }
       }
     },
-    "Current": {
-      "comment": "Skills: the version in use",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geçerli"
-          }
-        }
-      }
-    },
     "Custom font size": {
       "comment": "Appearance: a monospaced size of its own",
       "localizations": {
@@ -6090,6 +6090,17 @@
         }
       }
     },
+    "Developer mode": {
+      "comment": "General: shows the technical controls too (item 3020)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geliştirici modu"
+          }
+        }
+      }
+    },
     "Device %@": {
       "comment": "This Mac: a paired device by its id",
       "localizations": {
@@ -6332,6 +6343,28 @@
         }
       }
     },
+    "Disconnect this iPhone": {
+      "comment": "Devices: forget this phone’s local pairing",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone’un bağlantısını kes"
+          }
+        }
+      }
+    },
+    "Disconnect this iPhone? Pair again with a new code. To revoke its access, remove it on your Mac.": {
+      "comment": "Devices: confirmation of local disconnect, not revocation",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone’un bağlantısı kesilsin mi? Yeni bir kodla tekrar eşleştirin. Erişimini iptal etmek için Mac’inizde kaldırın."
+          }
+        }
+      }
+    },
     "Disk": {
       "comment": "Diagnostics: Dot's use of disk space",
       "localizations": {
@@ -6541,13 +6574,13 @@
         }
       }
     },
-    "Dot Next talks to Dot on your Mac over Tailscale. On the Mac, open Dot › Settings › Phone and show a code.": {
+    "Dot Next talks to Dot on your Mac over Tailscale. On the Mac, open Dot › Settings › Devices and show a code.": {
       "comment": "Pairing screen: the one line under the title",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot Next, Mac'indeki Dot ile Tailscale üzerinden konuşur. Mac'te Dot › Ayarlar › Telefon'u aç ve bir kod göster."
+            "value": "Dot Next, Mac'indeki Dot ile Tailscale üzerinden konuşur. Mac'te Dot › Ayarlar › Cihazlar'ı aç ve bir kod göster."
           }
         }
       }
@@ -6719,13 +6752,24 @@
         }
       }
     },
-    "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": {
+    "Dot at the top of a chat with Dot, with a word of what it is doing: it thinks, works, listens while you write, waits for you and is glad when it is done.": {
+      "comment": "Description of the Show Dot in chats switch (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile bir sohbetin en üstünde Dot, ne yaptığını söyleyen bir kelimeyle: düşünür, çalışır, sen yazarken dinler, seni bekler ve iş bitince sevinir."
+          }
+        }
+      }
+    },
+    "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connect apps.": {
       "comment": "Connect apps detail: GitHub's read-only switch is on",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar."
+            "value": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Uygulamaları bağla."
           }
         }
       }
@@ -6815,17 +6859,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un bir sorusu var"
-          }
-        }
-      }
-    },
-    "Dot has found nothing going wrong again and again.": {
-      "comment": "Problems: empty list",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot tekrar tekrar ters giden bir şey bulmadı."
           }
         }
       }
@@ -6986,35 +7019,6 @@
         }
       }
     },
-    "Dot lists a problem once it has gone wrong %lld times.": {
-      "comment": "Problems: how often something must go wrong to be listed; the argument is the number of times",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Dot lists a problem once it has gone wrong %lld time."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Dot lists a problem once it has gone wrong %lld times."
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot, bir sorunu %lld kez ters gittikten sonra listeler."
-          }
-        }
-      }
-    },
     "Dot looks people up in your contacts, while Dot Next is open, when a task needs a number, an email or an address.": {
       "comment": "Access: the contacts given",
       "localizations": {
@@ -7159,13 +7163,13 @@
         }
       }
     },
-    "Dot reads and sends mail from the accounts signed in on your Mac. Add or remove them on the Mac, in Settings › Connectors.": {
+    "Dot reads and sends mail from the accounts signed in on your Mac. Add or remove them on the Mac, in Settings › Connect apps.": {
       "comment": "Access: the note of Mail with accounts",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot, Mac'inizde oturum açılmış hesaplardan e-posta okur ve gönderir. Hesapları Mac'te, Ayarlar › Bağlayıcılar'da ekleyin veya kaldırın."
+            "value": "Dot, Mac'inizde oturum açılmış hesaplardan e-posta okur ve gönderir. Hesapları Mac'te, Ayarlar › Uygulamaları bağla'da ekleyin veya kaldırın."
           }
         }
       }
@@ -7398,17 +7402,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un tarayıcısı, canlı"
-          }
-        }
-      }
-    },
-    "Dot's computer": {
-      "comment": "Settings row: the paired Mac Dot works on",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un bilgisayarı"
           }
         }
       }
@@ -7710,24 +7703,13 @@
         }
       }
     },
-    "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connectors) first, with no model, and runs it only when they changed.": {
+    "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connect apps) first, with no model, and runs it only when they changed.": {
       "comment": "Schedules: what the offered mail source reads before a run",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Bağlayıcılar) ve yalnızca onlar değiştiyse çalıştırır."
-          }
-        }
-      }
-    },
-    "Earlier": {
-      "comment": "Problems: the section of the problems no longer open",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önceki"
+            "value": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Uygulamaları bağla) ve yalnızca onlar değiştiyse çalıştırır."
           }
         }
       }
@@ -8381,6 +8363,17 @@
         }
       }
     },
+    "Facts": {
+      "comment": "Memory document: factual notes heading",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilgiler"
+          }
+        }
+      }
+    },
     "Failed": {
       "comment": "Component gallery (debug builds): a heading or sample text\nStatus word: the run failed",
       "localizations": {
@@ -8744,13 +8737,13 @@
         }
       }
     },
-    "Finish on your Mac: open Settings › Connectors › %@. Your Mac takes a sign-in, a key or an access code there, not from a phone.": {
+    "Finish on your Mac: open Settings › Connect apps › %@. Your Mac takes a sign-in, a key or an access code there, not from a phone.": {
       "comment": "Connect apps detail: the service is connected on the Mac alone; the argument is the service",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'inde bitir: Ayarlar › Bağlayıcılar › %@ sayfasını aç. Oturum açma, anahtar ya da erişim kodu telefondan değil, Mac'te alınır."
+            "value": "Mac'inde bitir: Ayarlar › Uygulamaları bağla › %@ sayfasını aç. Oturum açma, anahtar ya da erişim kodu telefondan değil, Mac'te alınır."
           }
         }
       }
@@ -9004,17 +8997,6 @@
         }
       }
     },
-    "Forget the key": {
-      "comment": "Confirmation button that forgets the phone's key",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anahtarı unut"
-          }
-        }
-      }
-    },
     "Forget this note?": {
       "comment": "Memory: confirm forgetting a note",
       "localizations": {
@@ -9022,28 +9004,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu not unutulsun mu?"
-          }
-        }
-      }
-    },
-    "Forget this phone's key": {
-      "comment": "Settings row: forgets the key this phone was paired with",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu telefonun anahtarını unut"
-          }
-        }
-      }
-    },
-    "Forget this phone's key? You pair again with a new code.": {
-      "comment": "Confirmation of forgetting the phone's key",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu telefonun anahtarı unutulsun mu? Yeni bir kodla yeniden eşleştirirsin."
           }
         }
       }
@@ -10898,6 +10858,17 @@
         }
       }
     },
+    "Last connected": {
+      "comment": "Devices: last successful connection to the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son bağlantı"
+          }
+        }
+      }
+    },
     "Last day": {
       "comment": "Speed: the last 24 hours",
       "localizations": {
@@ -11393,17 +11364,6 @@
         }
       }
     },
-    "Look now": {
-      "comment": "Problems: looks at the record now",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şimdi bak"
-          }
-        }
-      }
-    },
     "Look things up and report back. Changes nothing": {
       "comment": "Chat mode Research, its hint",
       "localizations": {
@@ -11466,17 +11426,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bakıyorum…"
-          }
-        }
-      }
-    },
-    "Looks each night at %@": {
-      "comment": "Problems: when Dot looks at its record; the argument is the time",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her gece saat %@ bakar"
           }
         }
       }
@@ -11660,13 +11609,13 @@
         }
       }
     },
-    "Mail accounts are signed in on your Mac, in Settings › Connectors. iPhones let no app read the Mail app.": {
+    "Mail accounts are signed in on your Mac, in Settings › Connect apps. iPhones let no app read the Mail app.": {
       "comment": "Access: the note of Mail with no account",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "E-posta hesaplarında Mac'inizden, Ayarlar › Bağlayıcılar'da oturum açılır. iPhone, hiçbir uygulamanın Mail uygulamasını okumasına izin vermez."
+            "value": "E-posta hesaplarında Mac'inizden, Ayarlar › Uygulamaları bağla'da oturum açılır. iPhone, hiçbir uygulamanın Mail uygulamasını okumasına izin vermez."
           }
         }
       }
@@ -11832,6 +11781,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yönetici incelemesi"
+          }
+        }
+      }
+    },
+    "Manages pairing and device access.": {
+      "comment": "Devices: what the Mac can manage",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleştirmeyi ve cihaz erişimini yönetir."
           }
         }
       }
@@ -13130,17 +13090,6 @@
         }
       }
     },
-    "No learned skills yet": {
-      "comment": "Skills: the list is empty",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz öğrenilmiş beceri yok"
-          }
-        }
-      }
-    },
     "No line holds these words.": {
       "comment": "Diagnostics: the search found nothing",
       "localizations": {
@@ -13581,17 +13530,6 @@
         }
       }
     },
-    "Not looked yet": {
-      "comment": "Problems: Dot has not looked at its record yet",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz bakılmadı"
-          }
-        }
-      }
-    },
     "Not measured": {
       "comment": "Maintenance: Dot keeps no measure of this version",
       "localizations": {
@@ -13999,17 +13937,6 @@
         }
       }
     },
-    "Nothing in line": {
-      "comment": "Problems: no problem is open",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sırada bir şey yok"
-          }
-        }
-      }
-    },
     "Nothing in motion today": {
       "comment": "Activity: no run works, waits, ended or is due today",
       "localizations": {
@@ -14131,13 +14058,13 @@
         }
       }
     },
-    "Nothing to connect from here: open Settings › Connectors on your Mac to see what it needs.": {
+    "Nothing to connect from here: open Settings › Connect apps on your Mac to see what it needs.": {
       "comment": "Connect apps detail: no way of the service has a step",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buradan bağlanacak bir şey yok: neye ihtiyaç duyduğunu görmek için Mac'inde Ayarlar › Bağlayıcılar'ı aç."
+            "value": "Buradan bağlanacak bir şey yok: neye ihtiyaç duyduğunu görmek için Mac'inde Ayarlar › Uygulamaları bağla'yı aç."
           }
         }
       }
@@ -14523,6 +14450,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'inde Ayarlar › Zamanlanmış görevler › İzleyiciler bir tane oluşturur: sonra Dot, önemsediğin bir e-posta, etkinlik ya da GitHub bildirimi geldiğinde sana haber verir."
+          }
+        }
+      }
+    },
+    "On your Mac, open Dot and go to Settings › Connect apps › Add connected app. Enter the connection address there.": {
+      "comment": "Connect apps: adding a custom connection is only available on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac’inde Dot’u aç ve Ayarlar › Uygulamaları bağla › Bağlı uygulama ekle’ye git. Bağlantı adresini oraya gir."
           }
         }
       }
@@ -15331,17 +15269,6 @@
         }
       }
     },
-    "Overview": {
-      "comment": "Problems: when Dot looks at its record and what it found",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Genel bakış"
-          }
-        }
-      }
-    },
     "Own Chrome": {
       "comment": "Browser: Dot's own Chrome",
       "localizations": {
@@ -15767,6 +15694,17 @@
         }
       }
     },
+    "Phone access": {
+      "comment": "Devices: the phone's access level",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon erişimi"
+          }
+        }
+      }
+    },
     "Phones paired with Dot": {
       "comment": "Access: the line under Devices",
       "localizations": {
@@ -16031,13 +15969,13 @@
         }
       }
     },
-    "Point the camera at the code in Dot › Settings › Phone on your Mac.": {
+    "Point the camera at the code in Dot › Settings › Devices on your Mac.": {
       "comment": "QR scan: what to point at",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kamerayı Mac'indeki Dot › Ayarlar › Telefon'daki koda tut."
+            "value": "Kamerayı Mac'indeki Dot › Ayarlar › Cihazlar'daki koda tut."
           }
         }
       }
@@ -16130,6 +16068,17 @@
         }
       }
     },
+    "Preferences": {
+      "comment": "Memory document: preferences heading",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tercihler"
+          }
+        }
+      }
+    },
     "Preferred order": {
       "comment": "Settings › Voice section: the order the microphones are taken in",
       "localizations": {
@@ -16203,17 +16152,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Özel görev önizlemeleri"
-          }
-        }
-      }
-    },
-    "Problems": {
-      "comment": "Settings: the problems Dot found going wrong again and again",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sorunlar"
           }
         }
       }
@@ -16479,17 +16417,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ eklentisinin eski sürümü geri yüklensin mi?"
-          }
-        }
-      }
-    },
-    "Put to rest": {
-      "comment": "Skills: stop offering this skill until it is woken",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dinlendir"
           }
         }
       }
@@ -17452,7 +17379,7 @@
       }
     },
     "Resting": {
-      "comment": "Skills: a skill is resting",
+      "comment": "Memory: notes not normally recalled\nSkills: a skill is resting",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -18287,17 +18214,6 @@
         }
       }
     },
-    "Search plugins": {
-      "comment": "Settings: the line under Connect apps",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eklenti ara"
-          }
-        }
-      }
-    },
     "Search settings": {
       "comment": "Settings: the search field's placeholder",
       "localizations": {
@@ -18899,17 +18815,6 @@
         }
       }
     },
-    "Set up the bot": {
-      "comment": "Bot profile: the section of what the bot does and runs on",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Botu ayarla"
-          }
-        }
-      }
-    },
     "Set up the group": {
       "comment": "Group profile: the section of what the group is and runs on",
       "localizations": {
@@ -19020,13 +18925,35 @@
         }
       }
     },
-    "Settings › Connectors": {
-      "comment": "Where on the Mac: the Connectors page",
+    "Settings › Connect apps": {
+      "comment": "Where on the Mac: the Connect apps page",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ayarlar › Bağlayıcılar"
+            "value": "Ayarlar › Uygulamaları bağla"
+          }
+        }
+      }
+    },
+    "Settings › Devices": {
+      "comment": "Where on the Mac: the Phone page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Cihazlar"
+          }
+        }
+      }
+    },
+    "Settings › Devices on the Mac shows it; it ends in .ts.net.": {
+      "comment": "Pairing screen: where the address is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'te Ayarlar › Cihazlar gösterir; .ts.net ile biter."
           }
         }
       }
@@ -19086,28 +19013,6 @@
         }
       }
     },
-    "Settings › Phone": {
-      "comment": "Where on the Mac: the Phone page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar › Telefon"
-          }
-        }
-      }
-    },
-    "Settings › Phone on the Mac shows it; it ends in .ts.net.": {
-      "comment": "Pairing screen: where the address is",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac'te Ayarlar › Telefon gösterir; .ts.net ile biter."
-          }
-        }
-      }
-    },
     "Settings › Plugins": {
       "comment": "Where on the Mac: installed plugins",
       "localizations": {
@@ -19115,17 +19020,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Eklentiler"
-          }
-        }
-      }
-    },
-    "Settings › Problems": {
-      "comment": "Where on the Mac: the Problems page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar › Sorunlar"
           }
         }
       }
@@ -19148,17 +19042,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Zamanlanmış görevler"
-          }
-        }
-      }
-    },
-    "Settings › Skills": {
-      "comment": "Where on the Mac: learned skills",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar › Beceriler"
           }
         }
       }
@@ -19273,17 +19156,6 @@
         }
       }
     },
-    "Share with all bots": {
-      "comment": "Skills: make this bot's skill available to all",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm botlarla paylaş"
-          }
-        }
-      }
-    },
     "Sharing": {
       "comment": "Share sheet: the section that lists what is shared",
       "localizations": {
@@ -19386,6 +19258,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot’a kamerayla bir fotoğraf göster"
+          }
+        }
+      }
+    },
+    "Show Dot in chats": {
+      "comment": "Settings switch: Dot's mascot in the header of a chat with Dot (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'u sohbetlerde göster"
           }
         }
       }
@@ -19529,6 +19412,17 @@
         }
       }
     },
+    "Show more chats": {
+      "comment": "Chats list: reads the next older chats from the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha fazla sohbet göster"
+          }
+        }
+      }
+    },
     "Show more notes": {
       "comment": "Memory: reads the next notes",
       "localizations": {
@@ -19639,6 +19533,17 @@
         }
       }
     },
+    "Shows the technical controls too: health and version details, Problems, Diagnostics, Speed, a task's cost and model, and a chat's mode, goal mode, plan first, reasoning and fast mode. Kept on your Mac, for the web and this iPhone alike.": {
+      "comment": "General: what developer mode shows (item 3020)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teknik denetimleri de gösterir: sağlık ve sürüm ayrıntıları, Sorunlar, Tanılama, Hız, bir görevin maliyeti ve modeli, bir sohbetin modu, hedef modu, önce planı, akıl yürütmesi ve hızlı modu. Mac'inizde saklanır; web'de ve bu iPhone'da aynı geçerlidir."
+          }
+        }
+      }
+    },
     "Shows the whole message": {
       "comment": "VoiceOver hint of a folded routine row",
       "localizations": {
@@ -19739,23 +19644,12 @@
       }
     },
     "Skills": {
-      "comment": "Composer picker header: the skills a run can use\nPlugin proposal: the skills it brings\nSettings: learned skills",
+      "comment": "Composer picker header: the skills a run can use\nPlugin proposal: the skills it brings\nSkills elsewhere: skills section",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Beceriler"
-          }
-        }
-      }
-    },
-    "Skills of Claude Code, Codex and other AI apps on your Mac": {
-      "comment": "Skills: the line under From other agents",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac'indeki Claude Code, Codex ve diğer yapay zekâ uygulamalarının becerileri"
           }
         }
       }
@@ -20384,17 +20278,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durduruluyor…"
-          }
-        }
-      }
-    },
-    "Stops the task": {
-      "comment": "VoiceOver hint of the Stop on the live line of a run at work",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Görevi durdurur"
           }
         }
       }
@@ -21247,24 +21130,24 @@
         }
       }
     },
-    "That code is not your Mac's address. Scan the code under Settings › Phone on the Mac.": {
+    "That code is not your Mac's address. Scan the code under Settings › Devices on the Mac.": {
       "comment": "QR scan: a code that is not a Dot address",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu kod Mac'inin adresi değil. Mac'te Ayarlar › Telefon altındaki kodu tara."
+            "value": "Bu kod Mac'inin adresi değil. Mac'te Ayarlar › Cihazlar altındaki kodu tara."
           }
         }
       }
     },
-    "That code is wrong, used or out of date. Show a new one on your Mac: Settings › Phone.": {
+    "That code is wrong, used or out of date. Show a new one on your Mac: Settings › Devices.": {
       "comment": "Pairing error: the Mac refused the code",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu kod yanlış, kullanılmış ya da süresi geçmiş. Mac'inde yenisini göster: Ayarlar › Telefon."
+            "value": "Bu kod yanlış, kullanılmış ya da süresi geçmiş. Mac'inde yenisini göster: Ayarlar › Cihazlar."
           }
         }
       }
@@ -21650,17 +21533,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Disk dolu."
-          }
-        }
-      }
-    },
-    "The earlier steps become a new version.": {
-      "comment": "Skills: restoring keeps both versions",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önceki adımlar yeni bir sürüm olarak kaydedilir."
           }
         }
       }
@@ -22347,17 +22219,6 @@
         }
       }
     },
-    "These steps may come from outside content.": {
-      "comment": "Skills: the version may include third-party content",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu adımlar dışarıdan gelen içerikten alınmış olabilir."
-          }
-        }
-      }
-    },
     "Think through an idea": {
       "comment": "Empty chat suggestion title",
       "localizations": {
@@ -22556,6 +22417,17 @@
         }
       }
     },
+    "This iPhone": {
+      "comment": "Devices: the phone that is using Dot Next",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone"
+          }
+        }
+      }
+    },
     "This iPhone could not keep the message. Free some space, then try again.": {
       "comment": "Share sheet: writing the message failed",
       "localizations": {
@@ -22596,6 +22468,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu iPhone'un kısıtlamaları (Ekran Süresi veya bir profil) Dot Next'in buna erişmesini engelliyor. Bunu yalnızca kısıtlamaları koyan kişi değiştirebilir."
+          }
+        }
+      }
+    },
+    "This is what Dot remembers. At the start of a conversation, Dot looks here for what fits. A nightly tidy sets aside exact copies and old expired notes. You can edit anything below or ask Dot to forget it.": {
+      "comment": "Memory: explanation at the top of the document",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot bunları hatırlıyor. Her konuşmanın başında konuyla ilgili notlara bakıyor. Gece, birebir kopyaları ve süresi çoktan dolmuş notları ayırıyor. Aşağıdaki notları düzenleyebilir veya Dot’tan unutmasını isteyebilirsiniz."
           }
         }
       }
@@ -22655,17 +22538,6 @@
         }
       }
     },
-    "This permanently deletes the skill and its versions.": {
-      "comment": "Skills: deletion is permanent and includes all versions",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beceri ve tüm sürümleri kalıcı olarak silinir."
-          }
-        }
-      }
-    },
     "This phone forgets its key for the Mac it is paired with; then one tap pairs it with the Mac of the link.": {
       "comment": "Alert: what pairing again does",
       "localizations": {
@@ -22678,7 +22550,7 @@
       }
     },
     "This phone's key": {
-      "comment": "Diagnosis hop: the daemon takes the phone's key\nThis Mac section: the phone's own key",
+      "comment": "Diagnosis hop: the daemon takes the phone's key",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22892,13 +22764,13 @@
         }
       }
     },
-    "To make a new code, remove a phone or change the hooks: open on the Mac Settings › Phone or Settings › Hooks. They are ways into Dot, which a phone's key cannot open.": {
-      "comment": "This Mac: footer under the key: what only the Mac does (pairing codes, phones, hooks; item 2209)",
+    "To see or remove paired phones, open Settings › Devices on your Mac.": {
+      "comment": "Devices: the Mac manages the list and revokes keys",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yeni kod oluşturmak, bir telefonu kaldırmak ya da kancaları değiştirmek için Mac'te Ayarlar › Telefon'u veya Ayarlar › Kancalar'ı aç. Bunlar Dot'a giriş yollarıdır ve bir telefonun anahtarı bunları açamaz."
+            "value": "Eşleşen telefonları görmek veya kaldırmak için Mac’inizde Ayarlar › Cihazlar’ı açın."
           }
         }
       }
@@ -23310,6 +23182,17 @@
         }
       }
     },
+    "Unknown": {
+      "comment": "Devices: the phone count is not available",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilinmiyor"
+          }
+        }
+      }
+    },
     "Unmute": {
       "comment": "Home: a bot's unread count counts again",
       "localizations": {
@@ -23596,6 +23479,17 @@
         }
       }
     },
+    "Use a connection address": {
+      "comment": "Connect apps: a custom app starts with its connection address",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı adresiyle ekle"
+          }
+        }
+      }
+    },
     "Use actions from this app.": {
       "comment": "Connect apps: the line under a custom connection",
       "localizations": {
@@ -23768,28 +23662,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sürüm"
-          }
-        }
-      }
-    },
-    "Version %lld": {
-      "comment": "Skills: the number of a version",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sürüm %lld"
-          }
-        }
-      }
-    },
-    "Versions": {
-      "comment": "Skills: past versions of a learned skill",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sürümler"
           }
         }
       }
@@ -24138,17 +24010,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Onayını bekliyor"
-          }
-        }
-      }
-    },
-    "Wake": {
-      "comment": "Skills: bring a resting skill back",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uyandır"
           }
         }
       }
@@ -25583,13 +25444,13 @@
         }
       }
     },
-    "Your Mac pairs no more phones. Remove one on the Mac in Settings › Phone, then try again.": {
+    "Your Mac pairs no more phones. Remove one on the Mac in Settings › Devices, then try again.": {
       "comment": "Pairing error: the Mac holds keys for as many phones as it takes",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'in daha fazla telefon eşleştirmiyor. Mac'te Ayarlar › Telefon'dan birini kaldır, sonra yeniden dene."
+            "value": "Mac'in daha fazla telefon eşleştirmiyor. Mac'te Ayarlar › Cihazlar'dan birini kaldır, sonra yeniden dene."
           }
         }
       }
@@ -26631,17 +26492,6 @@
         }
       }
     },
-    "skills learned versions": {
-      "comment": "Settings search synonyms of Skills (space separated)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "beceriler öğrenilmiş sürümler"
-          }
-        }
-      }
-    },
     "skills other ai apps import": {
       "comment": "Settings search synonyms of From other agents (space separated)",
       "localizations": {
@@ -26971,6 +26821,17 @@
         }
       }
     },
+    "updates resume restart continue desktop app login language": {
+      "comment": "Settings search synonyms of Maintenance (space separated), developer mode off",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "güncellemeler sürdür yeniden başlat devam masaüstü uygulama oturum açma dil"
+          }
+        }
+      }
+    },
     "updates versions resume restart continue performance battery hangs crashes desktop app login language": {
       "comment": "Settings search synonyms of Maintenance (space separated)",
       "localizations": {
@@ -27161,6 +27022,61 @@
         }
       }
     },
+    "⚙️ Working": {
+      "comment": "Chat header under Dot's name: Dot is at work (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⚙️ Çalışıyor"
+          }
+        }
+      }
+    },
+    "✋ Stopping": {
+      "comment": "Chat header under Dot's name: Stop was pressed and the task has not ended (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✋ Duruyor"
+          }
+        }
+      }
+    },
+    "✍️ Writing": {
+      "comment": "Chat header under Dot's name: Dot writes a message or a file (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✍️ Yazıyor"
+          }
+        }
+      }
+    },
+    "🌐 Browsing": {
+      "comment": "Chat header under Dot's name: Dot works in the browser (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🌐 Web'de geziniyor"
+          }
+        }
+      }
+    },
+    "🎨 Drawing": {
+      "comment": "Chat header under Dot's name: Dot makes a picture (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🎨 Çiziyor"
+          }
+        }
+      }
+    },
     "👎 on a working task reaches it, ✋ holds it until you write, 📌 keeps a note. Which reaction does what is set on the Mac.": {
       "comment": "Chat settings: footer about reactions' meaning",
       "localizations": {
@@ -27168,6 +27084,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan bir göreve 👎 ona ulaşır, ✋ sen yazana kadar bekletir, 📌 bir not tutar. Hangi tepkinin ne yaptığı Mac'te ayarlanır."
+          }
+        }
+      }
+    },
+    "💭 Thinking": {
+      "comment": "Chat header under Dot's name: its model is thinking (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "💭 Düşünüyor"
+          }
+        }
+      }
+    },
+    "📅 Planning": {
+      "comment": "Chat header under Dot's name: Dot sets up a schedule (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "📅 Planlıyor"
+          }
+        }
+      }
+    },
+    "📖 Reading": {
+      "comment": "Chat header under Dot's name: Dot reads a page or a file (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "📖 Okuyor"
+          }
+        }
+      }
+    },
+    "🔎 Searching": {
+      "comment": "Chat header under Dot's name: Dot searches the web (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🔎 Arıyor"
+          }
+        }
+      }
+    },
+    "🖥️ Using the Mac": {
+      "comment": "Chat header under Dot's name: Dot works on the Mac's screen (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🖥️ Mac'i kullanıyor"
+          }
+        }
+      }
+    },
+    "🙋 Waiting for you": {
+      "comment": "Chat header under Dot's name: Dot waits on the owner (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🙋 Seni bekliyor"
+          }
+        }
+      }
+    },
+    "🤝 With a helper": {
+      "comment": "Chat header under Dot's name: work handed to a helper (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🤝 Yardımcıyla"
+          }
+        }
+      }
+    },
+    "🧠 Remembering": {
+      "comment": "Chat header under Dot's name: Dot works on its notes (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🧠 Hatırlıyor"
           }
         }
       }

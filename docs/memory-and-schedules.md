@@ -11,21 +11,12 @@ limits and the policy name it had (`memory_save`, `memory_update`, `memory_forge
 and a research run may save and search notes only. An agent's saved list that names one of the three old write tools
 keeps it as a grant of that action: the agent is offered `memory`, with the actions it named and no others (a list that named `memory_save` alone saves notes and
 neither rewrites nor forgets one); an older run's steps keep their own names and words on the web and on the phone. You manage the same notes with
-`dotx memory` and in the web UI, where Settings › Memory (items 373 and 566) starts with **What Dot knows about you** (item 2297, below), then the
-box that adds a note (its tags beside it, one fact
-per note, **Remember** or ⌘Enter; on a phone the tags have a line of their own and **Remember** stands at the right of
-the line under them, and a touch screen is not offered the key, item 576), then **Notes** with how many there are, a
-choice of All, Preferences and Task read outside content (each reads the 2,000 newest notes, not only the ones
-shown; with a search, the search's 50 best hits; one line on a computer, beside which the search stands, or under it
-when both do not fit, item 578, and two by two on a phone, item 778) and their
-search, the notes changed last first, 30 at a time with **Show more notes**, each a row folded to its first two lines,
-two of its tags and how many more, its badges (pinned, merged, a run's wish that it go everywhere, the mark of a note
-saved while a run read outside content) and its age; a press on its words or its arrow opens it whole, with every tag
-(labels the height of their words, on a phone too: item 576), who saved it and when and how often it was used, and
-**Open all** opens every note until one is folded again (item 937: 301 notes made the page eleven screens long on the
-owner's phone); its pin, edit and delete are under its "…"; a note's actions show when the pointer is on its row (always on a touch screen);
-forgetting, correcting or adding a note keeps the notes read and the list where it was, and a correction open on another
-note stays open (item 204). In a run's conversation, a note the run saves, corrects (memory update) or forgets leaves
+`dotx memory` and in **Settings › Memory** on the web or in Dot Next. Memory reads like a document: facts, preferences
+and notes tagged as commitments have headings. Dot looks up the relevant notes when a conversation starts; it does not
+read every note into every conversation. You can open a note to edit or forget it. Add new notes with **Remember**
+on the web or **New note** on iPhone. The search, owner lines, proposed changes and recoverable trash are still there.
+Read more with **Show more notes**. A note changed since you opened it must be read again before it can be edited or
+forgotten. In a run's conversation, a note the run saves, corrects (memory update) or forgets leaves
 a quiet line where it happened, what changed and the first words of the note: "Saved to memory", "Updated memory" or
 "Removed from memory" (item 313, after Grok's "Updated memory"); with Settings › Interface › *Work in a chat* on **What
 it is doing**, the default, the line stands with the steps, out of the conversation until they are shown (item 830). The
@@ -133,8 +124,8 @@ dotx memory reindex      # embed every note again, for example after changing [m
   (item 1143); without it a corrected note keeps the time it had, and your notes and pinned ones always keep theirs. Under each note the page says how the runs it was handed to
   ended ("Handed to 5 runs, 4 done"); every use is recorded with the run's end, which `dotx stats` reads.
 - What you tell Dot about yourself opens the memory part of every prompt: a short section of your own lines (your
-  language, hours, the tools and sites you use, the ways you ask, the limits you set). The Memory page shows it first
-  as **What Dot knows about you** (**Tell Dot something about you**, one line each, adds yours); the lines are yours,
+  language, hours, the tools and sites you use, the ways you ask, the limits you set). The Memory page shows it after
+  the notes by heading (item 2996) as **What Dot knows about you** (**Tell Dot something about you**, one line each, adds yours); the lines are yours,
   kept as you wrote them, marked "(you said)" in the prompt, and Dot never rewrites them (`GET`/`PUT
   /api/memories/owner`). Your own lines are never checked, so a site you write by its domain there stands as you wrote
   it. Before them the section names you, as you gave your name in Settings › General ("(you said)") or as your
@@ -156,7 +147,12 @@ dotx memory reindex      # embed every note again, for example after changing [m
 - A merge made earlier (several notes that said the same, put to rest and kept, with the merged note listing them in
   `merged_from`) can be taken back: **Undo the merge** (`POST /api/memories/{id}/unmerge`, `dotx memory unmerge`)
   wakes the sources and puts the merged note in the trash.
-- Nothing is forgotten without you (item 584). A note that has rested for `forget_after_days` (90; counted from its
+- The nightly tidy (item 2996) uses the existing maintenance pass, once per local date when Dot is running.
+  It keeps the newest of identical, never-used task notes from the same author and scope, and sets aside task notes
+  whose explicit expiry passed more than `forget_after_days` ago. It does not infer that merely unused notes are stale.
+  It leaves pinned notes, owner notes and corrections, commitments, and pending proposals alone. At most 50 notes
+  move to the existing trash on a pass; they can be restored. Nothing is permanently deleted by the tidy.
+- Otherwise, a note that has rested for `forget_after_days` (90; counted from its
   `rest` tag, or from its last use or write plus `rest_days` for one that rested before dates were kept) is proposed
   to you, never deleted: **Proposed to forget** and `dotx memory proposals` list them, the longest resting first,
   and your notes and the pinned ones (the standing ones among them) are never among them.
@@ -416,7 +412,7 @@ if [ "$price" -lt 90 ]; then echo '{"wake": true}'; else echo '{"wake": false}';
 line in its form (**When › Run only when something changed**, on the phone's edit sheet too, or `watch` in the API; a
 run gives it with `schedule_create`'s `watch` and sets an existing one's with `schedule_watch`, item 2361): a
 page's `http`/`https` address (a job board, a price page, a feed, an API's answer), `mail` (the newest Gmail Primary or Outlook Focused inbox
-messages of every account signed in under Settings › Connectors) or `github` (your unread GitHub notifications). Each
+messages of every account signed in under Settings › Connect apps) or `github` (your unread GitHub notifications). Each
 firing reads them first, with no model, and keeps a fingerprint of each: the SHA-256 of a page's visible text (an HTML
 page without its scripts, styles and tags, so a new token in a script is no change), of any other answer whole, or of
 the ids of the messages or notifications listed. The firing starts no run, *quiet: nothing new on its watched

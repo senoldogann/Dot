@@ -1,8 +1,8 @@
 """Adding or deleting keeps the page where it is (item 204). The side menu brings the open chat into view when the
 page comes to another chat, and a list painted again after a delete, a pin, a run that starts or a follow-up in the
 open chat stays where the reader scrolled it; the Memory page keeps the notes it has read, and its place, when one of
-them is forgotten. The notes come a page at a time, Show more notes under them adding the next (item 218); the learned
-skills show their first six and the rest a click away (item 317). Chats, notes and skills in a home of their own,
+them is forgotten. The notes come a page at a time, Show more notes under them adding the next (item 218).
+Chats and notes in a home of their own,
 scripted runs, served by a real server, wide and on a phone, light and dark."""
 
 import asyncio
@@ -18,10 +18,7 @@ from playwright.async_api import Browser, FloatRect, Locator, Page, async_playwr
 from row_menu import choose, more_of
 
 from dotagent.agent.manager import RunManager
-from dotagent.agent.playbooks import Playbook, playbook_name, write_playbook
-from dotagent.agent.review import PlaybookDraft
 from dotagent.config import load_config
-from dotagent.core.paths import playbooks_dir
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
@@ -50,9 +47,6 @@ _RUN_WAIT_S: float = 30.0
 # A list one row shorter may move by about a row, and the bar of Select, which takes the place of no row since the
 # chats lost their heading (item 855), by its own height; a jump back to the open chat moves it by the whole list.
 _ROW_SLACK_PX: int = 130
-# Enough learned skills for more than a section shows at first.
-_SKILLS: int = 20
-_SHOWN_SKILLS: int = 6
 _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = ((1280, "light"), (1280, "dark"), (390, "light"))
 
 
@@ -415,53 +409,5 @@ async def test_the_memory_page_keeps_the_notes_it_read_and_its_place_when_one_is
             assert await _window_kept(page, before)
             await page.screenshot(path=str(tmp_path / "memory-forgotten-1280-light.png"), animations="disabled")
             await page.close()
-        finally:
-            await browser.close()
-
-
-def _learned(number: int) -> Playbook:
-    kind: str = f"Look up the hours of library {number:02d}"
-    return Playbook(
-        name=playbook_name(kind),
-        kind=kind,
-        host="library.example.com",
-        draft=PlaybookDraft(
-            kind=kind,
-            description=f"Open the page of library {number:02d} on library.example.com and read its opening hours.",
-            when=f"A goal that asks when library {number:02d} is open.",
-            steps=("Open https://library.example.com.", f"Read the opening hours of library {number:02d}."),
-            parameters=(),
-        ),
-        run_id=f"run-{number}",
-        agent_id=None,
-        goal=f"When is library {number:02d} open?",
-        written_at=time.time() + number,
-        acting_steps=2,
-        tainted=False,
-    )
-
-
-async def test_the_learned_skills_show_six_and_the_rest_a_click_away(
-    runtime: Runtime, served: tuple[RunManager, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Items 218 and 317: a long list of learned skills shows its first six cards, wide and on a phone, so what the
-    Mac's other agents set up stays in reach under it; See 14 more shows the rest."""
-    _, address = served
-    for number in range(1, _SKILLS + 1):
-        await asyncio.to_thread(write_playbook, playbooks_dir(), _learned(number))
-    async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
-        # The page reads what other agents set up from the home folder: an empty one of the test's own.
-        monkeypatch.setenv("HOME", str(tmp_path))
-        try:
-            for width, scheme in _SHOTS:
-                page: Page = await _page(browser, address, width, scheme, "/customize/skills")
-                learned: Locator = page.locator("section.plugin-section[data-section='learned']")
-                await expect(learned.locator(".skill-card")).to_have_count(_SHOWN_SKILLS)
-                await expect(page.get_by_text("Nothing found")).to_be_attached()
-                await page.screenshot(path=str(tmp_path / f"skills-{width}-{scheme}.png"), animations="disabled")
-                await learned.get_by_role("button", name=f"See {_SKILLS - _SHOWN_SKILLS} more").click()
-                await expect(learned.locator(".skill-card")).to_have_count(_SKILLS)
-                await page.close()
         finally:
             await browser.close()

@@ -11,14 +11,17 @@ this Mac.
 - (d) a task of ten steps through the real loop, on the scripted model: the time Dot itself takes, as the model's is
   nil.
 
-Each is done five times; the medians (milliseconds) are printed as JSON, and written to the file DOT_SPEED_OUT names
-when it is set. The test checks that each call did its work, never how fast: the numbers are for the record of a change.
+Each is done five times unless DOT_SPEED_TASK_RUNS chooses another count for the ten-step task. The medians
+(milliseconds) are printed as JSON and written to the file DOT_SPEED_OUT names when it is set. The task also records
+the median and 95th percentile from submission to its queued event, first successful browser result, and completion.
+Timing is reported only after the browser steps succeeded; it is not a pass/fail threshold.
 With DOT_SPEED_VISIBLE=1 the scratch Chrome is on screen, as the owner's is: a tab made behind the active one is then
 hidden and throttled, which no tab of a hidden Chrome is; the app in front gets the front back once Chrome started.
 """
 
 import asyncio
 import json
+import math
 import os
 import statistics
 import threading
@@ -43,6 +46,7 @@ from dotagent.config import BrowserConfig, load_config
 from dotagent.evals.runner import SCRIPTED_MODEL
 from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
+from dotagent.events import Subscription
 from dotagent.llm.router import parse_model_ref
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.runtime import Runtime, build_runtime, close_runtime
@@ -266,44 +270,111 @@ def _task_turns(site: str) -> list[ScriptedTurn]:
     ]
 
 
-async def test_a_task_of_ten_steps_through_the_loop(chrome: ScratchChrome, site: str, tmp_path: Path) -> None:
+def _ran_successfully(result: EventRecord) -> bool:
+    data = result.data
+    return data.get("ran") is True and data.get("ok") is True and not (data.get("refused") or data.get("steered"))
+
+
+def _check_browser_steps(results: list[EventRecord]) -> None:
+    """Check what the tools saw, not just the finish call's scripted claim."""
+    browser = [event for event in results if str(event.data.get("tool", "")).startswith("browser_")]
+    expected = [
+        ("browser_open", "Weekly report"),
+        ("browser_snapshot", "Weekly report"),
+        ("browser_find", 'button "Save"'),
+        ("browser_open", "Second page"),
+        ("browser_snapshot", "Second page"),
+        ("browser_back", "Weekly report"),
+        ("browser_snapshot", "Weekly report"),
+        ("browser_open", "Second page"),
+        ("browser_snapshot", "Second page"),
+    ]
+    assert [event.data.get("tool") for event in browser] == [tool for tool, _ in expected]
+    for event, (tool, content) in zip(browser, expected, strict=True):
+        assert _ran_successfully(event), (tool, event.data)
+        assert content in str(event.data.get("text", "")), (tool, content, event.data)
+
+
+async def _first_work_times(subscription: Subscription, started: float) -> tuple[str, float, float]:
+    async with asyncio.timeout(_RUN_WAIT_S):
+        queued: EventRecord = await subscription.queue.get()
+        assert queued.kind == "run_queued", queued.kind
+        feedback: float = time.monotonic() - started
+        while True:
+            result: EventRecord = await subscription.queue.get()
+            if (
+                result.run_id == queued.run_id
+                and result.kind == "tool_result"
+                and result.data.get("tool") == "browser_open"
+            ):
+                assert _ran_successfully(result), "the first browser navigation did not succeed"
+                return queued.run_id, feedback, time.monotonic() - started
+
+
+def _latency_ms(stages: dict[str, list[float]]) -> dict[str, float]:
+    """The median and nearest-rank 95th percentile for each stage, in milliseconds."""
+    count: int = len(stages["completion"])
+    summary: dict[str, float] = {"samples": count}
+    for name, seconds in stages.items():
+        assert len(seconds) == count
+        summary[f"{name}_p50_ms"] = _median_ms(seconds)
+        summary[f"{name}_p95_ms"] = round(sorted(seconds)[math.ceil(count * 0.95) - 1] * 1000, 1)
+    return summary
+
+
+async def test_a_task_of_ten_steps_through_the_loop(
+    chrome: ScratchChrome, site: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Ten steps on the scripted model, in the Chrome Dot attaches to: what a run spends around the model."""
+    count: int = int(os.environ.get("DOT_SPEED_TASK_RUNS", str(_RUNS)))
+    assert 1 <= count <= 100, "DOT_SPEED_TASK_RUNS must be between 1 and 100"
     home: Path = await asyncio.to_thread(_task_home, tmp_path)
-    patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
-    patch.setenv("DOT_HOME", str(home))
-    patch.setenv("DOT_CHROME_DIR", str(chrome.data_dir))
+    monkeypatch.setenv("DOT_HOME", str(home))
+    monkeypatch.setenv("DOT_CHROME_DIR", str(chrome.data_dir))
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
     totals: list[float] = []
+    feedback_times: list[float] = []
+    browser_times: list[float] = []
     tools: list[float] = []
     by_tool: dict[str, list[float]] = {}
     try:
         await runtime.router.register(
-            _PROVIDER, ScriptedProvider(_PROVIDER, [turn for _ in range(_RUNS) for turn in _task_turns(site)])
+            _PROVIDER, ScriptedProvider(_PROVIDER, [turn for _ in range(count) for turn in _task_turns(site)])
         )
         manager: RunManager = RunManager(runtime)
         try:
-            for run_number in range(_RUNS):
-                started: float = time.monotonic()
-                run: RunRecord = await manager.start(
-                    f"Speed task {run_number}",
-                    "task",
-                    SCRIPTED_MODEL,
-                    None,
-                    "test",
-                    None,
-                    None,
-                    "standard",
-                    None,
-                    "yolo",
-                    False,
-                    (),
-                )
-                async with asyncio.timeout(_RUN_WAIT_S):
-                    ended: RunRecord = await manager.wait(run.id)
-                totals.append(time.monotonic() - started)
+            for run_number in range(count):
+                async with (
+                    runtime.bus.subscribe_kinds(frozenset({"run_queued", "tool_result"})) as subscription,
+                    asyncio.TaskGroup() as pending,
+                ):
+                    started: float = time.monotonic()
+                    first = pending.create_task(_first_work_times(subscription, started))
+                    run: RunRecord = await manager.start(
+                        f"Speed task {run_number}",
+                        "task",
+                        SCRIPTED_MODEL,
+                        None,
+                        "test",
+                        None,
+                        None,
+                        "standard",
+                        None,
+                        "yolo",
+                        False,
+                        (),
+                    )
+                    async with asyncio.timeout(_RUN_WAIT_S):
+                        ended: RunRecord = await manager.wait(run.id)
+                    completion: float = time.monotonic() - started
+                observed_id, feedback, browser = first.result()
+                assert observed_id == run.id and 0 <= feedback <= browser <= completion
+                totals.append(completion)
+                feedback_times.append(feedback)
+                browser_times.append(browser)
                 assert ended.status == "done", ended.result
                 results: list[EventRecord] = await runtime.store.events_of_kind(run.id, "tool_result", 50)
-                assert len(results) >= 9, len(results)
+                _check_browser_steps(results)
                 tools.append(sum(float(str(event.data.get("seconds", 0.0))) for event in results))
                 for event in results:
                     by_tool.setdefault(str(event.data.get("tool")), []).append(
@@ -313,7 +384,6 @@ async def test_a_task_of_ten_steps_through_the_loop(chrome: ScratchChrome, site:
             await manager.shutdown()
     finally:
         await close_runtime(runtime)
-        patch.undo()
     _record(
         "task",
         {
@@ -321,4 +391,8 @@ async def test_a_task_of_ten_steps_through_the_loop(chrome: ScratchChrome, site:
             "tools_in_it": _median_ms(tools),
             **{f"tool {name}": _median_ms(seconds) for name, seconds in sorted(by_tool.items())},
         },
+    )
+    _record(
+        "task_latency",
+        _latency_ms({"queued_feedback": feedback_times, "first_browser_result": browser_times, "completion": totals}),
     )

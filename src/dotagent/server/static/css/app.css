@@ -250,6 +250,10 @@
   --motion-dots: 1.2s;
   /* The opening (item 114): one timeline that every part of it shares, and the fall of a dot, quicker as it drops. */
   --motion-opening: 1.3s;
+  /* Dot's mascot (item 3009): its quicker breath while the owner writes, its hop when done, its nudge when it waits. */
+  --motion-listen: 2.4s;
+  --motion-hop: 700ms;
+  --motion-nudge: 900ms;
   --ease-fall: cubic-bezier(0.55, 0, 1, 0.45);
   /* The reading width of the home and the conversation. */
   --lane-w: 768px;
@@ -777,6 +781,15 @@ input[type="radio"] {
 
 .character-notif {
   fill: var(--character-notify);
+}
+
+/* Dot's own pastille is not blue (item 2983) and, being Dot's colour, would be the body's own: so it is a ring of Dot's
+   colour round the page's ground, which reads as a pastille on the body whatever the colour is. The notch the body leaves
+   round it keeps it apart from the body. */
+.avatar[data-actor="dot"] .character-notif {
+  fill: var(--bg);
+  stroke: currentColor;
+  stroke-width: 6px;
 }
 
 .bubble[role="article"] {
@@ -13008,6 +13021,11 @@ span.sent-picture {
   cursor: pointer;
 }
 
+/* The helpers' part that only tells (developer mode off, item 3020) is no button. */
+span.capsule-part {
+  cursor: default;
+}
+
 .capsule-part[hidden] {
   display: none;
 }
@@ -15565,4 +15583,11 @@ dialog.product-sheet::backdrop {
   .chat-starter:hover {
     border-color: var(--accent);
   }
+}
+
+.agent-profile-role {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -11,6 +11,7 @@ import {
   listFor,
   listKey,
   listReadable,
+  listToKeep,
   ownerChanged,
   ownerOf,
   RECORD_MAX_BYTES,
@@ -82,6 +83,20 @@ test("the list of chats kept once answers a read of any limit, cut to it", () =>
   );
   const agents = [{ id: "a" }];
   assert.equal(listFor("/agents", agents), agents);
+});
+
+test("the sidebar view keeps the existing offline summaries but no live helper, work or approval counts", () => {
+  const viewPath = "/threads/view?limit=1";
+  const listPath = "/threads?limit=2";
+  const summaries = [{ id: "first" }, { id: "second" }];
+  const rows = summaries.map((summary) => ({ summary, helpers: 3, background: [{ kind: "command" }], asks: 2 }));
+  assert.equal(listKey(viewPath), listKey(listPath));
+  assert.deepEqual(listToKeep(viewPath, { revision: 12, threads: rows }), summaries);
+  assert.deepEqual(listFor(viewPath, summaries), {
+    revision: 0,
+    threads: [{ summary: summaries[0], helpers: 0, background: [], asks: 0 }],
+  });
+  assert.equal(listFor(listPath, listToKeep(listPath, summaries)).length, 2);
 });
 
 test("a cache is another's when the address or the key differs, never when none was kept", () => {

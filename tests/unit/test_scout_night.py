@@ -862,7 +862,7 @@ def test_a_blind_night_is_told_the_next_morning_in_the_owners_words() -> None:
 
     assert blind_tell(ScoutState(blind="")) is None
     token: tuple[str, str] | None = blind_tell(ScoutState(blind="token"))
-    assert token is not None and token[0] == TOKEN_REFUSED_TITLE and "Connectors" in token[1]
+    assert token is not None and token[0] == TOKEN_REFUSED_TITLE and "Connect apps" in token[1]
     failed: tuple[str, str] | None = blind_tell(ScoutState(blind="failed", last_summary="0 proposed, 7 failed"))
     assert failed == (BLIND_TITLE, "0 proposed, 7 failed")
     for title in (TOKEN_REFUSED_TITLE, BLIND_TITLE):

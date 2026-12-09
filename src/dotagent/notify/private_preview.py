@@ -1,4 +1,5 @@
-"""Private task notifications: a key per paired phone, kept only while this daemon is up."""
+"""Private task notifications: a key per paired phone, kept only while this daemon is up, and the fact that the phone
+opted in, which is kept across a restart (item 3024)."""
 
 import base64
 import binascii
@@ -12,6 +13,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from dotagent.core.types import FrozenModel, JsonObject
+from dotagent.store.db import Store
 
 KEY_HEADER: str = "x-dot-preview-v1"
 _INFO: bytes = b"dot/phone/alert/v1"
@@ -28,6 +30,26 @@ class TaskPreview(FrozenModel):
 class _Enrollment:
     device: str
     key: bytes
+
+
+# The kv row that says a phone turned private previews on, by its id. It holds no key and no text: only that the phone
+# asked for nothing detailed on its lock screen, which must hold after a restart until the phone enrolls again.
+_OPT_IN_PREFIX: str = "phone.private_preview."
+
+
+async def keep_opt_in(store: Store, phone: str) -> None:
+    """Remember that ``phone`` turned private previews on."""
+    await store.kv_set(f"{_OPT_IN_PREFIX}{phone}", "1")
+
+
+async def forget_opt_in(store: Store, phone: str) -> None:
+    """Forget that ``phone`` opted in: it turned previews off, or it was removed, or APNs said it is gone."""
+    await store.kv_delete(f"{_OPT_IN_PREFIX}{phone}")
+
+
+async def opted_in(store: Store, phone: str) -> bool:
+    """Whether ``phone`` turned private previews on, even when its key is not here (the daemon restarted since)."""
+    return await store.kv_get(f"{_OPT_IN_PREFIX}{phone}") is not None
 
 
 class PreviewKeys:
@@ -60,6 +82,18 @@ class PreviewKeys:
     def key_for(self, phone: str, device: str) -> bytes | None:
         key: _Enrollment | None = self._keys.get(phone)
         return key.key if key is not None and key.device == device else None
+
+
+async def record_opt_in(store: Store, phone: str, encoded: str | None) -> None:
+    """Take what a phone's registration says of private previews into the opt-in kept on disk (the key stays in
+    memory, set once the device is kept: :meth:`PreviewKeys.set`). A phone that sent the key header, whatever it holds,
+    asked for nothing detailed on its lock screen, and a restart must not undo that (item 3024); a registration without
+    the header is the phone turning previews off. The route calls it before it keeps the device, so an event handled
+    in between cannot send detailed text to a phone that opts in for the first time (item 3026)."""
+    if encoded is None:
+        await forget_opt_in(store, phone)
+    else:
+        await keep_opt_in(store, phone)
 
 
 def _aad(phone: str, route: str, issued: int) -> bytes:

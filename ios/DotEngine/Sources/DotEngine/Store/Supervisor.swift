@@ -189,13 +189,13 @@ public actor Supervisor {
     private func loop(_ key: Key) async {
         var attempt: Int = 0
         while !Task.isCancelled, !halted {
+            // Save the wake generation before deciding to wait: the link can return while the offline state is published.
+            let seen: Int = await waker.current
             if !link.state.online {
                 await store.set(transport: .offline)
-                let seen: Int = await waker.current
                 await waker.wait(seconds: 30, clock: clock, seen: seen)
                 continue
             }
-            let seen: Int = await waker.current
             let ending: Ending = await connect(key)
             switch ending {
             case .gone, .halted:
@@ -480,12 +480,22 @@ public actor Supervisor {
 
     private func forgetSeen(_ thread: String) { seenSent[thread] = nil }
 
+    /// How many of the newest chats the list asks the Mac for: its own 100 until the owner asks for more (item 2983).
+    private var listLimit: Int? = nil
+
+    /// The list asks for the newest `limit` chats from now on, and reads again at once ("Show more" of the chats list).
+    public func showMoreChats(limit: Int) {
+        guard limit != listLimit else { return }
+        listLimit = limit
+        Task { await self.readList() }
+    }
+
     private func readList() async {
         let connection: Int = await store.listAsked()
         do {
             // The list's end says whether this read is what made it live, and wakes the outbox then (issue 1865): a resync
             // may have put it into syncing while this read was on the wire, though the list was live before it.
-            await perform(await store.listLoaded(try await api.threadsView(), connection: connection))
+            await perform(await store.listLoaded(try await api.threadsView(limit: listLimit), connection: connection))
             await seeOpenChats()
         } catch {
             logger.warning("list read failed error=\(error.description, privacy: .public)")

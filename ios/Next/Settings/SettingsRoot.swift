@@ -64,6 +64,7 @@ struct SettingsSheet: View {
         case .loaded(let assistant):
             owner = assistant.owner
             ownerProblem = nil
+            model.keep(assistant)
         case .failed(let failure): ownerProblem = failure
         case .loading: break
         }
@@ -104,7 +105,7 @@ struct SettingsSheet: View {
                 PageRow(page: .routineAgenda, systemImage: "calendar", title: String(localized: "Next 7 days", comment: "Settings row and page: the coming week's runs of the schedules"), description: nil, detail: nil)
                 PageRow(page: .schedules, systemImage: "clock", title: String(localized: "Scheduled tasks", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .unscheduled, systemImage: "tray", title: String(localized: "Unscheduled", comment: "Settings row and page: what Dot keeps for the owner that no time or event starts"), description: nil, detail: nil)
-                PageRow(page: .skills, systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"), description: nil, detail: nil)
+                PageRow(page: .skillsElsewhere, systemImage: "book", title: String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), description: nil, detail: nil)
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
                 PageRow(page: .channels, systemImage: "message", title: String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), description: String(localized: "iMessage and progress messages", comment: "Settings: the line under Channels"), detail: nil)
             }
@@ -119,7 +120,10 @@ struct SettingsSheet: View {
             }
             GroupedSection(header: String(localized: "System", comment: "Settings section: health, version"), footer: nil) {
                 PageRow(page: .maintenance, systemImage: "arrow.triangle.2.circlepath", title: String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart"), description: nil, detail: nil)
-                PageRow(page: .system, systemImage: "heart.text.square", title: String(localized: "Health and version", comment: "Settings row: the daemon's health, version, emergency stop"), description: nil, detail: nil)
+                // Health and version is developer mode's (item 3020); the emergency stop's release stays below.
+                if model.developerMode {
+                    PageRow(page: .system, systemImage: "heart.text.square", title: String(localized: "Health and version", comment: "Settings row: the daemon's health, version, emergency stop"), description: nil, detail: nil)
+                }
             }
             stopBlock
             Text(String(localized: "More settings are on your Mac.", comment: "Settings: the quiet footnote at the end; what is set up at the computer is done on the Mac"))
@@ -165,7 +169,7 @@ struct SettingsSheet: View {
     // MARK: Search
 
     private var results: some View {
-        let index: [(SettingsEntry, SettingsPage)] = settingsIndex()
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: model.developerMode).filter { listsPage($0.1, developerMode: model.developerMode) }
         let found: [SettingsEntry] = searchSettings(query, in: index.map(\.0))
         return Group {
             if found.isEmpty {
@@ -228,7 +232,6 @@ struct SettingsDestination: View {
         case .key(let name): KeyPage(name: name)
         case .channels: ChannelsPage()
         case .webSearch: WebSearchPage()
-        case .skills: LearnedSkillsPage()
         case .skillsElsewhere: SkillsElsewherePage()
         case .snapshots: SnapshotsPage()
         case .speed: SpeedPage()
@@ -275,7 +278,18 @@ func transportWord(_ transport: Transport) -> String {
 
 /// Every place the search finds, with the page it opens: the native pages, each with synonyms in English (whatever the
 /// app's language, as the web's words) and in the app's language.
-func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
+/// The pages only developer mode lists (item 3020): off, their rows and their search entries are left out. Diagnostics is
+/// a row of Maintenance, which leaves it out itself.
+let developerPages: Set<SettingsPage> = [.system, .speed]
+
+/// Whether Settings lists `page` while developer mode is `developerMode`. Pure.
+func listsPage(_ page: SettingsPage, developerMode: Bool) -> Bool {
+    developerMode || !developerPages.contains(page)
+}
+
+/// The entries of the settings search. Off, developer mode (item 3020) leaves out of Maintenance's synonyms the words of
+/// the pages it does not list there (versions, performance, battery, hangs, crashes).
+func settingsIndex(developerMode: Bool) -> [(SettingsEntry, SettingsPage)] {
     // Each entry's path is the group it stands in on the sheet; the unheaded groups have none.
     let agents: String = String(localized: "Bot", comment: "Settings section: how Dot and the bots work")
     // The pages Access holds are found there (item 2649).
@@ -284,9 +298,16 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
     func entry(_ id: String, _ title: String, _ path: String, _ english: String, _ local: String, _ page: SettingsPage) -> (SettingsEntry, SettingsPage) {
         (SettingsEntry(id: id, title: title, path: path, synonyms: [english, local]), page)
     }
+    // Plugin searches belong to the catalogue too; Access still shows plugin status.
+    let connectWords: String = [
+        String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"),
+        String(localized: "plugins installed versions revert", comment: "Settings search synonyms of Plugins (space separated)"),
+        String(localized: "Install", comment: "Plugin proposal: installs it"),
+        String(localized: "Manage plugins", comment: "Connect apps: opens plugin management"),
+    ].joined(separator: " ")
     var all: [(SettingsEntry, SettingsPage)] = [
         entry(
-            "mac", String(localized: "Dot's computer", comment: "Settings row: the paired Mac Dot works on"), access, "this mac connection tailscale address key pair diagnose network status proof",
+            "mac", String(localized: "Devices", comment: "Access row: the phones paired with Dot"), access, "devices phone this mac connection tailscale address key pair diagnose network status proof",
             String(localized: "connection tailscale address key pair diagnose network", comment: "Settings search synonyms of This Mac (space separated)"), .mac),
         entry(
             "notifications", String(localized: "Notifications", comment: "Settings row"), "", "push alerts banner needs you done ready",
@@ -330,8 +351,13 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             String(localized: "usage word pieces tokens days", comment: "Settings search synonyms of Usage (space separated)"), .usage),
         entry(
             "maintenance", String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart"), system,
-            "updates versions resume restart continue claude opencode cli performance battery hangs crashes data desktop app login menu language",
-            String(localized: "updates versions resume restart continue performance battery hangs crashes desktop app login language", comment: "Settings search synonyms of Maintenance (space separated)"), .maintenance),
+            developerMode
+                ? "updates versions resume restart continue claude opencode cli performance battery hangs crashes data desktop app login menu language"
+                : "updates resume restart continue claude opencode cli data desktop app login menu language",
+            developerMode
+                ? String(localized: "updates versions resume restart continue performance battery hangs crashes desktop app login language", comment: "Settings search synonyms of Maintenance (space separated)")
+                : String(localized: "updates resume restart continue desktop app login language", comment: "Settings search synonyms of Maintenance (space separated), developer mode off"),
+            .maintenance),
         entry(
             "channels", String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), agents,
             "channels imessage messages sms progress check now paired number",
@@ -340,9 +366,6 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "web-search", String(localized: "Web search", comment: "Settings row: the engines Dot searches the web with"), "",
             "web search engine google duckduckgo brave tavily exa serper searxng order key",
             String(localized: "web search engine order key", comment: "Settings search synonyms of Web search (space separated)"), .webSearch),
-        entry(
-            "skills", String(localized: "Skills", comment: "Settings: learned skills"), agents, "skills learned versions how to",
-            String(localized: "skills learned versions", comment: "Settings search synonyms of Skills (space separated)"), .skills),
         entry(
             "skills-elsewhere", String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), agents,
             "skills other agents claude code codex import found elsewhere",
@@ -358,19 +381,16 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "licences", String(localized: "Open source licences", comment: "Settings: the licences of what Dot uses (item 2214)"), system,
             "licences licenses open source packages about", String(localized: "licences open source packages", comment: "Settings search synonyms of Open source licences (space separated)"), .licences),
         entry(
-            "plugins", String(localized: "Plugins", comment: "Access row: the plugins Dot reads"), access, "plugins installed versions revert remove trash extensions",
-            String(localized: "plugins installed versions revert", comment: "Settings search synonyms of Plugins (space separated)"), .connectApps),
-        entry(
             "browser", String(localized: "Browser", comment: "Access row: the Chrome Dot works in"), access, "browser chrome profile sign in headless window pages site data",
             String(localized: "browser chrome profile sign in", comment: "Settings search synonyms of Browser (space separated)"), .browser),
         entry(
-            "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins",
-            String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"), .connectApps),
+            "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins extensions gallery install versions revert remove trash",
+            connectWords, .connectApps),
         // Access is an overview of the other pages (item 2623): listed last, so a word such as "passwords" finds
         // the page that holds them first, and Access after it.
         entry(
             "access", String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"), "",
-            "access permissions connect contacts calendar location mail passwords devices browser plugins",
+            "access permissions connect contacts calendar location mail passwords devices browser",
             String(localized: "permissions connect contacts calendar location", comment: "Settings search synonyms of Access (space separated)"), .access),
     ]
     all.append(keysIndexEntry())

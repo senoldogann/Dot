@@ -5,8 +5,8 @@ import UIKit
 // A bot's chat (PLAN §27, item 1883): the chat screen under the bot's own header: "‹ N" back with the unread of the
 // other bots, a glass pill with the bot's face and name (a tap opens its profile) and the "⋯" menu. Opening a bot opens
 // its main chat (item 2609), and Start fresh in the menu leaves it for an empty chat; its other chats are in its
-// profile's All chats. A group chat (a team's, item 2277) is the same screen under the
-// team's faces and name (`GroupChatScreen`).
+// chats list (the Chats button of the composer, and its profile's Chats). A group chat (a team's, item 2277) is the same
+// screen under the team's faces and name (`GroupChatScreen`).
 
 /// What a chat shows of the bot it belongs to, and what its header's menu does. `nil` in the environment: a plain chat
 /// (the debug fixtures).
@@ -209,7 +209,9 @@ struct BotChatScreen: View {
                 // The bot's chats, behind the Chats button of the composer (item 2722); a row shows its chat in place.
                 .environment(
                     \.chatSwitch,
-                    ChatSwitch(open: thread, bot: bot.record, name: bot.record.name, chats: botChatRows(bot.chats, open: thread), select: { chosen = $0 }))
+                    ChatSwitch(
+                        open: thread, scope: .botChats(bot: bot.id, agent: bot.isDot ? nil : bot.id), chats: botChatRows(bot.chats, open: thread),
+                        select: { chosen = $0 }))
                 .onAppear { if chosen == nil, route.thread == nil, held != thread { held = thread } }
         } else {
             // A bot with no main chat (none yet, or after Start fresh): the empty chat in place; its first message opens
@@ -303,6 +305,35 @@ struct BotHeader: ToolbarContent {
     /// **Send to the chat** (item 2759): a task's newest result goes to the chat it is a task of; `nil` for a chat
     /// that is no task of another.
     let sendResult: (() -> Void)?
+    /// Dot in the middle of the header (item 3009) in place of the pill, in a chat with Dot with its mascot shown; `nil`
+    /// elsewhere.
+    let mascot: MascotHead?
+
+    /// The bot's face and name in a pill, or a group chat's faces and name; a tap opens the profile or the team's sheet.
+    private var pill: some View {
+        Button(action: chat.openProfile) {
+            HStack(spacing: Space.xs) {
+                if let team = chat.team {
+                    TeamFaces(members: team.members ?? [], size: 26, most: 2)
+                    Text(team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
+                } else {
+                    LivingBotFace(id: chat.record.id, look: chat.record.look, size: 26, alive: alive)
+                    Text(chat.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
+                }
+            }
+            .padding(.leading, Space.xs)
+            .padding(.trailing, Space.m)
+            .frame(minHeight: Metric.hit)
+            .interactiveGlass(in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(chat.team?.record.name ?? chat.record.name)
+        .accessibilityHint(
+            chat.team == nil
+                ? String(localized: "Opens the bot's profile", comment: "VoiceOver hint of the pill in a bot's chat header")
+                : String(localized: "Opens the group chat's bots and chats", comment: "VoiceOver hint of the pill in a group chat's header"))
+        .accessibilityIdentifier("botChat.pill")
+    }
 
     var body: some ToolbarContent {
         // The system's own back button stays (with its swipe); beside it, how many other bots have something unread. A tap
@@ -325,28 +356,15 @@ struct BotHeader: ToolbarContent {
             }
         }
         ToolbarItem(placement: .principal) {
-            Button(action: chat.openProfile) {
-                HStack(spacing: Space.xs) {
-                    if let team = chat.team {
-                        TeamFaces(members: team.members ?? [], size: 26, most: 2)
-                        Text(team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
-                    } else {
-                        LivingBotFace(id: chat.record.id, look: chat.record.look, size: 26, alive: alive)
-                        Text(chat.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
-                    }
-                }
-                .padding(.leading, Space.xs)
-                .padding(.trailing, Space.m)
-                .frame(minHeight: Metric.hit)
-                .interactiveGlass(in: Capsule())
+            if let mascot {
+                Button(action: chat.openProfile) { mascot }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(chat.record.name)
+                    .accessibilityHint(String(localized: "Opens the bot's profile", comment: "VoiceOver hint of the pill in a bot's chat header"))
+                    .accessibilityIdentifier("botChat.pill")
+            } else {
+                pill
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(chat.team?.record.name ?? chat.record.name)
-            .accessibilityHint(
-                chat.team == nil
-                    ? String(localized: "Opens the bot's profile", comment: "VoiceOver hint of the pill in a bot's chat header")
-                    : String(localized: "Opens the group chat's bots and chats", comment: "VoiceOver hint of the pill in a group chat's header"))
-            .accessibilityIdentifier("botChat.pill")
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {

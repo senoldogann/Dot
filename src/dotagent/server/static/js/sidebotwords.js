@@ -322,3 +322,27 @@ export function teamEntries(teams, chats, waiting) {
 export function ownersKey({ bots, groups }, pins) {
   return JSON.stringify([bots.map(({ home, ...summary }) => ({ ...summary, home: home?.latest_run_id ?? null })), groups, pins]);
 }
+
+/**
+ * The status on a bot's profile, with live connection first, then an ask (even in an older chat), then working.
+ * @param {boolean} connected
+ * @param {Array<{ summary: { latest_status: string, source?: string }, asks: number }>} rows the bot's own rows
+ */
+export function botProfileStatus(connected, rows) {
+  if (!connected) return "offline";
+  if (rows.some(({ summary, asks }) => asks > 0 || summary.latest_status === "blocked")) return "waiting";
+  return rows.some(({ summary }) => WORKING.has(summary.latest_status) && !WORK_SOURCES.has(summary.source ?? "")) ? "working" : "connected";
+}
+
+/**
+ * Show a connected service only if at least one of its tools is offered to this bot, not every service on the Mac.
+ * @param {string[]} allowed
+ * @param {{ servers: Array<{ name: string, tools: Array<{ name: string }> }>,
+ *   accounts: Array<{ provider_name: string }>, skills: Array<{ name: string }> }} palette
+ */
+export function botProfileAbilities(allowed, palette) {
+  const permits = (tool) => allowed.length === 0 || allowed.includes(tool);
+  const apps = palette.servers.filter(({ tools }) => tools.some(({ name }) => permits(name))).map(({ name }) => name.replace(/[-_]+/g, " ").replace(/\b\p{L}/gu, (letter) => letter.toLocaleUpperCase()));
+  if (["mail_search", "mail_read", "calendar_events"].some(permits)) apps.push(...palette.accounts.map(({ provider_name: name }) => name));
+  return { apps: [...new Set(apps)], skills: permits("skill") ? palette.skills.map(({ name }) => name) : [] };
+}

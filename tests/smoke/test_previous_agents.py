@@ -61,8 +61,10 @@ _SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = (
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     """A runtime in a throw-away home; no run is started in it, they are all seeded."""
     home: Path = tmp_path_factory.mktemp("home")
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

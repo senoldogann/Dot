@@ -3,7 +3,7 @@ does not exist, so that no test starts the owner's OpenCode or reaches Zen by li
 program a run on the owner's Claude plan starts (item 1013); the live tests of
 OpenCode point it back at the real one. ``caffeinate`` (item 271) is one that does not exist too, so that no test
 keeps the Mac awake (Tailscale's command line is one for every test, set in tests/conftest.py), and so is the
-``open`` that Settings › Phone opens the App Store or Tailscale with (item 421); the tests of Settings › Phone point
+``open`` that Settings › Devices opens the App Store or Tailscale with (item 421); the tests of Settings › Devices point
 them at stand-ins. The tests of the accounts signed in (items 422 and 424) keep their tokens in a keychain of their own
 (``keychain_file``). A test that opens the Connectors page for its layout alone has macOS answer at once
 (``mac_at_rest``): the page waits for ``GET /api/connections``, which asks macOS's permission service about each

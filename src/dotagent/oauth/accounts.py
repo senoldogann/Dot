@@ -141,9 +141,9 @@ def refresh_advice(provider_id: ProviderId, error: str | None) -> str:
         return (
             "(the sign-in ran out or was taken away: a Google client whose app is still in Testing signs in for 7 "
             "days only, so publish the app at Google Auth Platform › Audience, then sign in again in "
-            "Settings › Connectors)"
+            "Settings › Connect apps)"
         )
-    return "(sign in again in Settings › Connectors)"
+    return "(sign in again in Settings › Connect apps)"
 
 
 def authorize_link(
@@ -303,7 +303,7 @@ class Accounts:
             signed: str = ", ".join(f"{account.address} ({PROVIDERS[account.provider].name})" for account in accounts)
             raise SignInError(
                 f"no account {address!r} is signed in: "
-                + (f"the accounts are {signed}" if signed else "the owner signs one in on Settings › Connectors"),
+                + (f"the accounts are {signed}" if signed else "the owner signs one in on Settings › Connect apps"),
                 {"accounts": len(accounts)},
             )
         return found
@@ -457,14 +457,14 @@ class Accounts:
             tokens: Tokens | None = await self._keychain.read(provider.id, address)
             if tokens is None:
                 raise SignInError(
-                    f"this account is not signed in to {provider.name}: sign in in Settings › Connectors",
+                    f"this account is not signed in to {provider.name}: sign in in Settings › Connect apps",
                     {"provider": provider.id},
                 )
             if tokens.expires_at - _REFRESH_MARGIN_S > time.time():
                 return tokens.access_token
             if tokens.refresh_token is None:
                 raise SignInError(
-                    f"{provider.name} gave no way to stay signed in: sign in again in Settings › Connectors",
+                    f"{provider.name} gave no way to stay signed in: sign in again in Settings › Connect apps",
                     {"provider": provider.id},
                 )
             fresh: Tokens = await self._refresh(provider, tokens.refresh_token)
@@ -480,7 +480,7 @@ class Accounts:
             tokens: Tokens | None = await self._keychain.read(provider.id, address)
             if tokens is None:
                 raise SignInError(
-                    f"this account is not signed in to {provider.name}: sign in in Settings › Connectors",
+                    f"this account is not signed in to {provider.name}: sign in in Settings › Connect apps",
                     {"provider": provider.id},
                 )
             if tokens.access_token != refused:
@@ -488,7 +488,7 @@ class Accounts:
             if tokens.refresh_token is None:
                 raise SignInError(
                     f"{provider.name} turned the sign-in away and gave no way to stay signed in: sign in again in "
-                    "Settings › Connectors",
+                    "Settings › Connect apps",
                     {"provider": provider.id},
                 )
             fresh: Tokens = await self._refresh(provider, tokens.refresh_token)

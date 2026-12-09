@@ -2,7 +2,8 @@ import XCTest
 
 /// No dead control in Settings (the lead's order of 2026-11-25): every row of the Settings tab is tapped, and on each
 /// native page every button, switch and menu of the page; a tap after which nothing on screen changed (no page, sheet,
-/// dialog, menu or value) fails the test with the control's name. Runs on the fixture daemon (`settings-home`).
+/// dialog, menu or value) fails the test with the control's name. Runs on the fixture daemon (`settings-home`), with
+/// developer mode on (item 3020), so that every page and control shows.
 @MainActor
 final class SettingsControlsUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -10,7 +11,7 @@ final class SettingsControlsUITests: XCTestCase {
     override func setUp() async throws {
         continueAfterFailure = true
         app = XCUIApplication()
-        app.launchArguments = ["-DotNextScene", "settings-home", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-developerMode", "YES", "-DotNextScene", "settings-home", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
     }
@@ -145,7 +146,7 @@ final class SettingsControlsUITests: XCTestCase {
         // Each row of the settings sheet (PLAN §27) and the title of its page; the pages Access holds through its rows
         // (item 2649), "Access" before the row's name.
         let pages: [(String, String)] = [
-            ("Access › Devices", "This Mac"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
+            ("Access › Devices", "Devices"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
             ("AI services", "AI services"), ("Scheduled tasks", "Scheduled tasks"), ("Access › How Dot asks", "Rules"),
             ("Access › Memory", "Memory"), ("Agents", "Agents"), ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]
@@ -159,8 +160,9 @@ final class SettingsControlsUITests: XCTestCase {
             }
             XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5), "page \(page)")
             sleep(2)
-            // A field is typed into, not tapped; Copy of the address is a context menu.
-            for control in controls(skipping: []) where !tapChanges(control, on: page) {
+            // A field is typed into, not tapped; Copy of the address is a context menu. Developer mode (item 3020) stays
+            // on: switched off, the later pages it lists would be gone; SettingsUITests checks that it switches.
+            for control in controls(skipping: []) where !control.hasPrefix("Developer mode") && !tapChanges(control, on: page) {
                 dead.append("\(page) › \(control)")
             }
             for item in app.navigationBars[page].buttons.allElementsBoundByIndex.dropFirst() where item.isHittable {

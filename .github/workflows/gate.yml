@@ -308,6 +308,11 @@ jobs:
       # Node is a development requirement only; nothing of Dot needs it to run.
       - name: Interface checks
         run: npm run check
+      - name: Build and verify the packaged web interface
+        run: |
+          npm run build:web
+          uv build --wheel --out-dir "$RUNNER_TEMP/web-wheel"
+          python3 scripts/check_web_wheel.py --manifest src/dotagent/server/static/bundle/assets.json "$RUNNER_TEMP"/web-wheel/*.whl
   # Which test files run, dealt to shards of the `tests` matrix (item 2740, scripts/test_impact.py). A pull request
   # runs the test files its change can reach, read from the map main's last full run left in the Actions cache
   # (`impact-map` below): a test file whose tests ran code of, or read, a changed file, and every test file it changes.

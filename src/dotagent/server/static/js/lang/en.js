@@ -5,6 +5,20 @@ import { EN_APP } from "./en-app.js";
 import { EN_VIEWS } from "./en-views.js";
 
 const CORE = {
+  // The status word under Dot's name in a chat's bar (mascot.js, item 3009).
+  "mascot.thinking": "💭 Thinking",
+  "mascot.searching": "🔎 Searching",
+  "mascot.reading": "📖 Reading",
+  "mascot.writing": "✍️ Writing",
+  "mascot.drawing": "🎨 Drawing",
+  "mascot.browsing": "🌐 Browsing",
+  "mascot.usingTheMac": "🖥️ Using the Mac",
+  "mascot.planning": "📅 Planning",
+  "mascot.remembering": "🧠 Remembering",
+  "mascot.withAHelper": "🤝 With a helper",
+  "mascot.waitingForYou": "🙋 Waiting for you",
+  "mascot.stopping": "✋ Stopping",
+  "mascot.working": "⚙️ Working",
   // The line of what a run does now (workstatus.js).
   "work.typing": "Typing",
   "work.thinking": "Thinking",
@@ -239,7 +253,7 @@ const CORE = {
   "botWriter.writing": "Writing the instructions…",
   "botWriter.readBeforeSaving": "Read and edit them, then save.",
   "botWriter.someStepsLackACheck": "Some steps lack a check or the failures table is missing: edit them or write again.",
-  "run.allChats": "All chats",
+  "run.backToChat": "Back to Chat",
   "run.lastGone": "The chat that was open last is gone, so Dot opened a new one.",
   "run.gone": "That chat is no longer here, so Dot opened a new one.",
   "run.mainTask": "Main task",
@@ -1096,9 +1110,9 @@ const CORE = {
   "signin.code": "Sign-in code",
   "signin.key": "Access key",
   "signin.signIn": "Sign in",
-  "signin.phoneIntro": "On your Mac, open Dot, go to Settings › Phone and choose Show code. Then type the code here.",
+  "signin.phoneIntro": "On your Mac, open Dot, go to Settings › Devices and choose Show code. Then type the code here.",
   "signin.macIntro": "You are on the Mac Dot runs on. Open the Dot app, which signs you in, or use the access key or Terminal, further down.",
-  "signin.macPhone": "A sign-in code is for pairing a phone: in Dot, go to Settings › Phone and choose Show code. It works here too.",
+  "signin.macPhone": "A sign-in code is for pairing a phone: in Dot, go to Settings › Devices and choose Show code. It works here too.",
   "signin.other": "Other ways to sign in",
   "signin.keyHint": "If you have Dot's access key, paste it here:",
   "signin.withKey": "Sign in with the key",
@@ -1106,7 +1120,7 @@ const CORE = {
   "signin.terminalOpen": "On your Mac, this command in Terminal opens this page already signed in:",
   "signin.terminalUrl": "Or it prints the address, with the key in it:",
   "signin.terminalVenv": "If Terminal does not find dotx, run this from the project folder:",
-  "signin.keyLost": "Dot did not accept the access key this browser had saved. Get a new sign-in code in Settings › Phone and type it here.",
+  "signin.keyLost": "Dot did not accept the access key this browser had saved. Get a new sign-in code in Settings › Devices and type it here.",
   "signin.keyLostMac": "Dot did not accept the access key this browser had saved. Open the Dot app, or use the access key or Terminal further down.",
   "signin.keyRefused": "Dot did not accept that access key. Check it and try again.",
   // Settings › General's choice of language (views/system.js).

@@ -772,10 +772,12 @@ SHOWN_NAME: str = r"^[^\x00-\x1f\x7f]*$"
 
 class AssistantConfig(FrozenModel):
     """Who Dot is to its owner (item 420): the name the owner calls it by and the owner's own name (empty: the first
-    name of their account on this Mac)."""
+    name of their account on this Mac); and whether the web and the phone show the technical controls too
+    (``developer_mode``, item 3020)."""
 
     name: str = Field(min_length=1, max_length=24, pattern=SHOWN_NAME)
     owner: str = Field(max_length=40, pattern=SHOWN_NAME)
+    developer_mode: bool
 
 
 class SnapshotsConfig(FrozenModel):
@@ -1095,7 +1097,7 @@ class McpServerConfig(FrozenModel):
     Values of ``env`` and ``headers`` may refer to secrets as ``${NAME}``; they are looked up like API keys
     (environment, ``.env``, Keychain). ``allow`` lists the server's tools to offer to the model (empty: all of them, up
     to a limit). ``oauth`` says that a server at a URL is signed in to as MCP's authorization asks, on Settings ›
-    Connectors (item 279): Dot then sends the access token it keeps for the server and renews it. ``cwd`` is the
+    Connect apps (item 279): Dot then sends the access token it keeps for the server and renews it. ``cwd`` is the
     folder a server Dot starts (a ``command``) starts in, a whole path; the workspace when it names none (item 637). The
     web-research server that comes with Dot starts in its own data folder, where a run cannot write, so that no file
     a run leaves in the workspace runs in it or in a program it starts. ``description`` is what

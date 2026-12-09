@@ -1,0 +1,217 @@
+"""Dot's mascot (item 3009): the owner's plush character in the middle of a chat's bar, with Dot's name and a status
+word under it, shows what Dot does now, and three dots in Dot's bubble stand under the conversation while it works. A
+real run of a scripted model whose command takes twenty seconds (so that a slow runner opens the page while it runs),
+in Chrome: the mascot works ("⚙️ Working") while the command runs and breathes while it does, is done with no word once
+the answer is in, listens while the owner writes, stands still with reduced motion, and is gone with Settings ›
+General › Chat › Show Dot in chats off, the bar's breadcrumb back in its place."""
+
+import asyncio
+import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import pytest
+from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+
+from dotagent.agent.manager import RunManager
+from dotagent.config import load_config
+from dotagent.core.paths import ensure_layout
+from dotagent.evals.runner import SCRIPTED_MODEL
+from dotagent.evals.scripted import ScriptedProvider
+from dotagent.evals.types import ScriptedCall, ScriptedTurn
+from dotagent.llm.router import parse_model_ref
+from dotagent.runtime import Runtime, build_runtime, close_runtime
+from dotagent.server.app import create_app
+from dotagent.server.context import ServerContext
+from dotagent.server.daemon import DotServer, bind_listener, serving_config
+from dotagent.server.links import ui_url
+from dotagent.store.models import RunRecord
+from dotagent.tools.meta import FINISH_TOOL
+
+pytestmark = [pytest.mark.browser, pytest.mark.asyncio]
+
+TOKEN: str = "mascot-token"
+_PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
+_TURNS: tuple[ScriptedTurn, ...] = (
+    ScriptedTurn(text="Listing it now.", calls=(ScriptedCall(tool="shell", arguments={"command": "sleep 20"}),)),
+    ScriptedTurn(text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Done.", "success": True}),)),
+)
+_MASCOT: str = "[data-testid='dot-mascot']"
+
+
+@pytest.fixture
+def own_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    home: Path = tmp_path / "home"
+    monkeypatch.setenv("DOT_HOME", str(home))
+    monkeypatch.setenv("DOT_CHROME_DIR", str(tmp_path / "chrome"))
+    ensure_layout()
+    return home
+
+
+@asynccontextmanager
+async def _served(home: Path) -> AsyncIterator[tuple[RunManager, str, int]]:
+    """A daemon whose scripted model runs a command of a few seconds, then answers: its manager, address and port."""
+    (home / "config.toml").write_text(
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
+        encoding="utf-8",
+    )
+    runtime: Runtime = await build_runtime(load_config(home / "config.toml"))
+    await runtime.router.register(_PROVIDER, ScriptedProvider(_PROVIDER, list(_TURNS)))
+    manager: RunManager = RunManager(runtime)
+    try:
+        stopping: asyncio.Event = asyncio.Event()
+        listener = bind_listener("127.0.0.1", 0)
+        port: int = listener.getsockname()[1]
+        context: ServerContext = ServerContext(
+            runtime=runtime,
+            manager=manager,
+            scheduler=None,
+            token=TOKEN,
+            host="127.0.0.1",
+            port=port,
+            started_at=time.time(),
+            stopping=stopping,
+        )
+        server: DotServer = DotServer(serving_config(create_app(context)), stopping)
+        serving: asyncio.Task[None] = asyncio.create_task(server.serve(sockets=[listener]))
+        while not server.started:
+            assert not serving.done(), "the server stopped while starting"
+            await asyncio.sleep(0.05)
+        try:
+            yield manager, f"http://127.0.0.1:{port}", port
+        finally:
+            server.should_exit = True
+            stopping.set()
+            await serving
+    finally:
+        await manager.shutdown()
+        await close_runtime(runtime)
+
+
+async def _open(
+    browser: Browser, port: int, address: str, run_id: str, width: int, *, show_mascot: bool = True
+) -> Page:
+    # A desktop's 1280x900 or a phone's 390x844 (the owner's rule of 2026-11-27: phone and desktop move together).
+    page: Page = await browser.new_page(
+        viewport={"width": width, "height": 844 if width < 600 else 900}, reduced_motion="no-preference"
+    )
+    await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+    if not show_mascot:
+        await page.add_init_script("localStorage.setItem('dot.mascot', 'hidden')")
+    await page.goto(ui_url("127.0.0.1", port, TOKEN))
+    await page.goto(f"{address}/#/runs/{run_id}")
+    return page
+
+
+async def _animation(mascot: Locator) -> str:
+    return await mascot.evaluate("(node) => getComputedStyle(node).animationName")
+
+
+async def test_the_mascot_follows_the_run_from_work_to_done(own_home: Path, tmp_path: Path) -> None:
+    async with _served(own_home) as (manager, address, port):
+        run: RunRecord = await manager.start(
+            "List the folder slowly",
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            "test",
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(headless=True)
+            try:
+                page: Page = await _open(browser, port, address, run.id, 390)
+                mascot: Locator = page.locator(f".stagebar {_MASCOT}")
+                status: Locator = page.locator(".stagebar [data-testid='mascot-status']")
+                typing: Locator = page.locator("[data-testid='typing-bubble']")
+                # The command runs: the mascot works in the bar's middle, centred over Dot's name and its status
+                # word, its own picture in sight and the others not, and it moves (a bob on the compositor),
+                # decoration to a screen reader; the typing bubble stands under the conversation, and the live line
+                # stays.
+                await expect(mascot).to_have_attribute("data-state", "working", timeout=30_000)
+                await expect(mascot).to_have_attribute("aria-hidden", "true")
+                await expect(status).to_have_text("⚙️ Working")
+                await expect(page.locator(".stagebar .mascot-name")).to_have_text("Dot")
+                await expect(typing).to_be_visible()
+                await expect(page.locator(".dock .btn.send")).to_have_attribute("aria-label", "Stop")
+                pose: Locator = mascot.locator("[data-pose='working']")
+                await expect(pose).to_have_css("opacity", "1")
+                await expect(mascot.locator("[data-pose='done']")).to_have_css("opacity", "0")
+                assert await pose.evaluate("(image) => image.complete && image.naturalWidth") == 144
+                box = await mascot.bounding_box()
+                bar = await page.locator(".stagebar").bounding_box()
+                # Its breath scales it by a few hundredths, so the box is read to the pixel.
+                assert (
+                    box is not None and bar is not None and round(box["width"]) == 40 and round(box["height"]) == 40
+                ), box
+                assert abs(box["x"] + box["width"] / 2 - bar["width"] / 2) <= 1, (box, bar)
+                assert await _animation(mascot) == "mascot-bob"
+                await page.screenshot(path=str(tmp_path / "mascot-working.png"))
+                # With the system's reduced motion it is still and changes at once.
+                await page.emulate_media(reduced_motion="reduce")
+                assert await _animation(mascot) == "none"
+                await page.emulate_media(reduced_motion="no-preference")
+                async with asyncio.timeout(60):
+                    assert (await manager.wait(run.id)).status == "done"
+                # The answer is in: done, with no word and no typing bubble.
+                await expect(page.locator(".answer .prose")).to_have_text("Done.")
+                await expect(mascot).to_have_attribute("data-state", "done")
+                await expect(mascot.locator("[data-pose='done']")).to_have_css("opacity", "1")
+                await expect(status).to_have_text("")
+                await expect(typing).to_be_hidden()
+                await page.screenshot(path=str(tmp_path / "mascot-done.png"))
+                # The owner writes: it listens; the box emptied, it is done again.
+                box_field: Locator = page.locator(".dock textarea")
+                await box_field.fill("One more thing")
+                await expect(mascot).to_have_attribute("data-state", "listening")
+                await box_field.fill("")
+                await expect(mascot).to_have_attribute("data-state", "done")
+                # Settings › General › Chat › Show Dot in chats off: no mascot, and the bar names the chat as before.
+                await page.evaluate("localStorage.setItem('dot.mascot', 'hidden')")
+                await page.reload()
+                await expect(page.locator(".answer .prose")).to_have_text("Done.")
+                await expect(page.locator(".stage-name")).to_have_text("Dot")
+                await expect(page.locator(_MASCOT)).to_have_count(0)
+                await expect(page.locator(".stagebar[data-centred]")).to_have_count(0)
+            finally:
+                await browser.close()
+
+
+async def test_turning_off_the_mascot_keeps_work_without_the_second_typing_indicator(own_home: Path) -> None:
+    async with _served(own_home) as (manager, address, port):
+        run: RunRecord = await manager.start(
+            "List the folder quietly",
+            "task",
+            SCRIPTED_MODEL,
+            None,
+            "test",
+            None,
+            None,
+            "standard",
+            None,
+            "yolo",
+            False,
+            (),
+        )
+        async with async_playwright() as playwright:
+            browser: Browser = await playwright.chromium.launch(headless=True)
+            try:
+                for width in (390, 1280):
+                    page: Page = await _open(browser, port, address, run.id, width, show_mascot=False)
+                    work: Locator = page.locator(".work-status[data-state='working']")
+                    await expect(work).to_be_visible(timeout=15_000)
+                    await expect(page.locator(_MASCOT)).to_have_count(0)
+                    await expect(page.get_by_test_id("typing-bubble")).to_be_hidden()
+                    await expect(page.locator(".work-stop")).to_be_visible()
+                    await work.click()
+                    await expect(work).to_have_attribute("aria-expanded", "true")
+                    await page.close()
+            finally:
+                await browser.close()

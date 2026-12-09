@@ -75,7 +75,11 @@ class _Routing(ScriptedProvider):
 
 @asynccontextmanager
 async def _daemon(login_env: dict[str, str]) -> AsyncIterator[tuple[Runtime, RunManager, str]]:
-    config: AppConfig = eval_config(load_default_config())
+    base: AppConfig = eval_config(load_default_config())
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
+    config: AppConfig = base.model_copy(
+        update={"assistant": base.assistant.model_copy(update={"developer_mode": True})}
+    )
     runtime: Runtime = await open_runtime(config, login_env)
     try:
         await runtime.router.register(_PROVIDER, _Routing())
@@ -235,7 +239,7 @@ async def test_the_subagents_are_no_rows_of_the_conversation_and_the_task_says_i
             browser = await playwright.chromium.launch(headless=True)
             try:
                 page = await _open(browser, address, parent.id, 1280, "light", False)
-                await page.locator(".work-stop").click()
+                await page.locator(".dock .btn.send").click()
                 async with asyncio.timeout(WAIT_S):
                     await manager.wait(parent.id)
                     for helper in helpers:

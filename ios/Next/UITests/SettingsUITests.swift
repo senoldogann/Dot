@@ -1,11 +1,12 @@
 import XCTest
 
 /// Settings on the fixture daemon (wave N3): the search with synonyms, the hop diagnosis, a write the Mac refuses to a
-/// phone, a schedule paused with its switch.
+/// phone, a schedule paused with its switch. Developer mode is on (item 3020), so every page shows, but where a test says
+/// otherwise.
 final class SettingsUITests: XCTestCase {
     private func launch(_ scene: String) -> XCUIApplication {
         let app: XCUIApplication = XCUIApplication()
-        app.launchArguments = ["-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-developerMode", "YES", "-DotNextScene", scene, "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         return app
     }
@@ -68,7 +69,7 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(contacts.waitForExistence(timeout: 5))
         XCTAssertTrue(contacts.label.hasPrefix("Contacts, Connect,"), contacts.label)
         row("Mail").tap()
-        XCTAssertTrue(app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Settings › Connectors")).firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Settings › Connect apps")).firstMatch.waitForExistence(timeout: 5))
         let shot: XCTAttachment = XCTAttachment(screenshot: app.screenshot())
         shot.name = "access"
         shot.lifetime = .keepAlways
@@ -92,6 +93,21 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(plugins.isHittable)
         plugins.tap()
         XCTAssertTrue(app.navigationBars["Installed plugins"].waitForExistence(timeout: 5))
+    }
+
+    func testAddingAnAppByAddressExplainsWhereToFinishOnTheMac() {
+        let app: XCUIApplication = launch("settings-connect-apps")
+        XCTAssertTrue(app.navigationBars["Connect apps"].waitForExistence(timeout: 10))
+        let add: XCUIElement = app.buttons["connect.addByAddress"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(add.label.hasPrefix("Add an app on your Mac"), add.label)
+        add.tap()
+        let help: XCUIElement = app.alerts["Finish on your Mac"]
+        XCTAssertTrue(help.waitForExistence(timeout: 5))
+        XCTAssertTrue(help.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Settings › Connect apps › Add connected app")).firstMatch.exists)
+        XCTAssertEqual(help.textFields.count, 0)
+        help.buttons["Close"].tap()
+        XCTAssertTrue(add.isHittable)
     }
 
     func testSearchingApprovalsFindsPermissionsAndOpensIt() {
@@ -118,10 +134,10 @@ final class SettingsUITests: XCTestCase {
             seen.formUnion(app.scrollViews.firstMatch.buttons.allElementsBoundByIndex.map { $0.label })
             app.scrollViews.firstMatch.swipeUp()
         }
-        for gone in ["Permissions", "Dot's computer", "Memory", "Vault", "Installed plugins"] {
+        for gone in ["Permissions", "Dot's computer", "Memory", "Vault", "Installed plugins", "Skills"] {
             XCTAssertFalse(seen.contains { $0 == gone || $0.hasPrefix(gone + ",") }, "\(gone) has a row of its own: \(seen.sorted())")
         }
-        XCTAssertTrue(seen.contains { $0.hasPrefix("Skills") }, "the rows were read: \(seen.sorted())")
+        XCTAssertTrue(seen.contains { $0.hasPrefix("From other AI apps") }, "the rows were read: \(seen.sorted())")
     }
 
     func testSystemShowsHealthChecksAndConfirmsARestart() {
@@ -151,18 +167,49 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(restarted.waitForExistence(timeout: 5), "a confirmed restart says it reconnects, then that Dot is back")
     }
 
-    func testProblemsShowsTheBookAndLooksNow() {
-        let app: XCUIApplication = launch("settings-maintenance")
-        let problems: XCUIElement = app.buttons["Problems"].firstMatch
-        XCTAssertTrue(problems.waitForExistence(timeout: 10))
-        problems.tap()
-        let problem: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "A browser stopped responding")).firstMatch
-        XCTAssertTrue(problem.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Looks each night at 05:30"].exists)
-        XCTAssertTrue(app.staticTexts["Not looked yet"].exists, "the fixture's record has not been looked at")
-        app.buttons["Look now"].tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Last looked")).firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Not looked yet"].exists)
+    /// Developer mode (item 3020) is off at first: Settings lists no Health and version, and Maintenance keeps the updates
+    /// and the licences but not Diagnostics or Speed. Switched on in General, through the Mac, they are listed.
+    func testDeveloperModeListsTheTechnicalPagesOnlyWhileOn() {
+        let app: XCUIApplication = XCUIApplication()
+        app.launchArguments = ["-developerMode", "NO", "-DotNextScene", "settings-home", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 15))
+        func row(_ label: String) -> XCUIElement {
+            app.scrollViews.firstMatch.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")).firstMatch
+        }
+        func open(_ label: String) {
+            let target: XCUIElement = row(label)
+            for _ in 0..<8 where !(target.exists && target.isHittable) { app.scrollViews.firstMatch.swipeUp() }
+            target.tap()
+            XCTAssertTrue(app.navigationBars[label].waitForExistence(timeout: 5), label)
+        }
+        func back() {
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+        }
+
+        open("Maintenance")
+        XCTAssertTrue(app.staticTexts["Open source licences"].waitForExistence(timeout: 10), "the licences stay")
+        XCTAssertTrue(app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", "Continue after restart")).firstMatch.exists, "the updates stay")
+        for hidden in ["Diagnostics", "Speed"] { XCTAssertFalse(app.buttons[hidden].exists, "\(hidden) is developer mode's") }
+        XCTAssertFalse(app.staticTexts["This phone's performance"].exists)
+        back()
+        for _ in 0..<8 { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(row("Maintenance").exists)
+        XCTAssertFalse(row("Health and version").exists, "Health and version is developer mode's")
+
+        open("General")
+        let developer: XCUIElement = app.switches["general.developerMode"]
+        for _ in 0..<8 where !(developer.exists && developer.isHittable) { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertEqual(developer.value as? String, "0", "off at first")
+        developer.tap()
+        let on: XCTestExpectation = expectation(for: NSPredicate(format: "value == '1'"), evaluatedWith: developer)
+        XCTAssertEqual(XCTWaiter.wait(for: [on], timeout: 5), .completed, "the switch turned and the Mac took it")
+        back()
+        for _ in 0..<8 { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(row("Health and version").waitForExistence(timeout: 5), "listed once developer mode is on")
+        open("Maintenance")
+        XCTAssertTrue(app.buttons["Diagnostics"].waitForExistence(timeout: 10), "Maintenance lists Diagnostics")
     }
 
     func testInstalledPluginRevertAsksFirst() {
@@ -176,25 +223,6 @@ final class SettingsUITests: XCTestCase {
         revert.tap()
         let trash: XCUIElement = app.staticTexts["The updated version goes to the Trash."]
         XCTAssertTrue(trash.waitForExistence(timeout: 5))
-    }
-
-    func testDeletingALearnedSkillExplainsThatItsVersionsAreDeleted() {
-        let app: XCUIApplication = launch("settings-home")
-        let skills: XCUIElement = app.buttons["Skills"]
-        XCTAssertTrue(skills.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !skills.isHittable { app.scrollViews.firstMatch.swipeUp() }
-        skills.tap()
-        let skill: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "weekly-review")).firstMatch
-        XCTAssertTrue(skill.waitForExistence(timeout: 5))
-        skill.tap()
-        let delete: XCUIElement = app.buttons["Delete"].firstMatch
-        XCTAssertTrue(delete.waitForExistence(timeout: 5))
-        delete.tap()
-        let warning: XCUIElement = app.staticTexts["This permanently deletes the skill and its versions."]
-        XCTAssertTrue(warning.waitForExistence(timeout: 5))
-        dismissConfirmation(app)
-        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.navigationBars["weekly-review"].exists)
     }
 
     func testMaintenanceOpensAndFiltersAMaskedMacLog() {
@@ -466,7 +494,7 @@ final class SettingsUITests: XCTestCase {
     func testAKeysPageKeepsItsActionsReachableAtAX3() {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = [
-            "-DotNextScene", "settings-key", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-developerMode", "YES", "-DotNextScene", "settings-key", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXLarge",
         ]
         app.launch()

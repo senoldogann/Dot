@@ -72,10 +72,10 @@ it calls nothing, or nothing but finish, or folds them with the steps; before it
 folded once the step ended. Nothing is said that the run is not doing: while it writes a
 message the line is not there. A step that waits on something is said on a quiet line of its own in the line's place
 (item 1909, as Dot Next's `WaitingLine` draws it): the terminal's mark, “Waiting · pull request #554 is merged” and
-**Details**, which opens the run's Outcome in the side panel, while the work line stands aside. The run's **Stop** is a small
-button at the right end of whichever of the two shows (item 2950: the composer's send stays Send while a run works, and
-its box keeps its own words, "Message Dot"; the run's Stop is here, on its live status line, and `/stop` still stops it
-from the box); a delegated run's pill has its own. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
+**Details**, which opens the run's Outcome in the side panel, while the work line stands aside. Neither
+carries a Stop (item 2982, the owner's decision of 2026-12-09: the composer's send is the run's **Stop** while the run works and
+the box is empty, and the Send again as soon as there are words, which steer the run; the box keeps its own words, "Message
+Dot", and `/stop` still stops the run from the box); a delegated run's pill has its own Stop. Pressed, it shows every step of the chat again, and pressed again folds them back; once the run is
 over and took a step of its own, the line can stay as the fold of that work: “Worked for 2m 14s”, how long it took, with a
 chevron that points down once the steps are open (item 2662, as Dot Next folds a finished stretch of work; item 1904:
 the reading is how long, the steps a tap away), pressed to show the steps and again to fold them back. On the Mac it is
@@ -174,6 +174,26 @@ as it opens: the events it then puts in, its end among them, read none of them a
 chat take half a second to make). While a chat is read, its page shows three dots of Dot's yellow that rise in turn in
 the middle of the room (items 502 and 643), and only once the read has taken 300 ms, so a chat that opens at once
 flashes nothing; a screen reader is told the chat is opening, and with reduced motion the dots stand still.
+
+**Dot's mascot** (item 3009, the owner's asks of 2026-12-08 and 2026-12-09) stands in the middle of the header of a chat
+with Dot, on the web and in Dot Next alike: the plush character the owner chose, in six pictures of theirs
+(`static/mascot/<state>.webp`, the iPhone's `Mascot-<state>` images), in a round frame with the bot's name under it and,
+while a task works, a word of what it does under the name, in your language ("🔎 Searching", "✍️ Writing", "🎨 Drawing",
+"🙋 Waiting for you"; nothing once no task works). The word comes from what the live line knows: the kind of the
+newest call (a search, a page read, a file written, a picture generated, the browser, the desktop, a schedule, the
+memory, a helper), the model's turn and the run's waits. The picture follows the same: its model's turn (waiting to
+start, typing, thinking) is *thinking*, a call, words streaming or a helper at work *working*, a question or an approval
+that waits for you, or a desktop step that waits for you to leave the Mac, *waiting*; once no task works, words in the
+composer make it *listening*, a task that ended done *done*, one that ended waiting on your answer *waiting*, and
+anything else *idle*. The picture cross-fades in; while Dot is busy (thinking, working, listening) it breathes with
+transforms alone, *done* hops once and *waiting* nudges once as they come, and then each rests; nothing runs on a timer.
+With the system's reduced motion (and on the web with Settings › Appearance › *Faces that move* off) the picture changes
+at once and never moves; a screen reader hears the bot's name and the word, never the picture. While a task works and
+neither writes its answer nor waits, Dot's side of the transcript ends in a bubble of three typing dots. Settings ›
+General › Chat › **Show Dot in chats** on the web (kept in this browser as `dot.mascot`) and Settings › Chat ›
+**Show Dot in chats** in Dot Next turn off both the mascot and its extra typing bubble; the ordinary live work line
+and its steps stay. An agent's, a team's and a helper's chat keep their own header, as does a chat Dot Next opens from
+elsewhere (Activity, an agent's page), whose header names the chat. The setting is on until turned off.
 
 `finish` takes the `answer` and a `success` flag. The `answer` is the complete message the user reads (the findings, the
 figures or the text that was asked for, with the links to the sources), and it is the result of the run: the web UI
@@ -750,8 +770,8 @@ reminder, a resumed run) and, in goal mode, to the goal check.
 - The tasks on the pages and the phone (item 2013, slice 3): a chat with a lane lists its tasks over the composer,
   **Tasks**, the chat's own first (*This chat*), each with how it stands (*Working*, *Waits for you*, *Done*,
   *Stopped*, *Failed*), a **Stop** for one at work and **Open** for another than the page's; on a phone the capsule
-  says *2 tasks* and opens the same rows in a sheet. A task's own page draws no line of whose task it is. The run's Stop, at the right end of its live status line (item
-  2950; on the phone the live line's, item 2946), stops every task of a chat with tasks; a row's Stop stops its task alone. A
+  says *2 tasks* and opens the same rows in a sheet. A task's own page draws no line of whose task it is. The run's Stop, the composer's send over an empty box (item
+  2982), stops every task of a chat with tasks; a row's Stop stops its task alone. A
   message routed elsewhere is told in a toast (*Sent to <task>*, *Started a new task: <task>*, *Stopped every task*),
   with **Move** for a message queued in a task, a task's run its words started, or a new task: it offers the chat's
   other tasks and, but for a new task, **New task**. A message steered into a run already at work on its own task
@@ -817,7 +837,7 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   how often it asks again ("Loops every 30 minutes", "Loops every day at 10:00" for a schedule a run of it made, where it
   read `cron 0 10 * * *` before item 590) and when next, and, as well as the pencil, the play and the switch every
   schedule has, a **Stop repeating** (an ✕) that asks first and deletes the schedule (the task at work goes on; the
-  Stop on its live status line stops that). On a phone the panel is the **Task details** button's sheet. A rhythm a cron
+  composer's Stop, over an empty box, stops that). On a phone the panel is the **Task details** button's sheet. A rhythm a cron
   expression cannot keep exactly, or one shorter than `[scheduler] min_interval_s`, is refused (422); a new chat then
   starts nothing, nor when `[scheduler] max_schedules` are switched on already.
 - Files can go with a goal or a steering message (attach, drop or paste them in the web UI; at most 10 of 20 MB
@@ -1360,7 +1380,7 @@ the other cards (tables, choices, image galleries), and the channels draw none. 
 
 **Action cards (item 2941).** When a run needs something only you can do in Dot's own screens, it shows an action card
 instead of describing the steps: `show_cards` with `kind` `action`, an `action` of `connect_connector` (connect an app of
-Settings › Connectors), `choose_scope` (choose which tools of a connected app Dot may use) or `open_setting` (one of
+Settings › Connect apps), `choose_scope` (choose which tools of a connected app Dot may use) or `open_setting` (one of
 Access, Browser, Connectors, AI services or Scheduled tasks), and a `target`: the app's id in the Connectors list
 (`github`, `gmail`) or the setting's page. The run writes no label, line, icon or address, and an app or a setting that
 Dot's lists do not hold is refused. The web draws the card from those lists: the app's own icon, its name, a line of what
@@ -1546,7 +1566,7 @@ writes down what it was handed.
 ### Mail and calendars
 
 `mail_search`, `mail_read` and `calendar_events` (item 424) read your mail and calendars in the Google and Microsoft
-accounts you signed in on Settings › Connectors ([Accounts](extending.md#accounts-googles-and-microsofts-own-sign-in)),
+accounts you signed in on Settings › Connect apps ([Accounts](extending.md#accounts-googles-and-microsofts-own-sign-in)),
 through Gmail's, Google Calendar's and Microsoft Graph's own APIs, so that neither Mail, Outlook nor a browser has to be
 open. They are a run's only once an account is signed in: until then neither they nor their part of the prompt are in
 it. `account` is the address of one of the accounts: the run's prompt names them, says that they take no other
@@ -1584,7 +1604,7 @@ Only tasks and chats have the tool, in the `accounts` group (a research run's pr
 mailbox is made again only after a 429, the provider's word that it did not take it: after a 5xx or a lost connection it
 may have, and a second call could make the draft twice or send it twice, so the card says "Not sent" with "whether it
 took the call is not known" and you look in the Sent folder first. A sign-in reads only: a draft is made only in an
-account you allowed drafts and sending (Settings › Connectors › Accounts, on the Mac,
+account you allowed drafts and sending (Settings › Connect apps › Accounts, on the Mac,
 [Accounts](extending.md#accounts-googles-and-microsofts-own-sign-in)); another is refused before anything is asked of
 the mailbox, with that advice. The tests run against a stand-in of both APIs (`tests/smoke/test_mail_drafts.py`).
 Another address's email is still a `draft_message`.

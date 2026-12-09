@@ -80,9 +80,14 @@ struct ProfilePage: View {
 
 // MARK: General
 
-/// Settings › General: the language, timestamps, confirmations, and dictation. A message sent while a run works steers it
-/// (item 2946), so there is no follow-up choice.
+/// Settings › General: the language, timestamps, confirmations, dictation, and developer mode (item 3020), which the Mac
+/// keeps for the web and the phone alike. A message sent while a run works steers it (item 2946), so there is no
+/// follow-up choice.
 struct GeneralPage: View {
+    @Environment(AppModel.self) private var model: AppModel
+    /// Why developer mode could not be switched; the switch then shows the Mac's value again.
+    @State private var developerProblem: SettingsFailure?
+    @State private var switchingDeveloper: Bool = false
     @AppStorage(PrefKey.timestampFormat) private var timestampRaw: String = TimestampFormat.system.rawValue
     @AppStorage(PrefKey.confirmDelete) private var confirmDelete: Bool = true
     @AppStorage(PrefKey.dictationLanguage) private var dictationRaw: String = DictationLanguage.app.rawValue
@@ -121,6 +126,39 @@ struct GeneralPage: View {
                     RadioRow(title: language.title, description: nil, isSelected: dictationRaw == language.rawValue) { dictationRaw = language.rawValue }
                 }
             }
+            if let developerProblem {
+                FailureBanner(failure: developerProblem, macPlace: String(localized: "Settings › General", comment: "Where on the Mac: the General page"), retry: nil)
+            }
+            GroupedSection(header: String(localized: "Advanced", comment: "General section: developer mode (item 3020)"), footer: nil) {
+                ToggleRow(
+                    systemImage: "hammer", title: String(localized: "Developer mode", comment: "General: shows the technical controls too (item 3020)"),
+                    description: String(
+                        localized: "Shows the technical controls too: health and version details, Problems, Diagnostics, Speed, a task's cost and model, and a chat's mode, goal mode, plan first, reasoning and fast mode. Kept on your Mac, for the web and this iPhone alike.",
+                        comment: "General: what developer mode shows (item 3020)"),
+                    isOn: Binding(get: { model.developerMode }, set: { on in switchDeveloperMode(on) }))
+                    .disabled(switchingDeveloper)
+                    .accessibilityIdentifier("general.developerMode")
+            }
+        }
+        .task { await model.readDeveloperMode() }
+    }
+
+    /// Developer mode switched on the Mac (item 3020): the switch moves at once, then follows the Mac's answer; a
+    /// refusal puts it back and says why.
+    private func switchDeveloperMode(_ on: Bool) {
+        let before: Bool = model.developerMode
+        model.developerMode = on
+        Task {
+            switchingDeveloper = true
+            switch await model.write({ api throws(DaemonRequestError) in try await api.setDeveloperMode(on) }) {
+            case .success(let saved):
+                model.keep(saved)
+                developerProblem = nil
+            case .failure(let box):
+                model.developerMode = before
+                developerProblem = box.failure
+            }
+            switchingDeveloper = false
         }
     }
 
@@ -512,6 +550,7 @@ struct ChatSettingsPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @AppStorage(PrefKey.haptics) private var haptics: Bool = true
     @AppStorage(PrefKey.showSteps) private var showSteps: Bool = true
+    @AppStorage(PrefKey.showMascot) private var showMascot: Bool = true
     @State private var reactions: Loadable<ReactionsConfig> = .loading
     @State private var problem: SettingsFailure?
 
@@ -531,6 +570,11 @@ struct ChatSettingsPage: View {
                     description: String(localized: "Off: only the messages, and one line that says what Dot is doing. No step shows, while a task works or once it ended.", comment: "Description of the Show steps switch (item 1915)"),
                     isOn: $showSteps)
                 .accessibilityIdentifier("settings.showSteps")
+                ToggleRow(
+                    systemImage: "face.smiling", title: String(localized: "Show Dot in chats", comment: "Settings switch: Dot's mascot in the header of a chat with Dot (item 3009)"),
+                    description: String(localized: "Dot at the top of a chat with Dot, with a word of what it is doing: it thinks, works, listens while you write, waits for you and is glad when it is done.", comment: "Description of the Show Dot in chats switch (item 3009)"),
+                    isOn: $showMascot)
+                .accessibilityIdentifier("settings.showMascot")
             }
             if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Settings › General › Reactions", comment: "Where on the Mac: the reactions settings"), retry: nil) }
             LoadedPage(state: reactions, macPlace: String(localized: "Settings › General › Reactions", comment: "Where on the Mac: the reactions settings"), retry: { Task { await load() } }) { config in

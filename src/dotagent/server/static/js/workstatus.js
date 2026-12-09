@@ -28,13 +28,13 @@ import { icon } from "./icons.js";
 // is never the typing dots; a state that waits on the owner or for a stop is still — no "…" after its words and no
 // shimmer, which a phone drew forever (item 1932) — while the line otherwise ends on "…"; words in sight step the line
 // aside, as the phone's writing state draws none; and the step that waits on something says it on a quiet line of its own,
-// "Waiting · <on what>" with the terminal's mark and Details (Dot Next's `WaitingLine`). The run's Stop stands beside either line (`stop`, item 2950). Once the run is over, the line is the fold of its work — "Worked for 2m 14s",
+// "Waiting · <on what>" with the terminal's mark and Details (Dot Next's `WaitingLine`). Stop is the composer's alone on both (item 2982): nothing stands beside the line. Once the run is over, the line is the fold of its work — "Worked for 2m 14s",
 // which a press opens on the steps and a second folds back (`WorkFoldView`).
 
 import { clip, el, setText } from "./dom.js";
 import { t } from "./i18n.js";
 import { shortTitle } from "./routinewords.js";
-import { callKind, describeArguments, endWaitButton, narrates, stepKind } from "./tools.js";
+import { callKind, describeArguments, endWaitButton, GENERATED_PICTURE_TOOL, narrates, stepKind } from "./tools.js";
 
 // The words for each kind of work (tools.js callKind): one phrase each, which stays while the same work goes on.
 /** @type {Record<string, import("./i18n.js").WordKey>} */
@@ -157,6 +157,20 @@ function hostOf(address) {
   }
 }
 
+/** What a run does now, in one word (Dot's mascot follows it, item 3009): "over" once it is not at work; else a state
+ * that is not its own work ("stopping", "queued", "waiting" for the owner, "away" until the owner leaves the Mac), or
+ * "writing" while its words stream in sight, or the kind of its work (`PHRASES`: "typing" while it waits for its model,
+ * "thinking", "command", "read", ...). Pure. */
+export function lineActivity(working, state, writing, kind) {
+  if (!working) {
+    return "over";
+  }
+  if (state !== "") {
+    return state;
+  }
+  return writing ? "writing" : kind;
+}
+
 /** Whether the chat shows the messages alone ("Messages only", item 1976, or a chat's own Show steps off): no step of
  * any kind then (item 2128). Read from the page, which holds the chat's choice while it is open. */
 function messagesOnly() {
@@ -174,8 +188,10 @@ function messagesOnly() {
  * when the reader presses the waiting line's Details (the run's own details, as the phone's WaitingLine opens them).
  * `showTime()` says whether a finished run keeps its line, "Worked for 2m 14s" (Settings › General › Chat › Show working
  * time); without it the line is gone once the run is over, and the steps stay in the answer's foot.
+ * `onActivity(activity)` is told what the run does now, in one word, each time that changes (`lineActivity`): Dot's
+ * mascot follows it (item 3009); a line with no mascot leaves it out.
  */
-export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, onDetails = () => undefined, onStop = null, showTime = () => false, face, startedAt }) {
+export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, onDetails = () => undefined, showTime = () => false, onActivity = /** @type {(activity: string) => void} */ (() => undefined), face, startedAt }) {
   let words = el("span", { class: "work-status-words" });
   const more = el("span", { class: "work-status-more" });
   // How long the run has worked, beside its words: run.css shows it with "Messages only" (item 1976), as a chat with a
@@ -197,19 +213,9 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     more,
   );
   const announcer = el("div", { class: "visually-hidden", role: "status" });
-  // The run's Stop (item 2950, the owner's decision of 2026-12-08: the composer's send stays Send while the run works):
-  // a button at the right end of the line, a sibling of it, as a button holds no button. It shows while the run works
-  // and has not been stopped, also where the line itself stands aside (words streaming, an ask, "Every step"), and a
-  // delegated run, whose pill has its own Stop, is given none.
-  const stop = el(
-    "button",
-    { class: "work-stop", type: "button", title: t("composer.stopHint"), "aria-label": t("composer.stopHint"), hidden: true, onclick: () => onStop?.() },
-    icon("stop"),
-    el("span", null, t("composer.stop")),
-  );
   // The line of a step that waits on something (item 1909, as Dot Next's WaitingLine): the terminal's mark, what it waits
-  // on and Details. The work line stands aside while it shows, as the phone draws one or the other, and the run's
-  // Stop (`stop`) stands beside either.
+  // on and Details. The work line stands aside while it shows, as the phone draws one or the other, and Stop is the
+  // composer's alone (item 2982).
   const waitingWords = el("span", { class: "work-waiting-words" });
   // A wait_until at work ends at the owner's X (item 2754), as its row's X ends it with every step shown.
   const endWait = endWaitButton(rootRunId);
@@ -254,6 +260,8 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   let summary = "";
   // The state last said to a screen reader, so that each is said once.
   let said = "";
+  // What the run does now, in the one word last told to `onActivity`.
+  let toldActivity = "";
 
   /** The state the run is in, of those a reader is told of: "" while it is at work, whose words are the line's. */
   function state() {
@@ -404,12 +412,6 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     // A finished run's line is its working time, "Worked for 2m 14s": shown only where Settings › General › Chat says so.
     const fold = !working && worked && showTime();
     put("data-state", working ? (writing && now === "" ? "quiet" : "working") : "over");
-    // Written only on a change, as the line is painted at every event of a streaming run.
-    const stoppable = working && !halting && onStop !== null;
-    if (stop.hidden === stoppable) {
-      stop.hidden = !stoppable;
-    }
-    put("data-stoppable", onStop === null ? "false" : "true");
     put("data-kind", folds ? "steps" : now === "" ? kind : now);
     // A still state says its words once, with no "…" after them (Dot Next's workLineMoves).
     put("data-move", moves(now) ? "" : "none");
@@ -442,6 +444,11 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     put("title", toggleWords);
     paintWaiting();
     announce();
+    const activity = lineActivity(working, now, writing, kind);
+    if (activity !== toldActivity) {
+      toldActivity = activity;
+      onActivity(activity);
+    }
   }
 
   function become(next, agent, about) {
@@ -522,7 +529,9 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
         become("helper", agent, "");
         return;
       }
-      const next = callKind(data.tool);
+      // A picture made is drawing (item 3009: the mascot's status word). `PHRASES` has no `draw` on purpose: the line
+      // says it as any other call, through `PHRASES.other`.
+      const next = data.tool === GENERATED_PICTURE_TOOL ? "draw" : callKind(data.tool);
       const about = describeArguments(data.args).trim();
       become(next, "", Object.hasOwn(DETAILED, next) && about !== "" ? DETAILED[next](about) : "");
     } else if (record.kind === "work_words") {
@@ -579,7 +588,6 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   return {
     element,
     waiting: waitingLine,
-    stop,
     announcer,
     push,
     setActive,

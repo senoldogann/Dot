@@ -263,7 +263,7 @@ run needs, sent where the configuration points:
   [Settings › Plugins](extending.md#settings--plugins)).
 - **To GitHub, each night, for the plugins proposed to you: the requests of the look (item 711).** The catalogues of
   Anthropic's marketplaces, what GitHub says of a repository, its topics' search and the archive of a pinned commit,
-  with the token of Settings › Connectors when there is one; nothing of yours is in them. What a plugin's skills say
+  with the token of Settings › Connect apps when there is one; nothing of yours is in them. What a plugin's skills say
   (each `SKILL.md` and the text of its scripts and other files) goes to the main model (`[models] main`, the
   provider your runs already use) as a stranger's text in a fence, never as instructions, with five of the goals you
   gave Dot lately so that it writes in your language; no plugin is installed without your click (see [the nightly
@@ -324,10 +324,10 @@ payment's card only with a proof that you gave it yourself, judged in `ApprovalB
   uses only after Face ID or Touch ID, with no passcode to fall back on, and which never leaves the phone; the phone
   registered its public key with its own key (`POST /api/phone/payment-key`);
 - in the web UI, a passkey of the device (WebAuthn, ES256, user verification required: Touch ID, Face ID, the device's
-  PIN) signs the card's own challenge. A passkey is added in Settings › Phone (`POST /api/payments/passkeys`) and
+  PIN) signs the card's own challenge. A passkey is added in Settings › Devices (`POST /api/payments/passkeys`) and
   answers nothing until a paired iPhone confirms it after Face ID (`POST /api/payments/passkeys/{id}/confirm`), so one a
   task made with the installation's token approves nothing. Passkeys need a secure page with a name: Dot at its
-  Tailscale name or at `localhost`, not at an address of numbers: at one (Dot.app loads `127.0.0.1`), Settings › Phone
+  Tailscale name or at `localhost`, not at an address of numbers: at one (Dot.app loads `127.0.0.1`), Settings › Devices
   offers no **Add a passkey** and says to open Dot at its Tailscale name, and a payment's Allow says to approve it in
   Dot Next (item 2379).
 
@@ -368,7 +368,7 @@ reads nor writes; removing a phone removes its key and the passkeys it confirmed
 **Who adds a Face ID key, and what this does not bound** (item 2342, the independent security review of item 2339). The
 installation's token pairs a phone, so a phone's key is no proof of you. Only the first Face ID key ever is trusted on
 first use (on a Dot where no phone's Face ID key was registered yet, a task with the installation's token can be
-that first one: Dot Next registers its key each time it starts, so open it once after updating, and Settings › Phone
+that first one: Dot Next registers its key each time it starts, so open it once after updating, and Settings › Devices
 lists the phones that approve payments, where one you do not know stands out); every later one, from a new device or a phone whose Face ID changed, waits until a phone that already
 approves payments approves it with Face ID in Dot Next › This Mac, and the phones that approve payments are told. The
 trust on first use never opens again, a removed phone's key included; if you lose every phone, remove
@@ -1013,7 +1013,7 @@ checks hold for such a run, and neither asks you:
   seconds after the eye of Settings › Vault showed a secret (item 621), which `desktop_snapshot` and `desktop_read`
   read no more than a password manager's then; their secure fields are not masked.
 - A login of your 1Password is filled by Dot, never by the run's model (item 493). Once you connect 1Password
-  (Settings › Connectors › 1Password: a vault "Shared with Dot" and a service account that only reads it, or a service
+  (Settings › Connect apps › 1Password: a vault "Shared with Dot" and a service account that only reads it, or a service
   account token of yours), a run sees the logins' titles and websites (`browser_logins`) and names one with the refs
   of its fields (`browser_fill_login`); the daemon reads the values with `op`, 1Password's command line, and types them
   itself:
@@ -1370,7 +1370,7 @@ checks hold for such a run, and neither asks you:
   with Dot (`web-research`, item 583), the folder the daemon builds the program that writes your recordings down in and
   runs it from (`voice`, item 626), its skills (with the
   `[skills] dirs` and `[plugins] dirs` folders, and the copies of the skills you added from other agents), Dot's records
-  of the MCP servers you added from other agents and on Settings › Connectors, the home of the OpenCode server it starts,
+  of the MCP servers you added from other agents and on Settings › Connect apps, the home of the OpenCode server it starts,
   the playbooks (its saved skills) and the file of its emergency stop. The file tools ask you before they write there
   (`self_change`, item 398), in every approval mode but `yolo`, and neither the main model nor a rule of yours answers
   in your place; OpenCode's own agent, which writes past the journal `dotx undo` reads, is refused, and so is a line

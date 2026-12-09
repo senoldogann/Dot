@@ -1,17 +1,10 @@
 // The marks things wear wherever they are listed (item 477): a service's mark on its Customize tile and on a server of
 // it in the composer's menus, the plug on a service with no mark of its own (item 542), Dot's own icon on a server of
-// no service (item 581), and a skill's on its Customize card and in the slash menu. The pages draw them from here, so
-// that a mark is the same in both places.
+// no service (item 581). Keep the marks consistent wherever connected apps appear.
 
 import { el } from "./dom.js";
 import { icon } from "./icons.js";
 import { drawInked } from "./inked.js";
-
-/** The mark of an imported skill, Dot's copy of another agent's (item 165), and of a skill Dot learned. */
-export const IMPORTED_SKILL_MARK = "download";
-export const LEARNED_SKILL_MARK = "brain";
-// The source of a skill Dot learned, as the catalogue names it (skills/catalog.py).
-const LEARNED_SOURCE = "learned";
 
 // Dot's own icon (item 581), which a server of no service wears: web-research, which comes with Dot, and the servers
 // added by hand. A service of the catalogue keeps its own mark, or the plug: its name is no one else's to draw.
@@ -51,16 +44,4 @@ export function markTile(node, mark) {
   if (wearsDot(mark)) {
     node.dataset.icon = "dot";
   }
-}
-
-/** The icon a skill of the palette wears, as its Customize card does: a learned one's, an imported one's, else its own
- * (item 408; a palette of an older daemon names none). */
-export function skillMark(skill) {
-  if (skill.source === LEARNED_SOURCE) {
-    return LEARNED_SKILL_MARK;
-  }
-  if (skill.imported === true) {
-    return IMPORTED_SKILL_MARK;
-  }
-  return skill.icon ?? "sparkles";
 }

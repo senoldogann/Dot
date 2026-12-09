@@ -732,14 +732,18 @@ async def live_memories(
     return LiveNotes(records=tuple(taken), left_out=len(fresh) - len(taken))
 
 
-async def update_memory_note(index: MemoryIndex, memory_id: str, content: str, tags: Sequence[str]) -> MemoryRecord:
+async def update_memory_note(
+    index: MemoryIndex, memory_id: str, content: str, tags: Sequence[str], *, seen_at: float | None = None
+) -> MemoryRecord:
     """The user's rewrite of a note in place (text and tags): it keeps its id, its author and its use count and is
     embedded again. The user vouches for the text they saved, so a note saved while reading outside content no longer
     counts as such, and goes back among the notes a run starts with (item 384). A run that wrote the note is handed
     the correction at its next step; the author stays the run."""
     existing: MemoryRecord = await index.store.get_memory(memory_id)
     text, vector = await _embedded(index, content)
-    return await index.store.update_memory_vouched(memory_id, text, normalize_tags(tags), vector, existing.source_run)
+    return await index.store.update_memory_vouched(
+        memory_id, text, normalize_tags(tags), vector, existing.source_run, seen_at=seen_at
+    )
 
 
 # The kinds of the notes about the owner that Settings › Memory's "What Dot knows about you" lists, in its order.
@@ -845,9 +849,9 @@ async def _embedded(index: MemoryIndex, content: str) -> tuple[str, Vector | Non
         return text, None
 
 
-async def forget_memory(index: MemoryIndex, memory_id: str) -> MemoryRecord:
+async def forget_memory(index: MemoryIndex, memory_id: str, *, seen_at: float | None = None) -> MemoryRecord:
     """Forget a note, whoever asks (the owner on the Memory page or with ``dotx memory forget``, a run with
     ``memory`` (action forget)): it goes to the trash, whole, for ``[memory] trash_days`` (item 584), from which the
     owner can bring it back (:func:`dotagent.memory.lifecycle.restore_note`). Returns the note. An unknown id is an
     error."""
-    return await index.store.trash_memory(memory_id, time.time())
+    return await index.store.trash_memory(memory_id, time.time(), seen_at=seen_at)

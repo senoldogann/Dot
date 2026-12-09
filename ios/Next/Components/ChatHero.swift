@@ -1,3 +1,4 @@
+import DotEngine
 import SwiftUI
 
 /// The head of a chat with one speaker (item 2997, the owner's ask of 2026-12-09): the face of whom the chat is with, round and

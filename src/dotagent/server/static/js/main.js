@@ -12,7 +12,7 @@ import { applyStoredAppIcon, currentAppIcon, onAppIconChange } from "./appicon.j
 import { forgetSentPictures } from "./attachments.js";
 import { reportDismissed, setPageTitle, watchAttention } from "./attention.js";
 import { createLeaveGuard } from "./leaveguard.js";
-import { endCallOnTheWay } from "./talk.js";
+import { endCallOnTheWay } from "./talkcarry.js";
 import { loadMacVoice } from "./macvoice.js";
 import { wireConversationCopy } from "./clipboard.js";
 import { el, OPEN_FILE_EVENT } from "./dom.js";
@@ -20,7 +20,6 @@ import { listenForHolds } from "./messagesheet.js";
 import { listenForTimeDrags } from "./timereveal.js";
 import { explain } from "./errors.js";
 import { t, uiLanguage } from "./i18n.js";
-import { fileDialog } from "./filepanel.js";
 import { icon, wordmark } from "./icons.js";
 import { buildShell } from "./shell.js";
 import { tellShellLanguage } from "./shelllanguage.js";
@@ -34,7 +33,6 @@ import { LAST_CHAT_KEY, openedAtLastChat, readPref, writePref } from "./prefs.js
 import { applyStoredScheme, applyStoredTheme, followBarColour } from "./theme.js";
 import { attempt, detailsFold, toast, toastError } from "./ui.js";
 import { openingCurtain, PAGE_READY_EVENT } from "./waiting.js";
-import * as run from "./views/run.js";
 import * as runs from "./views/runs.js";
 
 const DEFAULT_ROUTE = "/runs";
@@ -47,7 +45,7 @@ const MOVED = new Map([
   ["/memory", "/settings/memory"],
   ["/rules", "/settings/rules"],
   ["/system", "/settings/system"],
-  // Connect apps and Customize are the settings' Connectors, Plugins and Skills (items 316, 317, 542 and 1336).
+  // Connect apps and Customize are the settings' Connectors and Plugins (items 316, 317, 542 and 1336).
   ["/connect", "/settings/connectors"],
   ["/customize", "/settings/plugins"],
   // The agents' list, Diagnostics and the open source licences are pages of the settings too; an agent's own address,
@@ -61,7 +59,8 @@ const MOVED = new Map([
 // The moved pages that carry an id after them: a schedule's editor, a plugin's or a service's own page.
 const MOVED_PATTERNS = [
   { pattern: /^\/(schedules)(\/[A-Za-z0-9_-]+)?$/, to: (found) => `/settings/${found[1]}${found[2] ?? ""}` },
-  { pattern: /^\/customize\/(plugins|skills|connectors)(\/[a-z0-9-]+)?$/, to: (found) => `/settings/${found[1]}${found[2] ?? ""}` },
+  { pattern: /^\/(?:customize|settings)\/skills(?:\/[^/]+)?$/, to: () => "/settings/plugins" },
+  { pattern: /^\/customize\/(plugins|connectors)(\/[a-z0-9-]+)?$/, to: (found) => `/settings/${found[1]}${found[2] ?? ""}` },
 ];
 
 /** Where the old address `path` leads now, or undefined for an address that did not move. */
@@ -85,15 +84,13 @@ function currentQuery() {
   return at === -1 ? "" : location.hash.slice(at);
 }
 
-// The chat and the home are what every opening needs and come with main.js; every other page is loaded when it is
-// first asked for (`load`), and fetched once the browser is idle after the first page, so that it opens at once later
-// and the service worker keeps a copy of it.
+// The home comes with the shell. Load other pages when asked for; the service worker keeps the files as they are used.
 // `layout` is put on the page element as `data-layout`, so the style sheets can give each kind of page its own width.
 // `parent(params)` is the page a phone's Back leads to when nothing was opened before this page (item 338), or null
 // for a page whose way back is the list of chats.
 const ROUTES = [
   { tab: "runs", layout: "home", title: t("main.chat"), pattern: /^\/runs$/, view: runs, parent: () => null },
-  { tab: "runs", layout: "run", title: t("main.task"), pattern: /^\/runs\/([A-Za-z0-9_-]+)$/, view: run, parent: () => null },
+  { tab: "runs", layout: "run", title: t("main.task"), pattern: /^\/runs\/([A-Za-z0-9_-]+)$/, load: () => import("./views/run.js"), parent: () => null },
   {
     tab: "agents",
     layout: "page",
@@ -255,13 +252,13 @@ function onThisMac() {
 }
 
 /**
- * The sign-in screen (item 625): on a phone, one thing to do, type the code that Settings › Phone shows; on the Mac
+ * The sign-in screen (item 625): on a phone, one thing to do, type the code that Settings › Devices shows; on the Mac
  * Dot runs on, the Dot app or Terminal's `dotx open` signs the page in, and the code is said to be a phone's. The access
  * key and the commands of Terminal are the other ways in, in a fold that is shut unless the key is what failed
  * (`keyFailed`).
  */
 function renderSignIn(message, keyFailed = false, refused = false) {
-  // A sign-in code from Settings › Phone (item 267): the way in for an app on a phone's home screen, whose storage is
+  // A sign-in code from Settings › Devices (item 267): the way in for an app on a phone's home screen, whose storage is
   // its own, so that it has none of the key Safari was given.
   const code = el("input", {
     class: "input mono",
@@ -740,23 +737,6 @@ function beginSession() {
     });
   }
 
-  // The scripts of the pages that load on demand are fetched once the browser is idle, so that the first one asked for
-  // opens at once; a fetch that fails is left to the page that asks for it, which then says so.
-  function warmUpPages() {
-    const warm = () => {
-      for (const route of ROUTES) {
-        if (route.load !== undefined) {
-          route.load().catch(() => undefined);
-        }
-      }
-    };
-    if ("requestIdleCallback" in window) {
-      window.requestIdleCallback(warm, { timeout: 4000 });
-    } else {
-      setTimeout(warm, 1500);
-    }
-  }
-
   // A page that Dot's update left out of date loads again once it is out of sight, so that it is the new version when
   // the owner comes back to it (item 328).
   function reloadOutOfSight() {
@@ -788,7 +768,6 @@ function beginSession() {
     history.replaceState(null, "", `${location.pathname}${location.search}#${start}`);
   }
   show();
-  warmUpPages();
 
   runLifecycle(controller.signal, () => handleAuthLost()).catch((error) => {
     console.error("the event stream ended", error);
@@ -956,7 +935,12 @@ listenForTimeDrags(document);
 // page shows it in its panel and keeps the request to itself.
 document.addEventListener(OPEN_FILE_EVENT, (event) => {
   if (event instanceof CustomEvent) {
-    fileDialog(event.detail, event.target);
+    const { detail, target } = event;
+    const openedAt = location.href;
+    attempt(async () => {
+      const { fileDialog } = await import("./filepanel.js");
+      if (location.href === openedAt) fileDialog(detail, target);
+    });
   }
 });
 

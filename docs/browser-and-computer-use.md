@@ -691,7 +691,7 @@ Both modes share what follows.
   interface is never opened, whatever the lists say: this Mac on `[server] port` in any spelling (`localhost`,
   `127.0.0.1`, `[::1]` and the like), and the names of `[server] reach`; your Chrome may be signed in there. One page of
   it passes: the one a sign-in comes back to (`/oauth/callback` on this Mac at `[server] port`), which macOS may open in
-  Dot's own Chrome when you sign in from Settings › Connectors; Chrome opens it as a page and nothing else of the interface, and a
+  Dot's own Chrome when you sign in from Settings › Connect apps; Chrome opens it as a page and nothing else of the interface, and a
   run whose tab lands there still has the tab reset (item 448). A page a run showed passes too, whatever the lists say
   (`/pages/<id>` exactly, at the address `show_page` gives the run, item 601): the run opens it to see what it showed.
   It is sandboxed wherever it opens, so its scripts reach neither the API nor the UI, and anything it loads of the
@@ -831,7 +831,7 @@ filled.
 **Stop** ends it, and **Write the skill** has the main model write what the owner showed: the kind of work, one line
 of what it does, when it fits, the steps and their parameters, and the lines the owner's own steps made. The owner reads
 it and saves it or throws it away; a saved one is a skill under the playbooks with the header of a taught skill, offered
-by the `skill` tool to later runs like a learned one and listed under Skills, and **Run it now** starts the run it is for
+by the `skill` tool to later runs like a learned one and listed by `dotx skills list`, and **Run it now** starts the run it is for
 in the chat, with the skill picked. No run stands behind it, so no failure retires it: whether it still fits is the
 owner's to say.
 

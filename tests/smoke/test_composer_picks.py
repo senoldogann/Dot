@@ -150,6 +150,8 @@ def _config(surface: ToolSurface) -> AppConfig:
             "agent": config.agent.model_copy(update={"tool_surface": surface}),
             "models": config.models.model_copy(update={"main": SCRIPTED_MODEL}),
             "mcp": [McpServerConfig(name=SERVER, command=sys.executable, args=[str(FIXTURE)])],
+            # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
+            "assistant": config.assistant.model_copy(update={"developer_mode": True}),
         }
     )
 
@@ -397,7 +399,7 @@ async def test_picks_a_run_cannot_start_with_are_refused_and_nothing_starts(logi
                 "a server that is not connected": (
                     {"plugins": ["nowhere"]},
                     f"the MCP server nowhere is not connected (the servers connected now: {SERVER}); Settings › "
-                    "Connectors says why",
+                    "Connect apps says why",
                 ),
                 "a skill not offered": ({"skills": ["nope"]}, "no skill offered to this run is called nope"),
                 "Plan first in yolo": (
@@ -852,12 +854,6 @@ async def test_the_chips_wear_the_marks_the_customize_page_wears_and_the_panels_
                     await expect(fixture_tile).to_have_attribute("data-icon", "dot")
                     await expect(fixture_tile).not_to_have_attribute("data-tint", "")
                     await page.route("**/api/palette", lambda route: route.fulfill(json=menus))
-                    await page.goto(f"{address}/#/customize/skills")
-                    cards: dict[str, str] = {
-                        name: await _mark_of(page.locator(f".skill-card[data-skill='{name}'] .skill-mark"))
-                        for name in (COPIED_SKILL, SKILL_NAME)
-                    }
-                    assert cards == {COPIED_SKILL: "icon:download", SKILL_NAME: "icon:mail"}, cards
                     # The composer reads the palette as it is made: the page is loaded again, through the route.
                     await page.goto(f"{address}/#/runs")
                     await page.reload()

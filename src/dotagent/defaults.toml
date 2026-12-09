@@ -18,7 +18,7 @@
 #   name = "docs"
 #   url = "https://mcp.example.com/mcp"             # a remote server; transport = "http" (default) or "sse"
 #   headers = { Authorization = "Bearer ${DOCS_TOKEN}" }   # ${NAME} as above; headers are never logged
-#   oauth = false                       # true: sign in with your account (Settings › Connectors › Authorize)
+#   oauth = false                       # true: sign in with your account (Settings › Connect apps › Authorize)
 # Plugins add their own servers (see [plugins]); their names become <plugin>-<server>. Servers added on
 # Customize › Connectors are kept in connected-servers.json in Dot's home, not here.
 mcp = []
@@ -48,7 +48,7 @@ reach = []
 # hooks answer on this Mac and the reach names above only.
 hook_hosts = []
 # Whether the daemon keeps the Mac awake while it charges (caffeinate -s, item 271), so that a phone reaches it from
-# away; Settings › Phone switches it. A closed lid still puts a MacBook to sleep.
+# away; Settings › Devices switches it. A closed lid still puts a MacBook to sleep.
 keep_awake = false
 
 [daemon]
@@ -911,6 +911,10 @@ language = "en"
 # first name of your account on this Mac). The web UI changes them live and writes them here.
 name = "Dot"
 owner = ""
+# Developer mode (item 3020): off, Settings, a chat's details and its settings show only what an ordinary owner uses;
+# on, they also show the technical controls (System, Problems, Diagnostics, Speed, Hooks, a run's cost and model, the
+# chat's mode, goal mode, plan first, reasoning and fast mode). Settings › General switches it, on the web and the phone.
+developer_mode = false
 
 [snapshots]
 # Snapshots (item 405): both Command keys pressed together (or, with double_tap, the Command key tapped twice), in any
@@ -1039,8 +1043,9 @@ use_half_life_days = 30
 # (a balance of score_min_uses is worth one fresh use), and a negative balance rests it at once.
 score_days = 30
 score_min_uses = 3
-# Nothing is forgotten by itself. A note that has rested for forget_after_days days (its rest tag, or no use for
-# rest_days) is proposed to be forgotten: the Memory page lists it, and `dotx memory proposals` too, and only your
+# The nightly tidy can trash long-expired task notes and exact copies. Another note that has rested these days
+# (from its rest tag, or time without use after rest_days) is proposed to be forgotten: the Memory page lists it,
+# and `dotx memory proposals` too, and only your
 # Forget (the page's, or `dotx memory forget --proposed`) moves it to the trash. Keep wakes a note instead. Your own
 # notes and the ones you pinned (the standing ones, a "core" note you wrote or pinned, among them) are never proposed.
 # A note you forget waits in the trash for trash_days days, from where you restore it whole (`dotx memory restore`, the

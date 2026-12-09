@@ -48,6 +48,7 @@ from dotagent.help.elsewhere import FoundElsewhere
 from dotagent.llm.types import Effort, OneMessage, Speed
 from dotagent.mcp.catalogue import ServiceKind
 from dotagent.mcp.types import McpFailure, McpPrompt, McpResource
+from dotagent.memory.document import MemorySection
 from dotagent.notify.keys import keys_problem
 from dotagent.payments.proof import PaymentProof
 from dotagent.policy.types import ApprovalMode
@@ -195,13 +196,15 @@ class AgentWelcomeRequest(FrozenModel):
 
 
 class AssistantRequest(FrozenModel):
-    """A change of who Dot is to its owner (item 420); what is left out stays as it is. A name is stripped and a blank
-    one refused; a blank owner forgets the name given, and the owner's account on this Mac names them again."""
+    """A change of who Dot is to its owner (item 420), or of developer mode (item 3020); what is left out stays as it
+    is. A name is stripped and a blank one refused; a blank owner forgets the name given, and the owner's account on
+    this Mac names them again."""
 
     name: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=24, pattern=SHOWN_NAME)] | None
     ) = None
     owner: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40, pattern=SHOWN_NAME)] | None = None
+    developer_mode: bool | None = None
 
 
 class DesktopAppView(FrozenModel):
@@ -247,7 +250,7 @@ class AwakeRequest(FrozenModel):
 
 
 class PairingView(FrozenModel):
-    """A pairing code (item 267), as Settings › Phone shows it, and when it stops being good (seconds since the
+    """A pairing code (item 267), as Settings › Devices shows it, and when it stops being good (seconds since the
     epoch)."""
 
     code: str
@@ -296,7 +299,7 @@ class PairedView(FrozenModel):
 
 
 class PhoneDeviceView(FrozenModel):
-    """A phone that holds a key of its own (item 670), as Settings › Phone lists it; never its key or the key's hash."""
+    """A phone that holds a key of its own (item 670), as Settings › Devices lists it; never its key or its hash."""
 
     id: str
     name: str
@@ -1714,6 +1717,7 @@ class MemoryPage(FrozenModel):
 
     total: int
     items: list[MemoryRecord]
+    sections: dict[str, MemorySection]
     resting: list[str]
     rested: dict[str, float]
     scores: dict[str, MemoryScore]
@@ -2110,7 +2114,7 @@ class ProfileCheck(FrozenModel):
 
 
 class ConnectionView(FrozenModel):
-    """One application of Settings › Connectors (items 278 and 316). ``kind`` says how Dot reaches it: ``mac``, it
+    """One application of Settings › Connect apps (items 278 and 316). ``kind`` says how Dot reaches it: ``mac``, it
     drives it with AppleScript; ``web``, it uses it in its own browser; ``folder``, it reads and writes the folder it
     keeps in sync. ``state`` is where it stands and ``step`` what sets it up (``connections/states.py``), ``None``
     when there is none to take; ``waiting`` is true while macOS asks the owner about it on the Mac."""
@@ -2258,8 +2262,8 @@ class McpLeftOut(FrozenModel):
 
 
 class McpServerView(FrozenModel):
-    """One MCP server Dot has, as Settings › Connectors shows it (item 279). ``origin`` is where it is set up: Dot's
-    config, a plugin (``plugin`` names it), another agent of the Mac (Settings › Skills › Found on this Mac), the
+    """One MCP server Dot has, as Settings › Connect apps shows it (item 279). ``origin`` is where it is set up: Dot's
+    config, a plugin (``plugin`` names it), another agent of the Mac, the
     Connectors page itself, or Dot (``builtin``, item 583: it comes with Dot, and ``[builtin_mcp]`` switches it, on
     the page too, listed switched off as well). Remove takes out one added on the page or from another agent (item
     497); one of a plugin goes with its plugin, and one of the config is the owner's to take out of it. ``address`` is

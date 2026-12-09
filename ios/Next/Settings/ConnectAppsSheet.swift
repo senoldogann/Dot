@@ -38,6 +38,7 @@ struct ConnectAppsSheet: View {
     /// The services whose step the owner started here and finishes on the Mac.
     @State private var finishing: Set<String> = []
     @State private var stepProblem: SettingsFailure?
+    @State private var showsAddByAddressHelp: Bool = false
     @FocusState private var searching: Bool
 
     var body: some View {
@@ -46,6 +47,17 @@ struct ConnectAppsSheet: View {
                 .background(Tone.sheet)
                 .navigationTitle(String(localized: "Connect apps", comment: "Title of the Connect apps sheet"))
                 .navigationBarTitleDisplayMode(.inline)
+                .alert(
+                    String(localized: "Finish on your Mac", comment: "Connect apps: the step of this service is answered on the Mac"),
+                    isPresented: $showsAddByAddressHelp
+                ) {
+                    Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), role: .cancel) {}
+                } message: {
+                    Text(String(
+                        localized: "On your Mac, open Dot and go to Settings › Connect apps › Add connected app. Enter the connection address there.",
+                        comment: "Connect apps: adding a custom connection is only available on the Mac"
+                    ))
+                }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), systemImage: "xmark", role: .close) { dismiss() }
@@ -106,7 +118,7 @@ struct ConnectAppsSheet: View {
         }
     }
 
-    private var macPlace: String { String(localized: "Settings › Connectors", comment: "Where on the Mac: the Connectors page") }
+    private var macPlace: String { String(localized: "Settings › Connect apps", comment: "Where on the Mac: the Connect apps page") }
 
     private func list(_ apps: [ConnectApp], servers: [McpServerView]) -> some View {
         let words: String = query.trimmingCharacters(in: .whitespaces)
@@ -114,6 +126,15 @@ struct ConnectAppsSheet: View {
         let found: [GalleryPlugin] = filterPlugins(plugins, query: words)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: []) {
+                Button { showsAddByAddressHelp = true } label: {
+                    ListRow(systemImage: "plus",
+                            title: String(localized: "Add an app on your Mac", comment: "Connect apps: opens the instructions for adding a custom connection"),
+                            description: String(localized: "Use a connection address", comment: "Connect apps: a custom app starts with its connection address"),
+                            accessory: .chevron)
+                }
+                .buttonStyle(RowPressStyle())
+                .accessibilityIdentifier("connect.addByAddress")
+                .padding(.horizontal, Space.gutter)
                 chips(connectSections(apps))
                 if let refreshProblem {
                     FailureBanner(failure: refreshProblem, macPlace: macPlace, retry: { Task { await load() } })
@@ -880,7 +901,7 @@ private struct ConnectAppDetail: View {
         GroupedSection(
             header: String(localized: "Access", comment: "Connect apps detail: the section of GitHub's read-only switch"),
             footer: readOnly.on
-                ? String(localized: "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.", comment: "Connect apps detail: GitHub's read-only switch is on")
+                ? String(localized: "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connect apps.", comment: "Connect apps detail: GitHub's read-only switch is on")
                 : String(localized: "On, GitHub offers its read tools alone: Dot can look but not change anything there.", comment: "Connect apps detail: GitHub's read-only switch is off")
         ) {
             ToggleRow(
@@ -901,13 +922,13 @@ private struct ConnectAppDetail: View {
 
     @ViewBuilder private var stateBlock: some View {
         if let problem {
-            FailureBanner(failure: problem, macPlace: String(localized: "Settings › Connectors", comment: "Where on the Mac: the Connectors page"), retry: nil)
+            FailureBanner(failure: problem, macPlace: String(localized: "Settings › Connect apps", comment: "Where on the Mac: the Connect apps page"), retry: nil)
         }
         if let disconnectProblem {
-            FailureBanner(failure: disconnectProblem, macPlace: String(localized: "Settings › Connectors", comment: "Where on the Mac: the Connectors page"), retry: nil)
+            FailureBanner(failure: disconnectProblem, macPlace: String(localized: "Settings › Connect apps", comment: "Where on the Mac: the Connect apps page"), retry: nil)
         }
         if let readOnlyProblem {
-            FailureBanner(failure: readOnlyProblem, macPlace: String(localized: "Settings › Connectors", comment: "Where on the Mac: the Connectors page"), retry: nil)
+            FailureBanner(failure: readOnlyProblem, macPlace: String(localized: "Settings › Connect apps", comment: "Where on the Mac: the Connect apps page"), retry: nil)
         }
         ForEach(disconnectNotices, id: \.self) { notice in Notice(tone: .warn, message: notice, dismiss: nil) }
         switch app.action {
@@ -930,7 +951,7 @@ private struct ConnectAppDetail: View {
             Notice(
                 tone: finishing ? .warn : .info,
                 message: String(
-                    localized: "Finish on your Mac: open Settings › Connectors › \(app.name). Your Mac takes a sign-in, a key or an access code there, not from a phone.",
+                    localized: "Finish on your Mac: open Settings › Connect apps › \(app.name). Your Mac takes a sign-in, a key or an access code there, not from a phone.",
                     comment: "Connect apps detail: the service is connected on the Mac alone; the argument is the service"),
                 dismiss: nil)
         case .stepOnMac:
@@ -941,7 +962,7 @@ private struct ConnectAppDetail: View {
                     dismiss: nil)
             }
         case .nothing:
-            Notice(tone: .info, message: String(localized: "Nothing to connect from here: open Settings › Connectors on your Mac to see what it needs.", comment: "Connect apps detail: no way of the service has a step"), dismiss: nil)
+            Notice(tone: .info, message: String(localized: "Nothing to connect from here: open Settings › Connect apps on your Mac to see what it needs.", comment: "Connect apps detail: no way of the service has a step"), dismiss: nil)
         }
     }
 
@@ -984,7 +1005,7 @@ private struct ConnectAppDetail: View {
         if case .onMacOnly = app.action {
             Button(String(localized: "Copy instructions", comment: "Settings: copies where to do a refused thing on the Mac")) {
                 UIPasteboard.general.string = String(
-                    localized: "Finish on your Mac: open Settings › Connectors › \(app.name). Your Mac takes a sign-in, a key or an access code there, not from a phone.",
+                    localized: "Finish on your Mac: open Settings › Connect apps › \(app.name). Your Mac takes a sign-in, a key or an access code there, not from a phone.",
                     comment: "Connect apps detail: the service is connected on the Mac alone; the argument is the service")
             }
             .buttonStyle(SecondaryButtonStyle())

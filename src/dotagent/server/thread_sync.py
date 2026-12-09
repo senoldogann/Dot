@@ -39,7 +39,8 @@ from dotagent.core.errors import DotError, InvalidValueError, NotFoundError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import FrozenModel, JsonObject
-from dotagent.events import SYSTEM_RUN_ID, EventBus, Subscription, joins_family
+from dotagent.events import RUN_STARTS, SYSTEM_RUN_ID, EventBus, Subscription
+from dotagent.events import THREAD_CHANGED_EVENT as THREAD_CHANGED_EVENT
 from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import Effort
 from dotagent.notify.live_now import LiveNow, live_now
@@ -54,9 +55,9 @@ from dotagent.server.stream import (
     LIFECYCLE_KINDS,
     RESYNC,
     UNREAD_BY_PAGES,
+    EventReader,
     SentEvents,
     encode_event,
-    next_event,
     stored_events,
 )
 from dotagent.server.views import (
@@ -88,7 +89,6 @@ from dotagent.tools.cards import CARDS_EVENT
 
 log = get_logger(__name__)
 
-THREAD_CHANGED_EVENT: str = "thread_changed"
 SYNCHRONIZED_EVENT: str = "synchronized"
 # How often the daemon reads the chats whose revision moved, as often as it relays the runs of dotx commands.
 WATCH_S: float = 0.5
@@ -113,12 +113,12 @@ NEWEST_EVENTS: int = 200
 MOST_HELPERS: int = 50
 # A helper of a chat is at work while its status is one of these.
 _WORKING: frozenset[str] = frozenset(WORKING_STATUSES)
-_STARTS: frozenset[str] = frozenset({"run_queued", "run_started"})
 
 
 class ThreadViewQuery(FrozenModel):
     tail: int = Field(default=20, ge=1, le=MOST_RUNS)
     before: str | None = Field(default=None, max_length=100)
+    dock: bool = False
 
 
 class ThreadsViewQuery(FrozenModel):
@@ -223,6 +223,15 @@ class ThreadView(FrozenModel):
     terminals: list[TerminalView]
     # The tasks of the chat (item 2013): of the chat this thread is, or is a lane of; none while it has no lane.
     tasks: TasksView
+
+
+class ThreadDockView(FrozenModel):
+    """What the web chat needs beside its transcript when opened, without repeating the transcript's reads."""
+
+    queue: QueueView
+    tasks: TasksView
+    reactions: list[ReactionRecord]
+    branched_from: BranchOrigin | None
 
 
 class ThreadRow(FrozenModel):
@@ -390,6 +399,25 @@ async def thread_view(ctx: ServerContext, thread_id: str, tail: int, before: str
         drafts=await store.thread_drafts(thread_id),
         terminals=terminals_of(ctx, thread_id),
         tasks=await tasks_view(ctx, thread_id),
+    )
+
+
+async def requested_thread_view(
+    ctx: ServerContext, thread_id: str, query: ThreadViewQuery
+) -> ThreadView | ThreadDockView:
+    if query.dock:
+        return await thread_dock_view(ctx, thread_id)
+    return await thread_view(ctx, thread_id, query.tail, query.before)
+
+
+async def thread_dock_view(ctx: ServerContext, thread_id: str) -> ThreadDockView:
+    """The web chat's opening read: the same values the individual dock routes return."""
+    tasks: TasksView = await tasks_view(ctx, thread_id)  # checks the chat exists
+    return ThreadDockView(
+        queue=await queue_view(ctx, thread_id),
+        tasks=tasks,
+        reactions=await ctx.runtime.store.thread_reactions(thread_id),
+        branched_from=await ctx.runtime.store.branch_origin(thread_id),
     )
 
 
@@ -617,61 +645,75 @@ async def _members(ctx: ServerContext, thread_id: str, cursors: Mapping[str, int
     return family
 
 
+async def _recover_members(ctx: ServerContext, thread_id: str, family: set[str], opened: float) -> None:
+    """Find runs whose starts may have gone missing in a queue drop, even if they already ended."""
+    store: Store = ctx.runtime.store
+    family.update(await _members(ctx, thread_id, {}))
+    recent, _ = await store.thread_runs_window(thread_id, MOST_RUNS, None)
+    family.update(run.id for run in recent if run.created_at >= opened)
+    for member in tuple(family):
+        family.update(child.id for child in await store.list_child_runs(member) if child.created_at >= opened)
+
+
+async def _legacy_join(store: Store, thread_id: str, family: set[str], event: EventRecord) -> bool:
+    """A start from an older writer carries no chat id. Only add it after checking the stored run."""
+    if event.kind not in RUN_STARTS or event.data.get("thread_id") is not None:
+        return False
+    try:
+        run: RunRecord = await store.get_run(event.run_id)
+    except NotFoundError:
+        # Deleted with its chat in the meantime.
+        return False
+    if run.thread_id != thread_id and run.parent_run_id not in family:
+        return False
+    family.add(run.id)
+    return True
+
+
+async def _stored_frames(store: Store, runs: set[str], sent: SentEvents) -> bytes:
+    fresh: list[EventRecord] = [
+        event for event in await stored_events(store, runs, 0, sent.newest) if event.id not in sent
+    ]
+    for event in fresh:
+        sent.add(event)
+    return b"".join(encode_event(event) for event in fresh)
+
+
+async def _change_now(store: Store, thread_id: str) -> tuple[bytes, bool]:
+    """The revision as it stands, and whether the chat was deleted."""
+    try:
+        change: ThreadChanged = ThreadChanged(
+            thread_id=thread_id, revision=await store.thread_revision(thread_id), deleted=False
+        )
+    except NotFoundError:
+        change = ThreadChanged(thread_id=thread_id, revision=await store.newest_thread_revision(), deleted=True)
+    return _marker(THREAD_CHANGED_EVENT, change.model_dump()), change.deleted
+
+
 async def follow_thread(
     ctx: ServerContext, thread_id: str, cursors: Mapping[str, int], *, heartbeat_s: float = HEARTBEAT_S
 ) -> AsyncIterator[bytes]:
     """The chat's stream (module docstring): each run of ``cursors`` from its own cursor (its newest event id the
     client holds), the runs at work from their start, then live events, those of a run of a ``dotx`` command as the
-    daemon relays them. A run that starts in the chat, or that a followed run starts, joins it. The stored events are
-    read again a little behind each run's newest one sent after the bus dropped events (as :func:`follow_run` does),
-    so an event may come twice: a client keeps one per id. Ends when the chat is deleted or the daemon stops."""
+    daemon relays them. A run that starts in the chat, or that a followed run starts, joins before its next event.
+    The stored events are read again a little behind each run's newest one sent after the bus dropped events (as
+    :func:`follow_run` does), so an event may come twice: a client keeps one per id. Ends when the chat is deleted or
+    the daemon stops."""
     store: Store = ctx.runtime.store
-    async with ctx.runtime.bus.subscribe(None) as feed:
-        opened: float = time.time()
-        family: set[str] = await _members(ctx, thread_id, cursors)
-        sent: SentEvents = SentEvents()
-        sent.newest.update(cursors)
-        checked: set[str] = set()
-
-        async def stored() -> bytes:
-            fresh: list[EventRecord] = sorted(
-                (event for event in await stored_events(store, family, 0, sent.newest) if event.id not in sent),
-                key=lambda event: event.id,
-            )
-            for event in fresh:
-                sent.add(event)
-            return b"".join(encode_event(event) for event in fresh)
-
-        async def joins(event: EventRecord) -> bool:
-            """Whether the event's run joins the stream: started by a followed run, or in the chat."""
-            if joins_family(family, event):
-                return True
-            if event.kind not in _STARTS or event.run_id in checked or event.run_id == SYSTEM_RUN_ID:
-                return False
-            checked.add(event.run_id)
-            try:
-                return (await store.get_run(event.run_id)).thread_id == thread_id
-            except NotFoundError:
-                # Deleted with its chat since it was announced: no run of this chat.
-                return False
-
-        async def changed_now() -> tuple[bytes, bool]:
-            """The chat's revision as it stands, told as a change, after events were lost, and whether the chat was
-            deleted (a deleted chat is told so, and its stream then ends)."""
-            try:
-                told: ThreadChanged = ThreadChanged(
-                    thread_id=thread_id, revision=await store.thread_revision(thread_id), deleted=False
-                )
-            except NotFoundError:
-                told = ThreadChanged(thread_id=thread_id, revision=await store.newest_thread_revision(), deleted=True)
-            return _marker(THREAD_CHANGED_EVENT, told.model_dump()), told.deleted
-
-        frames: bytes = await stored()
+    opened: float = time.time()
+    family: set[str] = set(cursors)
+    sent: SentEvents = SentEvents()
+    sent.newest.update(cursors)
+    async with (
+        ctx.runtime.bus.subscribe_thread(thread_id, family) as feed,
+        EventReader(feed.queue, ctx.stopping) as reader,
+    ):
+        family.update(await _members(ctx, thread_id, cursors))
+        frames: bytes = await _stored_frames(store, family, sent)
         try:
             revision: int = await store.thread_revision(thread_id)
         except NotFoundError:
-            # Deleted in the moment since the route's check: told as the drop path tells it, and the stream ends.
-            gone, _ = await changed_now()
+            gone, _ = await _change_now(store, thread_id)
             yield frames + gone
             return
         synced: Synchronized = Synchronized(revision=revision, runs=dict(sent.newest))
@@ -679,16 +721,16 @@ async def follow_thread(
         dropped: int = 0
         owed: bool = False
         written: float = time.monotonic()
-        # Words being written, held for up to DELTA_BATCH_S so that a model's tokens go out a few at a time (item 1926).
+        # Words being written, held only up to DELTA_BATCH_S so the phone hears tokens a few at a time (item 1926).
         held: EventRecord | None = None
         held_since: float = 0.0
-        while True:
+        while not ctx.stopping.is_set():
             now: float = time.monotonic()
+            due: float = (FLUSH_S if owed else heartbeat_s) - (now - written)
             if held is not None:
-                due: float = DELTA_BATCH_S - (now - held_since)
-            else:
-                due = (FLUSH_S if owed else heartbeat_s) - (now - written)
-            incoming: EventRecord | None = await next_event(feed.queue, ctx.stopping, max(0.0, due))
+                due = DELTA_BATCH_S - (now - held_since)
+            # Even a perpetually busy queue cannot postpone a held batch beyond its deadline.
+            incoming: EventRecord | None = None if held is not None and due <= 0 else await reader.next_event(due)
             if incoming is None:
                 if ctx.stopping.is_set():
                     return
@@ -696,65 +738,52 @@ async def follow_thread(
                 yield encode_event(held) if held is not None else KEEPALIVE
                 held = None
                 continue
-            if held is not None and incoming.kind == DELTA_EVENT:
-                joined: EventRecord | None = merged_delta(held, incoming)
-                if joined is not None:
-                    held = joined
-                    continue
-            # Anything else goes out after the words held, in the order it came; an event this stream does not send
-            # leaves them held.
-            before: EventRecord | None = held
-            head: bytes = encode_event(held) if held is not None else b""
-            held = None
             if feed.dropped != dropped:
                 dropped = feed.dropped
-                # The start of a run of the chat, or of a helper, may be among what was lost: the members are found
-                # again, as at the start.
-                family.update(await _members(ctx, thread_id, {}))
-                # And a run of the chat that started and ended while the events were lost.
-                recent, _ = await store.thread_runs_window(thread_id, MOST_RUNS, None)
-                family.update(run.id for run in recent if run.created_at >= opened)
-                # And the helpers every run followed started since the stream opened, those that ended unread too; a
-                # helper made before is not read again from its first event (it is a member while it works).
-                for member in tuple(family):
-                    family.update(
-                        child.id for child in await store.list_child_runs(member) if child.created_at >= opened
-                    )
-                told, deleted = await changed_now()
-                caught: bytes = head + await stored() + told
-                head, before = b"", None
+                await _recover_members(ctx, thread_id, family, opened)
+                told, deleted = await _change_now(store, thread_id)
+                caught: bytes = await _stored_frames(store, family, sent)
+                prefix: bytes = b"" if held is None else encode_event(held)
+                held = None
                 owed, written = True, time.monotonic()
-                yield caught
+                yield prefix + caught + told
                 if deleted:
                     return
             if incoming.kind == THREAD_CHANGED_EVENT:
                 change: ThreadChanged = ThreadChanged.model_validate(incoming.data)
-                if change.thread_id != thread_id:
-                    held = before
-                    continue
                 owed, written = True, time.monotonic()
-                yield head + encode_event(incoming)
+                yield (b"" if held is None else encode_event(held)) + encode_event(incoming)
+                held = None
                 if change.deleted:
                     return
                 continue
-            if incoming.kind in UNREAD_BY_PAGES or (incoming.run_id not in family and not await joins(incoming)):
-                held = before
-                continue
-            family.add(incoming.run_id)
-            if incoming.id > 0:
-                if incoming.id in sent:
-                    held = before
-                    continue
-                sent.add(incoming)
-            elif incoming.kind == DELTA_EVENT:
-                # Held, after the words held before it went out.
-                if head:
+            if incoming.run_id not in family:
+                if await _legacy_join(store, thread_id, family, incoming):
+                    # Some persisted events may have followed this start before its chat could be verified.
+                    prefix = b"" if held is None else encode_event(held)
+                    held = None
                     owed, written = True, time.monotonic()
-                    yield head
-                held, held_since = incoming, time.monotonic()
+                    yield prefix + await _stored_frames(store, {incoming.run_id}, sent)
                 continue
+            if incoming.id in sent:
+                continue
+            if held is not None:
+                joined: EventRecord | None = merged_delta(held, incoming)
+                if joined is not None:
+                    held = joined
+                    continue
+            prefix = b"" if held is None else encode_event(held)
+            held = None
+            if incoming.id <= 0 and incoming.kind == DELTA_EVENT:
+                held, held_since = incoming, time.monotonic()
+                if prefix:
+                    owed, written = True, time.monotonic()
+                    yield prefix
+                continue
+            if incoming.id > 0:
+                sent.add(incoming)
             owed, written = True, time.monotonic()
-            yield head + encode_event(incoming)
+            yield prefix + encode_event(incoming)
 
 
 def merged_delta(held: EventRecord, incoming: EventRecord) -> EventRecord | None:
@@ -791,12 +820,13 @@ async def follow_threads(
     """Lifecycle and chat revisions; a negotiated phone also hears its own empty ask notices."""
     async with (
         bus.subscribe_kinds(frozenset({*LIFECYCLE_KINDS, THREAD_CHANGED_EVENT})) as feed,
+        EventReader(feed.queue, stopping) as reader,
         _phone_notices(phone, feed),
     ):
         dropped: int = 0
         owed: bool = False
         while True:
-            event: EventRecord | None = await next_event(feed.queue, stopping, FLUSH_S if owed else heartbeat_s)
+            event: EventRecord | None = await reader.next_event(FLUSH_S if owed else heartbeat_s)
             if feed.dropped != dropped:
                 dropped = feed.dropped
                 yield RESYNC

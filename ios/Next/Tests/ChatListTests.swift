@@ -132,6 +132,20 @@ final class ChatListTests: XCTestCase {
         XCTAssertTrue(dotsAsTheHomeCounts.holds(newer, bots: later), "item 1965: a chat made after the page opened is there")
     }
 
+    /// Item 2983: a group chat's chats list holds the chats the group leads, read from the groups as they stand.
+    func testAGroupChatsScopeHoldsTheChatsItLeadsOnly() throws {
+        let led: ThreadRow = try row("a", status: "done", asks: 0, pinned: false, actor: "team_1")
+        let other: ThreadRow = try row("b", status: "done", asks: 0, pinned: false, actor: nil)
+        let team: TeamSummary = TeamSummary(
+            record: NamedRecord(id: "team_1", name: "Crew", role: nil, purpose: nil, hiddenAt: nil), members: nil, home: nil, main: .unread)
+        let groups: [GroupChat] = [GroupChat(team: team, chats: [led], main: .unread, unread: 0, asks: 0)]
+        let scope: ChatListScope = .groupChats(team: "team_1")
+        XCTAssertTrue(scope.holds(led, bots: [], groups: groups))
+        XCTAssertFalse(scope.holds(other, bots: [], groups: groups))
+        XCTAssertFalse(scope.holds(led, bots: [], groups: []), "a group that is gone holds nothing")
+        XCTAssertNil(scope.agent)
+    }
+
     /// Item 2129: every chat row wears a face that lives while its chat works: Dot's, a bot's in its look, or the neutral
     /// avatar of a team (a bot's row stood still before, as a still avatar).
     func testEveryRowWearsAFaceThatCanLive() throws {

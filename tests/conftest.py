@@ -35,7 +35,7 @@ tests is the owner's own run on their Mac and keeps what it was given.
 
 No test reaches the owner's Tailscale (item 2975): ``DOT_TAILSCALE`` names a program that does not exist
 (:data:`MISSING_TAILSCALE`, set by :func:`pytest_configure`), so a test that builds the app and presses Set up of
-Settings › Phone finds no Tailscale instead of the one in /Applications, which once pointed the owner's tailnet at a
+Settings › Devices finds no Tailscale instead of the one in /Applications, which once pointed the owner's tailnet at a
 test's port. A test that needs one names a stand-in of its own.
 
 No test starts the owner's Chrome (item 2774): while any process of the Google Chrome app runs, macOS takes the app for

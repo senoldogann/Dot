@@ -167,6 +167,10 @@ async def test_a_chats_view_holds_its_state_at_a_revision_that_every_writer_move
     assert view["newest"]["context_tokens"] == CONTEXT_TOKENS  # type: ignore[index, call-overload]
     assert view["queue"]["held"] is True  # type: ignore[index, call-overload]
     assert view["queue"]["messages"][0]["text"] == "And then the docs."  # type: ignore[index, call-overload]
+    dock: httpx.Response = await http.get(f"/api/threads/{chat.id}/view", params={"dock": "true"})
+    assert dock.status_code == 200
+    assert dock.json() == {key: view[key] for key in ("queue", "tasks", "reactions", "branched_from")}
+    assert (await http.get("/api/threads/thread_missing/view", params={"dock": "true"})).status_code == 404
     (shown,) = view["helpers"]  # type: ignore[misc]
     assert (shown["run_id"], shown["thread_id"], shown["status"]) == (helper.id, elsewhere.id, "running")
     assert (shown["provider"], shown["model"], shown["effort"]) == ("ollama", "none", "medium")
@@ -578,8 +582,6 @@ async def test_a_run_and_a_helper_that_start_while_the_bus_drops_events_still_jo
     bus = served.runtime.bus
     chat: ThreadRecord = await store.create_thread("Chat", "ui")
     elsewhere: ThreadRecord = await store.create_thread("Helper's chat", "delegate")
-    other: ThreadRecord = await store.create_thread("Busy elsewhere", "ui")
-    busy: RunRecord = await _run(store, other.id, None)
     monkeypatch.setattr(events_module, "_QUEUE_SIZE", 4)
     manager: RunManager = RunManager(served.runtime)
     working: set[str] = set()
@@ -599,18 +601,20 @@ async def test_a_run_and_a_helper_that_start_while_the_bus_drops_events_still_jo
             async with asyncio.timeout(_WAIT_S):
                 assert b"event: synchronized" in await anext(stream)
             # Unread meanwhile: a run of the chat starts and ends, the next one starts and starts a helper, and another
-            # chat's run fills the queue.
+            # burst of the helper's events fills the queue.
             brief: RunRecord = await _run(store, chat.id, None)
-            await bus.emit(brief.id, "run_queued", {"goal": "goal", "parent_run_id": None}, True)
+            await bus.emit(brief.id, "run_queued", {"goal": "goal", "parent_run_id": None, "thread_id": chat.id}, True)
             said: EventRecord = await bus.emit(brief.id, "assistant", {"step": 1, "text": "done"}, True)
             await store.finish_run(brief.id, "done", "ok")
             late: RunRecord = await _run(store, chat.id, None)
             working.add(late.id)
-            await bus.emit(late.id, "run_queued", {"goal": "goal", "parent_run_id": None}, True)
+            await bus.emit(late.id, "run_queued", {"goal": "goal", "parent_run_id": None, "thread_id": chat.id}, True)
             helper: RunRecord = await _run(store, elsewhere.id, late.id)
-            await bus.emit(helper.id, "run_queued", {"goal": "goal", "parent_run_id": late.id}, True)
+            await bus.emit(
+                helper.id, "run_queued", {"goal": "goal", "parent_run_id": late.id, "thread_id": elsewhere.id}, True
+            )
             for number in range(10):
-                await bus.emit(busy.id, "assistant", {"step": number}, True)
+                await bus.emit(helper.id, "assistant", {"step": number}, True)
             wanted: set[int] = {
                 said.id,
                 (await bus.emit(late.id, "tool_call", {"tool": "shell"}, True)).id,
@@ -634,8 +638,6 @@ async def test_a_drop_does_not_read_again_the_whole_history_of_an_old_runs_finis
     bus = served.runtime.bus
     chat: ThreadRecord = await store.create_thread("Chat", "ui")
     elsewhere: ThreadRecord = await store.create_thread("Helper's chat", "delegate")
-    other: ThreadRecord = await store.create_thread("Busy elsewhere", "ui")
-    busy: RunRecord = await _run(store, other.id, None)
     old: RunRecord = await _run(store, chat.id, None)
     said: EventRecord = await bus.emit(old.id, "assistant", {"step": 1, "text": "done"}, True)
     helper: RunRecord = await _run(store, elsewhere.id, old.id)
@@ -660,7 +662,7 @@ async def test_a_drop_does_not_read_again_the_whole_history_of_an_old_runs_finis
             async with asyncio.timeout(_WAIT_S):
                 assert b"event: synchronized" in await anext(stream)
             for number in range(10):
-                await bus.emit(busy.id, "assistant", {"step": number}, True)
+                await bus.emit(old.id, "assistant", {"step": number}, True)
             after: RunRecord = await _run(store, chat.id, None)
             wanted: int = (await bus.emit(after.id, "assistant", {"step": 1}, True)).id
             got: set[int] = set()
@@ -682,8 +684,6 @@ async def test_a_helper_that_starts_and_ends_during_a_drop_still_comes(
     bus = served.runtime.bus
     chat: ThreadRecord = await store.create_thread("Chat", "ui")
     elsewhere: ThreadRecord = await store.create_thread("Helper's chat", "delegate")
-    other: ThreadRecord = await store.create_thread("Busy elsewhere", "ui")
-    busy: RunRecord = await _run(store, other.id, None)
     root: RunRecord = await _run(store, chat.id, None)
     said: EventRecord = await bus.emit(root.id, "assistant", {"step": 1, "text": "working"}, True)
     monkeypatch.setattr(events_module, "_QUEUE_SIZE", 4)
@@ -707,7 +707,7 @@ async def test_a_helper_that_starts_and_ends_during_a_drop_still_comes(
             wanted: set[int] = {(await bus.emit(helper.id, "assistant", {"step": n}, True)).id for n in range(2)}
             await store.finish_run(helper.id, "done", "ok")
             for number in range(10):
-                await bus.emit(busy.id, "assistant", {"step": number}, True)
+                await bus.emit(root.id, "assistant", {"step": number}, True)
             await bus.emit(root.id, "assistant", {"step": 2}, True)
             got: set[int] = set()
             async with asyncio.timeout(_WAIT_S):

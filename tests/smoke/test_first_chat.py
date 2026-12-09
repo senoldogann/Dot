@@ -151,7 +151,7 @@ async def test_the_names_are_kept_in_the_config_file_and_said_to_the_model(tmp_p
         _client(address) as client,
     ):
         first: dict[str, object] = (await client.get("/assistant")).json()
-        assert first == {"name": "Dot", "owner": "", "mac_name": first["mac_name"]}
+        assert first == {"name": "Dot", "owner": "", "mac_name": first["mac_name"], "developer_mode": False}
         named: httpx.Response = await client.put("/assistant", json={"name": "  Miro ", "owner": "Ada"})
         assert named.status_code == 200, named.text
         assert named.json()["name"] == "Miro" and named.json()["owner"] == "Ada"
@@ -171,6 +171,28 @@ async def test_the_names_are_kept_in_the_config_file_and_said_to_the_model(tmp_p
     assert "(you said) I call you Miro: answer to that name." in prompt
     assert "(you said) My name is Ada." in prompt
     assert runtime.assistant.owner_name() == "Ada"
+
+
+async def test_developer_mode_is_off_at_first_and_a_change_is_kept_in_the_config_file(tmp_path: Path) -> None:
+    """Developer mode (item 3020) is one setting of the daemon that the web and the phone both read: off in a config
+    that does not name it, switched by ``PUT /api/assistant`` alone, written to ``[assistant]`` and read back from it by
+    the next daemon, the names untouched."""
+    async with (
+        _daemon(tmp_path, "", 'name = "Miro"\nowner = "Ada"\n') as (_r, _m, _f, address),
+        _client(address) as client,
+    ):
+        assert (await client.get("/assistant")).json()["developer_mode"] is False
+        on: httpx.Response = await client.put("/assistant", json={"developer_mode": True})
+        assert on.status_code == 200, on.text
+        assert on.json()["developer_mode"] is True and on.json()["name"] == "Miro" and on.json()["owner"] == "Ada"
+        assert (await client.get("/assistant")).json()["developer_mode"] is True
+        assert "developer_mode = true" in _written(), _written()
+        assert load_config(config_path()).assistant.developer_mode is True
+        renamed: httpx.Response = await client.put("/assistant", json={"name": "Dot"})
+        assert renamed.json()["developer_mode"] is True, "a change of the name leaves developer mode as it is"
+        off: httpx.Response = await client.put("/assistant", json={"developer_mode": False})
+        assert off.json()["developer_mode"] is False
+        assert load_config(config_path()).assistant.developer_mode is False
 
 
 async def _home(browser: Browser, address: str, phone: bool, playwright_devices: dict[str, object]) -> Page:

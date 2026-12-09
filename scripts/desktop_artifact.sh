@@ -62,12 +62,16 @@ requirements_to() {
     --no-header --no-annotate --format requirements-txt --output-file "$file") ||
     fail "uv could not write the dependencies uv.lock pins to $file"
   [ -s "$file" ] || fail "uv.lock pins no dependency of the package: $file is empty"
+  (cd "$root" && npm ci --ignore-scripts --no-audit --no-fund && npm run build:web) ||
+    fail "could not build the web interface"
   dist=$(mktemp -d)
   (cd "$root" && "$uv" build --wheel --out-dir "$dist") ||
     fail "uv could not build the wheel of dotagent-macos $version"
   name=dotagent_macos-$version-py3-none-any.whl
   wheel=$dist/$name
   [ -f "$wheel" ] || fail "uv built $(ls -1 "$dist" | tr '\n' ' ') and not $name"
+  python3 "$root/scripts/check_web_wheel.py" \
+    --manifest "$root/src/dotagent/server/static/bundle/assets.json" "$wheel" || fail "the wheel does not contain its web bundle"
   hash=$(shasum -a 256 "$wheel" | awk '{print $1}')
   [[ $hash =~ ^[0-9a-f]{64}$ ]] || fail "the wheel's SHA-256 is not 64 hex digits: $hash"
   cp "$wheel" "$wheel_dir/$name"

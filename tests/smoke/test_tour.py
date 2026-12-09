@@ -56,7 +56,6 @@ _PAGES: tuple[tuple[str, str], ...] = (
     ("settings-rules", "#/settings/rules"),
     ("customize-plugins", "#/customize/plugins"),
     ("customize-plugin", "#/customize/plugins/superpowers"),
-    ("customize-skills", "#/customize/skills"),
     ("customize-connectors", "#/customize/connectors"),
     ("customize-connector", "#/customize/connectors/notion"),
     ("memory", "#/memory"),
@@ -159,10 +158,12 @@ MODEL: _Recorder = _Recorder()
 async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Runtime]:
     home: Path = tmp_path_factory.mktemp("home")
     # The note the tour saves is saved with no embedding: no Ollama server is asked (item 486).
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
         "[browser]\nheadless = true\n\n[agent]"
         "\ngoal_mode = false\n\n[models]\nmain = "
-        f'"{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false',
+        f'"{SCRIPTED_MODEL}"\n\n[memory]\nembed_enabled = false'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
@@ -380,7 +381,7 @@ async def test_every_page_in_both_schemes_at_both_widths(
     await asyncio.to_thread(out.mkdir)
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
-        # The Skills page reads what other agents set up from the home folder: an empty one of the test's own, so the
+        # The daemon reads what other agents set up from the home folder: an empty one of the test's own, so the
         # tour shows none of the Mac's (item 219).
         await asyncio.to_thread((tmp_path / "home").mkdir)
         monkeypatch.setenv("HOME", str(tmp_path / "home"))

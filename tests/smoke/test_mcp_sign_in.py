@@ -1,9 +1,9 @@
-"""MCP servers on Settings › Connectors (items 279 and 316), for real: an MCP server that is its own authorization
+"""MCP servers on Settings › Connect apps (items 279 and 316), for real: an MCP server that is its own authorization
 server, served in this process (the MCP library's own, with a provider that says yes to every sign-in), and Dot's own
 server in front of a runtime. Added by its address, the server asks for a sign-in: the page the add answers with is
 followed as a browser would, to Dot's ``/oauth/callback``, and the server is then offered to runs with its tool, kept
 with its sign-in (readable by the owner alone) and connected again at the next start, its token renewed once it ran out.
-A server whose sign-in is gone is left out with words that send the owner to Settings › Connectors; Remove forgets the
+A server whose sign-in is gone is left out with words that send the owner to Settings › Connect apps; Remove forgets the
 server and its sign-in. A server open to all is added without a sign-in, and a bad name, a page of another address and a
 stray callback are refused. The Connectors page itself, in a real headless Chrome, wide and light and on a phone and
 dark: the server of Dot's config with its tools and where it is set up, one added by its address, signed in to on the
@@ -880,7 +880,7 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
             await expect(page.locator(".plugin-tile[data-plugin='deepwiki'] .chip")).to_have_text("Open to all")
             # Added by its address, from the dialog of Add server (item 615): it asks for a sign-in, which happens on
             # the page that opens, and comes back here.
-            await page.locator(".plugin-own").get_by_role("button", name="Add connected app").click()
+            await page.locator(".customize-hero").get_by_role("button", name="Add connected app").click()
             adding: Locator = page.get_by_role("dialog", name="Add your own connected app")
             await adding.get_by_label("Name of the connected app").fill("signed")
             await adding.get_by_label("Address or command").fill(f"{world.signed}/mcp")
@@ -890,7 +890,7 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
             await expect(signed.locator(".badge:not([data-experimental])")).to_have_text("Waiting for your sign-in")
             # The page asks every 2 s how the server stands; a dialog opened meanwhile keeps its field, its focus and
             # its words (review A3: each asking drew the page anew and took the focus from a field in it).
-            await page.locator(".plugin-own").get_by_role("button", name="Add connected app").click()
+            await page.locator(".customize-hero").get_by_role("button", name="Add connected app").click()
             typing: Locator = adding.get_by_label("Name of the connected app")
             await typing.fill("typing")
             await page.wait_for_timeout(2600)

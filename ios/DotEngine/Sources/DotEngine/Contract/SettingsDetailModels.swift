@@ -65,23 +65,37 @@ public enum MemoryOrder: String, Codable, Sendable, CaseIterable {
 }
 
 /// `GET /api/memories`: a page of the notes, and which of them rest.
+/// The daemon's grouping of the notes, drawn in this same order on the web.
+public enum MemorySection: String, CaseIterable, Hashable, Sendable {
+    case facts, preferences, commitments, resting
+
+    public func notes(in items: [MemoryNote], sections: [String: String], resting: Set<String>) -> [MemoryNote] {
+        items.filter { note in
+            let section = resting.contains(note.id) ? Self.resting : (sections[note.id].flatMap(Self.init(rawValue:)) ?? .facts)
+            return section == self
+        }
+    }
+}
+
 public struct MemoryList: Codable, Sendable, Hashable {
     public let total: Int
     public let items: [MemoryNote]
     public let resting: [String]
+    public let sections: [String: String]?
     /// How many notes about the owner wait for them to say whether they are right (item 2297); `nil` from a daemon
     /// older than it.
     public let toCheck: Int?
 
-    public init(total: Int, items: [MemoryNote], resting: [String], toCheck: Int?) {
+    public init(total: Int, items: [MemoryNote], resting: [String], toCheck: Int?, sections: [String: String]? = nil) {
         self.total = total
         self.items = items
         self.resting = resting
+        self.sections = sections
         self.toCheck = toCheck
     }
 
     enum CodingKeys: String, CodingKey {
-        case total, items, resting
+        case total, items, resting, sections
         case toCheck = "to_check"
     }
 }
@@ -258,14 +272,29 @@ public struct AgentListItem: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
+/// The names a bot's profile shows from its existing learned skill records.
+public struct ProfileLearning: Codable, Sendable, Hashable {
+    public struct Skill: Codable, Sendable, Hashable {
+        public let name: String
+        public let retired: Bool
+        public let resting: Bool?
+    }
+    public let skills: [Skill]
+
+    public var activeNames: [String] { skills.filter { !$0.retired && $0.resting != true }.map(\.name) }
+}
+
 /// `GET /api/agents/{id}`: an agent and its own chat.
 public struct AgentDetailView: Codable, Sendable, Hashable {
     public let record: AgentRecordView
     public let home: ChatLine?
 
-    public init(record: AgentRecordView, home: ChatLine?) {
+    public let learned: ProfileLearning?
+
+    public init(record: AgentRecordView, home: ChatLine?, learned: ProfileLearning? = nil) {
         self.record = record
         self.home = home
+        self.learned = learned
     }
 }
 

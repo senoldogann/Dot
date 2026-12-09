@@ -70,7 +70,8 @@ async def _served(home: Path, provider: ScriptedProvider) -> AsyncIterator[tuple
     """A daemon whose scripted model (``provider``) hands a part to Scout, which answers, and then answers itself: its
     run manager, address and port."""
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false',
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"\n\n[agent]\ngoal_mode = false'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))

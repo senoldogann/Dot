@@ -101,7 +101,7 @@ Mac's nav and a phone's sheet), and the links to it in the Agents page, the teac
 deleted on a page shows in the menu at once, and one a run made once that run ends. In the foot stand three small icon buttons
 (item 1328): **Settings** (item 999; named with your name for a screen reader), **Connect apps** ([Connect
 apps](extending.md#connect-apps), items 492 and 545, which opens [Settings ›
-Connectors](extending.md#settings--connectors)), and **Watch the Mac** (item 1264). While the sidebar is closed the top bar holds the
+Connect apps](extending.md#settings--connectors)), and **Watch the Mac** (item 1264). While the sidebar is closed the top bar holds the
 sidebar's opener alone, the size of the sidebar's own buttons and of the side panel's switch and close (in Dot.app the
 sidebar's head, its opener and the settings' Hide sidebar are 32 px, so that they fit beside
 the traffic lights: item 1273). The top bar
@@ -267,7 +267,8 @@ sending needs: the card that leads to a model while the default one cannot answe
 way back into it and **Start fresh**. Dot's name and yours are still yours to give in
 Settings › General, and the daemon keeps them for every browser and phone (`[assistant] name` and `owner`, `GET` and
 `PUT /api/assistant`, item 420); your name is the first name of your account on this Mac until you give one, and the
-model is told both. An open home takes a new name as soon as it is saved, also one saved on another page, in the box's
+model is told both. The same route keeps developer mode (`[assistant] developer_mode`, item 3020; see
+[The Dot interface](dot-ui.md)). An open home takes a new name as soon as it is saved, also one saved on another page, in the box's
 **Message Dot**. One line says what is going on ("Working on 2 runs · 1 waits for
 you · 3 ended today · 2 things due today"; a quiet day says so), when Settings › General › Chat › **Show the day in a new chat** is on (kept
 in that browser; off as it starts, since the owner asked for a new chat to be its composer alone on 2026-10-25, and
@@ -286,7 +287,7 @@ action colour), on one centre line. Longer words, a line break or a file open it
 and under them the **+**, the model's mark with its name and, in grey, the mode when one is named, the reasoning's level
 and **Fast** (fast mode), the chevron, the ring, the microphone and the send. The empty box says **Message Dot** (by the
 name you call Dot), **Ask Scout** in an agent's chat, **Queue a message** only while a task works that another process
-drives and a message can only queue (item 2950: for a task of the daemon's own the box keeps its words and its send, which steers the task; the box's tooltip says what the marks open: / the commands and
+drives and a message can only queue (item 2950: for a task of the daemon's own the box keeps its words, and the send, once there are words, steers the task; the box's tooltip says what the marks open: / the commands and
 the skills, @ the agents, the teams, the chats, the accounts and the apps, and, in a chat, # the chat's files). Under
 @ the chats are every chat by its title, a bot's tasks and the group chats among them, newest first, each with the
 face and name of its bot or group; typing narrows them by title (item 2755). The files attached and the picks stand above the line. A file uploads as it is attached; a picture past a megabyte and
@@ -478,7 +479,7 @@ region, `en-US`, `tr-TR`), starts the program and answers `{"id": "…"}`; `POST
 `{"piece": 0, "data_b64": "<samples>"}`, base64 of 16-bit little-endian samples at 16 kHz with no header, two seconds at
 the most, numbered from 0 in the order they were recorded; `POST /api/voice/streams/<id>/end` answers `{"text": "…"}`,
 empty when nothing was heard; `DELETE /api/voice/streams/<id>` drops one. They are behind the token like every route, so
-the phone paired in Settings › Phone reaches them as it reaches the composer. A piece that is no base64 of whole
+the phone paired in Settings › Devices reaches them as it reaches the composer. A piece that is no base64 of whole
 samples, one out of its turn (which drops the stream: a piece was lost on the way) and one past five minutes are a 422
 that says what to do; a stream that is no longer open is a 404; a Mac that cannot is a 422 too, with `context.code`
 `unavailable`, `unsupported-language`, `busy` (two streams are open, the most at once, as the model is large),
@@ -585,7 +586,7 @@ message's picks once it goes (items 447 and 496: an account picked starts the ru
 model; one that is no longer signed in is refused). The model is told first what the chips of the message are, each
 account by its provider (the Google account …), and that the message's words mean them when they say "these" or speak
 of a plugin, an app, an account or a skill without naming it (item 947). A plugin, an account or a skill picked stands under the box as its mark and its name in a
-colour of its name, with no border (item 858), which its × takes away; the chip of a server wears its service's mark as its tile in Settings › Connectors does (item 530: the
+colour of its name, with no border (item 858), which its × takes away; the chip of a server wears its service's mark as its tile in Settings › Connect apps does (item 530: the
 logo, the icon or the letters, in the chip's colour on no tile, item 946), Dot's own icon for a server of no service, and for any
 server until the daemon's palette has named it (a draft kept, a message sent; the plug before item 581); the chip of an
 account names its provider with the provider's mark (Google, Microsoft; item 946), its address in its title, once the
@@ -608,7 +609,7 @@ open to the agent's later runs in it (the runs' picks events say which; a server
 before, a pick for an agent whose tools named no MCP tool was refused as if the server were not connected. A run that
 goes on from another (Resume, or an answer that came after its run ended) starts without the picks: the first message,
 with their lines and skills, stays in the chat, and with grouped tools `use_tools` turns a picked server's group on.
-**Save from a chat**, on the Skills page (`POST /api/runs/{id}/skill`), has the main model write the skill of a chat's
+The API `POST /api/runs/{id}/skill` has the main model write the skill of a chat's
 last run as a learned skill; it is refused for a run that did not end done or took no acting
 step, a delegated run, an eval's, one of OpenCode's agent, a chat-mode run and a run that changed Dot itself (item
 585; the main model is not asked whether the steps will recur: you chose). The box of a run held it as **Save
@@ -694,8 +695,8 @@ side while the chat waits, their answers coming back to it. Over the composer th
 helpers** while the task waits for them, and its helpers' part ("2 working") opens the Lineage; its name says whether
 the task waits on them or, once a message of yours released it (item 1351), that **2 helpers keep working in the
 background**. The line that stood over the bar with the first helper's goal, **Details** and a second **Stop** is gone
-(item 2251, the owner's word: it looked ugly): the Stop at the right end of the run's live status line is the one
-Stop (items 2105 and 2950). A phone's capsule has
+(item 2251, the owner's word: it looked ugly): the composer's send, a Stop while the box is empty, is the one
+Stop (items 2105 and 2982). A phone's capsule has
 the same **2 helpers** segment (item 1383), whose sheet says it, with what each helper does now, **Details** and
 **Stop**. An approval a helper asks for opens the group. The row is closed from the start;
 an approval the run asks for opens it until you have decided, and a row you never opened or closed yourself closes
@@ -836,7 +837,7 @@ is not a check that the work holds. Under the recap stand the run's sources and 
 only when it has a row (item 539): **Sources** (the pages it fetched and the searches it made, a page opening in a new
 tab; a fetch that failed is not a page it read), **Changed files** (the files the chat wrote with their added and
 removed lines, each opening the Changes section where the diff is), **Skills & connected apps** (the skills and MCP servers
-the run used, with how many times it used each, opening Settings › Skills or Settings › Connectors; a skill is the `skill` tool's name, a server the one
+the run used, with how many times it used each, with connected apps opening Settings › Connect apps; a skill is the `skill` tool's name, a server the one
 in `mcp__server__tool`; the section stays out of sight until the run uses one, item 546) and **Memory updated** (the
 notes it saved, corrected or forgot, each opening its note in Settings › Memory). These sections are the chat's,
 from its start (item 650): a new message opens a new run, whose page shows what the chat's earlier turns used, read and
@@ -879,7 +880,7 @@ picture and each file with its ×, its name the tooltip, and the files the box h
 says it is paused, with **Resume**, and a queue the page could not read says why, with **Read again**. A line over the
 box (items 352 and 360, drawn since item 1335 as a plain bar on a hairline, no glass and no shadow) says in a few quiet words that the run waits to start, that it waits
 for you, that it waits on its helpers or that it stops (once Stop was pressed, until it has); a run that simply works
-has no part there (item 2105: the conversation's work line says it and carries its Stop, item 2950),
+has no part there (item 2105: the conversation's work line says it, and the composer's send, a Stop while the box is empty, is its Stop, item 2982),
 how far its plan has come (**Plan 1/3**, while it works and has a plan, item 644), how its helpers stand
 and how many messages are queued; each part opens what it tells of, and the line comes while one of its
 parts has something to say and goes when none has. The plan's part opens the plan as a bubble over the
@@ -898,7 +899,7 @@ divided by hairlines and each at least 44 px tall: the run's status while it is 
 **Waiting for 2 helpers** (only while the run has stopped for them), **Chat updates interrupted**, **Stopping…**), the plan, **2 helpers**, the chat's tasks (**2 tasks**, item 2013), **1 queued** (**1 paused** while a stop holds the queue) and **1 running**; a segment is there only while it
 has something to say, and with none the capsule is not drawn. A run that simply works has no segment and the capsule
 no Stop (item 2105, the owner's word that they said again what the conversation's work line and the composer's Stop
-say): the Stop on the live status line is the one Stop (item 2950), and the composer's send stays Send. A row too narrow for its words says fewer, counts alone
+say): the composer's send, a Stop while the box is empty, is the one Stop (item 2982; the live status line has none). A row too narrow for its words says fewer, counts alone
 for the secondary segments, then the same closer together, and at the narrowest a second line that keeps the status
 in words, never a scroll or a cut. A tap on a segment opens what its pane showed in a sheet from the foot of the screen, one at a time,
 closed by a tap outside it, by Escape, by its handle or by a swipe down: the queue with its up and down arrows (44 px,
@@ -1085,7 +1086,7 @@ left it, once the run has ended.
 notifications, the **Messages** card's keys, the Chat card's "Show what ran without asking", which is off until turned on: off, a
 chat leaves out the lines of the decisions the reviewer made, while a refusal still shows; a step yolo let through
 draws no line either way (items 346, 362 and 500, kept in this browser), and its "Show working time", off until turned
-on: the line "Worked for 2m 14s" under a finished run's answer (item 2861, kept in this browser as `dot.workTime`), and **Sign out of this browser**),
+on: the line "Worked for 2m 14s" under a finished run's answer (item 2861, kept in this browser as `dot.workTime`), its "Show Dot in chats", on until turned off: Dot's mascot in the middle of the header of a chat with Dot, with a word of what it does (item 3009, kept in this browser as `dot.mascot`; see [Runs](runs.md)), and **Sign out of this browser**),
 **Appearance** (the look
 of this browser, below), **AI services** (the AI services Dot signs in to, one card: each on its tile with the tail of its key and a dot
 that says whether it is signed in, and the one chosen with its key, the page where it is made and the models it brings
@@ -1094,7 +1095,7 @@ behind a filter; see [Models and providers](models.md#models-and-providers)), **
 search; see [Runs](runs.md)), **Browser** (which Chrome Dot browses with
 and what Chrome has to allow first; see [Browser
 use](browser-and-computer-use.md#browser-use)), **Vault** (the logins, cards and contact details you give Dot; below),
-**Rules**, **Memory**, **Skills**, **Phone** (the addresses a phone reaches Dot at and a sign-in code for its home-screen app; see
+**Rules**, **Memory**, **Phone** (the addresses a phone reaches Dot at and a sign-in code for its home-screen app; see
 [Dot on the phone](phone.md#dot-on-the-phone)) and
 **System** (item 564: three tiles say how Dot, the permissions and the health checks stand; its "What it works with"
 lists **Phone notifications**: watching while the daemon's watches of web push and Apple push run, down when one of
@@ -1114,7 +1115,7 @@ first match; it reads each page's name, its line and its words), then the settin
 sheet), and at its foot **Back to chats**, to the chat last open (item 852). Every page that configures Dot is a row:
 **Access** (item 2623, [what Dot can reach](phone.md#access-what-dot-can-reach-items-2622-and-2623)), **General**,
 **Appearance** and **Snapshots**; under **Agents**
-Bots, Web search and **Scheduled tasks** (item 1337: what was the Schedules page); under **Connections** Connectors, Skills, AI services, Channels and Hooks; under
+Bots, Web search and **Scheduled tasks** (item 1337: what was the Schedules page); under **Connections** Connectors, AI services, Channels and Hooks; under
 **Maintenance** System, Problems, Diagnostics and Speed; under **About** Open source licences. The pages Access holds
 (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649: one place per job) have no row of their own: Access's rows
 open them, the search shows each as a row under Access while it matches, and on one of them Access is the marked row and
@@ -1131,7 +1132,7 @@ of its own (item 330, under [Dot on the phone](phone.md#dot-on-the-phone)); a co
 under it at the full width, and the bar names the page alone. The addresses are `#/settings/<page>` (`#/settings/keys`
 opens AI services); the pages that were top-level ones are rows of it now, and their old addresses lead to them with what they
 carry: Memory, Rules and System (`#/memory`, `#/rules`, `#/system`), the page that was called Customize (`#/customize/plugins`, `/skills`,
-`/connectors`, and a plugin's or a service's page under them) and `#/connect` to Plugins, Skills and Connectors,
+`/connectors`, and a plugin's or a service's page under them) to Plugins and Connectors (the Skills addresses to Plugins), `#/connect` to Connectors,
 `#/agents` (not an agent's own page, `#/agents/<id>`, which is its conversation) to Agents, `#/diagnostics` and `#/licences` to Diagnostics and Open source licences, and `#/schedules` to Scheduled
 tasks. **Snapshots** (item 405) is the window captured into
 the box by both Command keys pressed together: see below.
@@ -1212,7 +1213,7 @@ failed and never a value.
 Settings lists the first steps under its list on a phone and at the head of General in a wider window (the home no
 longer does, item 2733; item 2751): tell Dot
 your name (Settings › General), bring your passwords (Settings › Vault, Import from CSV), reach Dot from iMessage
-(Settings › Channels), pair your phone (Settings › Phone), connect your apps (Settings › Connectors) and introduce
+(Settings › Channels), pair your phone (Settings › Devices), connect your apps (Settings › Connect apps) and introduce
 yourself (a first chat), each a link to its page and a check once it is done, with how many are. **Hide** puts the
 card away for good in that browser, and it goes by itself once every step is done; a Dot used for long never shows it
 (`GET /api/assistant/first-steps`: `fresh` and each step's `done`, read from the store, the channels, the paired phones
@@ -1449,7 +1450,7 @@ in a row (item 458, once); and when Dot has something to tell you on its own: th
 that run: its page open, the tab visible and the window active. On another page, in a background tab or in an inactive
 window you are told; "Tell me even when I am looking" under the same setting turns the rule off. Clicking a notification
 opens what it tells of. The tab's icon is the app icon chosen in Settings › Appearance (item 2970) with a spot for the
-state of the whole of Dot in its corner (blue while something waits for you, amber while a run is active, none
+state of the whole of Dot in its corner (Dot's own colour while something waits for you, amber while a run is active, none
 otherwise), and a notification carries the same app icon.
 
 Ctrl-C stops the daemon: the runs that are going on are cancelled, and the browser and the other services are closed.
@@ -1753,7 +1754,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `POST /browser/remote-input` (`{"remote_input": true\|false}`)                | whether a held run's page can be used from the screen (item 470), kept in the config file |
 | `GET /browser`, `POST /browser/mode` (`{"mode": "own"\|"attach"}`)              | which Chrome Dot browses with and what Chrome allows; switch it (409 while runs are active, 422 when Chrome refuses) |
 | `POST /browser/debug-port` (`{"debug_port": 9222}`, 0 for none)                 | the DevTools port of Dot's own Chrome (409 while runs are active, 422 below 1024 or when another program holds the port) |
-| `GET /connections`, `POST /connections/{id}`      | the applications of Settings › Connectors, where each stands (`state`) and its step (`step`); take the step: ask macOS (a minute for your answer), show the Automation pane, open OneDrive, or open the sign-in page in Dot's browser (404 for no such application, 409 for a sign-in in My Chrome or in a browser without a window) |
+| `GET /connections`, `POST /connections/{id}`      | the applications of Settings › Connect apps, where each stands (`state`) and its step (`step`); take the step: ask macOS (a minute for your answer), show the Automation pane, open OneDrive, or open the sign-in page in Dot's browser (404 for no such application, 409 for a sign-in in My Chrome or in a browser without a window) |
 | `GET\|POST /mcp/servers` (`secrets` by name for a service that takes a key, item 408), `POST /mcp/servers/{name}/connect`, `DELETE /mcp/servers/{name}` | the MCP servers Dot has (`origin`, `state`, `tools`, `error`, `link`, `mark`, `picks_tools`) and the services to add (`kind`, `secrets`, `logo`); add one (`{"service": "notion"}`, or `{"name", "address"}`, with the page's `origin`), tried first and answered once its sign-in page is known or within 20 s; connect one again (signing in again); remove one added there, or take back one added from another agent of this Mac and stop it now (item 497; 409 for one of a plugin, which goes with its plugin, for one of the config, and for one that comes with Dot, which is switched) |
 | `PUT /mcp/servers/{name}/switch` (`{"on": true}`) (item 583) | switch a server that comes with Dot (`origin` `builtin`: `web-research`) on or off: on starts it and offers its tools to the runs that start after, off stops it now; the config file keeps it as `[builtin_mcp]`, written once the server answered when it is switched on and before it stops when it is switched off, so a server that cannot start (an error that says why) or a config file that cannot be changed (422) leaves the switch as it was; 409 for a server that does not come with Dot or is being tried, 404 for no such server. A server that comes with Dot is listed switched off too, and `POST /mcp/servers/{name}/connect` tries one that is on and was left out again (409 for one switched off) |
 | `GET /mcp/servers/{name}/offered`, `PUT /mcp/servers/{name}/allow` (`{"tools": [...]}`) (items 426 and 524) | for a server added on the page (409 for one set up elsewhere, 404 for one that is not there): every tool it lists with what it says it does, and its allow list (`allow`, empty when it offers them all); then the tools to offer, at least one of the names it lists (422 otherwise, nothing changed), all of them keeping no list, connected first and kept with the server after, so a server that does not answer leaves the choice unwritten and a restart offers the same ones. The page offers the choice when `picks_tools` is true: the server runs, or it was left out with an allow list |
@@ -2093,7 +2094,7 @@ second's under `static/icons/plush`) and the desktop app's icon (the default on 
 so it stays small, and draws the three menu bar icons, which keep Dot's character (their hairline wider, so the ball
 holds on a dark bar); `npm run icons` makes the bundle's set from the app icon. Settings › Appearance › App icon
 chooses the icon of a browser (kept in it, as the other looks are): the tab wears it, with an amber spot in its corner
-while Dot works and a blue one while something waits for you, and so do the page's notifications, the service worker's
+while Dot works and a spot in Dot's own colour (the colour of its look, Settings › Dot's look; item 2983) while something waits for you, and so do the page's notifications, the service worker's
 pushes (the page names the choice in the worker's address) and the home screen's icon of a phone that adds Dot next. The manifest names only PNGs, the 180 px touch icon among them (item 661): iOS 26 opens what is
 added to the Home Screen as a web app and takes its icon from the manifest, where an SVG of any size outranked every
 picture and was not drawn, so an iPhone added Dot with the letter D. A phone that had Dot on its Home Screen keeps the

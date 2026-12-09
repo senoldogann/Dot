@@ -29,6 +29,22 @@ final class SettingsDetailTests: XCTestCase {
         XCTAssertEqual(Set(try object(MemoryWrite(content: "x", tags: [])).keys), ["content", "tags"])
     }
 
+    func testTheMemoryDocumentGroupsTheMacsNotesAndKeepsRestingNotesApart() throws {
+        let page: MemoryList = try decode(MemoryList.self, #"""
+        {"total":3,"items":[
+          {"id":"fact","content":"The garden has roses.","tags":[],"updated_at":2,"tainted":false},
+          {"id":"preference","content":"Short replies.","tags":[],"updated_at":2,"tainted":false},
+          {"id":"promise","content":"Send the list on Monday.","tags":[],"updated_at":2,"tainted":false}
+        ],"resting":["fact"],"sections":{"fact":"facts","preference":"preferences","promise":"commitments"}}
+        """#)
+        let sections = try XCTUnwrap(page.sections)
+        for (section, expected) in [(MemorySection.facts, []), (.preferences, ["preference"]), (.commitments, ["promise"]), (.resting, ["fact"])] {
+            XCTAssertEqual(section.notes(in: page.items, sections: sections, resting: Set(page.resting)).map(\.id), expected)
+        }
+        // Older daemons have no grouping field and the same notes still open.
+        XCTAssertEqual(MemorySection.facts.notes(in: page.items, sections: [:], resting: []).count, 3)
+    }
+
     func testAnAgentDecodesWithItsLook() throws {
         let agent: String =
             #"{"id":"ag","name":"Scout","role":"","instructions":"","effort":null,"approvals":null,"tools":[],"created_at":0,"updated_at":0,"made_by":null,"look":{"shape":"pebble","expression":"happy","colour":"teal"},"paused_at":null,"refuses":""}"#

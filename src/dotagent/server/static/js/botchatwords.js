@@ -6,8 +6,14 @@
 import { t } from "./i18n.js";
 import { chatsAlike, hasUnread, WORKING } from "./sidebotwords.js";
 
+// Dot's id among the agents (as sidebotwords.js has it).
+const DOT_ID = "dot";
+
 // What the owner holds no conversation in: the chats a bot's own work opens (as DotEngine's `isConversation`).
 const WORK_SOURCES = new Set(["initiative", "schedule", "team", "review"]);
+// The statuses of a run the daemon will not delete its chat under (`WORKING_STATUSES`; `DELETE /threads` answers 409): an
+// ask left for the owner holds none, so a chat that only "needs" the owner goes with its asks (the phone's `chatHoldsWork`).
+const HOLDS_WORK = new Set(["queued", "running", "blocked", "ending"]);
 // The order the stands are listed in: what waits on the owner, what works, what is unread, the rest.
 const RANK = { needs: 0, working: 1, unread: 2, rest: 3 };
 
@@ -16,7 +22,7 @@ const RANK = { needs: 0, working: 1, unread: 2, rest: 3 };
  * @typedef {{ id: string, latest_run_id: string, title: string, source: string, latest_status: string, unread: boolean,
  *   unread_tasks?: string[], updated_at: number, hidden_at?: number | null, actor_id?: string | null, team?: { id: string } | null }} ChatSummary
  * @typedef {{ summary: ChatSummary, asks: number }} ChatRow a row of `GET /threads/view`
- * @typedef {{ id: string, runId: string, title: string, stand: ChatStand, current: boolean }} BotChatRow
+ * @typedef {{ id: string, runId: string, title: string, stand: ChatStand, current: boolean, holdsWork: boolean }} BotChatRow
  */
 
 /**
@@ -60,7 +66,7 @@ export function botChatRows(rows, open) {
     )
     .map((summary) => ({ summary, stand: chatStand(/** @type {ChatRow} */ (own.get(summary.id))) }))
     .sort((one, other) => RANK[one.stand] - RANK[other.stand] || other.summary.updated_at - one.summary.updated_at || (one.summary.id < other.summary.id ? 1 : -1))
-    .map(({ summary, stand }) => ({ id: summary.id, runId: summary.latest_run_id, title: summary.title, stand, current: summary.id === open }));
+    .map(({ summary, stand }) => ({ id: summary.id, runId: summary.latest_run_id, title: summary.title, stand, current: summary.id === open, holdsWork: HOLDS_WORK.has(summary.latest_status) }));
 }
 
 /**
@@ -88,4 +94,64 @@ export function standWords(stand) {
     case "rest":
       return null;
   }
+}
+
+/** The chats read at first: as many as the sidebar reads (sidebar.js LIST_LIMIT). */
+export const READ_LIMIT = 200;
+// The most chats `GET /threads/view` answers.
+const READ_CAP = 500;
+
+/**
+ * How many chats the next "Show more" reads (pure): another page, up to what the daemon answers.
+ * @param {number} limit
+ */
+export function nextLimit(limit) {
+  return Math.min(limit + READ_LIMIT, READ_CAP);
+}
+
+/**
+ * Whether older chats may wait (pure): the read came back full at its limit and the limit can still grow.
+ * @param {number} read how many chats the read answered
+ * @param {number} limit
+ */
+export function mayHaveMore(read, limit) {
+  return read >= limit && limit < READ_CAP;
+}
+
+/**
+ * The chats Select all ticks and Delete can take (pure), as the phone's list does: those with no run under way (the
+ * daemon refuses the whole delete while one has) and not the main chat of the bot or the team, `mainId` (null when not
+ * known), which a bulk Select leaves where it is.
+ * @param {BotChatRow[]} chats
+ * @param {string | null} mainId
+ * @returns {BotChatRow[]}
+ */
+export function selectableChats(chats, mainId) {
+  return chats.filter((chat) => !chat.holdsWork && chat.id !== mainId);
+}
+
+/**
+ * The chats ticked after Select all (pure): every chat that may be ticked (`selectableChats`), or none when every one of
+ * them was ticked already.
+ * @param {BotChatRow[]} selectable
+ * @param {Set<string>} selected
+ * @returns {string[]}
+ */
+export function selectAllChats(selectable, selected) {
+  return selectable.length > 0 && selectable.every((chat) => selected.has(chat.id)) ? [] : selectable.map((chat) => chat.id);
+}
+
+/**
+ * The id of the main chat of the bot or the team the chat `open` is with (pure): the `home` of its entry among `agents`
+ * (Dot's among them, for a chat of no bot) or of the team that leads it among `teams`; null when none is known.
+ * @param {{ actor_id?: string | null, team?: { id: string } | null }} open
+ * @param {{ record: { id: string }, home?: { id?: string } | null }[]} agents
+ * @param {{ record: { id: string }, home?: { id?: string } | null }[]} teams
+ * @returns {string | null}
+ */
+export function mainChatId(open, agents, teams) {
+  const byTeam = open.team != null && open.team.id === open.actor_id;
+  const id = byTeam ? open.actor_id : (open.actor_id ?? DOT_ID);
+  const home = (byTeam ? teams : agents).find((entry) => entry.record.id === id)?.home;
+  return typeof home?.id === "string" ? home.id : null;
 }

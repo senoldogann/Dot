@@ -1,4 +1,4 @@
-"""Settings › Connectors (items 278, 316, 542 and 545) end to end: Connect apps at the foot of the sidebar opens it,
+"""Settings › Connect apps (items 278, 316, 542 and 545) end to end: Connect apps at the foot of the sidebar opens it,
 wide and light and on a phone and dark. Every service in its section, 25 or more, each with its mark, what Dot does
 with it and how it connects; a search, and Connected next to All. With macOS's answers given by the test (an
 application allowed, one not asked, one refused, one not installed), Mail is connected and offers no step, Outlook is
@@ -335,11 +335,11 @@ async def test_connectors_shows_where_each_service_stands_and_takes_its_step(
                 # The sections the search leaves empty are not drawn, not even as a word.
                 await expect(page.locator(".plugin-section-title")).to_have_text(["Communication"])
                 await expect(page.locator(".settings-pane")).not_to_contain_text("null")
-                # The search finds the skills too, as the phone's does (item 2473), each leading to its page.
+                # The search finds the skills too, as the phone's does (item 2473), without linking to the retired page.
                 await search.fill("site-report")
                 found: Locator = page.locator(".plugin-section[data-section='skills'] .plugin-name")
                 await expect(found).to_have_text(["site-report"])
-                await expect(found).to_have_attribute("href", "#/settings/skills")
+                await expect(found).not_to_have_attribute("href", re.compile(r".+"))
                 await search.fill("")
                 await page.get_by_role("button", name=re.compile(r"^Connected \d+$")).click()
                 await expect(tiles).to_have_count(3)
@@ -558,14 +558,15 @@ async def test_your_own_mcp_server_is_added_from_a_dialog(address: str, mac_at_r
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
                 await page.goto(ui_url("127.0.0.1", port, TOKEN))
                 await page.goto(f"{address}/#/customize/connectors")
-                card: Locator = page.locator(".plugin-own")
-                await expect(card.get_by_text("Your own connected app")).to_be_visible()
-                # No form stands in the page: the button opens it.
+                # The only add action lives in the header, not below the results.
+                await expect(page.get_by_role("button", name="Add connected app", exact=True)).to_have_count(1)
                 await expect(page.get_by_label("Name of the connected app")).to_have_count(0)
-                opener: Locator = card.get_by_role("button", name="Add connected app")
+                opener: Locator = page.locator(".customize-hero").get_by_role("button", name="Add connected app")
+                await expect(opener).to_be_visible()
                 await expect(opener).to_have_attribute("aria-haspopup", "dialog")
                 dialog: Locator = await open_form(page, opener, "Add your own connected app")
                 name: Locator = dialog.get_by_label("Name of the connected app")
+                await expect(dialog.get_by_text("Connection address", exact=True)).to_be_visible()
                 await expect(name).to_be_focused()
                 await keeps_inside_the_window(page)
                 await foot_is_in_view(page, dialog)
@@ -659,9 +660,10 @@ async def test_a_service_and_a_server_of_yours_that_take_your_own_oauth_client_s
                 await page.screenshot(path=str(tmp_path / f"own-client-service-{width}.png"))
                 await dialog.get_by_role("button", name="Add", exact=True).click()
                 await expect(dialog).to_have_count(0)
-                card: Locator = page.locator(".plugin-own")
                 own: Locator = await open_form(
-                    page, card.get_by_role("button", name="Add connected app"), "Add your own connected app"
+                    page,
+                    page.locator(".customize-hero").get_by_role("button", name="Add connected app"),
+                    "Add your own connected app",
                 )
                 await expect(own.get_by_label("Client ID")).to_be_hidden()
                 await own.get_by_label("Sign in with an app you registered with the service").check()

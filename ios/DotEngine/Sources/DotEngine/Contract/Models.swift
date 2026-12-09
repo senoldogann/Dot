@@ -956,15 +956,25 @@ public struct PaletteAccount: Codable, Sendable, Hashable {
     }
 }
 
+/// The connected connector tools the daemon already offers in the composer palette.
+public struct PaletteProfileServer: Codable, Sendable, Hashable {
+    public struct Tool: Codable, Sendable, Hashable {
+        public let name: String
+    }
+    public let name: String
+    public let tools: [Tool]
+}
+
 /// `GET /api/palette`, the part the composer reads.
 public struct PaletteView: Codable, Sendable, Hashable {
     public let skills: [PaletteSkill]
     public let accounts: [PaletteAccount]
     public let prompts: [PalettePrompt]?
+    public let servers: [PaletteProfileServer]?
     public var chatStarters: [String: [String]]? = nil
 
     enum CodingKeys: String, CodingKey {
-        case skills, accounts, prompts
+        case skills, accounts, prompts, servers
         case chatStarters = "chat_starters"
     }
 }

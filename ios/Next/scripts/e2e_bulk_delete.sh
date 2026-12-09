@@ -1,7 +1,7 @@
 #!/bin/sh
 # Deleting many chats at once end to end (items 1964 and 1965): a throwaway daemon (e2e_daemon.py, its scripted model)
 # in three mktemp folders, a phone paired with a code, 20 chats with Dot, then BulkDeleteLiveUITests deletes them all
-# from Dot's profile › All chats (Select › Select all › Delete) and times it, and the profile empties, while the Mac
+# from Dot's profile › Chats (Select › Select all › Delete) and times it, and the profile empties, while the Mac
 # takes 8 s to answer the delete (`--slow-deletes`), and Dot's own chat opens at once meanwhile; this script reads
 # on the daemon's side that no chat is left. Nothing touches the owner's Dot; no model is called. The app must be built
 # for testing in <derived data> first (xcodebuild build-for-testing).

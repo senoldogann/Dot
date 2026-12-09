@@ -1,9 +1,10 @@
 // Who Dot is to its owner (item 420): the name the owner calls it by and the owner's own, kept by the daemon
 // (GET and PUT /api/assistant), so that every browser says the same. This browser keeps a copy for what draws before
 // the daemon answers (face.js's dotName, presence.js's owner); a name it saved before the daemon kept them moves there
-// once.
+// once. The same route carries developer mode (item 3020), which developer.js keeps.
 
 import { api } from "./api.js";
+import { keepDeveloperMode } from "./developer.js";
 import { dotName, setDotName } from "./face.js";
 import { MAC_OWNER_KEY, ownerName, setOwnerName } from "./presence.js";
 import { readPref, writePref } from "./prefs.js";
@@ -33,6 +34,7 @@ function keep(view) {
   setDotName(view.name);
   setOwnerName(view.owner);
   writePref(MAC_OWNER_KEY, view.mac_name ?? "");
+  keepDeveloperMode(view.developer_mode);
   for (const listener of listeners) {
     listener(view);
   }
@@ -68,7 +70,7 @@ export async function loadAssistant() {
   }
 }
 
-/** Change what `changes` gives (`name` and `owner`); returns the names as they are now. */
+/** Change what `changes` gives (`name`, `owner`, `developer_mode`); returns the view as it is now. */
 export async function saveAssistant(changes) {
   return keep(await api.put("/assistant", changes));
 }

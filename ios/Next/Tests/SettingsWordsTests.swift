@@ -93,7 +93,7 @@ final class SettingsWordsTests: XCTestCase {
     }
 
     func testTheSearchIndexFindsRulesByApprovalsAndMaintenanceByResume() {
-        let index: [(SettingsEntry, SettingsPage)] = settingsIndex()
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: true)
         let ids: (String) -> [String] = { query in searchSettings(query, in: index.map(\.0)).map(\.id) }
         XCTAssertEqual(ids("approvals").first, "rules")
         XCTAssertEqual(ids("resume"), ["maintenance"])
@@ -107,15 +107,35 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(ids("licences"), ["licences"])
         XCTAssertEqual(Set(index.map(\.0.id)).count, index.count, "every entry has its own id")
         XCTAssertEqual(ids("passwords").first, "vault", "item 2118")
-        // Item 2651: Skills is found, a page of the stack.
-        XCTAssertEqual(ids("skills").first, "skills")
-        XCTAssertEqual(index.first { $0.0.id == "skills" }?.1, .skills)
+        // The retired page stays out of search, but importing remains discoverable.
+        XCTAssertEqual(ids("skills"), ["skills-elsewhere"])
+        XCTAssertEqual(index.first { $0.0.id == "skills-elsewhere" }?.1, .skillsElsewhere)
+    }
+
+    func testPluginSearchOpensOneConnectAppsResult() {
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: true)
+        for query in ["plugins", "install extensions", "plugins revert"] {
+            let hits: [SettingsEntry] = searchSettings(query, in: index.map(\.0))
+            XCTAssertEqual(hits.map(\.id), ["connect-apps"], query)
+            XCTAssertEqual(index.first { $0.0.id == hits.first?.id }?.1, .connectApps, query)
+        }
+    }
+
+    /// Item 3020: with developer mode off, Maintenance is not found by the words of the pages it does not list.
+    func testMaintenanceIsNotFoundByTheTechnicalWordsWhileDeveloperModeIsOff() {
+        let on: [SettingsEntry] = settingsIndex(developerMode: true).map(\.0)
+        let off: [SettingsEntry] = settingsIndex(developerMode: false).map(\.0)
+        for word in ["battery", "hangs", "crashes", "performance", "versions"] {
+            XCTAssertTrue(searchSettings(word, in: on).contains { $0.id == "maintenance" }, "\(word) finds Maintenance on")
+            XCTAssertFalse(searchSettings(word, in: off).contains { $0.id == "maintenance" }, "\(word) leaves Maintenance off")
+        }
+        XCTAssertEqual(searchSettings("resume", in: off).map(\.id), ["maintenance"])
     }
 
     /// Item 2649: the pages Access holds are found under Access, and a result opens over Access; the others alone.
     func testThePagesAccessHoldsAreFoundUnderAccess() {
-        let index: [(SettingsEntry, SettingsPage)] = settingsIndex()
-        let held: [String] = ["mac", "rules", "memory", "vault", "plugins", "browser"]
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: true)
+        let held: [String] = ["mac", "rules", "memory", "vault", "browser"]
         for id in held {
             let found: (SettingsEntry, SettingsPage)? = index.first { $0.0.id == id }
             XCTAssertEqual(found?.0.path, "Access", id)

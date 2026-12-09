@@ -14,7 +14,7 @@ import { emptyBoxWords } from "../composershape.js";
 import { sendToWork } from "../sendwork.js";
 import { startFreshWith } from "../fresh.js";
 import { CHAT_PINS_CHANGED, chatPins } from "../chatpins.js";
-import { botEntries, orderedChatEntries, teamEntries } from "../sidebotwords.js";
+import { botChats, botEntries, botProfileAbilities, botProfileStatus, orderedChatEntries, teamEntries } from "../sidebotwords.js";
 import { AGENTS_CHANGED_EVENT, api, sharedGet, TEAMS_CHANGED_EVENT, THREADS_CHANGED_EVENT } from "../api.js";
 import { instructionsWriter, ownerLanguage } from "../botwriter.js";
 import { deleteBot } from "../botremoval.js";
@@ -34,7 +34,7 @@ import { aboutToggle, chatLoading, errorPanel, field, loadingPanel, pageHead, se
 import { APPROVAL_OPTIONS, heldChoice, KEPT_GOAL_MODE } from "../runmodes.js";
 import { messageKeys } from "../sending.js";
 import { setStageGlass, setStageTitle, setStageTools } from "../stage.js";
-import { skillRow } from "./skills.js";
+import { skillRow } from "../skillrow.js";
 import { getSnapshot, loadModels, onChange, onLifecycle, onLiveRead } from "../state.js";
 import { teamForm } from "../teamform.js";
 import { attempt, formDialog, toast } from "../ui.js";
@@ -776,9 +776,11 @@ export function agentForm({ record, draft, onSaved, onCancel }) {
         { class: "form-grid" },
         field(t("views.agents.name"), name, ""),
         field(t("views.agents.role"), role, t("views.agents.oneLineAsItShows")),
+        record === null ? null : lookField,
+        record === null ? null : el("h2", { class: "section-label wide" }, t("views.agents.profileAdvanced")),
         instructionsField,
         Object.assign(field(t("views.agents.neverDoes"), refuses, t("views.agents.oneLineEachTheEdges")), { className: "field wide" }),
-        lookField,
+        record === null ? lookField : null,
         effortField,
         field(t("views.agents.approvals"), approvals, ""),
         toolsField,
@@ -1631,25 +1633,15 @@ const FACE_PX = 96;
 // Which sections of an agent's page are folded, kept per browser as the home keeps its own.
 const FOLDS_KEY = "dot.agentFolds";
 
-function who(record, face, overload) {
+function who(record, face, status, overload) {
   return el(
     "div",
     { class: "home-who agent-who" },
     face,
     el("div", { class: "home-name" }, record.name),
-    record.role === "" ? null : el("p", { class: "home-greeting" }, record.role),
+    el("p", { class: "home-greeting agent-profile-role", title: record.role }, record.role || t("views.agents.noRoleYet")),
+    status,
     record.made_by === null ? null : el("p", { class: "home-greeting agent-made" }, t("views.agents.madeByDotInOne")),
-    // Where its instructions came from (items 2286 and 2287): the address of a template of the catalogue or of an
-    // import. A kind kept instead (item 2619: `owner`, `template:<id>`, `import:text`) is for counting, not shown.
-    !/^https?:\/\//.test(record.source ?? "")
-      ? null
-      : el(
-          "p",
-          { class: "home-greeting agent-source" },
-          t("views.agents.instructionsFrom"),
-          " ",
-          el("a", { href: record.source, target: "_blank", rel: "noopener noreferrer" }, record.source),
-        ),
     record.paused_at === null
       ? null
       : el(
@@ -1694,6 +1686,36 @@ function homeSection(key, title, rows, folds, toggle) {
   );
 }
 
+function profileSection(title, rows) {
+  return el("section", { class: "home-today-section", "aria-label": title },
+    el("h2", { class: "section-label" }, title),
+    el("div", { class: "home-today-list card card-pad" }, ...rows));
+}
+
+function profileAdvanced(record, edit, open) {
+  // A URL is a source the owner can inspect. Kept non-URL source markers are for accounting, not links.
+  const source = !/^https?:\/\//.test(record.source ?? "") ? null : el(
+    "p", null, t("views.agents.instructionsFrom"), " ",
+    el("a", { href: record.source, target: "_blank", rel: "noopener noreferrer" }, record.source));
+  return el("details", { class: "card card-pad agent-profile-advanced", ...(open ? { open: true } : {}) },
+    el("summary", null, t("views.agents.profileAdvanced")),
+    source,
+    el("button", { class: "btn ghost", type: "button", onclick: edit }, t("views.agents.edit")));
+}
+
+function profileCanDo(allowed, palette) {
+  const title = t("views.agents.profileAbilities");
+  if (palette === null) return profileSection(title, [el("p", { class: "muted" }, t("views.agents.profileUnavailable"))]);
+  const { apps, skills } = botProfileAbilities(allowed, palette);
+  function line(label, names) {
+    return el("p", null, el("strong", null, label), ": ", names.length ? listAnd(names) : t("views.agents.profileNone"));
+  }
+  return profileSection(title, [
+    line(t("views.agents.profileApps"), apps),
+    line(t("views.agents.profileSkills"), skills),
+  ]);
+}
+
 function mountPage(root, ctx, agentId) {
   // The agent's bar is glass from the page's first frame, while the agent is read (item 1123).
   setStageGlass();
@@ -1703,6 +1725,8 @@ function mountPage(root, ctx, agentId) {
   let form = null;
   let face = null;
   let shownDetail = null;
+  let profileRows = [];
+  let palette = null;
   let folds = readFolds(FOLDS_KEY);
   // The agent's conversation (item 1233): its main chat as the daemon last named it (item 2608), which the box goes on
   // in; none after Start fresh in the "…" (item 2609), until the next message starts the new one.
@@ -1798,6 +1822,14 @@ function mountPage(root, ctx, agentId) {
 
   // Why the bot is overloaded (item 2067), under its name: quiet, and hidden while it is not.
   const overloadLine = el("p", { class: "home-greeting agent-overloaded-line", hidden: true });
+  const status = el("p", { class: "badge b-muted", "data-bot-profile-status": "" });
+
+  function paintStatus() {
+    const kind = botProfileStatus(getSnapshot().stream === "live", profileRows);
+    if (status.dataset.state === kind) return;
+    status.dataset.state = kind;
+    status.textContent = t(`views.agents.profileStatus.${kind}`);
+  }
 
   function paintOverload(overload) {
     const words = overloadWords(overload);
@@ -1821,7 +1853,7 @@ function mountPage(root, ctx, agentId) {
     composer = agentComposer(record, ctx, follow);
     face?.dispose();
     face = liveFace(record.id, "idle", record.look, FACE_PX);
-    top.replaceChildren(who(record, face.element, overloadLine), composer.element);
+    top.replaceChildren(who(record, face.element, status, overloadLine), composer.element);
     stageOf(record);
   }
 
@@ -1866,7 +1898,7 @@ function mountPage(root, ctx, agentId) {
   async function load() {
     const mine = ++ticket;
     try {
-      const [detail, schedules, templates] = await Promise.all([
+      const [detail, schedules, templates, chats] = await Promise.all([
         api.get(`/agents/${agentId}`),
         api.get("/schedules"),
         // The template of its name, for the schedule it suggests (item 722); a list that cannot be read offers none.
@@ -1874,12 +1906,16 @@ function mountPage(root, ctx, agentId) {
           console.warn("the templates could not be listed", error);
           return [];
         }),
+        sharedGet("/threads/view?limit=100").catch((error) => {
+          console.warn("the bot’s chats could not be listed", error);
+          return null;
+        }),
       ]);
       const own = schedules.filter((view) => view.record.options.agent_id === agentId);
       const name = detail.record.name.trim().toLowerCase();
       const template = templates.find((each) => each.name.toLowerCase() === name && each.cron !== "") ?? null;
       const suggested = template !== null && !own.some((view) => view.record.goal === template.task) ? template : null;
-      return disposed || mine !== ticket ? null : { ...detail, suggested };
+      return disposed || mine !== ticket ? null : { ...detail, suggested, chats };
     } catch (error) {
       if (!disposed && mine === ticket) {
         page.replaceChildren(errorPanel(error, () => attempt(reload)));
@@ -1908,7 +1944,12 @@ function mountPage(root, ctx, agentId) {
       }
     });
     const part = homeSection("learned", t("views.agents.whatItLearned"), learned, folds, toggleFold);
-    sections.replaceChildren(...(part === null ? [] : [part]));
+    const chats = profileRows.map(({ summary }) => summary).filter((chat) => chat.hidden_at == null).slice(0, 5);
+    const recent = profileSection(t("views.agents.profileRecent"), chats.length === 0
+      ? [el("p", { class: "muted" }, t(detail.chats === null ? "views.agents.profileUnavailable" : "views.agents.noChatsYet"))]
+      : chats.map((chat) => el("a", { class: "list-row", href: `#/runs/${chat.latest_run_id}` }, chat.title)));
+    const advanced = sections.querySelector("details.agent-profile-advanced")?.hasAttribute("open") === true;
+    sections.replaceChildren(profileCanDo(detail.record.tools, palette), recent, ...(part === null ? [] : [part]), profileAdvanced(detail.record, () => edit(detail.record), advanced));
     sections.hidden = sections.childElementCount === 0;
     // The tests and the page's own styles find what it learned by this mark.
     sections.querySelector('[data-section="learned"]')?.classList.add("agent-learned");
@@ -1926,6 +1967,13 @@ function mountPage(root, ctx, agentId) {
   function paint(detail) {
     // The conversation as the daemon names it now (item 1233): a chat deleted or begun since is followed.
     homeChat = detail.home ?? null;
+    /** @type {Array<{ summary: { id: string, title: string, latest_run_id: string, latest_status: string, updated_at: number, actor_id?: string | null, team?: { id: string } | null, source?: string, hidden_at?: number | null }, asks: number }>} */
+    const rows = detail.chats?.threads ?? [];
+    const own = new Set(botChats(agentId, rows.map(({ summary }) => summary)).map(({ id }) => id));
+    profileRows = rows.filter(({ summary }) => own.has(summary.id));
+    if (homeChat !== null && !own.has(homeChat.id)) profileRows.push({ summary: homeChat, asks: 0 });
+    profileRows.sort((a, b) => b.summary.updated_at - a.summary.updated_at);
+    paintStatus();
     if (greetDue) {
       greetDue = false;
       greet(detail.record);
@@ -1955,23 +2003,40 @@ function mountPage(root, ctx, agentId) {
   }
 
   root.append(el("div", { class: "agent-page" }, el("a", { class: "back", href: "#/settings/agents" }, icon("arrowLeft"), t("views.agents.allAgents")), page));
+  const following = new Set(["run_queued", "run_started", "run_finished", "approval_requested", "approval_decided", "question_left", "chat_titled"]);
+  const refreshSoon = debounce(() => attempt(refresh), 80);
   const stopLifecycle = onLifecycle((event) => {
-    if (event.kind === "run_started" || event.kind === "run_finished") {
-      attempt(refresh);
-    }
+    if (following.has(event.kind)) refreshSoon();
   });
   // The agents and their faces are read again each time the stream is live, as they are when a run starts or ends.
-  const stopLive = onLiveRead(() => attempt(refresh));
+  const stopStatus = onChange(paintStatus);
+  async function loadAbilities() {
+    try {
+      palette = await sharedGet("/palette");
+      if (!disposed && shownDetail !== null) paintLists(shownDetail);
+    } catch (error) {
+      console.warn("the bot’s apps and skills could not be listed", error);
+    }
+  }
+  const stopLive = onLiveRead(() => {
+    attempt(refresh);
+    attempt(loadAbilities);
+  });
   // Chats deleted elsewhere on the page may take the conversation with them (item 1233): the box then starts one.
   const onAgentsChanged = () => attempt(refresh);
   window.addEventListener(AGENTS_CHANGED_EVENT, onAgentsChanged);
+  window.addEventListener(THREADS_CHANGED_EVENT, onAgentsChanged);
   attempt(reload);
+  attempt(loadAbilities);
   return () => {
     disposed = true;
     stopCentring();
+    stopStatus();
+    refreshSoon.cancel();
     stopLifecycle();
     stopLive();
     window.removeEventListener(AGENTS_CHANGED_EVENT, onAgentsChanged);
+    window.removeEventListener(THREADS_CHANGED_EVENT, onAgentsChanged);
     if (composer !== null) {
       composer.dispose();
     }

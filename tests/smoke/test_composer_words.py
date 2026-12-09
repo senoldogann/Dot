@@ -108,8 +108,10 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory, go: asyncio.Event) -
     request of its own (``busy_parallel``): that asks the fast model, which no test calls, and a steer is routed too
     (item 2441)."""
     home: Path = tmp_path_factory.mktemp("home")
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
-        f'[browser]\nheadless = true\n\n[models]\nmain = "{OPUS}"\n\n[agent]\ngoal_mode = false\nbusy_parallel = false',
+        f'[browser]\nheadless = true\n\n[models]\nmain = "{OPUS}"\n\n[agent]\ngoal_mode = false\nbusy_parallel = false'
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
@@ -276,9 +278,10 @@ async def test_while_a_run_works_a_message_steers_it_and_the_choice_for_one_mess
                 dock: Locator = page.locator(".dock .composer")
                 pill: Locator = dock.locator(".composer-pill[data-pill='reasoning']")
                 box: Locator = dock.locator("textarea")
-                # A message sent while a run works steers it (item 2772), and the box keeps its own words and its Send
-                # (item 2950): the run's Stop is on its status line.
+                # A message sent while a run works steers it (item 2772), and the box keeps its own words (item 2950);
+                # the send is the Stop over the empty box and the Send once there are words (item 2982).
                 await expect(box).to_have_attribute("placeholder", re.compile(r"^Message "))
+                await expect(dock.locator(".btn.send")).to_have_attribute("aria-label", "Stop")
                 await box.fill("one more")
                 await expect(dock.locator(".btn.send")).to_have_attribute("aria-label", "Send")
                 await expect(page.get_by_role("menu")).to_have_count(0)

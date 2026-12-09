@@ -152,6 +152,9 @@
         nonisolated(unsafe) static var aboutChecked: Bool = false
         /// Whether Start fresh left the team Desk's main chat (item 2650).
         nonisolated(unsafe) static var deskFresh: Bool = false
+        /// Developer mode as the fixture's Mac keeps it (item 3020): the phone's copy as the test launched it
+        /// (`-developerMode YES`), then what a switch in Settings › General sent.
+        nonisolated(unsafe) static var developerMode: Bool = UserDefaults.standard.bool(forKey: PrefKey.developerMode)
 
         override class func canInit(with request: URLRequest) -> Bool { true }
         override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -193,9 +196,6 @@
 
         private let storedRule: String = #"{"id":"rule_example","enabled":true,"behavior":"ask","tool_glob":"shell","match_regex":"rm","description":"Ask before deleting a file.","never_decided_by":null}"#
 
-        private func repair(lookedAt: Double?) -> String {
-            #"{"time":"05:30","least_seen":2,"looked_at":\#(lookedAt.map { String($0) } ?? "null"),"problems":[{"id":"p1","kind":"stall","title":"A browser stopped responding","evidence":["Browser did not answer."],"count":2,"first_at":1795800000.0,"last_at":1795990000.0,"open":true,"note":""}]}"#
-        }
         /// The body the request sent: a `URLProtocol` is handed it as a stream.
         private func sentBody() -> Data? {
             if let body: Data = request.httpBody { return body }
@@ -225,7 +225,10 @@
             case ("GET", "/api/failsafe"): return (200, #"{"engaged":\#(behaviour == .stopped),"cancelled_runs":[]}"#)
             case ("DELETE", "/api/failsafe"): return (200, #"{"engaged":false,"cancelled_runs":[]}"#)
             case ("GET", "/api/assistant"), ("PUT", "/api/assistant"):
-                return (200, #"{"name":"Dot","owner":"Şenol","mac_name":"MacBook Air","introduced":true}"#)
+                if method == "PUT", let body = sentBody(), let change = try? JSONDecoder().decode(DeveloperModeChange.self, from: body) {
+                    Self.developerMode = change.developerMode
+                }
+                return (200, #"{"name":"Dot","owner":"Şenol","mac_name":"MacBook Air","introduced":true,"developer_mode":\#(Self.developerMode)}"#)
             case ("GET", "/api/phone"):
                 return (
                     200,
@@ -237,8 +240,6 @@
                 return (200, #"{"needs_you":true,"ready":true,"done":false}"#)
             case ("GET", "/api/models"): return (200, models)
             case ("POST", "/api/models/main"): return (200, modelsConfig)
-            case ("GET", "/api/repair"): return (200, repair(lookedAt: nil))
-            case ("POST", "/api/repair/look"): return (200, repair(lookedAt: now))
             case ("GET", "/api/policy/free"): return (200, #"{"free":false}"#)
             case ("GET", "/api/shell/sandbox"): return (200, #"{"sandbox":false}"#)
             case ("PUT", "/api/shell/sandbox"): return (200, #"{"sandbox":true}"#)
@@ -283,10 +284,6 @@
                 )
             case ("GET", "/api/desktop-app"): return (200, #"{"start_at_login":true,"language":"en"}"#)
             case ("PUT", "/api/desktop-app"): return (200, #"{"start_at_login":false,"language":"en"}"#)
-            case ("GET", "/api/skills/learned"):
-                return (200, #"{"items":[{"name":"weekly-review","description":"Read the week's notes","pinned":false,"resting":false,"retired":false,"shared":false,"agent_id":null}]}"#)
-            case ("GET", "/api/skills/learned/weekly-review/versions"):
-                return (200, #"{"items":[{"note":{"n":1,"at":1,"tainted":false},"current":false,"text":{"description":"Read the week's notes","when":"On Friday","steps":["Read notes"]}}]}"#)
             case ("GET", "/api/plugin-gallery"):
                 return (200, #"{"plugins":[{"id":"reports","name":"Reports","does":"Writes reports","state":"updated","revertible":true}],"others":[]}"#)
             case ("GET", "/api/rules"): return (200, "[\(storedRule)]")

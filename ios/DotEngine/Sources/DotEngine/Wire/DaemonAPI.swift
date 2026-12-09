@@ -382,8 +382,11 @@ private struct SeenBody: Encodable { let seen: Bool }
 private struct CodeBody: Encodable { let code: String }
 
 extension DaemonAPI {
-    /// `GET /api/threads/view`: the list. A daemon from before item 1686 answers 404 (`DaemonTooOld`).
-    public func threadsView() async throws(DaemonRequestError) -> ThreadsView { try await get("/api/threads/view", query: []) }
+    /// `GET /api/threads/view`: the list, the newest `limit` chats (the Mac's own default, 100, when `nil`; it answers at
+    /// most 500). A daemon from before item 1686 answers 404 (`DaemonTooOld`).
+    public func threadsView(limit: Int? = nil) async throws(DaemonRequestError) -> ThreadsView {
+        try await get("/api/threads/view", query: limit.map { [URLQueryItem(name: "limit", value: String($0))] } ?? [])
+    }
 
     /// `GET /api/threads/{id}/view`, the newest `tail` runs.
     public func threadView(_ thread: String, tail: Int) async throws(DaemonRequestError) -> ThreadView {
@@ -636,7 +639,7 @@ extension DaemonAPI {
         try await sendVoid("DELETE", "/api/threads", body: Self.json(IdsBody(ids: threads)))
     }
 
-    /// Trades the 8-character code Settings › Phone on the Mac shows for a key of this phone's own (no key needed).
+    /// Trades the 8-character code Settings › Devices on the Mac shows for a key of this phone's own (no key needed).
     public static func pair(code: String, host: DaemonHost, session: URLSession) async throws(DaemonRequestError) -> String {
         let api: DaemonAPI = DaemonAPI(host: host, key: "", session: session, streamSession: session)
         var built: URLRequest = api.request(method: "POST", path: "/api/phone/pair", query: [], body: json(CodeBody(code: code)))

@@ -153,6 +153,8 @@ struct RootView: View {
                     }
                     .onAppear { model.showFixture(fixture.snapshot(now: Date().timeIntervalSince1970), mac: "MacBook Air") }
                     .modifier(FixtureFileSheet(shows: fixture == .file))
+                    // Inside the group chat's modifier: that one hands the chat no bot outside its own scene.
+                    .modifier(FixtureDotChat(shows: fixture != .group && UserDefaults.standard.bool(forKey: "DotNextBotChat")))
                     .modifier(FixtureGroupChat(shows: fixture == .group))
                 case .settingsFixture(let fixture):
                     paired(HomeShell(opensFirstChat: false, settings: fixture.start))
@@ -223,7 +225,7 @@ struct RootView: View {
                     \.chatSwitch,
                     shows
                         ? ChatSwitch(
-                            open: ChatFixture.thread, bot: AppModel.fallbackDot, name: ChatFixture.groupTeam.record.name,
+                            open: ChatFixture.thread, scope: .groupChats(team: ChatFixture.groupTeam.record.id),
                             chats: botChatRows(model.list.rows, open: ChatFixture.thread), select: { _ in })
                         : nil)
         }
@@ -232,6 +234,24 @@ struct RootView: View {
             BotChat(
                 record: AppModel.fallbackDot, team: ChatFixture.groupTeam, unread: [], drawsBack: false, back: {}, showUnread: { _ in }, openProfile: {},
                 menu: { _ in }, freshOffer: nil)
+        }
+    }
+
+    /// `-DotNextBotChat YES`: the fixture chat as the app shows a chat with Dot, under Dot's own header (item 3009: the
+    /// mascot in its middle), where a scene otherwise draws the plain chat's header.
+    struct FixtureDotChat: ViewModifier {
+        let shows: Bool
+
+        func body(content: Content) -> some View {
+            if shows {
+                content.environment(
+                    \.botChat,
+                    BotChat(
+                        record: AppModel.fallbackDot, team: nil, unread: [], drawsBack: false, back: {}, showUnread: { _ in }, openProfile: {},
+                        menu: { _ in }, freshOffer: nil))
+            } else {
+                content
+            }
         }
     }
 

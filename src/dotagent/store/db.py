@@ -47,6 +47,7 @@ from dotagent.notify.tells import (
     TellSent,
 )
 from dotagent.policy.types import ApprovalMode, PaceClass
+from dotagent.proactive import INITIATIVE_LOOK_GOAL, INITIATIVE_SOURCE
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
 from dotagent.store.branching import KEY_PREFIX, ORIGIN_PREFIX, branch
 from dotagent.store.costs import uses_by_day, uses_of_runs, uses_of_schedules
@@ -4355,9 +4356,40 @@ class Store:
             if not await self._set_end(run_id, status, result, now, reason):
                 return None
             await self._score_memory_uses(run_id, status)
-            return await self._insert_event(run_id, now, "run_finished", data)
+            ended: JsonObject = {key: value for key, value in data.items() if key != "quiet_background_look"}
+            needs: object = ended.get("needs")
+            if (
+                status == "done"
+                and reason == "finished"
+                and ended.get("waiting") is not True
+                and ended.get("goal_blocked") is not True
+                and (needs is None or (isinstance(needs, str) and not needs.strip()))
+                and await self._empty_initiative_look(run_id)
+            ):
+                ended["quiet_background_look"] = True
+            return await self._insert_event(run_id, now, "run_finished", ended)
 
         return await self._unit(statements)
+
+    async def _empty_initiative_look(self, run_id: str) -> bool:
+        """Check the routine look's result inside the transaction that keeps its end for all notification routes.
+
+        If anyone steered it or it started a helper (even a detached one), its own list is not the whole result.
+        Otherwise it stays quiet only if it left nothing on the list, ignoring work it took back. An entry made
+        by a run during the look whose source is missing (unlinked or deleted) is also uncertain, not empty.
+        """
+        row = await self._one(
+            "SELECT 1 FROM runs WHERE id = ? AND source = ? AND mode = 'research' AND goal = ?"
+            " AND parent_run_id IS NULL"
+            " AND NOT EXISTS (SELECT 1 FROM runs AS child WHERE child.parent_run_id = runs.id)"
+            " AND NOT EXISTS (SELECT 1 FROM events WHERE run_id = runs.id AND kind = 'steer')"
+            " AND NOT EXISTS ("
+            " SELECT 1 FROM todos WHERE status <> 'dropped' AND (source_run_id = runs.id"
+            " OR (source = ? AND created_at >= runs.created_at"
+            " AND NOT EXISTS (SELECT 1 FROM runs AS origin WHERE origin.id = todos.source_run_id))))",
+            (run_id, INITIATIVE_SOURCE, INITIATIVE_LOOK_GOAL, RUN_SOURCE),
+        )
+        return row is not None
 
     async def _set_end(self, run_id: str, status: RunStatus, result: str, now: float, reason: Ending) -> bool:
         """Write the end of a run that has not ended, including one already marked ``ending``; whether it was written.
@@ -7727,11 +7759,15 @@ class Store:
         tags: Sequence[str],
         vector: Sequence[float] | None,
         source_run: str | None,
+        *,
+        seen_at: float | None = None,
     ) -> MemoryRecord:
         """The user's rewrite of a memory's text and tags, as :meth:`update_memory`; in the same write the mark of
         having been saved while reading outside content comes off, as the user vouches for the text they save (item
         384), and the note is marked as the owner's correction so a run that wrote it is handed the new text."""
-        return await self._rewrite_memory(memory_id, content, tags, vector, source_run, "?", 0, OWNER_EDIT, None)
+        return await self._rewrite_memory(
+            memory_id, content, tags, vector, source_run, "?", 0, OWNER_EDIT, None, seen_at=seen_at
+        )
 
     async def _rewrite_memory(
         self,
@@ -7744,6 +7780,8 @@ class Store:
         tainted: int,
         edited_by: str | None,
         new_expiry: float | None,
+        *,
+        seen_at: float | None = None,
     ) -> MemoryRecord:
         """The statements of a rewrite, committed together; ``mark`` is how the note's mark is set from ``tainted``,
         ``edited_by`` is who corrected it apart from the author (``None`` when the rewrite is a run's), and
@@ -7756,10 +7794,27 @@ class Store:
         updated = await self._db.execute(
             f"UPDATE memories SET content = ?, tags = ?, updated_at = ?, source_run = ?, tainted = {mark},"
             " edited_by = ?, expires_at = CASE WHEN pinned_at IS NOT NULL OR source_run IS NULL THEN expires_at"
-            " ELSE COALESCE(?, expires_at) END, origin = CASE WHEN source_run IS ? THEN origin ELSE ? END WHERE id = ?",
-            (content, tag_text, time.time(), source_run, tainted, edited_by, new_expiry, source_run, origin, memory_id),
+            " ELSE COALESCE(?, expires_at) END, origin = CASE WHEN source_run IS ? THEN origin ELSE ? END WHERE id = ?"
+            " AND (? OR updated_at = ?)",
+            (
+                content,
+                tag_text,
+                time.time(),
+                source_run,
+                tainted,
+                edited_by,
+                new_expiry,
+                source_run,
+                origin,
+                memory_id,
+                seen_at is None,
+                seen_at,
+            ),
         )
         if updated.rowcount == 0:
+            if seen_at is not None:
+                await self.get_memory(memory_id)
+                raise RunConflict("this note changed; read it again", {"memory_id": memory_id})
             # The note was deleted while its rewrite waited on the embedding (item 556): nothing of it is written, as
             # an index row or a vector for a note that is not there would take a place in the next search.
             raise NotFoundError("memory not found", {"memory_id": memory_id})
@@ -8087,7 +8142,7 @@ class Store:
 
         return await self._unit(statements)
 
-    async def trash_memory(self, memory_id: str, when: float) -> MemoryRecord:
+    async def trash_memory(self, memory_id: str, when: float, *, seen_at: float | None = None) -> MemoryRecord:
         """Forget a note the way the owner does (item 584): it leaves the notes, their search index and their vectors
         and is kept whole in the trash, with its vector, from ``when``, until it is restored or purged. Returns the
         note; one that is not there is not found."""
@@ -8097,8 +8152,40 @@ class Store:
             if row is None:
                 raise NotFoundError("memory not found", {"memory_id": memory_id})
             record: MemoryRecord = _memory(row)
+            if seen_at is not None and record.updated_at != seen_at:
+                raise RunConflict("this note changed; read it again", {"memory_id": memory_id})
             await self._trash_in(record, when)
             return record
+
+        return await self._unit(statements)
+
+    async def tidy_memory_once(
+        self,
+        key: str,
+        day: str,
+        when: float,
+        choose: Callable[[Sequence[MemoryRecord]], list[MemoryRecord]],
+    ) -> int:
+        """Check today's stamp and move the eligible records to the existing trash, as one write."""
+        if (await self.kv_get(key) or "") >= day:
+            return 0
+
+        async def statements() -> int:
+            if (await self.kv_get(key) or "") >= day:
+                return 0
+            rows = await self._all(
+                "SELECT * FROM memories WHERE source_run IS NOT NULL AND pinned_at IS NULL AND edited_by IS NULL"
+                " ORDER BY updated_at DESC, id",
+                (),
+            )
+            discarded = await asyncio.to_thread(lambda: choose([_memory(row) for row in rows]))
+            for note in discarded:
+                await self._trash_in(note, when)
+            await self._db.execute(
+                "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (key, day),
+            )
+            return len(discarded)
 
         return await self._unit(statements)
 

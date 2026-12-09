@@ -7,6 +7,13 @@ uv run playwright install chromium webkit   # Playwright's Chromium (the browser
 scripts/check.sh                   # the gate's checks that run on this machine
 ```
 
+The web app runs directly from its source modules in a clean checkout. For the packaged interface, run
+`npm run build:web` and restart the daemon. The entry and its versioned pieces are kept at startup along with the
+other pages. To read and debug the original modules when the bundle is present, start with `DOT_WEB_SOURCE=1`.
+Use that setting for existing browser tests that import an original module by name after a local build.
+The browser smoke compares cold source and bundled openings on localhost; run it with
+`uv run pytest -s tests/smoke/test_web_bundle.py` after installing the browser tools above.
+
 A guard that fails says what to do; its message is the rule. What no check holds:
 
 - A batch of items is one pull request, opened from the items' records: `gh pr create --title "$(uv run python
@@ -61,5 +68,20 @@ A guard that fails says what to do; its message is the rule. What no check holds
   `[memory] embed_enabled = false`, as no Ollama server runs there. One that waits on an async function of the page
   polls it with `page.evaluate`: `wait_for_function` takes the promise it returns for true at once (item 359).
 - On your Mac, rustup's `cargo` goes first in `PATH`: Homebrew's ignores `desktop/src-tauri/rust-toolchain.toml`.
+
+## Repeatable browser timing without a model
+
+Run the ten-step browser timing fixture against its own scratch browser and loopback pages:
+
+```bash
+export DOT_HOME="$(mktemp -d)" DOT_LOG_DIR="$(mktemp -d)" DOT_CHROME_DIR="$(mktemp -d)"
+DOT_SPEED_TASK_RUNS=30 uv run pytest -qs tests/smoke/test_chrome_speed.py::test_a_task_of_ten_steps_through_the_loop
+```
+
+The `SPEED task_latency` row reports the sample count, median, and nearest-rank 95th percentile for the daemon's
+receipt of the first queued event and first successful browser result, and task completion. These start at submission to the run manager,
+not at a UI paint. The first sample includes attaching to the already-running scratch browser; compare runs on the same
+host and browser version. No model service, personal profile, or desktop interaction is used. A failed browser step or a result from the wrong page fails the fixture rather than contributing a fast-looking failed
+run to the report.
 
 Releasing, and the commands that measure the agent: [Releasing and measuring the agent](operations.md).

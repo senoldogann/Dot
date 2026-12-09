@@ -30,9 +30,9 @@ struct BotProfile: View {
             if let bot {
                 if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Agents", comment: "Where on the Mac: the Agents page"), retry: nil) }
                 ProfileLayout(
-                    name: bot.record.name, line: bot.record.role.isEmpty ? nil : shownRole(bot.record), edit: bot.isDot ? nil : { editing = true },
+                    name: bot.record.name, line: bot.record.role.isEmpty ? String(localized: "No role yet", comment: "Agents: an agent with no role") : shownRole(bot.record), edit: bot.isDot ? nil : { editing = true },
                     chats: bot.chats.map(\.summary),
-                    configureTitle: String(localized: "Set up the bot", comment: "Bot profile: the section of what the bot does and runs on"),
+                    configureTitle: String(localized: "Advanced", comment: "Bot profile: technical settings"),
                     muteKey: bot.id,
                     notificationsFooter: String(
                         localized: "Count this bot's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.",
@@ -40,10 +40,13 @@ struct BotProfile: View {
                     // Start fresh while the Mac has it and there is a chat to leave: a Mac from before it offers New chat in
                     // the chat's menu instead (issue 1861).
                     start: .startFresh(bot.canStartFresh && bot.opens != nil ? { startFresh(bot) } : nil),
+                    botStatus: BotProfileStatus(connected: model.transport == .up, state: botState(bot)),
+                    botAbilities: BotProfileAbilities(bot: bot.id, tools: bot.record.tools),
+                    openRecentChat: open,
                     face: { LivingBotFace(id: bot.id, look: bot.record.look, size: profileFaceSize, alive: botState(bot).isLive) },
                     notices: { notices(bot) },
                     configure: { configure(bot) },
-                    allChats: { BotChatsPage(scope: .botChats(bot: bot.id, agent: bot.isDot ? nil : bot.id), open: open).environment(\.botChat, botChat) },
+                    chatsList: { BotChatsPage(scope: .botChats(bot: bot.id, agent: bot.isDot ? nil : bot.id), open: open).environment(\.botChat, botChat) },
                     more: { more(bot) })
             }
         }
@@ -213,8 +216,9 @@ struct DotModelRow: View {
     }
 }
 
-/// Every chat of a bot as the chat list draws it (`ChatListView`, items 1800-1802: Pinned, search, Select with Pin and
-/// Delete for several); a chat tapped opens in the bot's chat screen.
+/// The chats list of a bot or a group chat, the page of its profile's Chats (item 2983): `ChatListView` (items 1800-1802:
+/// Pinned, search, Select with Select all, Pin and Delete for several), as the sheet over the composer draws it; a chat
+/// tapped opens in the bot's chat screen.
 struct BotChatsPage: View {
     let scope: ChatListScope
     let open: (String) -> Void

@@ -58,7 +58,7 @@ Dot çalışırken pencereyi kapatabilirsiniz. İş sürer, yanıt sohbette sizi
 iPhone, Mac'inizdeki Dot'a **Tailscale** üzerinden ulaşır: kendi cihazlarınızı birbirine özel olarak bağlayan ücretsiz
 bir uygulama. iPhone'da iOS 17.5 veya sonrası gerekir.
 
-1. Mac'te **Ayarlar › Telefon**'u açın ve oradaki üç adımı sırayla yapın: Tailscale'i kurun (**Tailscale'i al**),
+1. Mac'te **Ayarlar › Cihazlar**'ı açın ve oradaki üç adımı sırayla yapın: Tailscale'i kurun (**Tailscale'i al**),
    **Kur**'a, sonra **Dot'u yeniden başlat**'a basın. Sayfa neyin bittiğini, neyin kaldığını gösterir.
 2. iPhone'a Tailscale'i kurun ve aynı hesapla oturum açın.
 3. Mac'te **Bir telefon kur** altında **Dot'u aç**'ı seçin ve QR kodunu iPhone'un kamerasıyla okutun. Safari Dot'u
@@ -68,12 +68,12 @@ bir uygulama. iPhone'da iOS 17.5 veya sonrası gerekir.
    Bir kod tek kez ve on dakika geçerlidir.
 6. Mac'teki sohbetleriniz listededir. Bavul listesini açın ve devam edin.
 
-- Telefon, Mac açık ve uyanıkken Dot'a ulaşır. Ayarlar › Telefon'daki **Şarj olurken bu Mac'i uyanık tut**, Mac prize
+- Telefon, Mac açık ve uyanıkken Dot'a ulaşır. Ayarlar › Cihazlar'daki **Şarj olurken bu Mac'i uyanık tut**, Mac prize
   takılıyken işe yarar; kapağı kapalı bir MacBook yine de uyur.
 - **Dot Next**, deneysel bir iPhone uygulamasıdır (iOS 26 veya sonrası). Apple'ın deneme sürümleri uygulaması
   TestFlight'tan **Dot Next Agent** adıyla, denemeye davet edilenlere gelir. Eşlemek için Mac'te **Kodu göster**'e basın
   ve kodun yanındaki ikinci QR kodunu okutun.
-- Bir telefonu kaldırmak için **Ayarlar › Telefon**'u kullanın; oturumu hemen kapanır.
+- Bir telefonu kaldırmak için **Ayarlar › Cihazlar**'ı kullanın; oturumu hemen kapanır.
 - [Dot telefonda](phone.md) her ayrıntıyı ve bir adım işlemezse ne yapacağınızı anlatır (İngilizce).
 
 ## İş istemek
@@ -84,7 +84,7 @@ bir uygulama. iPhone'da iOS 17.5 veya sonrası gerekir.
 - "Kütüphanenin sitesini aç ve cumartesi saatlerine bak."
 - "Bu e-postaya bir yanıt taslağı yaz, ama gönderme."
 
-- Hesaplarınızı önce **Ayarlar › Bağlayıcılar**'dan bağlayın.
+- Hesaplarınızı önce **Ayarlar › Uygulamaları bağla**'dan bağlayın.
 - Kendinizi **Ayarlar › Bellek**'te anlatın, örneğin "Bana Türkçe yanıt ver", ve **Hatırla**'ya basın.
 
 ### Dot çalışırken
@@ -143,7 +143,7 @@ e-posta ve mesaj gönderir, paylaşım yapar ve neden sorulacağını yazar. Tel
 **Dot ödeme yapmadan önce her zaman onayınızı bekler; her modda, Serbest modda da. Hiçbir kural bunu kapatamaz.**
 
 - Onayınız bir tıklama değil, kendi kanıtınızdır: Dot Next'te Face ID ya da Mac'inizin Dot Next'te onaylanmış bir
-  passkey'i (passkey, cihazlarınızın sizin için sakladığı bir oturum açma yoludur). **Ayarlar › Telefon**'da, **Ödemeleri
+  passkey'i (passkey, cihazlarınızın sizin için sakladığı bir oturum açma yoludur). **Ayarlar › Cihazlar**'da, **Ödemeleri
   onaylamak** altında kurun.
 - Kimse yanıtlamazsa ödeme yapılmaz.
 
@@ -233,7 +233,7 @@ bekler.
 - **Sohbet:** yanıt, adımları ve **Görevin değiştirdikleri**.
 - **Model yok:** ana ekrandaki **Bir model kur** kartı neyin eksik olduğunu söyler; **Ayarlar › Modeller** ya da
   **Ayarlar › Yapay zekâ hizmetleri**'nden düzeltin.
-- **Telefon Dot'a ulaşamıyor:** **Ayarlar › Telefon** neyin kaldığını gösterir. Mac uyanık, Tailscale de ikisinde açık
+- **Telefon Dot'a ulaşamıyor:** **Ayarlar › Cihazlar** neyin kaldığını gösterir. Mac uyanık, Tailscale de ikisinde açık
   ve oturumu açık olmalı.
 - **Bir rutin çalışmadı:** **Rutinler**'deki satırı en son ne zaman çalıştığını ve neden atladığını söyler.
 - **Başka bir şey:** **Ayarlar › Sistem**'de sağlık denetimleri ve **Dot'u yeniden başlat** vardır; **Ayarlar ›

@@ -47,10 +47,12 @@ _AGENT: dict[str, object] = {
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def served(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[tuple[RunManager, httpx.AsyncClient]]:
     home: Path = tmp_path_factory.mktemp("home")
+    # Developer mode on (item 3020): the test reads the technical controls as they were before the switch.
     (home / "config.toml").write_text(
         "[browser]\nheadless = true\n\n[agent]\ngoal_mode = false\n\n"
         f'[models]\nmain = "{SCRIPTED_MODEL}"'
-        "\n\n[memory]\nembed_enabled = false\n",
+        "\n\n[memory]\nembed_enabled = false\n"
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()

@@ -1,7 +1,7 @@
 // Access (item 2623, the owner's ask of 2026-12-04): one page that says what Dot can reach, in three groups, each row with
 // its state in plain words at its right: grey for how it stands, the accent for a step the owner can take. Every row is
 // `GET /api/access` (item 2622), the same answer Dot Next draws. The iPhone's three rows are what the phone last told the
-// Mac: the web cannot show iOS's question, so they are not links, but for "No iPhone paired", which opens Settings › Phone.
+// Mac: the web cannot show iOS's question, so they are not links, but for "No iPhone paired", which opens Settings › Devices.
 
 import { api } from "../api.js";
 import { ago, el } from "../dom.js";
@@ -84,7 +84,7 @@ function value(row, toCheck) {
   return el("span", { class: step ? "settings-row-value access-step" : "settings-row-value" }, shown);
 }
 
-/** A row: a link to its page, or for an iPhone row a plain line (a link to Settings › Phone with no phone paired). */
+/** A row: a link to its page, or for an iPhone row a plain line (a link to Settings › Devices with no phone paired). */
 function rowOf(spec, row, toCheck) {
   const words = el("span", { class: "settings-row-words" }, el("span", { class: "settings-row-label" }, spec.name), el("span", { class: "settings-row-line" }, spec.line));
   const page = spec.page ?? (row?.state === "no_phone" ? "phone" : null);

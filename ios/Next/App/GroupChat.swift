@@ -89,7 +89,7 @@ struct GroupChatScreen: View {
                 .environment(
                     \.chatSwitch,
                     ChatSwitch(
-                        open: thread, bot: header.record, name: group.team.record.name, chats: botChatRows(group.chats, open: thread),
+                        open: thread, scope: .groupChats(team: group.id), chats: botChatRows(group.chats, open: thread),
                         select: { chosen = $0 }))
                 .onAppear { if chosen == nil, route.thread == nil, held != thread { held = thread } }
         } else {
@@ -158,7 +158,7 @@ struct TeamNewChat: View {
                 SettingsScroll(title: botChat?.team?.record.name ?? String(localized: "Group chat", comment: "Group chat: the title before its team is read")) {
                     LoadedPage(state: state, macPlace: teamsOnTheMac, retry: { Task { await load() } }) { _ in EmptyView() }
                 }
-                .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil, call: nil, sendResult: nil) } }
+                .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil, call: nil, sendResult: nil, mascot: nil) } }
             }
         }
         .task { await load() }

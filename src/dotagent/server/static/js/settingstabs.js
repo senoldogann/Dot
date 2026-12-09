@@ -1,7 +1,7 @@
 // The pages of the settings and the groups they stand in (items 562, 995, 999 and 1336). The settings page draws the open
 // one; the settings nav in the sidebar (settingsnav.js) and the phone's sheet (views/settings.js) list the groups, and the
 // nav's search reads each page's `words`. A page is one address, `#/settings/<id>`: the pages that were top-level ones
-// of their own (Scheduled tasks, Plugins, Skills, Connectors, Agents, Diagnostics, Open source licences) stand
+// of their own (Scheduled tasks, Plugins, Connectors, Agents, Diagnostics, Open source licences) stand
 // here too, and their old addresses lead here (main.js MOVED).
 
 import { el } from "./dom.js";
@@ -21,9 +21,13 @@ export const TABS = [
   { id: "browser", label: t("settingstabs.browser"), icon: "globe", words: t("settingstabs.chromeProfileHeadlessSignIn") },
   { id: "websearch", label: t("settingstabs.webSearch"), icon: "search", words: t("settingstabs.enginesSearxngBrave") },
   { id: "schedules", label: t("settingstabs.scheduledTasks"), icon: "calendar", words: t("settingstabs.schedulesLoopsCronRepeatMorning") },
-  { id: "connectors", label: t("settingstabs.connectors"), icon: "plug", words: t("settingstabs.connectAppsServicesMcpAccounts") },
+  {
+    id: "connectors",
+    label: t("settingstabs.connectors"),
+    icon: "plug",
+    words: [t("settingstabs.connectAppsServicesMcpAccounts"), t("settingstabs.galleryInstallExtensions"), t("views.connectors.managePlugins")].join(" "),
+  },
   { id: "plugins", label: t("settingstabs.plugins"), icon: "puzzle", words: t("settingstabs.galleryInstallExtensions") },
-  { id: "skills", label: t("settingstabs.skills"), icon: "sparkle", words: t("settingstabs.learnedBuiltInVersionsTeach") },
   { id: "keys", label: t("settingstabs.aiServices"), icon: "key", words: t("settingstabs.keysApiProvidersOpenaiAnthropic") },
   { id: "phone", label: t("settingstabs.phone"), icon: "smartphone", words: t("settingstabs.tailscalePairDevicesIphone") },
   { id: "channels", label: t("settingstabs.channels"), icon: "message", words: t("settingstabs.imessageTelegramWhatsappMessaging") },
@@ -61,7 +65,6 @@ export const SETTINGS_GROUPS = [
     title: t("settingstabs.connections"),
     rows: [
       { tab: "connectors", line: t("settingstabs.theAppsAndServicesDot") },
-      { tab: "skills", line: t("settingstabs.whatDotKnowsHowTo") },
       { tab: "keys", line: t("settingstabs.theKeysOfTheAi") },
       { tab: "channels", line: t("settingstabs.imessageAndTheOtherWays") },
       { tab: "hooks", line: t("settingstabs.signedCallsFromServicesThat") },
@@ -81,6 +84,15 @@ export const SETTINGS_GROUPS = [
     rows: [{ tab: "licences", line: t("settingstabs.theSoftwareDotIsBuilt") }],
   },
 ];
+
+// The pages only developer mode lists (item 3020): off, the settings' groups, the nav and the search leave them out (an
+// address of one still opens it). The System page stays listed: it holds the emergency stop and the permissions.
+const DEVELOPER_TABS = new Set(["hooks", "repair", "diagnostics", "speed"]);
+
+/** Whether the settings list the page `id` while developer mode is `developer`. */
+export function listsTab(id, developer) {
+  return developer || !DEVELOPER_TABS.has(id);
+}
 
 // The pages Access holds (item 2649, the owner's ask of 2026-12-05: one place per job): Access's rows open them
 // (views/access.js), so the groups above have no row of their own for them. The settings' search still finds each, as a

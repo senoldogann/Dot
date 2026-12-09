@@ -6,7 +6,7 @@ WebDriverAgent, an XCUITest runner app (`[phone] runner_bundle`), whose server o
 `[phone] wda_urls` that answers (for example the Tailscale address, then the home network's).
 
 **Experimental (Deneysel).** Only `phone_status` has answered on the owner's iPhone; no tap, typing or screen of the
-phone is on record yet ([Maturity](maturity.md)). Settings › Phone on the web and Dot Next's handover wear an
+phone is on record yet ([Maturity](maturity.md)). Settings › Devices on the web and Dot Next's handover wear an
 Experimental badge.
 
 A run has four tools for it, in the group `phone`:
@@ -31,7 +31,7 @@ Typed text is counted in an approval card, never shown.
 ## Handing the phone over
 
 A run reads or drives the phone only while it holds it, since the phone may be in your hand. Its first screen call takes
-it as `[phone] take` says, your own setting, which only Dot Next changes (after Face ID; the Mac's Settings › Phone
+it as `[phone] take` says, your own setting, which only Dot Next changes (after Face ID; the Mac's Settings › Devices
 shows it):
 
 - `idle_then_ask` (the default, your choice of 2026-12-01): "Allow while charging and idle". A run takes the phone
@@ -63,14 +63,14 @@ saying so, rather than waiting out its time for an answer the daemon would refus
 hold began ends saying the same, as whether it was done is not known (item 2370).
 
 The phone is given back when the task ends, when its time is up, when you press **Take back** (Dot Next's This Mac
-page, Settings › Phone on the Mac, or the App Intent "Take My Phone Back from Dot" from Siri, the Action button or a
+page, Settings › Devices on the Mac, or the App Intent "Take My Phone Back from Dot" from Siri, the Action button or a
 Shortcut; `DELETE /api/phone/lease`), and when you take it: before each call and each frame
 of the live view Dot looks at the app in front, and another app than the one it left there (you switched apps, a call
 came in) or a locked phone ends the hold; a frame taken while a task's batch runs, which changes apps itself, tells
 no switch (item 2366), the first one after it does. Under `idle_*` the phone leaving its charger ends it too. A touch inside the
 same app is not seen; the next step is judged on the live screen, so a screen you moved stops the batch.
 A hold whose time is up is ended as `expired` (item 2494) at the next look at it: the task's next phone call, or
-Dot Next and Settings › Phone reading who holds the phone. **Take back** pressed after you allowed and before the task
+Dot Next and Settings › Devices reading who holds the phone. **Take back** pressed after you allowed and before the task
 went on hands it nothing either: its call ends with "the owner took the iPhone back".
 
 A locked phone can be neither read nor driven: WebDriverAgent cannot enter a passcode. After you Allow (Face ID has just
@@ -160,7 +160,7 @@ address on the home network) leaves the link *unclear*, and what it answered goe
 
 A phone that stays out of reach, or unclear, for `notify_after_s` seconds is told to you once, as any other notice of
 Dot's, and not again until it has been up (reachable and unlocked); a locked phone is never told, since locking it is
-how you use it. A tap on the notice opens Settings › Phone, whose first card, while `[phone]` is on, says
+how you use it. A tap on the notice opens Settings › Devices, whose first card, while `[phone]` is on, says
 how the link stands and for how long, locked included, and a run that looks with `phone_status` sees it too. Keep the
 phone unlocked while it charges when Dot is to work on it: Settings › Display & Brightness ›
 Auto-Lock › Never, with Low Power Mode off (it holds Auto-Lock at 30 seconds). `GET /api/iphone` gives the state of

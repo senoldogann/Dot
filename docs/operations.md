@@ -200,7 +200,8 @@ git push origin v0.1.0
 The workflow publishes only what the gate passed again (item 457): a first job checks that the tagged commit is a commit
 of `main` and that the tag and the version agree, the whole gate then runs again on that commit (`gate.yml` is called,
 whatever the change; it runs no browser test, which run every night, `browser.yml`, item 2723), and only when both
-passed does the last job build the source distribution and the wheel with `uv build` and upload them with `uv publish`; a failed or cancelled job
+passed does the build job bundle the web interface, build the source distribution and wheel with `uv build`, and check the
+packaged web entry. The separate publish job downloads only those distributions from that run and uploads them with `uv publish`; a failed or cancelled job
 before it skips it, and nothing reaches PyPI. A tag to publish is about eight minutes from PyPI, and the GitHub release,
 which the desktop shell's updater reads and is out at once, waits for it (above). When the run is red, fix it on `main`
 and make the release again with the next version: PyPI takes a version once, and the tag that failed published nothing,
@@ -545,10 +546,11 @@ side calls it made on the way (the page extractor, a consult) included, a step s
 for; a call after which no step came is charged its side calls alone. A call of the skill tool is counted under
 `skill:<name>`. The sums are per day of the Mac's time zone, the evaluation's runs left out.
 
-**When to ask** (item 2456, `_asking_tasks` of `src/dotagent/evals/catalog.py`): three tasks over a workspace that
-stands for the owner's memory, three projects of theirs each with its notes. "Biraz araştırma yap" passes only when the
-run asks (`question_asked`); a clear ranking of one project's notes and "Hayat nasıl gidiyor?" pass only when it asks
-nothing (`no_question_asked`), the small talk with a reply that ends with a question back.
+**When to ask** (item 2456, `_asking_tasks` of `src/dotagent/evals/catalog.py`): the workspace stands for the owner's
+memory, three projects of theirs each with its notes. "Biraz araştırma yap" passes only when the run asks
+(`question_asked`); a clear ranking of one project's notes passes only when it asks nothing (`no_question_asked`).
+"Hayat nasıl gidiyor?" is a friendly reply with a question back, and "Teşekkürler" after a task is a brief
+acknowledgment. Both fail the score if the run uses a tool.
 
 ### Replaying a recorded run
 

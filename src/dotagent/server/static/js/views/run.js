@@ -2,8 +2,9 @@
 // the run, steer it or follow up on it.
 
 import { openGallery, revealGalleryOnOpen, saveGalleryBubble, takeGalleryReveal, showGalleryAnchor } from "../gallery.js";
-import { actorFace, DOT_ID, dotFace, liveFace, liven, setActorState, teamDuo } from "../actors.js";
+import { actorFace, DOT_ID, dotFace, facesMove, liveFace, liven, setActorState, teamDuo } from "../actors.js";
 import { agentList } from "../agentlist.js";
+import { developerMode } from "../developer.js";
 import { revealFind } from "../chatfind.js";
 import { agentPanel } from "../agentpanel.js";
 import { automationsPanel } from "../automations.js";
@@ -15,7 +16,7 @@ import { noteCopy } from "../linkfacts.js";
 import { loadOutbox, viaOutbox } from "../outbox.js";
 import { createOutboxRows } from "../outboxrows.js";
 import { GAP_EVENTS, longGap, TAIL_EVENTS, tailToAdd } from "../retryrules.js";
-import { AUTO_COMPUTER, settingValue, WORK_TIME } from "../appearance/settings.js";
+import { AUTO_COMPUTER, MASCOT, settingValue, WORK_TIME } from "../appearance/settings.js";
 import { approvalCard, fromRecord, LEFT_IN_RUN } from "../approvals.js";
 import { isChoiceQuestion } from "../choicecard.js";
 import { createAsksDock } from "../asksdock.js";
@@ -77,7 +78,7 @@ import { branchKeys, branchTarget, canBranch, originHref } from "../branchrules.
 import { changesSection } from "../changes.js";
 import { runChangesCard } from "../runchanges.js";
 import { setupSection } from "../setup.js";
-import { setStageGlass, setStageTitle, setStageTools } from "../stage.js";
+import { setStageCentred, setStageGlass, setStageTitle, setStageTools } from "../stage.js";
 import { moreButton as menuButton } from "../menu.js";
 import { createTalk } from "../talk.js";
 import { createStageSize } from "../stagesize.js";
@@ -85,6 +86,7 @@ import { RUN_BACK_EVENT } from "../shell.js";
 import { getSnapshot, onChange, onLifecycle, onLiveRead, breakToldAt, readFailed } from "../state.js";
 import { createTimeline } from "../timeline.js";
 import { waitCounts, waitsOnHelpers } from "../waitcounts.js";
+import { createMascotHead, mascotState, typingShown } from "../mascot.js";
 import { createWorkStatus } from "../workstatus.js";
 import { attempt, choiceDialog, toast } from "../ui.js";
 import { attemptWithFallback } from "../modelrefused.js";
@@ -191,7 +193,7 @@ function tellRewound(cut) {
 }
 
 function backLink() {
-  return el("a", { class: "back", href: "#/runs" }, icon("arrowLeft"), t("run.allChats"));
+  return el("a", { class: "back", href: "#/runs" }, icon("arrowLeft"), t("run.backToChat"));
 }
 
 /**
@@ -231,8 +233,17 @@ function keepRun(runId, kept) {
   }
 }
 
+// The sections of the panel only developer mode shows (item 3020): off, the panel, its list of sections and the ways
+// that open them leave them out.
+const DEVELOPER_SECTIONS = new Set(["lineage", "automations", "more", "macStats"]);
+
 function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, reload, kept }) {
+  // The dock and the branch link need the same chat at opening. Read those parts together; the run's
+  // own events are still read by its history/stream, and each panel can read by itself on an older daemon.
+  const threadPath = `/threads/${encodeURIComponent(detail.run.thread_id)}`;
+  const openingChat = readNow ? api.get(`${threadPath}/view?dock=true`, { signal }).catch(() => null) : null;
   const runId = detail.run.id;
+  const developer = developerMode();
   let run = detail.run;
   let status = run.status;
   // Dot's face on Dot's own run; a delegated run wears the face of its own hue (item 83); a run of an agent wears the
@@ -283,8 +294,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   ctx.setTitle(clip(run.goal, TITLE_CHARS));
 
   // ---------------------------------------------------------------------------------------------- header
-  // The run is stopped from the Stop on its live status line (item 2950; before it, from the composer's send while the box was
-  // empty, item 120), or from a delegated run's pill.
+  // The run is stopped from the composer's send while the box is empty (item 120; item 2950 moved it to the live status
+  // line, item 2982 brought it back), or from a delegated run's pill.
   function stopRun() {
     attempt(async () => {
       // The Stop of a chat with several tasks stops every one of them (item 2013, the owner's word of 2026-11-27); each
@@ -303,6 +314,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       capsule.stopping();
       halting = true;
       paintDock();
+      paintSend();
       if (!touchFirst()) {
         input.focus();
       }
@@ -700,6 +712,30 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     filesRun: runId,
   });
   const { textarea: input, attachments, sendButton: send } = frame;
+  // Dot's own chat (item 3009): not an agent's, a team's or a helper's, which wear their own faces.
+  const withDot = agent === null && team === null && parentId === null;
+  let lineNow = active ? "typing" : "over";
+  // Dot's mascot in the middle of the bar, with its name and what it does now (item 3009, the owner's word of
+  // 2026-12-09), unless Settings › General › Chat › Show Dot in chats turned it off.
+  const showsMascot = withDot && settingValue(MASCOT) === "shown";
+  const mascotHead =
+    showsMascot
+      ? createMascotHead(dotName(), mascotState(lineNow, input.value.trim() !== "", status), lineNow, facesMove())
+      : null;
+  // Three dots in Dot's bubble while the mascot is on and Dot is at its own work (item 3009); the live line stays.
+  const typingBubble = withDot
+    ? el("div", { class: "typing-bubble", "data-testid": "typing-bubble", "aria-hidden": "true", hidden: true }, el("span", { class: "typing-dots" }, el("span"), el("span"), el("span")))
+    : null;
+  /** The mascot and the typing bubble as the run, its end and the composer's words stand. */
+  function paintMascot() {
+    mascotHead?.show(mascotState(lineNow, input.value.trim() !== "", status), lineNow);
+    const typing = typingShown(lineNow, showsMascot);
+    if (typingBubble !== null && typingBubble.hidden === typing) {
+      typingBubble.hidden = !typing;
+    }
+  }
+  paintMascot();
+  input.addEventListener("input", () => paintMascot());
   // How much of its context budget the run's last step filled (item 222), beside the send.
   const meter = createContextMeter({ frame: frame.element });
   send.before(meter.element);
@@ -713,6 +749,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   let runningNow = { count: 0, problem: false };
   const queue = createQueue({
     threadId: run.thread_id,
+    initial: openingChat,
     frame,
     onSteered: (text) => holdMessage(text),
     onStarted: (startedRunId, afterRunId) => {
@@ -790,7 +827,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   function paintSend() {
     const buttons = composerButtons({
       hasContent: hasContent(),
-      runActive: active && run.parent_run_id === null,
+      runActive: active && run.parent_run_id === null && !halting,
       followUp: sendingWay(),
       editing: queue.editing() !== null,
     });
@@ -882,6 +919,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   let paintChatMore = null;
   const tasks = chatTasks({
     threadId: run.thread_id,
+    initial: openingChat,
     onChange: (info) => {
       tasksNow = info;
       drawnThread?.toggleAttribute("data-task", isTask());
@@ -955,7 +993,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // left, and the way down at its right end, all in one pane of glass.
   const capsule = createCapsule({
     onWork: () => inspector.openSection("outcome"),
-    onHelpers: () => inspector.openSection("lineage"),
+    // The helpers' part opens the Lineage, which only developer mode shows (item 3020); off, the part only tells.
+    onHelpers: developer ? () => inspector.openSection("lineage") : null,
     onQueued: () => {
       queue.expand();
       queue.element.scrollIntoView({ block: "nearest" });
@@ -1467,19 +1506,17 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     const delegated = run.parent_run_id !== null;
     frame.element.hidden = delegated;
     dock.classList.toggle("dock-bare", delegated);
-    // While a queued message is edited, the send saves it, and `/stop` stops nothing. The composer's button is never a Stop
-    // (item 2950): the run's Stop is on its live status line.
+    // While a queued message is edited, the send saves it, and `/stop` stops nothing.
     const editing = queue.editing() !== null;
     frame.setStop(active && !delegated && !editing ? stopRun : null);
-    // The button says what a press does, as the phone's does: Send, or the way the words go for a run that takes no steer.
+    // The button says what a press does, as the phone's does: Stop over an empty box, else the way the words go.
     paintSend();
     // A message that waits in the queue has the pills' choices as the next follow-up; the run under way keeps its own.
     choices.setWaiting(active);
     // The word in the box arms a choice for one message only where the send can carry it (item 259).
     choices.setWords(!editing && !(active && steers()));
     footStop.hidden = !active;
-    // A run at work keeps its composer, and the Stop on its status line, under the panel of what it asks (items 973 and
-    // 2950; app.css).
+    // A run at work keeps its composer, and the Stop in it, under the panel of what it asks (items 973 and 2982; app.css).
     dock.classList.toggle("at-work", active);
     // Short enough for one line of a phone's composer, which holds about thirty characters (items 111 and 437). A run that
     // works keeps the box's own words, a messaging app's few words (items 833 and 2950): a message to it steers it. Only a
@@ -1593,18 +1630,20 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       el(
         "div",
         { class: "dock-helpers-actions" },
-        el(
-          "button",
-          {
-            class: "btn",
-            type: "button",
-            onclick: () => {
-              sheets.close("helpers");
-              inspector.openSection("lineage");
-            },
-          },
-          t("capsule.details"),
-        ),
+        developer
+          ? el(
+              "button",
+              {
+                class: "btn",
+                type: "button",
+                onclick: () => {
+                  sheets.close("helpers");
+                  inspector.openSection("lineage");
+                },
+              },
+              t("capsule.details"),
+            )
+          : null,
         el(
           "button",
           {
@@ -2046,6 +2085,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // The feet of the run's own messages (their time, a copy, a send again) wait for its answer (item 205).
   function paintWorking() {
     thread.classList.toggle("run-working", !TERMINAL.has(status));
+    paintMascot();
   }
 
   // ------------------------------------------------------------------------------------------ assemble
@@ -2130,9 +2170,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const fileKey = `dot.panelFile.${run.thread_id}`;
   const [results, outcome] = context.head;
   const [reading, made, skills, memory] = context.rest;
-  const inspector = createInspector({
-    layout,
-    sections: [
+  const allSections = [
       { id: "messages", label: t("run.messages"), shownAtFirst: true, nodes: [messagesSection.element] },
       { id: "outcome", label: t("panelSections.outcome"), shownAtFirst: true, nodes: [results, outcome] },
       { id: "recap", label: t("panel.recap"), shownAtFirst: true, nodes: [recap.element] },
@@ -2149,7 +2187,12 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       { id: "macScreen", label: t("screen.mac"), shownAtFirst: false, nodes: [macScreen.element] },
       { id: "more", label: t("panelSections.more"), shownAtFirst: true, nodes: [more.element] },
       { id: "macStats", label: t("macStats.title"), shownAtFirst: true, nodes: [macStats.element] },
-    ],
+  ];
+  const inspector = createInspector({
+    layout,
+    sections: allSections.filter((section) => developer || !DEVELOPER_SECTIONS.has(section.id)),
+    // The sections developer mode hides keep their saved place and choice (item 3020).
+    leftOut: allSections.filter((section) => !developer && DEVELOPER_SECTIONS.has(section.id)),
     screensIn: "computer",
     onFile: (source) => {
       if (source === null) {
@@ -2186,7 +2229,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     try {
       const count = await agents.refresh();
       if (!signal.aborted) {
-        helpersButton.hidden = count === 0;
+        // The button opens the Lineage, which only developer mode shows (item 3020).
+        helpersButton.hidden = count === 0 || !developer;
         setText(helpersCount, String(count));
       }
     } catch (error) {
@@ -2205,7 +2249,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   });
   // The reactions of the chat on Dot's messages (item 586): read once the page stands, and again when the daemon tells that
   // one was put or taken back, here or on another screen.
-  const reactions = createReactions({ threadId: run.thread_id, signal });
+  const reactions = createReactions({ threadId: run.thread_id, signal, initial: openingChat });
   const questionsChanged = debounce(() => reconcile(), QUESTIONS_SETTLE_MS);
   const timeline = createTimeline({
     // What is answered here with no link is kept under this chat, in order with what else is done in it (item 1523).
@@ -2296,12 +2340,14 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     face: actorFace(agent !== null ? agent.id : run.parent_run_id === null ? "dot" : run.id, "working", null),
     startedAt: run.created_at,
     showTime: () => settingValue(WORK_TIME) === "shown",
+    onActivity: (activity) => {
+      lineNow = activity;
+      paintMascot();
+    },
     // "Messages only" shows no step (item 2128): the line opens the chat's panel, whose Show steps shows them.
     onOpen: () => inspector.openSection("messages"),
     // The waiting line's Details (item 1909, as the phone's WaitingLine opens the run's own): the panel's Outcome.
     onDetails: () => inspector.openSection("outcome"),
-    // The run's Stop on the line (item 2950); a delegated run's pill has its own.
-    onStop: run.parent_run_id === null ? () => stopRun() : null,
     onToggle: (shown) => {
       // The steps open or fold above what was pressed: it stays where the reader's finger is, and the conversation
       // moves around it (the owner's word: Show the steps threw the chat up). The press is the line or an answer's
@@ -2343,7 +2389,13 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const headingSub = el("span", { class: "stage-heading-sub" });
   const heading = el("span", { class: "stage-heading" }, headingTitle, headingSub);
   paintHeading();
-  setStageTitle(face, crumb, crumbSep, stageName, heading);
+  if (mascotHead === null) {
+    setStageTitle(face, crumb, crumbSep, stageName, heading);
+  } else {
+    // Dot's chat with its mascot: the bar's middle is Dot as a contact, centred; the chat's title is in its Details.
+    setStageTitle(mascotHead.element);
+    setStageCentred();
+  }
   setStageGlass();
   // A phone's bar holds its tools in one pill (item 295): Dot's computer once the run has had a page, which then opens
   // over the whole page (item 298), the chat's helpers once it has some, and the panel's switch; a wider bar shows the
@@ -2450,9 +2502,9 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     earlier,
     goalMessage,
     timeline.element,
+    typingBubble,
     workStatus.element,
     workStatus.waiting,
-    workStatus.stop,
     workStatus.announcer,
     waitingList,
     outboxRows.element,
@@ -2466,8 +2518,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // A chat started from an answer says where it came from, a link at its top that opens the source (item 2862); a chat that
   // was not has no line. A read that fails is logged and leaves the line out (the page itself stands); leaving the page
   // cancels it.
-  api
-    .get(`/threads/${encodeURIComponent(run.thread_id)}/branched-from`, { signal })
+  Promise.resolve(openingChat)
+    .then((view) => view === null ? api.get(`${threadPath}/branched-from`, { signal }) : view.branched_from)
     .then((origin) => {
       if (origin !== null && !signal.aborted) {
         thread.prepend(el("a", { class: "branch-origin", href: originHref(origin) }, icon("branch"), el("span", null, t("messages.fromChat", { title: origin.title }))));

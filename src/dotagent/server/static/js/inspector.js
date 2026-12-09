@@ -15,7 +15,7 @@ import { el, motionMs } from "./dom.js";
 import { fileView } from "./filepanel.js";
 import { icon } from "./icons.js";
 import { panelSection } from "./panels.js";
-import { arrangeSections, defaultChoices, dropBefore, parseChoices, withMoved, withShown } from "./panelorder.js";
+import { arrangeSections, defaultChoices, dropBefore, parseChoices, withLeftOut, withMoved, withShown } from "./panelorder.js";
 import { readPref, writePref } from "./prefs.js";
 import { PHONE, setShowInspector, showInspector } from "./layout.js";
 import { onThemeChange } from "./theme.js";
@@ -45,7 +45,8 @@ const MENU_EDGE_PX = 8;
 
 /**
  * The panel for a run page whose frame is `layout`, its `sections` (`InspectorSection[]`, in the order a viewer who
- * chose nothing sees them); the screenshots go at the end of the section `screensIn`. The frame gets
+ * chose nothing sees them) and the `leftOut` ones the page does not show (developer mode, item 3020), which keep their
+ * place and their choice in what the browser keeps; the screenshots go at the end of the section `screensIn`. The frame gets
  * `data-inspector="on"` while the panel sits beside the conversation and `"off"` otherwise, and `data-file="on"` while
  * a file takes it. `onShown(id, shown)` hears that a section came into the panel or left it (and once for each, as the
  * panel is made), so that a section the viewer hid reads nothing. Returns `element` (the panel) and `scrim` (the veil
@@ -57,10 +58,10 @@ const MENU_EDGE_PX = 8;
  * `restoreFile(source)` (the file the page kept, shown again without taking the focus, beside the conversation only) and
  * `dispose()`. `onFile(source)` hears a file shown (its source) or closed (null), for the page to keep it while the chat
  * goes on at its next run (item 406).
- * @param {{ layout: HTMLElement, sections: InspectorSection[], screensIn: string, onFile: (source: unknown) => void,
+ * @param {{ layout: HTMLElement, sections: InspectorSection[], leftOut?: InspectorSection[], screensIn: string, onFile: (source: unknown) => void,
  *   onShown: (id: string, shown: boolean) => void }} options
  */
-export function createInspector({ layout, sections, screensIn, onFile, onShown }) {
+export function createInspector({ layout, sections, leftOut = [], screensIn, onFile, onShown }) {
   const names = [];
   const thumbs = [];
   let selected = -1;
@@ -88,8 +89,13 @@ export function createInspector({ layout, sections, screensIn, onFile, onShown }
   );
 
   // ------------------------------------------------------------------------------------------------- sections
+  // A section the page leaves out (`leftOut`, as developer mode does, item 3020) has no group and no row, but keeps its
+  // place and its choice in what this browser keeps, so that it comes back as the viewer left it.
   const defaults = sections.map(({ id, shownAtFirst }) => ({ id, shownAtFirst }));
-  let choices = arrangeSections(defaults, parseChoices(readPref(SECTIONS_KEY)));
+  const everyDefault = [...defaults, ...leftOut.map(({ id, shownAtFirst }) => ({ id, shownAtFirst }))];
+  const leftOutIds = new Set(leftOut.map(({ id }) => id));
+  let kept = arrangeSections(everyDefault, parseChoices(readPref(SECTIONS_KEY)));
+  let choices = kept.filter((choice) => !leftOutIds.has(choice.id));
   const groups = new Map(
     sections.map(({ id, label: sectionLabel, nodes }) => {
       const grip = el(
@@ -139,7 +145,8 @@ export function createInspector({ layout, sections, screensIn, onFile, onShown }
   function choose(next) {
     const before = choices;
     choices = next;
-    writePref(SECTIONS_KEY, JSON.stringify(choices));
+    kept = withLeftOut(choices, kept);
+    writePref(SECTIONS_KEY, JSON.stringify(kept));
     paintSections(before);
   }
 

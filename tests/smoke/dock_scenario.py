@@ -175,7 +175,11 @@ async def scene(login_env: dict[str, str], kind: Kind, advertise: int | None = N
     background), ``ask`` (the run waits for an approval, with the same queue, loop and command) or ``rest`` (a chat
     whose run is done). ``advertise`` is the port the daemon answers to by name when a proxy stands in front of it (the
     daemon refuses a request that names another port than its own)."""
-    config: AppConfig = eval_config(load_default_config())
+    base: AppConfig = eval_config(load_default_config())
+    # Developer mode on (item 3020): the scenes' tests read the technical controls as they were before the switch.
+    config: AppConfig = base.model_copy(
+        update={"assistant": base.assistant.model_copy(update={"developer_mode": True})}
+    )
     if kind == "ask":
         config = config.model_copy(update={"policy": config.policy.model_copy(update={"preset": "cautious"})})
     model: ScriptedProvider = (

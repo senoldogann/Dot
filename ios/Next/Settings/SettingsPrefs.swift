@@ -23,6 +23,9 @@ enum PrefKey {
     static let codeWordBreak: String = "codeWordBreak"
     /// Whether a chat shows a run's steps (on, the default) or only the messages with one live line (item 1915).
     static let showSteps: String = "showSteps"
+    /// Whether a chat with Dot shows Dot's mascot in its header (item 3009, on until turned off); the web keeps its
+    /// own under `dot.mascot`, in the browser.
+    static let showMascot: String = "showMascot"
     /// Whether the welcome of an empty Dot streamed already (item 2185): once, then at once, until a chat exists.
     static let welcomeStreamed: String = "welcomeStreamed"
     /// The theme the app draws in, an `AppTheme` id (item 2282).
@@ -30,6 +33,9 @@ enum PrefKey {
     /// Whether Dot's messages stand in a bubble or plain on the page (item 2283), a `DotMessageStyle`; the web keeps the
     /// same values under its own key (`dot.messageStyle`, in the browser).
     static let dotMessageStyle: String = "dotMessageStyle"
+    /// The phone's copy of developer mode as the Mac last said it (item 3020): the Mac keeps the setting, and this copy
+    /// draws the screens before the Mac answers.
+    static let developerMode: String = "developerMode"
 }
 
 extension AppTheme {

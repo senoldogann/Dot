@@ -9,7 +9,8 @@ import { el } from "../dom.js";
 import { icon } from "../icons.js";
 import { PHONE } from "../layout.js";
 import { errorPanel, hostPageHeads, loadingPanel, settingsHead } from "../panels.js";
-import { ACCESS_ROWS, DEFAULT_TAB, listedAs, matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabOf } from "../settingstabs.js";
+import { developerMode } from "../developer.js";
+import { ACCESS_ROWS, DEFAULT_TAB, listedAs, listsTab, matchesSearch, memoryValueNodes, SETTINGS_GROUPS, settingsHref, tabOf } from "../settingstabs.js";
 import { setStageTitle } from "../stage.js";
 import { findTheme, onSchemeChange, onThemeChange, shownScheme, themePicks } from "../theme.js";
 import { attempt } from "../ui.js";
@@ -53,7 +54,6 @@ const LOADED = {
   schedules: { load: () => import("./schedules.js") },
   connectors: { load: () => import("./connectors.js") },
   plugins: { load: () => import("./plugins.js") },
-  skills: { load: () => import("./skills.js") },
   agents: { load: () => import("./agents.js"), params: ([, id]) => [id] },
   diagnostics: { load: () => import("./diagnostics.js") },
   speed: { load: () => import("./speed.js") },
@@ -90,11 +90,14 @@ function mountList(root, ctx) {
     entries.push({ tab: tabOf(row.tab), line: row.line, link, searched });
     return link;
   }
+  // A page only developer mode lists (item 3020) has no row while it is off.
+  const developer = developerMode();
   const groups = SETTINGS_GROUPS.map((group) => {
-    const rows = group.rows.flatMap((row) => (row.tab === "access" ? [rowOf(row, false), ...ACCESS_ROWS.map((held) => rowOf(held, true))] : [rowOf(row, false)]));
+    const listed = group.rows.filter((row) => listsTab(row.tab, developer));
+    const rows = listed.flatMap((row) => (row.tab === "access" ? [rowOf(row, false), ...ACCESS_ROWS.map((held) => rowOf(held, true))] : [rowOf(row, false)]));
     const section = el(
       "section",
-      { class: "settings-group", "aria-label": group.title ?? null },
+      { class: "settings-group", "aria-label": group.title ?? null, hidden: rows.length === 0 },
       group.title === null ? null : el("h2", { class: "settings-group-title" }, group.title),
       el("div", { class: "card" }, rows),
     );

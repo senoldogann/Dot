@@ -475,8 +475,7 @@ async def test_the_page_of_a_command_run_shows_it_at_work_queues_a_message_and_s
                         await page.goto(f"{address}/#/runs/{run_id}")
                         box: Locator = page.locator(".dock textarea")
                         send: Locator = page.locator(".dock .btn.send")
-                        stop: Locator = page.locator(".work-stop")
-                        await expect(stop).to_be_visible()
+                        await expect(send).to_have_attribute("aria-label", "Stop")
                         await box.fill(SUMMARY)
                         await expect(send).to_have_attribute("aria-label", "Queue: starts after this task")
                         await box.press("Enter")
@@ -496,9 +495,9 @@ async def test_the_page_of_a_command_run_shows_it_at_work_queues_a_message_and_s
                         await expect(card.locator(".computer-pill")).to_be_hidden()
                         await _shot(side, tmp_path / f"command-computer-{width}-{scheme}.png")
                         await side.close()
-                        await stop.click()
+                        await send.click()
                         assert await _said(child, "ended") == "cancelled"
-                        await expect(stop).to_be_hidden()
+                        await expect(send).not_to_have_attribute("aria-label", "Stop")
                         await page.close()
                     # The stop holds the chat's queue, as a stop of a run of the daemon does.
                     await _held(runtime, (await runtime.store.get_run(run_id)).thread_id)

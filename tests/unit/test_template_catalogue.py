@@ -189,7 +189,7 @@ def test_a_profile_in_markdown_is_read_without_its_title_and_what_only_grok_bot_
     assert draft.instructions.startswith("You are Competitor Watch, a bot that watches")
     assert "# Competitor Watch" not in draft.instructions
     assert "Shared computer" not in draft.instructions and "/workspace" not in draft.instructions
-    assert "Settings › Connectors" in draft.instructions
+    assert "Settings › Connect apps" in draft.instructions
     assert "- Brief" in draft.instructions
     assert draft.refuses == ("Invent launches",)
     assert set(MAILBOX_TOOLS) <= set(draft.tools)

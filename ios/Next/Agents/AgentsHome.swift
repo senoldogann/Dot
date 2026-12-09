@@ -150,6 +150,17 @@ struct AgentProfilePage: View {
             if let problem { FailureBanner(failure: problem, macPlace: agentsMacPlace, retry: nil) }
             LoadedPage(state: state, macPlace: agentsMacPlace, retry: { Task { await load() } }) { detail in
                 let record: AgentRecordView = detail.record
+                let bot = model.bots.first { $0.id == id }
+                let recent = bot?.chats.map(\.summary).filter { $0.hiddenAt == nil }.prefix(5) ?? []
+                VStack(spacing: Space.s) {
+                    LivingBotFace(id: id, look: record.look, size: profileFaceSize, alive: bot.map { botState($0).isLive } ?? false)
+                    Text(record.name).textRole(.title).foregroundStyle(Tone.text).multilineTextAlignment(.center)
+                    Text(record.role.isEmpty ? String(localized: "No role yet", comment: "Agents: an agent with no role") : record.role)
+                        .textRole(.footnote).foregroundStyle(Tone.secondary).lineLimit(1)
+                    BotProfileStatusLabel(status: BotProfileStatus(connected: model.transport == .up, state: bot.map(botState) ?? .rest))
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, Space.s)
                 if record.pausedAt != nil {
                     Notice(tone: .warn, message: String(localized: "Paused: its schedules start nothing by themselves.", comment: "Agents: a paused agent"), dismiss: nil)
                 }
@@ -159,16 +170,33 @@ struct AgentProfilePage: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
                 .disabled(opening)
-                GroupedSection(header: nil, footer: nil) {
-                    ListRow(systemImage: nil, title: String(localized: "Role", comment: "Agents: an agent's role"), description: nil, accessory: .detail(record.role.isEmpty ? "–" : record.role))
+                BotProfileAbilities(bot: id, tools: record.tools, learned: detail.learned)
+                GroupedSection(header: String(localized: "Recent chats", comment: "Bot profile: the owner's newest chats with this bot"), footer: nil) {
+                    if !recent.isEmpty {
+                        ForEach(recent, id: \.id) { row in
+                            Button { chat = row.id } label: {
+                                ListRow(systemImage: "bubble.left", title: row.title, description: nil, accessory: .chevron)
+                            }
+                            .buttonStyle(RowPressStyle())
+                        }
+                    } else if let home = detail.home {
+                        Button { chat = home.id } label: {
+                            ListRow(systemImage: "bubble.left", title: home.title, description: nil, accessory: .chevron)
+                        }
+                        .buttonStyle(RowPressStyle())
+                    } else {
+                        ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)
+                    }
+                }
+                GroupedSection(header: String(localized: "Advanced", comment: "Bot profile: technical settings"), footer: String(localized: "Changed on your Mac.", comment: "Agents: edit the agent on the Mac")) {
                     ListRow(systemImage: nil, title: String(localized: "Approvals", comment: "Schedule edit: the approval mode"), description: nil, accessory: .detail(approvalWords(record.approvals)))
                     ListRow(
                         systemImage: nil, title: String(localized: "Actions", comment: "Agents: the tools an agent may use"), description: nil,
                         accessory: .detail(record.tools.isEmpty ? String(localized: "All actions", comment: "Agents: every tool") : String(localized: "\(record.tools.count) actions", comment: "Agents: a number of tools")))
-                }
-                if !record.instructions.isEmpty {
-                    GroupedSection(header: String(localized: "Instructions", comment: "Agents: an agent's instructions"), footer: String(localized: "Changed on your Mac.", comment: "Agents: instructions are edited on the Mac")) {
-                        Text(record.instructions).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading).padding(Space.groupedGutter)
+                    if !record.instructions.isEmpty {
+                        ListRow(systemImage: nil, title: String(localized: "Instructions", comment: "Agents: an agent's instructions"), description: nil, accessory: .none)
+                        Text(record.instructions).textRole(.body).foregroundStyle(Tone.text).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(Space.groupedGutter)
                     }
                 }
             }

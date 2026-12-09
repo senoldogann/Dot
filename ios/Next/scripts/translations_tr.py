@@ -35,6 +35,9 @@ TR: dict[str, str] = {
     "Tasks Dot starts by itself": "Dot'un kendiliğinden başlattığı görevler",
     "The apps and services Dot works with": "Dot'un çalıştığı uygulamalar ve hizmetler",
     "The keys of the AI services": "Yapay zekâ hizmetlerinin anahtarları",
+    # Item 3020: developer mode in Settings › General.
+    "Developer mode": "Geliştirici modu",
+    "Shows the technical controls too: health and version details, Problems, Diagnostics, Speed, a task's cost and model, and a chat's mode, goal mode, plan first, reasoning and fast mode. Kept on your Mac, for the web and this iPhone alike.": "Teknik denetimleri de gösterir: sağlık ve sürüm ayrıntıları, Sorunlar, Tanılama, Hız, bir görevin maliyeti ve modeli, bir sohbetin modu, hedef modu, önce planı, akıl yürütmesi ve hızlı modu. Mac'inizde saklanır; web'de ve bu iPhone'da aynı geçerlidir.",
     # Item 2970: Settings › Appearance › App icon.
     "App icon": "Uygulama simgesi",
     "appIcon.minimal": "Sade",
@@ -202,21 +205,14 @@ TR: dict[str, str] = {
     "Unread chats": "Okunmamış sohbetler",
     "No unread chats": "Okunmamış sohbet yok",
     # Item 2727: Settings › Problems, Dot's book of what goes wrong again and again (it only detects; it no longer repairs).
-    "Settings › Problems": "Ayarlar › Sorunlar",
-    "Earlier": "Önceki",
-    "Look now": "Şimdi bak",
-    "Looks each night at %@": "Her gece saat %@ bakar",
     "Last looked %@": "Son bakış: %@",
-    "Not looked yet": "Henüz bakılmadı",
     "Seen": "Görüldü",
     "Seen %lld times · last %@": "%1$lld kez görüldü · son: %2$@",
     "First seen %@": "İlk görülme: %@",
-    "Dot lists a problem once it has gone wrong %lld times.": "Dot, bir sorunu %lld kez ters gittikten sonra listeler.",
     # Item 2649: the pages Access holds, found by the settings search.
     "browser chrome profile sign in": "tarayıcı chrome profil oturum aç",
     "plugins installed versions revert": "eklentiler yüklü sürümler geri al",
     # Item 2651: Skills found by the settings search.
-    "skills learned versions": "beceriler öğrenilmiş sürümler",
     # Item 2623: Access, what Dot can reach.
     "%@ · %lld to check": "%1$@ · %2$lld kontrol edilecek",
     "%lld accounts": "%lld hesap",
@@ -230,7 +226,7 @@ TR: dict[str, str] = {
     "Dot cannot read your calendars with add-only access: Dot Next needs full access to read your events.": "Yalnızca ekleme erişimiyle Dot takvimlerinizi okuyamaz: etkinlikleri okumak için Dot Next'in tam erişime ihtiyacı var.",
     "Dot looks people up in your contacts, while Dot Next is open, when a task needs a number, an email or an address.": "Dot, Dot Next açıkken, bir iş bir numara, bir e-posta veya bir adres gerektirdiğinde kişilerinizde arama yapar.",
     "Dot looks up only the contacts you chose, while Dot Next is open.": "Dot, Dot Next açıkken yalnızca seçtiğiniz kişilerde arama yapar.",
-    "Dot reads and sends mail from the accounts signed in on your Mac. Add or remove them on the Mac, in Settings › Connectors.": "Dot, Mac'inizde oturum açılmış hesaplardan e-posta okur ve gönderir. Hesapları Mac'te, Ayarlar › Bağlayıcılar'da ekleyin veya kaldırın.",
+    "Dot reads and sends mail from the accounts signed in on your Mac. Add or remove them on the Mac, in Settings › Connect apps.": "Dot, Mac'inizde oturum açılmış hesaplardan e-posta okur ve gönderir. Hesapları Mac'te, Ayarlar › Uygulamaları bağla'da ekleyin veya kaldırın.",
     "Dot reads your calendars when you ask it to or a task needs them.": "Dot, siz istediğinizde ya da bir iş gerektirdiğinde takvimlerinizi okur.",
     "Dot sees roughly where this iPhone is, only while Dot Next is open.": "Dot, bu iPhone'un yaklaşık nerede olduğunu yalnızca Dot Next açıkken görür.",
     "Dot sees where this iPhone is, only while Dot Next is open.": "Dot, bu iPhone'un nerede olduğunu yalnızca Dot Next açıkken görür.",
@@ -240,7 +236,7 @@ TR: dict[str, str] = {
     "Limited access": "Sınırlı erişim",
     "Location": "Konum",
     "Logins Dot can fill in": "Dot'un doldurabileceği girişler",
-    "Mail accounts are signed in on your Mac, in Settings › Connectors. iPhones let no app read the Mail app.": "E-posta hesaplarında Mac'inizden, Ayarlar › Bağlayıcılar'da oturum açılır. iPhone, hiçbir uygulamanın Mail uygulamasını okumasına izin vermez.",
+    "Mail accounts are signed in on your Mac, in Settings › Connect apps. iPhones let no app read the Mail app.": "E-posta hesaplarında Mac'inizden, Ayarlar › Uygulamaları bağla'da oturum açılır. iPhone, hiçbir uygulamanın Mail uygulamasını okumasına izin vermez.",
     "No iPhone paired": "Eşleşmiş iPhone yok",
     "None yet": "Henüz yok",
     "Not allowed here": "Bu cihazda izin yok",
@@ -268,7 +264,7 @@ TR: dict[str, str] = {
     "iPhone contacts": "iPhone kişileri",
     # Item 2362: the offer to run a schedule only when its source changed.
     "This routine found nothing new in %lld of its last %lld tasks; run it only when something changes?": "Bu zamanlama son %2$lld görevinde %1$lld kez yeni bir şey bulmadı; yalnızca bir şey değişince çalışsın mı?",
-    "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connectors) first, with no model, and runs it only when they changed.": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Bağlayıcılar) ve yalnızca onlar değiştiyse çalıştırır.",
+    "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connect apps) first, with no model, and runs it only when they changed.": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Uygulamaları bağla) ve yalnızca onlar değiştiyse çalıştırır.",
     "Each time, Dot first reads, with no model: %@. It runs only when something there changed.": "Dot her seferinde önce, model kullanmadan şuraya bakar: %@. Yalnızca orada bir şey değiştiyse çalıştırır.",
     "Nothing changes until you choose.": "Siz seçmeden hiçbir şey değişmez.",
     "Run only when it changes": "Yalnızca değişince çalışsın",
@@ -431,7 +427,7 @@ TR: dict[str, str] = {
     "Messages to Dot": "Dot'a mesajlar",
     "Messages checked.": "Mesajlar denetlendi.",
     "Keep the Mac awake while it charges": "Şarj olurken Mac'i uyanık tut",
-    "To make a new code, remove a phone or change the hooks: open on the Mac Settings › Phone or Settings › Hooks. They are ways into Dot, which a phone's key cannot open.": "Yeni kod oluşturmak, bir telefonu kaldırmak ya da kancaları değiştirmek için Mac'te Ayarlar › Telefon'u veya Ayarlar › Kancalar'ı aç. Bunlar Dot'a giriş yollarıdır ve bir telefonun anahtarı bunları açamaz.",
+    "To make a new code, remove a phone or change the hooks: open on the Mac Settings › Devices or Settings › Hooks. They are ways into Dot, which a phone's key cannot open.": "Yeni kod oluşturmak, bir telefonu kaldırmak ya da kancaları değiştirmek için Mac'te Ayarlar › Cihazlar'ı veya Ayarlar › Kancalar'ı aç. Bunlar Dot'a giriş yollarıdır ve bir telefonun anahtarı bunları açamaz.",
     "web search engine order key": "web arama motor sıra anahtar",
     "Asked in this order": "Bu sırayla sorulur",
     "Dot asks the next engine when one fails or finds nothing.": "Biri başarısız olursa ya da bir şey bulamazsa Dot sıradaki motora sorar.",
@@ -457,7 +453,6 @@ TR: dict[str, str] = {
     "Up to 300 characters.": "En fazla 300 karakter.",
     "notes remember proposals pin trash restore forget about me": "notlar hatırla öneriler sabitle çöp geri yükle unut hakkımda",
     "From other AI apps": "Diğer yapay zekâ uygulamalarından",
-    "Skills of Claude Code, Codex and other AI apps on your Mac": "Mac'indeki Claude Code, Codex ve diğer yapay zekâ uygulamalarının becerileri",
     "skills other ai apps import": "beceriler diğer yapay zekâ uygulamaları içe aktar",
     "No other AI app on your Mac has a skill Dot does not.": "Mac'indeki başka hiçbir yapay zekâ uygulamasının Dot'ta olmayan bir becerisi yok.",
     "An added skill is copied into Dot's skills and offered to its tasks from their next look.": "Eklenen beceri Dot'un becerilerine kopyalanır ve görevlerine bir sonraki bakışlarından itibaren sunulur.",
@@ -503,8 +498,7 @@ TR: dict[str, str] = {
     "Settings › Snapshots": "Ayarlar › Ekran görüntüleri",
     "Settings › Speed": "Ayarlar › Hız",
     "Settings › Open source licences": "Ayarlar › Açık kaynak lisansları",
-    "Settings › Phone": "Ayarlar › Telefon",
-    "Settings › Skills": "Ayarlar › Beceriler",
+    "Settings › Devices": "Ayarlar › Cihazlar",
     # Items 2205-2207: the safety switches and Dot.app's own settings on the phone.
     "Safety": "Güvenlik",
     "Switch these on here. Switching one off is done on your Mac, so a lost phone cannot loosen them.": "Bunları buradan açabilirsin. Kapatmak yalnızca Mac'inde yapılır; böylece kaybolan bir telefon onları gevşetemez.",
@@ -786,7 +780,6 @@ TR: dict[str, str] = {
     "Started": "Başladı",
     "State": "Durum",
     "Stop dictating": "Dikteyi durdur",
-    "Stops the task": "Görevi durdurur",
     "Stops the task that waits for this answer": "Bu yanıtı bekleyen görevi durdurur",
     "That message already started; your words stay here": "O mesaj zaten başladı; yazdıkların burada kalıyor",
     "The Claude plan's usage limit was reached": "Claude planının kullanım sınırına ulaşıldı",
@@ -838,7 +831,7 @@ TR: dict[str, str] = {
     "Not sent: the task had ended": "Gönderilmedi: görev bitmişti",
     "Offline": "Çevrimdışı",
     "Offline · saved %@": "Çevrimdışı · %@ kaydedildi",
-    "On your Mac, open Dot › Settings › Phone and make a sign-in code.": "Mac'inde Dot › Ayarlar › Telefon'u aç ve bir giriş kodu oluştur.",
+    "On your Mac, open Dot › Settings › Devices and make a sign-in code.": "Mac'inde Dot › Ayarlar › Cihazlar'ı aç ve bir giriş kodu oluştur.",
     "On: words appear as Dot writes them. Off: an answer appears once it is whole.": "Açık: sözcükler Dot yazdıkça görünür. Kapalı: yanıt tamamlanınca bir kerede görünür.",
     "Pair": "Eşleştir",
     "Pair with your Mac": "Mac'inle eşleştir",
@@ -1186,7 +1179,7 @@ TR: dict[str, str] = {
     "Dot waits for your sign-in. Continue it here.": "Dot girişini bekliyor. Buradan devam et.",
     "Sign in to %@ here. Your Mac keeps the sign-in; this phone keeps nothing of it.": "%@ hesabına buradan giriş yap. Girişi Mac'in saklar; bu telefon ondan hiçbir şey saklamaz.",
     "Its sign-in ran out. Authorize Dot again to use it.": "Girişin süresi doldu. Kullanmak için Dot'u yeniden yetkilendir.",
-    "Point the camera at the code in Dot › Settings › Phone on your Mac.": "Kamerayı Mac'indeki Dot › Ayarlar › Telefon'daki koda tut.",
+    "Point the camera at the code in Dot › Settings › Devices on your Mac.": "Kamerayı Mac'indeki Dot › Ayarlar › Cihazlar'daki koda tut.",
     "Pre-approved": "Önceden onaylı",
     "Proof of key": "Anahtar kanıtı",
     "Proposed": "Önerilen",
@@ -1226,7 +1219,7 @@ TR: dict[str, str] = {
     "Tell me when": "Şu durumlarda haber ver",
     "Text": "Metin",
     "Text size": "Metin boyutu",
-    "That code is not your Mac's address. Scan the code under Settings › Phone on the Mac.": "Bu kod Mac'inin adresi değil. Mac'te Ayarlar › Telefon altındaki kodu tara.",
+    "That code is not your Mac's address. Scan the code under Settings › Devices on the Mac.": "Bu kod Mac'inin adresi değil. Mac'te Ayarlar › Cihazlar altındaki kodu tara.",
     "That did not work: %@": "Bu olmadı: %@",
     "The Mac": "Mac",
     "The Mac answers but Dot does not. Start Dot on the Mac.": "Mac yanıt veriyor ama Dot vermiyor. Mac'te Dot'u başlat.",
@@ -1246,7 +1239,7 @@ TR: dict[str, str] = {
     "Time limit": "Süre sınırı",
     "Timestamps": "Saat biçimi",
     "To add a rule that allows, move or switch rules: open on the Mac Settings › Rules. A phone may add a rule that asks or hands to you on the web page.": "İzin veren bir kural eklemek, kuralları taşımak ya da açıp kapatmak için Mac'te Ayarlar › Kurallar'ı aç. Telefon, soran ya da sana bırakan bir kuralı web sayfasında ekleyebilir.",
-    "To make a new code or remove a phone: open on the Mac Settings › Phone. A phone's key cannot do either.": "Yeni kod oluşturmak ya da bir telefonu kaldırmak için Mac'te Ayarlar › Telefon'u aç. Bir telefonun anahtarı ikisini de yapamaz.",
+    "To make a new code or remove a phone: open on the Mac Settings › Devices. A phone's key cannot do either.": "Yeni kod oluşturmak ya da bir telefonu kaldırmak için Mac'te Ayarlar › Cihazlar'ı aç. Bir telefonun anahtarı ikisini de yapamaz.",
     "Today": "Bugün",
     "Word pieces read and written by every model call, as the Mac counts them.": "Her model çağrısının okuduğu ve yazdığı sözcük parçaları, Mac'in saydığı gibi.",
     "Turkish": "Türkçe",
@@ -1281,22 +1274,22 @@ TR: dict[str, str] = {
     "up to %lld lines": "en çok %lld satır",
     "usage word pieces tokens days": "kullanım sözcük parçası token günler",
     "👎 on a working task reaches it, ✋ holds it until you write, 📌 keeps a note. Which reaction does what is set on the Mac.": "Çalışan bir göreve 👎 ona ulaşır, ✋ sen yazana kadar bekletir, 📌 bir not tutar. Hangi tepkinin ne yaptığı Mac'te ayarlanır.",
-    "%@ is not a Tailscale address. It ends in .ts.net; Settings › Phone on the Mac shows it.": "%@ bir Tailscale adresi değil. Adres .ts.net ile biter; Mac'te Ayarlar › Telefon gösterir.",
+    "%@ is not a Tailscale address. It ends in .ts.net; Settings › Devices on the Mac shows it.": "%@ bir Tailscale adresi değil. Adres .ts.net ile biter; Mac'te Ayarlar › Cihazlar gösterir.",
     "7KQ2-M9XD": "7KQ2-M9XD",
     "8 letters and digits, good for 10 minutes and once.": "8 harf ve rakam; 10 dakika ve bir kez geçerli.",
     "Code %@-%@": "Kod %@-%@",
-    "Dot Next talks to Dot on your Mac over Tailscale. On the Mac, open Dot › Settings › Phone and show a code.": "Dot Next, Mac'indeki Dot ile Tailscale üzerinden konuşur. Mac'te Dot › Ayarlar › Telefon'u aç ve bir kod göster.",
+    "Dot Next talks to Dot on your Mac over Tailscale. On the Mac, open Dot › Settings › Devices and show a code.": "Dot Next, Mac'indeki Dot ile Tailscale üzerinden konuşur. Mac'te Dot › Ayarlar › Cihazlar'ı aç ve bir kod göster.",
     "Enter the code": "Kodu gir",
     "Open Tailscale": "Tailscale'i aç",
     "Pair this phone with another Mac?": "Bu telefon başka bir Mac ile eşleştirilsin mi?",
     "Pair with this Mac": "Bu Mac ile eşleştir",
     "Pairing…": "Eşleştiriliyor…",
     "Scan the code on your Mac": "Mac'indeki kodu tara",
-    "Settings › Phone on the Mac shows it; it ends in .ts.net.": "Mac'te Ayarlar › Telefon gösterir; .ts.net ile biter.",
-    "That code is wrong, used or out of date. Show a new one on your Mac: Settings › Phone.": "Bu kod yanlış, kullanılmış ya da süresi geçmiş. Mac'inde yenisini göster: Ayarlar › Telefon.",
+    "Settings › Devices on the Mac shows it; it ends in .ts.net.": "Mac'te Ayarlar › Cihazlar gösterir; .ts.net ile biter.",
+    "That code is wrong, used or out of date. Show a new one on your Mac: Settings › Devices.": "Bu kod yanlış, kullanılmış ya da süresi geçmiş. Mac'inde yenisini göster: Ayarlar › Cihazlar.",
     "The address must start with https://, or have no prefix at all.": "Adres https:// ile başlamalı ya da hiç önek olmamalı.",
     "This phone forgets its key for the Mac it is paired with; then one tap pairs it with the Mac of the link.": "Bu telefon eşleştiği Mac'in anahtarını unutur; sonra tek dokunuş onu bağlantıdaki Mac ile eşleştirir.",
-    "Your Mac pairs no more phones. Remove one on the Mac in Settings › Phone, then try again.": "Mac'in daha fazla telefon eşleştirmiyor. Mac'te Ayarlar › Telefon'dan birini kaldır, sonra yeniden dene.",
+    "Your Mac pairs no more phones. Remove one on the Mac in Settings › Devices, then try again.": "Mac'in daha fazla telefon eşleştirmiyor. Mac'te Ayarlar › Cihazlar'dan birini kaldır, sonra yeniden dene.",
     "Your Mac's address": "Mac'inin adresi",
     "%@ at %@": "%@ saat %@",
     "Every %@ at %@": "Her %@ saat %@",
@@ -1421,6 +1414,7 @@ TR: dict[str, str] = {
     "Opens the Mac's live screen; nothing plays until you open it.": "Mac'in canlı ekranını açar; sen açana kadar hiçbir şey oynamaz.",
     "Recent": "Son",
     "Search chats": "Sohbetlerde ara",
+    "updates resume restart continue desktop app login language": "güncellemeler sürdür yeniden başlat devam masaüstü uygulama oturum açma dil",
     "updates versions resume restart continue performance battery hangs crashes desktop app login language": "güncellemeler sürümler sürdür yeniden başlat devam performans pil donma çökme masaüstü uygulama oturum açma dil",
     "updates versions resume restart continue": "güncellemeler sürümler sürdür yeniden başlat devam",
     # V1 (items 1838-1840): watch the Mac, follow a run live, take its page over. Words of the web's watch.* and
@@ -1492,7 +1486,6 @@ TR: dict[str, str] = {
     "Previous": "Önceki",
     "Researcher, Editor, Trader…": "Araştırmacı, Editör, Yatırımcı…",
     "Routines": "Rutinler",
-    "Search plugins": "Eklenti ara",
     "Share as template…": "Şablon olarak paylaş…",
     "Start a chat": "Sohbet başlat",
     "This bot is gone": "Bu bot artık yok",
@@ -1501,7 +1494,6 @@ TR: dict[str, str] = {
     "View profile": "Profili görüntüle",
     "Watch my inbox each morning and tell me what needs an answer": "Her sabah gelen kutumu izle ve neyin yanıt beklediğini söyle",
     "What %@ did": "%@ ne yaptı",
-    "All chats": "Tüm sohbetler",
     "the Agents page": "Ajanlar sayfası",
     "What should it do?": "Ne yapmalı?",
     # D2: the plan chip beside the working capsule (item 1880).
@@ -1575,7 +1567,7 @@ TR: dict[str, str] = {
     "Lists the connected apps alone": "Yalnızca bağlı uygulamaları listeler",
     "Search apps and skills": "Uygulamalarda ve becerilerde ara",
     "The apps Dot works with are listed on your Mac. Check the connection and try again.": "Dot'un çalıştığı uygulamalar Mac'inde listelenir. Bağlantıyı denetle ve yeniden dene.",
-    "Settings › Connectors": "Ayarlar › Bağlayıcılar",
+    "Settings › Connect apps": "Ayarlar › Uygulamaları bağla",
     "No apps listed": "Listelenen uygulama yok",
     "Your Mac's Dot lists no app to connect. Update Dot on the Mac.": "Mac'indeki Dot bağlanacak uygulama listelemiyor. Mac'teki Dot'u güncelle.",
     "Nothing connected yet": "Henüz bağlı bir şey yok",
@@ -1604,9 +1596,9 @@ TR: dict[str, str] = {
     "Its actions leave the tasks that start after, and Dot forgets its sign-in.": "Eylemleri bundan sonra başlayan görevlerden çıkar ve Dot oturum açmasını unutur.",
     "Connected: Dot can use it in its tasks.": "Bağlı: Dot onu görevlerinde kullanabilir.",
     "Finish on your Mac: Dot waits for your answer there.": "Mac'inde bitir: Dot orada yanıtını bekliyor.",
-    "Finish on your Mac: open Settings › Connectors › %@. Your Mac takes a sign-in, a key or an access code there, not from a phone.": "Mac'inde bitir: Ayarlar › Bağlayıcılar › %@ sayfasını aç. Oturum açma, anahtar ya da erişim kodu telefondan değil, Mac'te alınır.",
+    "Finish on your Mac: open Settings › Connect apps › %@. Your Mac takes a sign-in, a key or an access code there, not from a phone.": "Mac'inde bitir: Ayarlar › Uygulamaları bağla › %@ sayfasını aç. Oturum açma, anahtar ya da erişim kodu telefondan değil, Mac'te alınır.",
     "Finish on your Mac: answer macOS there, or sign in on the page that opened in Dot's browser.": "Mac'inde bitir: macOS'un sorusunu orada yanıtla ya da Dot'un tarayıcısında açılan sayfada oturum aç.",
-    "Nothing to connect from here: open Settings › Connectors on your Mac to see what it needs.": "Buradan bağlanacak bir şey yok: neye ihtiyaç duyduğunu görmek için Mac'inde Ayarlar › Bağlayıcılar'ı aç.",
+    "Nothing to connect from here: open Settings › Connect apps on your Mac to see what it needs.": "Buradan bağlanacak bir şey yok: neye ihtiyaç duyduğunu görmek için Mac'inde Ayarlar › Uygulamaları bağla'yı aç.",
     "Start again on the Mac": "Mac'te yeniden başlat",
     "connectors apps services accounts": "bağlayıcılar uygulamalar hizmetler hesaplar",
     "Connected app": "Bağlı uygulama",
@@ -1712,6 +1704,22 @@ TR: dict[str, str] = {
     "Details": "Ayrıntılar",
     # D2: messages only, Show steps (item 1915).
     "Show steps": "Adımları göster",
+    "Show Dot in chats": "Dot'u sohbetlerde göster",
+    # Item 3009: the status word under Dot's name in a chat's header.
+    "💭 Thinking": "💭 Düşünüyor",
+    "🔎 Searching": "🔎 Arıyor",
+    "📖 Reading": "📖 Okuyor",
+    "✍️ Writing": "✍️ Yazıyor",
+    "🎨 Drawing": "🎨 Çiziyor",
+    "🌐 Browsing": "🌐 Web'de geziniyor",
+    "🖥️ Using the Mac": "🖥️ Mac'i kullanıyor",
+    "📅 Planning": "📅 Planlıyor",
+    "🧠 Remembering": "🧠 Hatırlıyor",
+    "🤝 With a helper": "🤝 Yardımcıyla",
+    "🙋 Waiting for you": "🙋 Seni bekliyor",
+    "✋ Stopping": "✋ Duruyor",
+    "⚙️ Working": "⚙️ Çalışıyor",
+    "Dot at the top of a chat with Dot, with a word of what it is doing: it thinks, works, listens while you write, waits for you and is glad when it is done.": "Dot ile bir sohbetin en üstünde Dot, ne yaptığını söyleyen bir kelimeyle: düşünür, çalışır, sen yazarken dinler, seni bekler ve iş bitince sevinir.",
     "Hide steps": "Adımları gizle",
     "Main chat": "Ana sohbet",
     "Switch chat": "Sohbet değiştir",
@@ -1773,7 +1781,7 @@ TR.update(
         "The table stops at row %lld here; open it on the Mac for the rest.": "Tablo burada %lld. satırda bitiyor; geri kalanı için Mac'te açın.",
         "Access": "Erişim",
         "Read only": "Salt okunur",
-        "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar.",
+        "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connect apps.": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Uygulamaları bağla.",
         "On, GitHub offers its read tools alone: Dot can look but not change anything there.": "Açıkken GitHub yalnızca okuma araçlarını sunar: Dot orada bakabilir ama hiçbir şeyi değiştiremez.",
         "%@ is overloaded: %@": "%1$@ aşırı yüklü: %2$@",
         "%@ ran nothing for %lld days and has no work order or routine": "%1$@ %2$lld gündür hiçbir şey yapmadı; iş emri ya da rutini yok",
@@ -1981,6 +1989,7 @@ TR.update(
         "Free mode: Dot asks you only before a payment": "Serbest mod: Dot sana yalnızca ödemeden önce sorar",
         "Nothing remembered yet": "Henüz hatırlanan bir şey yok",
         "Ask Dot to remember something during a task.": "Bir görev sırasında Dot'tan bir şeyi hatırlamasını iste.",
+        "Show more chats": "Daha fazla sohbet göster",
         "Show more notes": "Daha fazla not göster",
         "Pinned": "Sabitlendi",
         "Edit note": "Notu düzenle",
@@ -2127,7 +2136,6 @@ TR.update(
         "Cloud": "Bulut",
         "Colour": "Renk",
         "Computer": "Bilgisayar",
-        "Set up the bot": "Botu ayarla",
         "Count this bot's unread chats and what waits for you on the home. Push alerts follow Settings › Notifications.": "Bu botun okunmamış sohbetleri ve seni bekleyenler ana ekranda sayılır. Anlık bildirimler Ayarlar › Bildirimler'e uyar.",
         "Cream": "Krem",
         "Droplet": "Damla",
@@ -2279,22 +2287,6 @@ TR.update(
         "Restart now?": "Şimdi yeniden başlatılsın mı?",
         "Dot is back": "Dot yeniden bağlandı",
         "Dot has not confirmed the restart yet. Check your Mac if it stays unreachable.": "Dot yeniden başladığını henüz doğrulamadı. Ulaşılamamaya devam ederse Mac'inizi kontrol edin.",
-        "Overview": "Genel bakış",
-        "Problems": "Sorunlar",
-        "Nothing in line": "Sırada bir şey yok",
-        "Dot has found nothing going wrong again and again.": "Dot tekrar tekrar ters giden bir şey bulmadı.",
-        "Settings › Skills": "Ayarlar › Beceriler",
-        "No learned skills yet": "Henüz öğrenilmiş beceri yok",
-        "Resting": "Dinleniyor",
-        "Versions": "Sürümler",
-        "Version %lld": "Sürüm %lld",
-        "Current": "Geçerli",
-        "Change this skill?": "Beceri değiştirilsin mi?",
-        "The earlier steps become a new version.": "Önceki adımlar yeni bir sürüm olarak kaydedilir.",
-        "Share with all bots": "Tüm botlarla paylaş",
-        "Wake": "Uyandır",
-        "Put to rest": "Dinlendir",
-        "These steps may come from outside content.": "Bu adımlar dışarıdan gelen içerikten alınmış olabilir.",
         "Installed plugins": "Kurulu eklentiler",
         "Settings › Plugins": "Ayarlar › Eklentiler",
         "No installed plugins": "Kurulu eklenti yok",
@@ -2310,7 +2302,6 @@ TR.update(
 
 TR.update(
     {
-        "This permanently deletes the skill and its versions.": "Beceri ve tüm sürümleri kalıcı olarak silinir.",
         "Wait for the current change to finish.": "Değişikliğin tamamlanmasını bekleyin.",
         "Diagnostics": "Tanılama",
         "Advanced": "Gelişmiş",
@@ -2447,7 +2438,7 @@ TR.update(
         "Dot is waiting for you": "Dot sizi bekliyor",
         "Dot asks for approval": "Dot onay istiyor",
         "Made at %@, %@. Confirm with Face ID only if you made it.": "%1$@ adresinde, %2$@ tarihinde yapıldı. Yalnız kendiniz yaptıysanız Face ID ile onaylayın.",
-        "Approve only a device you paired yourself. One you did not: remove it in Settings › Phone on your Mac.": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Telefon'dan kaldırın.",
+        "Approve only a device you paired yourself. One you did not: remove it in Settings › Devices on your Mac.": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Cihazlar'dan kaldırın.",
         "Change how tasks take this iPhone.": "Görevlerin bu iPhone'u nasıl alacağını değiştirin.",
         "Device %@": "Cihaz %@",
         "Let a new device approve payments.": "Yeni bir cihaz ödemeleri onaylasın.",
@@ -2804,10 +2795,6 @@ EN_PLURALS.update(
 EN_PLURALS.update(
     {
         "Seen %lld times · last %@": ("Seen %lld time · last %@", "Seen %lld times · last %@"),
-        "Dot lists a problem once it has gone wrong %lld times.": (
-            "Dot lists a problem once it has gone wrong %lld time.",
-            "Dot lists a problem once it has gone wrong %lld times.",
-        ),
     }
 )
 # Item 2767: the call screen's own settings and living backgrounds (the web's talk.* words).
@@ -2906,6 +2893,9 @@ TR.update(
 TR.update({
     "Accounts, apps and permissions": "Hesaplar, uygulamalar ve izinler",
     "Manage plugins": "Eklentileri yönet",
+    "Add an app on your Mac": "Mac’inde uygulama ekle",
+    "Use a connection address": "Bağlantı adresiyle ekle",
+    "On your Mac, open Dot and go to Settings › Connect apps › Add connected app. Enter the connection address there.": "Mac’inde Dot’u aç ve Ayarlar › Uygulamaları bağla › Bağlı uygulama ekle’ye git. Bağlantı adresini oraya gir.",
     "Other connected apps": "Diğer bağlı uygulamalar",
     "Use actions from this app.": "Bu uygulamanın işlemlerini kullanır.",
     "iPhone apps": "iPhone uygulamaları",
@@ -2929,3 +2919,31 @@ TR.update({
     "Explain something simply": "Bir konuyu basitçe açıkla",
     "Ask what I'd like to understand, then explain it in plain language with one example.": "Neyi anlamak istediğimi sor, sonra bir örnekle sade bir dille açıkla.",
 })
+
+# Item 2996: the Memory document.
+TR.update(
+    {
+        "Facts": "Bilgiler",
+        "Preferences": "Tercihler",
+        "Commitments": "Taahhütler",
+        "This is what Dot remembers. At the start of a conversation, Dot looks here for what fits. A nightly tidy sets aside exact copies and old expired notes. You can edit anything below or ask Dot to forget it.": "Dot bunları hatırlıyor. Her konuşmanın başında konuyla ilgili notlara bakıyor. Gece, birebir kopyaları ve süresi çoktan dolmuş notları ayırıyor. Aşağıdaki notları düzenleyebilir veya Dot’tan unutmasını isteyebilirsiniz.",
+    }
+)
+
+TR["Manages pairing and device access."] = "Eşleştirmeyi ve cihaz erişimini yönetir."
+
+TR["Last connected"] = "Son bağlantı"
+
+TR["This iPhone"] = "Bu iPhone"
+
+TR["To see or remove paired phones, open Settings › Devices on your Mac."] = "Eşleşen telefonları görmek veya kaldırmak için Mac’inizde Ayarlar › Cihazlar’ı açın."
+
+TR["Phone access"] = "Telefon erişimi"
+
+TR["Can use Dot when connected. Only the Mac manages paired phones."] = "Bağlıyken Dot’u kullanabilir. Eşleşen telefonları yalnızca Mac yönetir."
+
+TR["Disconnect this iPhone"] = "Bu iPhone’un bağlantısını kes"
+
+TR["Disconnect this iPhone? Pair again with a new code. To revoke its access, remove it on your Mac."] = "Bu iPhone’un bağlantısı kesilsin mi? Yeni bir kodla tekrar eşleştirin. Erişimini iptal etmek için Mac’inizde kaldırın."
+
+TR["Unknown"] = "Bilinmiyor"

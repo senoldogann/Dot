@@ -1,5 +1,5 @@
-"""Routes of the applications of Settings › Connectors (item 278): where each one stands, and the step that sets it up;
-and the listings of the Connectors page (item 316), which takes those steps."""
+"""Routes of the applications of Settings › Connect apps (item 278): where each one stands, and the step that sets it
+up; and the listings of the Connectors page (item 316), which takes those steps."""
 
 import asyncio
 import time

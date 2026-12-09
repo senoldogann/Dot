@@ -11,6 +11,37 @@ loads the selected catalogue before the modules that draw the interface run. Sel
 the page to apply it throughout. The service worker keeps catalogue files by build as the browser fetches them, so
 switching to a language whose catalogue has yet to be kept needs a connection to the daemon.
 
+Settings › General › Advanced › **Developer mode** (item 3020) is off by default, so that Dot reads as a personal
+assistant and not a coding tool. It is one setting of the daemon, `[assistant] developer_mode`, read and switched with
+`GET` and `PUT /api/assistant`, so the web and Dot Next always agree (`developer.js` keeps the browser's copy, and
+`AppModel.developerMode` the phone's). While it is off:
+
+- the settings list no Problems, Diagnostics, Speed or Hooks (`DEVELOPER_TABS` in `settingstabs.js`; an address of one
+  still opens it), and the System page keeps the emergency stop, the permissions and going on after a restart but not
+  the tiles, the health checks or the daemon's facts; on Dot Next, Settings has no Health and version, and Maintenance
+  keeps the updates, Dot app, Snapshots and the licences but not the versions, Diagnostics, Speed or this phone's
+  performance (the app has no Problems page since item 3001);
+- the run's panel has no Lineage, Automations, Facts and cost (the task ID, the chat size, the model, who handed the
+  task over, the cost) or Mac at a glance (`DEVELOPER_SECTIONS` in `views/run.js`), and the top bar no helpers button;
+  Dot Next's This chat has no Model for this chat (the model, its service and the chat space used), no Helpers, no Cost,
+  no Mac at a glance and no Model used row; Recap, Changes and the results stay. The helpers go on both, because they
+  are the runs the model delegated (the Lineage is their list, and Dot Next's Helpers the same rows): a technical view
+  of how a task was done, which a personal assistant's owner reads in the conversation instead, where a helper that
+  asks something still shows; what runs in the background stays in Working in the background. The web and the phone
+  hide them together, so that one setting means one thing;
+- the chat's settings keep the models and the approvals and offer no Mode, Goal mode, Plan first, Reasoning (with the
+  choice for one message) or Fast mode, and the model's chip says the model alone. What a chat chose before still goes
+  with its next message;
+- Maintenance's search words leave out the pages it does not list (versions, performance, battery, hangs, crashes).
+
+Turning the mode off changes what shows, not what is set: a mode, Plan first, Goal mode, reasoning level or Fast mode
+chosen before stays in force for the chat (and for a new one that takes it from the settings) although its control is
+gone, and turning the mode on again shows it as it was. The panel's sections that the mode hides keep their saved place
+and their choice too (`withLeftOut` in `panelorder.js`, as in Dot Next's `SectionOrder.swift`): a section the viewer
+hid or moved before is where they left it when the mode comes on.
+
+Turned on, every one of them shows as it did before the switch.
+
 ## The shell around every page (items 1327 to 1330)
 
 The shell is one design on a Mac and on a phone, after the reference app's: plain, hairlines instead of shadows, no mascot in a list
@@ -92,8 +123,8 @@ If the chat is still loading when the opening screen lifts, the sidebar stays wh
   the model named and its level in grey on the line under them. The model's pill opens the Chat settings sheet (models,
   Reasoning, Mode, Approvals, How Dot works); YOLO's lock alone stays in the bar. There is no resting state and no button
   that hides the choices. The round button is the composer's one press, as on the phone (item 2664, `composerbuttons.js`):
-  an arrow to send the words, which stays the arrow while the run works (the words steer the run; the button is never a
-  Stop, item 2950: the run's **Stop** is a small button at the right end of its live status line), the queue's mark
+  an arrow to send the words, which is a **Stop** (a square) while the run works and the box is empty (item 2982; the live
+  status line has no Stop) and the arrow again as soon as there are words, which steer the run, the queue's mark
   while the run is one another process drives and only queues, and a tick to keep a queued message's edit, each with the
   phone's name for a screen reader and its tooltip. While the run works the words go either way: a right-click, a finger's hold or
   the keyboard's context key offers both, the follow-up setting's way ticked, and a pick sends that draft that way without
@@ -117,7 +148,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 |---|---|---|
 | Home | `runs.js` | The new chat (item 2733): the composer in the middle of the page, with a short list of editable starter drafts in an empty chat (item 3003). The box has no border and rests one line high (item 2857). The other things that can appear are the setup card (only while the default model cannot answer) and, once the bot has a chat, the way back into it with Start fresh; one conversation at a time. A part that arrives over the composer while you write in it (the setup card) scrolls the page so that the composer and its open panel stay in sight. Settings › General › Chat › Show the day in a new chat (`presence.js`) adds the now line and the Today strip. |
 | One run | `run.js` | A run as a conversation: the question, the steps, the answer and the queued message. |
-| Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions and tools; under the list, the usage of the runs and their spend caps (`usagesection.js`). |
+| Bots | `agents.js` | The owner's bot profiles: face, name, role, status, connected apps, skills and recent chats. Instructions and tool settings are in Advanced; under the list, the usage of the runs and their spend caps (`usagesection.js`). |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |
 | One team | `teams.js` | A team's bots, its name and purpose, and a box to message it; under it a bot's page's sections in a bot's page's order (item 2289, the one profile standard below): the schedules of its chats (by their `thread_id`) and its chats. |
 | Watch | `watch.js` | The Mac's screen, live, whether a task works or not; a question or hand-off that waits on you shows a banner over it (`livebanner.js`, item 2936) that opens its card in a dialog, the view staying open behind it. |
@@ -126,7 +157,6 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
 | Settings | `settings.js` | The settings shell: the breadcrumb in the bar, the page of the open tab (the nav is in the sidebar, `settingsnav.js`), and on a phone the sheet of the pages. Every setting with a route is on these pages; the iPhone app Dot Next has each of them too, or shows it read only where the daemon refuses a phone's key (owner's decision 2026-11-29; the table is [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)). |
 | Appearance | `appearance.js` | Colour schemes as miniatures of Dot's window. |
-| Skills | `skills.js` | Saved and built-in skills, their versions and the owner's changes. |
 | Plugins | `plugins.js` | The gallery of plugins Dot can install. |
 | Connectors | `connectors.js` | The services Dot works with and where to connect them. |
 | Memory | `memory.js` | What Dot knows about you (your lines, Dot's, and the notes about you to say are right), notes, and semantic and word search. |
@@ -285,7 +315,7 @@ quiet line each. The modules of the conversation and the panel, and what each ho
 |---|---|
 | `timeline.js` | The turn by turn flow; a group of helpers is one card (`buildFlock`): faces, "2 helpers", "2 working" in blue, the time, and a row each (`childScope`): the job, what it does now (`callPhrase` of `workstatus.js`), its state in a word beside the time. The conversation shows them only while a helper asks the reader something (`run.css`, item 2677); a bot's run that failed or was stopped is one note, "Scout failed" or "Scout was stopped" (`agentEnded`, item 2719). |
 | `capsule.js` | The bar over the composer, whose status says "Waiting for 2 helpers" only while the run has stopped for them (`waitsOnHelpers` in `waitcounts.js`) and no spinner; its helpers' part opens the Lineage, and its name says whether the run waits on them or, once released from its wait (a message of yours, item 1351), that "2 helpers keep working in the background" (`waitcounts.js` counts which). No line stands over it (item 2251). A window wider than a phone's (721 px up) draws it; a phone's chat draws `dockbar.js` instead. |
-| `dockbar.js`, `dockwords.js` | A phone's one row over the composer (item 1383): a capsule of glass whose segments are the run's status while it is more than work (no segment and no Stop for a run that simply works, item 2105: its Stop is on the live status line, item 2950), the plan, helpers, the chat's tasks, the queue, the commands at work and the bot's chats (**Chats**, item 2722: `botchats.js` reads `GET /threads/view`, `botchatwords.js` lists the chats of the bot the chat is with and how each stands, `tests/js/botchatwords.test.js`), each there only while it has something to say, with the round way down beside it. `dockwords.js` says which segments there are and their words from what the page knows (pure, `tests/js/dockwords.test.js`); `dockbar.js` draws them and says fewer words, step by step, until the row fits (never a scroll). |
+| `dockbar.js`, `dockwords.js` | A phone's one row over the composer (item 1383): a capsule of glass whose segments are the run's status while it is more than work (no segment and no Stop for a run that simply works, item 2105: its Stop is the composer's send, item 2982), the plan, helpers, the chat's tasks, the queue, the commands at work and the bot's chats (**Chats**, item 2722: `botchats.js` reads `GET /threads/view`, `botchatwords.js` lists the chats of the bot the chat is with and how each stands, `tests/js/botchatwords.test.js`; the sheet is the bot's one chats list, item 2983: **Select** ticks chats with Select all and Delete, which asks once and sends them to `DELETE /threads` together, and **Show older chats** reads the next page, up to 500), each there only while it has something to say, with the round way down beside it. `dockwords.js` says which segments there are and their words from what the page knows (pure, `tests/js/dockwords.test.js`); `dockbar.js` draws them and says fewer words, step by step, until the row fits (never a scroll). |
 | `docksheet.js` | The one sheet of a phone's chat: a segment of the capsule opens its detail from the foot of the screen, one at a time, closed by a tap outside, Escape, its handle or a swipe down. The queue and the commands at work stand in it as the very panes (`queue.js`, `background.js`) that stay over the composer on a computer; the helpers, the plan and the bot's chats are drawn from their words. |
 | `inspector.js`, `panelorder.js` | The side panel, closed by default (item 2173): one rounded card, a head that stays (the panel's name, **Show in details** and, as a drawer, Close; on a phone the grabber too) over a body that scrolls (`.inspector-body`) holding the sections one under the other, a hairline between two (`.inspector-list`), each titled by a quiet label (`.panel-section-head`: title, sum, buttons on one line). Show in details is a checklist of the sections with Reset to default; a section's grip (under the pointer; faint on a touch screen) drags it, and the arrow keys on it move it. The order and which show are the viewer's, kept in the browser (`dot.panelSections`, read by `panelorder.js`); a hidden Automations, More or coding worktree reads nothing, a section with nothing to show is not drawn, and the Mac's screen is hidden at first. Every section folds (item 2765): its title is a button (`aria-expanded`, Enter and Space) with a chevron that turns, its sum staying in the head while it is folded; `panelSection` and `panelFold` in `panels.js` keep the choice per section in the browser (`dot.fold.panel.<id>`), so it survives a reload and a move to another chat. A list of more than five rows (Results, Sources, Skills, Changed files, Memory updated, Changes, Automations) shows five and a "Show N more" row that opens the rest in place and then says "Show less" (`capRows` in `panels.js`, the count in `panelrows.js`). A sheet from the foot on a phone; DotNext's This chat sheet has the same choice (item 2174) and already folds every section from its header (item 2017). |
 | `filenames.js`, `filepanel.js`, `tools.js` | Every file a chat names opens beside the conversation (item 2781). `filenames.js` holds the pure rules that say which words are a file, in every form an answer or an owner's message writes one: an absolute or `~/` path, a relative one, in backticks or in words or in bold, in a list or as a link's label or address (`[the plan](~/Desktop/plan.md)`, angle brackets and `%20` read), a name with spaces, and a file the owner tagged with `#`; a link's address is read by `markdown.js`'s bounded scanner and the matches are merged in one pass, so a listing of thousands of files costs time in proportion to its length (item 2853). `prose.js` draws each as a button (`.code-path` in code, `.file-word` in words) that asks for the file; a copy of the message gives back the words as written (`data-written`). A tool row that wrote, edited or read a file, or whose result says it made one, lists it as a chip under the row (`.step-files`), and the Changed files list opens a note or a recording in the panel too, where a card of a diff stays a card. The panel plays a sound or a video in a player, shows a picture, draws Markdown formatted with its source a tap away, and gives every kind a **Copy path** button, a **Save a copy** button for what the browser holds (a text, a picture, a sound or a video) and, for source and Markdown source, a **Wrap lines** switch; a file of a kind it does not show states its facts and offers **Show in Finder** (`POST /api/files/reveal`). |
