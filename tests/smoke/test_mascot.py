@@ -136,7 +136,7 @@ async def test_the_mascot_follows_the_run_from_work_to_done(own_home: Path, tmp_
                 await expect(status).to_have_text("⚙️ Working")
                 await expect(page.locator(".stagebar .mascot-name")).to_have_text("Dot")
                 await expect(typing).to_be_visible()
-                await expect(page.locator(".work-stop")).to_be_visible()
+                await expect(page.locator(".dock .btn.send")).to_have_attribute("aria-label", "Stop")
                 pose: Locator = mascot.locator("[data-pose='working']")
                 await expect(pose).to_have_css("opacity", "1")
                 await expect(mascot.locator("[data-pose='done']")).to_have_css("opacity", "0")
