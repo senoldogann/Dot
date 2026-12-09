@@ -84,15 +84,16 @@ class PreviewKeys:
         return key.key if key is not None and key.device == device else None
 
 
-async def enroll_preview(store: Store, keys: PreviewKeys, phone: str, device: str, encoded: str | None) -> None:
-    """Take what a phone's registration says of private previews. The opt-in is kept first, on disk (the key stays in
-    memory): a phone that sent the key header, whatever it holds, asked for nothing detailed on its lock screen, and a
-    restart must not undo that (item 3024). A registration without the header is the phone turning previews off."""
+async def record_opt_in(store: Store, phone: str, encoded: str | None) -> None:
+    """Take what a phone's registration says of private previews into the opt-in kept on disk (the key stays in
+    memory, set once the device is kept: :meth:`PreviewKeys.set`). A phone that sent the key header, whatever it holds,
+    asked for nothing detailed on its lock screen, and a restart must not undo that (item 3024); a registration without
+    the header is the phone turning previews off. The route calls it before it keeps the device, so an event handled
+    in between cannot send detailed text to a phone that opts in for the first time (item 3026)."""
     if encoded is None:
         await forget_opt_in(store, phone)
     else:
         await keep_opt_in(store, phone)
-    keys.set(phone, device, encoded)
 
 
 def _aad(phone: str, route: str, issued: int) -> bytes:
