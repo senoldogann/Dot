@@ -13,6 +13,9 @@ func workLineWords(_ now: WorkNow) -> String? {
     case .queued: String(localized: "Waiting to start", comment: "Work line: a queued run has not started")
     case .typing: String(localized: "Typing", comment: "Work line: the run waits for its model to answer")
     case .thinking: String(localized: "Thinking", comment: "Capsule: the run's model is thinking")
+    // The compact line leaves raw commands in the detailed steps, as the web's work line does.
+    case .tool(let step) where ToolKind.of(step.tool) == .command:
+        String(localized: "Working", comment: "Status word: a run is at work")
     case .tool(let step): callPhrase(step)
     case .handoff(let agent):
         agent.isEmpty

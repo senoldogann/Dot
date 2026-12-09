@@ -10,8 +10,8 @@ import { icon } from "./icons.js";
 // then all it says.
 //
 // As a messaging app's line under the last message (item 1091, the owner's ask with screenshots of another assistant):
-// a command, a file, a search or a page is said with what it is ("Running gh repo view", "Reading README.md",
-// "Searching the web for “Dot”"), and while the run waits for its model the line is the model typing: three dots that
+// a file, a search or a page is said with what it is ("Reading README.md", "Searching the web for “Dot”").
+// Commands stay in the steps instead of the live line. While the run waits for its model the line is the model typing: three dots that
 // rise in turn in the face's place, and "Typing…". The model's own thinking, when it streams one, is "Thinking…" beside
 // the face, as before.
 //
@@ -304,6 +304,10 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     // than the same sentence again (item 2472, Grok Bot's line under its message).
     if (told !== "" && !messagesOnly()) {
       return told;
+    }
+    // A compact line says the command's purpose when the model gave one, never its raw arguments.
+    if (kind === "command") {
+      return t("work.other");
     }
     if (detail !== "") {
       return detail;
