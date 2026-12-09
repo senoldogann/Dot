@@ -46,8 +46,8 @@ page in the Mac App Store, where a click installs it; while it is installed but 
 Tailscale** opens its app, which shows its sign-in (`POST /api/phone/tailscale`); when Tailscale cannot be asked, its
 app closed or a call that failed, the step says what it said. **Dot on your Tailscale network**: **Set up** has `tailscale serve
 --bg <port>` present Dot over HTTPS and writes the Mac's name into `[server] reach` (`POST /api/phone/tailnet`, 422 with
-why when Tailscale is missing or not signed in, or when Dot itself does not answer its health check on that port, so
-the tailnet never points at a port where Dot is not); when the tailnet has HTTPS off, Tailscale names the page that turns it
+why when Tailscale is missing or not signed in, or when the daemon on that port does not prove it holds this Dot's
+key. The check never sends the key to the port); when the tailnet has HTTPS off, Tailscale names the page that turns it
 on, and the step offers it as **Turn on secure connections**, then Set up again. **Dot answers to the name**: the
 daemon answers to it from its next start, and **Restart Dot** starts it again once you say yes, and says when runs
 going on would stop with it (`GET /api/phone` reads the state). The card's switch **Keep this Mac awake while it
@@ -1129,15 +1129,15 @@ For the owner's events a run reads one source, the first it has (item 2127, the 
 website in the browser comes last.
 
 The daemon cannot open a connection to the phone, so the phone holds one open to the daemon: while Dot Next is on the
-screen it calls `GET /api/phone/asks/next`, which answers the next ask meant for that phone (200) or nothing after 20
-seconds (204), and calls again at once. The answer of an ask goes to `POST /api/phone/asks/{id}` as `{"answer": ...}`
-(204). Only a paired phone's own key reaches either (403 for the Mac's token); an ask is the phone's that took it (404
-for another phone's, or one whose run stopped waiting), and an answer that cannot be read is a 422 (below). iOS lets the
-app's requests go only while it is in front: when it goes to the background the request ends, and a run that asks then
-is told at once that the iPhone cannot be reached and why (Dot Next answers only while it is open). An ask the phone
-does not take within 6 seconds, or does not answer within 75 (the first time, the owner answers iOS's permission
-question first), fails with words that say so. The asks live in the
-daemon's memory (`dotagent.phone.asks.PhoneLink`): a restart drops them, and the runs that waited are told.
+screen its chat-list stream sends an empty `phone_ask_ready` notice only to the phone assigned the ask (item 2990).
+Dot Next checks for waiting asks when the list stream opens, after a notice, or if it has to catch up, with
+`GET /api/phone/asks/next?now=1`. That request returns the next ask (200) or nothing at once (204); it stays off the
+network while idle. Older versions and background wakes still use the 20-second long poll.
+The answer goes to `POST /api/phone/asks/{id}` as `{"answer": ...}` (204). Only a paired phone's own key reaches either
+route (403 for the Mac's token); another phone's ask or one whose run stopped waiting is 404, and an unreadable
+answer is 422. When the app goes to the background it closes its live streams. An ask the phone does not take within
+6 seconds, or does not answer within 75 (the first time, the owner answers iOS's permission question first), fails
+with words that say so. The asks live in the daemon's memory: a restart drops them, and the runs that waited are told.
 
 The asks, each with an `id` and a `kind`; a moment is ISO 8601 with its offset (the Mac's time zone, as a run gives it),
 a day is `yyyy-MM-dd`:
@@ -1457,8 +1457,10 @@ come again: keep one per id. Nothing stored is lost.
 asked or decided, a queue changed...) and `thread_changed` of every chat, a deleted one with `deleted: true`; never a
 run's own steps; `resync` when it fell behind (read the list again).
 
-**Freshness.** Both streams write a keepalive (`: keepalive`) every 5 s, so a client may take one silent for 12 s as
-broken (the older streams keep 15 s). A client is live once it read the view after its stream opened and the stream said
+**Freshness.** The two thread streams keep their 5 s keepalive by default. A paired phone can send `X-Dot-Heartbeat: 30`; a
+daemon that echoes `X-Dot-Heartbeat: 30` sends idle keepalives every 30 s, and Dot Next reconnects after 45 s
+of silence (12 s without the header). Failed connections and a return to the foreground still read a fresh view.
+A client is live once it read the view after its stream opened and the stream said
 `synchronized`; any break, a `resync` or a `revision` other than the one it holds means reading the view again. The
 daemon tells a moved revision within half a second of the write (it reads the moved revisions every 0.5 s, as it relays
 `dotx` runs). A daemon from before these calls answers them 404: the app says to update Dot on the Mac.

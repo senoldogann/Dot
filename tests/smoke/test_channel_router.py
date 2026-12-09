@@ -442,6 +442,43 @@ async def test_a_stop_says_stopping_before_the_end_of_the_run_however_slow_the_c
     assert wired.channel.sent[before:] == ["Stopping the run.", "The run was stopped."]
 
 
+async def test_a_stuck_stop_notice_releases_the_channel(
+    wired: Wired, replies: Replies, manager: RunManager, runtime: Runtime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("dotagent.channels.router._STOP_NOTICE_TIMEOUT_S", 0.1)
+    send = wired.channel.send
+    stuck, ended = asyncio.Event(), asyncio.Event()
+
+    async def hold_notice(text: str) -> None:
+        if text != "Stopping the run.":
+            await send(text)
+            return
+        try:
+            await stuck.wait()
+        finally:
+            ended.set()
+
+    monkeypatch.setattr(wired.channel, "send", hold_notice)
+    replies.push(finish("never said"))
+    replies.gate = asyncio.Event()
+    try:
+        await wired.router.inbound("imessage", "a run to stop")
+        await _until(lambda: bool(manager.active_run_ids()), "the run is at work")
+        async with asyncio.timeout(5):
+            await wired.router.inbound("imessage", "/stop")
+            await wired.router.inbound("imessage", "/stop")
+        assert ended.is_set() and not stuck.is_set()
+        assert "No run is at work in this chat." in wired.channel.sent
+        await _until(lambda: "The run was stopped." in wired.channel.sent, "the end was told")
+        run = (await wired.runs())[-1]
+        assert run.status == "cancelled"
+        told = await runtime.store.events_of_kind_after(run.id, STOPPED_FROM_EVENT, 0)
+        assert [event.data for event in told] == [{"channel": "imessage"}]
+    finally:
+        replies.gate.set()
+        replies.gate = None
+
+
 async def test_stop_stops_a_task_at_work_in_a_lane_of_the_chat_too(
     wired: Wired, replies: Replies, manager: RunManager, runtime: Runtime
 ) -> None:

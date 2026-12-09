@@ -68,7 +68,7 @@ def test_an_attached_picture_is_read_from_its_own_folder(tmp_path: Path) -> None
 
 
 def _record(stored: StoredAttachment) -> AttachedFile:
-    return AttachedFile(id=stored.id, name=stored.name, kind=stored.kind, size=stored.size)
+    return AttachedFile(id=stored.id, name=stored.name, kind=stored.kind, size=stored.size, sha256=stored.sha256)
 
 
 def test_an_attachment_that_does_not_exist_is_refused(tmp_path: Path) -> None:

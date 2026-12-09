@@ -156,7 +156,8 @@ struct PaymentPasskeysSection: View {
     @State private var busy: Bool = false
 
     var body: some View {
-        Group {
+        // This stack exists before there are any rows, so its task loads the first keys.
+        VStack(alignment: .leading, spacing: 0) {
             if let keys, !keys.passkeys.isEmpty {
                 GroupedSection(
                     header: String(localized: "Passkeys for payments", comment: "This Mac section: the web UI's passkeys that approve payments"),

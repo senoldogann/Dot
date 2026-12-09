@@ -11,8 +11,7 @@ Three ways, and no key of its own:
 - **Edit** (item 2911): the photo path with ``image``, a picture the owner attached to a message. The same Gemini model
   and key are sent that picture with the words of ``photo`` as the change asked of it, and the answer is saved and shown
   like a photo. The image must be recorded in this chat or a parent run's chat. The stored file is
-  read without following links. The record checks the file
-  name and length, so a replacement in the workspace with the same name and length can still be sent.
+  read without following links. The chat record checks its name, size and digest before sending.
 
 The page of a drawn picture is the run's own writing: its scripts are barred by a content security policy put first in
 the page, and the browser refuses every request it makes, so a page loads what it holds inline only (``data:``
@@ -21,6 +20,7 @@ addresses for pictures and fonts). An SVG is drawn as a picture (``<img>``), whi
 
 import asyncio
 import base64
+import hashlib
 import os
 import re
 from dataclasses import replace
@@ -221,6 +221,8 @@ def _read_attachment(workspace: Path, recorded: "AttachedFile") -> "tuple[Stored
         os.close(folder)
     if len(data) != recorded.size:
         raise _attachment_error("the picture size differs from the chat's attachment record", recorded.id)
+    if hashlib.sha256(data).hexdigest() != recorded.sha256:
+        raise _attachment_error("the picture digest differs from the chat's attachment record", recorded.id)
     return stored, data
 
 
@@ -241,6 +243,8 @@ async def _checked_attachment(ref: str, ctx: ToolContext) -> "tuple[StoredAttach
         raise _attachment_error("only a picture attached to a message in this chat can be edited", attachment_id)
     if recorded.kind != "image":
         raise _attachment_error("only a picture can be edited", attachment_id)
+    if recorded.sha256 is None:
+        raise _attachment_error("this older attachment has no recorded picture digest", attachment_id)
     try:
         return await asyncio.to_thread(_read_attachment, ctx.workspace, recorded)
     except (OSError, ValidationError) as error:
@@ -292,8 +296,17 @@ async def _drawing(args: GenerateImageArgs, ctx: ToolContext) -> tuple[bytes, st
 def _generate_image_tool() -> RegisteredTool:
     def classify(args: GenerateImageArgs, ctx: ToolContext) -> ActionInfo:
         path: Path = expand_path(args.path, ctx.workspace)
-        return write_action(
+        action: ActionInfo = write_action(
             GENERATE_IMAGE_TOOL, path, ctx.workspace, ctx.runtime.protected, ctx.runtime.dot_paths, "Make a picture at"
+        )
+        if args.image is None:
+            return action
+        return action.model_copy(
+            update={
+                "flags": (*action.flags, "upload"),
+                "risk": "medium" if action.risk == "low" else action.risk,
+                "summary": f"{action.summary} by sending an attached picture for editing",
+            }
         )
 
     async def run(args: GenerateImageArgs, ctx: ToolContext, authorized: ActionInfo) -> ToolResult:
