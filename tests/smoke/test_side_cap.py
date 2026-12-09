@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 from channel_stand_ins import PROVIDER, Replies, finish
-from playwright.async_api import Browser, Locator, Page, async_playwright, expect
+from playwright.async_api import Browser, Locator, Page, Route, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -225,4 +225,113 @@ async def test_dots_messages_stand_in_a_bubble_or_plain_as_the_settings_choose(
         assert await page.evaluate("document.documentElement.dataset.dotMessages") == "plain"
     finally:
         await page.evaluate("localStorage.removeItem('dot.messageStyle')")
+        await page.close()
+
+
+async def test_only_a_direct_top_level_chat_starts_without_the_desktop_sidebar(
+    browser: Browser, address: str, chats: list[RunRecord], runtime: Runtime
+) -> None:
+    chat = chats[0]
+    helper = await runtime.store.create_run(
+        chat.thread_id,
+        "A helper's work",
+        "task",
+        SCRIPTED_MODEL,
+        chat.id,
+        "test",
+        "off",
+        "standard",
+        None,
+        "yolo",
+        False,
+        None,
+        None,
+    )
+    await runtime.store.finish_run(helper.id, "done", "Helper finished.")
+    page = await _page(browser, address, 1280)
+    shell = page.locator("#app > .shell")
+    try:
+        # A query change makes this a fresh document, not a click between routes in the already-open shell.
+        await page.goto(f"{address}/?open=chat#/runs/{chat.id}")
+        await expect(page.locator(".answer").last).to_contain_text("Done: plan the garden.")
+        await expect(page.locator(".waiting")).to_have_count(0)
+        await expect(shell).to_have_attribute("data-sidebar", "closed")
+        assert await page.evaluate("localStorage.getItem('dot.sidebar')") is None
+        # The startup-only snap cannot disable later transitions.
+        await expect(page.locator("#app > .shell[data-sidebar-at-opening]")).to_have_count(0)
+        opener = page.get_by_role("button", name="Show sidebar", exact=True)
+        await opener.press("Enter")
+        await expect(shell).to_have_attribute("data-sidebar", "open")
+        hide = page.locator("#sidebar").get_by_role("button", name="Hide sidebar", exact=True)
+        await expect(hide).to_be_focused()
+        await page.reload()
+        await expect(page.locator(".waiting")).to_have_count(0)
+        await expect(shell).to_have_attribute("data-sidebar", "open")
+        await hide.press("Enter")
+        await expect(opener).to_be_focused()
+        await page.reload()
+        await expect(page.locator(".waiting")).to_have_count(0)
+        await expect(shell).to_have_attribute("data-sidebar", "closed")
+
+        await page.evaluate("localStorage.removeItem('dot.sidebar')")
+        await page.goto(f"{address}/?open=helper#/runs/{helper.id}")
+        await expect(page.locator("a.stage-crumb")).to_have_attribute("href", f"#/runs/{chat.id}")
+        await expect(page.locator(".waiting")).to_have_count(0)
+        await expect(shell).to_have_attribute("data-sidebar", "open")
+
+        await page.evaluate("(path) => localStorage.setItem('dot.lastChat', path)", f"/runs/{chat.id}")
+        await page.goto(f"{address}/?open=remembered")
+        await expect(page.locator(".answer").last).to_contain_text("Done: plan the garden.")
+        await expect(page.locator(".waiting")).to_have_count(0)
+        await expect(shell).to_have_attribute("data-sidebar", "open")
+
+        await page.goto(f"{address}/?open=home#/runs")
+        await expect(page.locator(".waiting")).to_have_count(0)
+        await expect(shell).to_have_attribute("data-sidebar", "open")
+        await page.goto(f"{address}/?open=settings#/settings/appearance")
+        await expect(page.locator(".waiting")).to_have_count(0)
+        await expect(shell).to_have_attribute("data-sidebar", "open")
+
+        await page.set_viewport_size({"width": 390, "height": 844})
+        await page.goto(f"{address}/?open=phone#/runs/{chat.id}")
+        await expect(page.locator(".answer").last).to_contain_text("Done: plan the garden.")
+        await expect(page.locator(".waiting")).to_have_count(0)
+        await expect(shell).to_have_attribute("data-nav", "drawer")
+        await expect(shell).to_have_attribute("data-sidebar", "closed")
+        await opener.click()
+        await expect(shell).to_have_attribute("data-sidebar", "open")
+        await page.keyboard.press("Escape")
+        await expect(shell).to_have_attribute("data-sidebar", "closed")
+    finally:
+        await page.close()
+
+
+async def test_a_late_chat_does_not_move_the_desktop_sidebar_after_opening(
+    browser: Browser, address: str, chats: list[RunRecord]
+) -> None:
+    chat = chats[0]
+    page = await browser.new_page(viewport={"width": 1280, "height": 900}, service_workers="block")
+    read_started, allow_read = asyncio.Event(), asyncio.Event()
+
+    async def hold_detail(route: Route) -> None:
+        read_started.set()
+        await allow_read.wait()
+        await route.continue_()
+
+    try:
+        await page.goto(ui_url("127.0.0.1", int(address.rpartition(":")[2]), TOKEN))
+        await expect(page.locator(".waiting")).to_have_count(0)
+        await page.route(re.compile(rf"/api/runs/{chat.id}$"), hold_detail)
+        await page.goto(f"{address}/?open=slow#/runs/{chat.id}")
+        async with asyncio.timeout(_RUN_WAIT_S):
+            await read_started.wait()
+        # The existing startup curtain times out while the read is held; its late result cannot move the visible UI.
+        await expect(page.locator(".waiting")).to_have_count(0)
+        shell = page.locator("#app > .shell")
+        await expect(shell).to_have_attribute("data-sidebar", "open")
+        allow_read.set()
+        await expect(page.locator(".answer").last).to_contain_text("Done: plan the garden.")
+        await expect(shell).to_have_attribute("data-sidebar", "open")
+    finally:
+        allow_read.set()
         await page.close()

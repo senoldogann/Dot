@@ -26,12 +26,9 @@ if missing:
     sys.exit(1)
 PY
 work=$(mktemp -d)
-# The app's keys and its share sheet's (item 2143), which reads the same catalog.
-data=$(find "$derived" \( -path '*DotNext.build*' -o -path '*DotNextShare.build*' \) -name '*.stringsdata' ! -name 'ExtractedAppShortcuts*')
-[ -n "$data" ] || { echo "no .stringsdata under $derived: build DotNext first" >&2; exit 2; }
+# The app and share sheet read the same catalog; synchronize only the scratch copy.
 cp "$next/Resources/Localizable.xcstrings" "$work/Localizable.xcstrings"
-# shellcheck disable=SC2086
-if ! xcrun xcstringstool sync "$work/Localizable.xcstrings" --stringsdata $data >"$work/sync.log" 2>&1; then
+if ! python3 "$here/sync_strings.py" "$derived" "$work/Localizable.xcstrings" >"$work/sync.log" 2>&1; then
     echo "xcstringstool sync failed; its output:" >&2
     cat "$work/sync.log" >&2
     exit 2

@@ -7,7 +7,7 @@ import { releaseFailsafe } from "./failsafe.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
 import { UNREAD_CHATS_KEY, writePref } from "./prefs.js";
-import { followSeen, PHONE, setSidebarOpen, sidebarOpen, trackScrolled, trackStagebar } from "./layout.js";
+import { followSeen, PHONE, setSidebarOpen, sidebarPreference, trackScrolled, trackStagebar } from "./layout.js";
 import { installShortcuts, requestCompose } from "./shortcuts.js";
 import { createConnectionLine } from "./connectionline.js";
 import { buildSidebar } from "./sidebar.js";
@@ -107,8 +107,9 @@ export function buildShell({ homeRoute }) {
   const homeHref = `#${homeRoute}`;
   const narrowQuery = window.matchMedia(NARROW);
   let narrow = narrowQuery.matches;
-  let docked = sidebarOpen();
+  let docked = sidebarPreference() ?? true;
   let drawer = false;
+  let openingFrame = 0;
 
   const sidebar = buildSidebar({
     homeHref,
@@ -242,7 +243,13 @@ export function buildShell({ homeRoute }) {
     paintOpener();
   }
 
+  function finishSidebarOpening() {
+    cancelAnimationFrame(openingFrame);
+    delete frame.dataset.sidebarAtOpening;
+  }
+
   function setOpen(next) {
+    finishSidebarOpening();
     if (narrow) {
       drawer = next;
     } else {
@@ -320,6 +327,18 @@ export function buildShell({ homeRoute }) {
   return {
     element: frame,
     main,
+    // Apply the chat default while the opening curtain still covers the page, without storing it as a choice.
+    startWithSidebarClosed() {
+      if (!narrow && sidebarPreference() === null) {
+        frame.dataset.sidebarAtOpening = "";
+        docked = false;
+        apply();
+        // Let the closed width paint once before later changes can animate.
+        openingFrame = requestAnimationFrame(() => {
+          openingFrame = requestAnimationFrame(finishSidebarOpening);
+        });
+      }
+    },
     setRoute(route) {
       sidebar.setRoute(route);
       main.dataset.layout = route.layout;
@@ -340,6 +359,7 @@ export function buildShell({ homeRoute }) {
     },
     paint: indicators.paint,
     dispose() {
+      finishSidebarOpening();
       narrowQuery.removeEventListener("change", onViewportChange);
       PHONE.removeEventListener("change", paintOpener);
       window.removeEventListener("keydown", onEscape);

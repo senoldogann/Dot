@@ -4,6 +4,7 @@ its composer chose (item 199), the helpers its runs started (item 227), and its 
 
 import asyncio
 import time
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Annotated
 
@@ -21,9 +22,13 @@ from dotagent.notify.tell_ledger import mark_opened
 from dotagent.secrets import known_secrets
 from dotagent.server.context import ServerContext
 from dotagent.server.diagnostics import shown_path
+from dotagent.server.guard import PHONE_STATE
 from dotagent.server.stop_events import stop_channel
 from dotagent.server.stream import event_stream
 from dotagent.server.thread_sync import (
+    HEARTBEAT_S,
+    QUIET_HEARTBEAT_S,
+    STREAM_HEARTBEAT_HEADER,
     ThreadStreamQuery,
     ThreadsView,
     ThreadsViewQuery,
@@ -55,6 +60,20 @@ from dotagent.server.views import (
 )
 from dotagent.store.db import Store
 from dotagent.store.models import ChatHit, FileHit, MentionChat, RunRecord, ThreadSummary
+
+
+def _quiet_phone(http: Request) -> str | None:
+    phone: object = getattr(http.state, PHONE_STATE, None)
+    if isinstance(phone, str) and http.headers.get(STREAM_HEARTBEAT_HEADER) == str(QUIET_HEARTBEAT_S):
+        return phone
+    return None
+
+
+def _thread_stream(body: AsyncIterator[bytes], quiet: bool) -> StreamingResponse:
+    response: StreamingResponse = event_stream(body)
+    if quiet:
+        response.headers[STREAM_HEARTBEAT_HEADER] = str(QUIET_HEARTBEAT_S)
+    return response
 
 
 def threads_router(ctx: ServerContext) -> APIRouter:
@@ -116,9 +135,18 @@ def threads_router(ctx: ServerContext) -> APIRouter:
         ]
 
     @router.get("/threads/stream")
-    async def stream_threads() -> StreamingResponse:
-        """The list's stream: the lifecycle kinds and every chat's ``thread_changed`` (item 1686)."""
-        return event_stream(follow_threads(ctx.runtime.bus, ctx.stopping))
+    async def stream_threads(http: Request) -> StreamingResponse:
+        """The list stream, with private ask notices and fewer keepalives for an opting-in paired phone."""
+        phone: str | None = _quiet_phone(http)
+        return _thread_stream(
+            follow_threads(
+                ctx.runtime.bus,
+                ctx.stopping,
+                heartbeat_s=HEARTBEAT_S if phone is None else QUIET_HEARTBEAT_S,
+                phone=None if phone is None else (ctx.runtime.phone_link, phone),
+            ),
+            quiet=phone is not None,
+        )
 
     @router.get("/threads/{thread_id}/view")
     async def view_thread(thread_id: str, query: Annotated[ThreadViewQuery, Query()]) -> ThreadView:
@@ -126,13 +154,19 @@ def threads_router(ctx: ServerContext) -> APIRouter:
         return await thread_view(ctx, thread_id, query.tail, query.before)
 
     @router.get("/threads/{thread_id}/stream")
-    async def stream_thread(thread_id: str, query: Annotated[ThreadStreamQuery, Query()]) -> StreamingResponse:
+    async def stream_thread(
+        http: Request, thread_id: str, query: Annotated[ThreadStreamQuery, Query()]
+    ) -> StreamingResponse:
         """The chat's stream (item 1686): its runs' and helpers' events from the client's cursors, its revision's
         moves, and ``synchronized``; 404 for no chat or a named run that is not the chat's."""
         await store.get_thread(thread_id)
         cursors: dict[str, int] = parse_cursors(query.cursors)
         await check_cursors(store, thread_id, cursors)
-        return event_stream(follow_thread(ctx, thread_id, cursors))
+        quiet: bool = _quiet_phone(http) is not None
+        return _thread_stream(
+            follow_thread(ctx, thread_id, cursors, heartbeat_s=QUIET_HEARTBEAT_S if quiet else HEARTBEAT_S),
+            quiet,
+        )
 
     @router.get("/threads/{thread_id}/tasks")
     async def chat_tasks(thread_id: str) -> TasksView:

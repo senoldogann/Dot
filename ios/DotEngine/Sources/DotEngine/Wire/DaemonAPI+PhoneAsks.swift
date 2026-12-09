@@ -8,11 +8,12 @@ extension DaemonAPI {
     static let askWait: Double = 35
 
     /// The next ask for this phone, or `nil` when the daemon had none in its wait (204). Only a phone's key may.
-    public func nextAsk() async throws(DaemonRequestError) -> PhoneAsk? {
+    public func nextAsk(waiting: Bool = true) async throws(DaemonRequestError) -> PhoneAsk? {
         try await proveDaemon()
         let path: String = "/api/phone/asks/next"
-        var built: URLRequest = request(method: "GET", path: path, query: [], body: nil)
-        built.timeoutInterval = Self.askWait
+        let query: [URLQueryItem] = waiting ? [] : [URLQueryItem(name: "now", value: "1")]
+        var built: URLRequest = request(method: "GET", path: path, query: query, body: nil)
+        if waiting { built.timeoutInterval = Self.askWait }
         let data: Data
         let response: URLResponse
         Traffic.shared.requested(sending: 0)
@@ -47,14 +48,25 @@ public protocol PhoneAskHandler: Sendable {
     func answer(_ ask: PhoneAsk) async -> PhoneAnswer
 }
 
-/// Holds `GET /api/phone/asks/next` open while the app is in front and hands each ask to the handler, each in a task
-/// of its own so that an ask waiting on the owner's yes to a permission does not keep the next one from coming.
-/// `start` on coming to the front, `stop` on leaving it: iOS lets nothing through from the background, and the daemon
-/// tells a run so at once while no request of this phone waits.
+/// Fetches asks when the list stream opens or reports new work. Only a daemon that did not opt in to notices still
+/// needs the old foreground long poll. Each ask gets its own task, so a permission question never blocks others.
 public actor PhoneAskLoop {
     private let api: DaemonAPI
     private let handler: any PhoneAskHandler
     private let clock: any EngineClock
+    private enum Mode: Equatable {
+        case legacy
+        case stream(connection: Int, quiet: Bool)
+
+        var quiet: Bool {
+            if case .stream(_, true) = self { return true }
+            return false
+        }
+    }
+
+    private var mode: Mode?
+    private var generation: Int = 0
+    private var noticed: Bool = false
     private var loop: Task<Void, Never>?
     private var answering: [String: Task<Void, Never>] = [:]
     private let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "asks")
@@ -65,43 +77,74 @@ public actor PhoneAskLoop {
         self.clock = clock
     }
 
-    public var running: Bool { loop != nil }
+    public var running: Bool { mode != nil }
 
-    public func start() {
-        guard loop == nil else { return }
-        loop = Task { [weak self] in await self?.poll() }
+    public func start() { activate(.legacy) }
+
+    func streamOpened(_ connection: Int, quiet: Bool) { activate(.stream(connection: connection, quiet: quiet)) }
+
+    func streamClosed(_ connection: Int) {
+        if let mode, case .stream(let active, _) = mode, active == connection { stop() }
+    }
+
+    private func activate(_ next: Mode) {
+        guard mode != next else { return }
+        stop()
+        mode = next
+        read(quiet: next.quiet)
     }
 
     /// Ends the waiting request; an ask already being done is finished and answered while iOS lets it.
     public func stop() {
+        generation += 1
+        mode = nil
         loop?.cancel()
         loop = nil
+        noticed = false
     }
 
-    private func poll() async {
+    func notice() {
+        guard mode?.quiet == true else { return }
+        noticed = true
+        if loop == nil { read(quiet: true) }
+    }
+
+    private func read(quiet: Bool) {
+        let token = generation
+        loop = Task { [weak self] in await self?.poll(token, quiet: quiet) }
+    }
+
+    private func poll(_ token: Int, quiet: Bool) async {
+        defer {
+            if token == generation {
+                loop = nil
+                if !quiet { mode = nil }
+            }
+        }
         var attempt: Int = 0
         while !Task.isCancelled {
+            noticed = false
             do {
-                if let ask: PhoneAsk = try await api.nextAsk() { take(ask) }
+                let ask: PhoneAsk? = try await api.nextAsk(waiting: !quiet)
+                guard !Task.isCancelled, token == generation else { return }
+                if let ask { take(ask) }
+                else if quiet, !noticed { return }
                 attempt = 0
             } catch {
-                if Task.isCancelled { return }
-                // A Dot too old to have the proof stops the asks; an address that did not prove it holds the key (item
-                // 2957) was sent nothing and falls through: asked again below with the growing wait, so the asks come
-                // again by themselves once it proves itself.
+                if Task.isCancelled || token != generation { return }
                 if case .daemonTooOld = error {
                     logger.warning("asks stopped: the Mac's Dot has no /api/proof")
-                    loop = nil
                     return
                 }
                 if let code: Int = error.statusCode, [401, 403, 404].contains(code) {
-                    // The key is refused, or the daemon is older than item 2051: nothing to ask again until the app starts again.
                     logger.warning("asks stopped path=/api/phone/asks/next status=\(code, privacy: .public)")
-                    loop = nil
                     return
                 }
                 attempt += 1
                 logger.warning("asks request failed attempt=\(attempt, privacy: .public) error=\(error.description, privacy: .public)")
+                // A notice can be followed by a briefly broken request. Try within the daemon's take window;
+                // there is no periodic poll once the notice is handled.
+                if quiet, attempt >= 3 { return }
                 do {
                     try await clock.sleep(seconds: reconnectWait(attempt: attempt, jitter: 0.5))
                 } catch {
@@ -131,7 +174,7 @@ public actor PhoneAskLoop {
     /// (its long poll answers 204) or `seconds` are spent; iOS gives a woken app about 30. Returns how many were
     /// answered. A failure is logged and ends the round: the run that asked is told by the daemon when no answer comes.
     public func answerWaiting(within seconds: Double) async -> Int {
-        guard loop == nil else { return 0 }
+        guard mode == nil else { return 0 }
         let began: Double = clock.now()
         var answered: Int = 0
         while clock.now() - began < seconds {

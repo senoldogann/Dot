@@ -10,6 +10,7 @@ import asyncio
 import importlib
 import sys
 import time
+from datetime import date
 from typing import Protocol, cast, get_args
 
 from pydantic import ValidationError
@@ -123,6 +124,7 @@ _FAMILIES: dict[str, str] = {
     "eval-costs": "dotagent.cli_eval_real",
     "stats": "dotagent.cli_stats",
     "stats-failures": "dotagent.cli_stats",
+    "stats-prompt": "dotagent.cli_stats_prompt",
     "autonomy-report": "dotagent.cli_autonomy",
     "replay-check": "dotagent.cli_replay",
     "perf": "dotagent.cli_perf",
@@ -654,11 +656,22 @@ def build_parser() -> argparse.ArgumentParser:
     stats.add_argument(
         "view",
         nargs="?",
-        choices=["failures"],
+        choices=["failures", "prompt"],
         default=None,
-        help="failures: why the runs did not end done, by source, model, last tool, open acts and the goal check",
+        help="failures: why the runs did not end done, by source, model, last tool, open acts and the goal check; "
+        "prompt: the baseline of the prompt and tool diet (what runs carried, which tools and groups they used, the "
+        "cache and the first word, by source, harness, provider and mode)",
     )
-    stats.add_argument("--days", type=int, default=30, help="only the runs of the last N days")
+    stats.add_argument("--days", type=int, default=None, help="only the runs of the last N days (default 30)")
+    stats.add_argument(
+        "--since", type=date.fromisoformat, default=None, metavar="DATE", help="prompt: runs from this UTC date on"
+    )
+    stats.add_argument(
+        "--until", type=date.fromisoformat, default=None, metavar="DATE", help="prompt: runs before this UTC date"
+    )
+    stats.add_argument(
+        "--json", dest="json_path", metavar="FILE", default=None, help="prompt: also write the report as JSON here"
+    )
     stats.add_argument(
         "--by",
         choices=["model", "site", "tool", "all"],
@@ -746,6 +759,32 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+_STATS_DEFAULT_DAYS: int = 30
+
+
+def _stats_arguments(parser: argparse.ArgumentParser, raw: dict[str, object], view: object) -> dict[str, object]:
+    """The arguments of a ``dotx stats`` command as the command of its view takes them: ``failures`` and ``prompt`` are
+    commands of their own (items 2612 and 3006), each with the options that are its alone; any other command is
+    returned as it was."""
+    if raw["name"] != "stats":
+        return raw
+    own: dict[str, object] = {key: raw.pop(key) for key in ("since", "until", "json_path")}
+    if view == "prompt":
+        if raw["by"] != "all" or raw["run"] is not None:
+            parser.error("dotx stats prompt takes --days or --since and --until, and --json, not --by or --run")
+        if raw["days"] is not None and (own["since"] is not None or own["until"] is not None):
+            parser.error("dotx stats prompt takes --days or --since and --until, not both")
+        return {"name": "stats-prompt", "days": raw["days"], **own}
+    if any(value is not None for value in own.values()):
+        parser.error("--since, --until and --json belong to dotx stats prompt")
+    days: object = _STATS_DEFAULT_DAYS if raw["days"] is None else raw["days"]
+    if view == "failures":
+        if raw["by"] != "all" or raw["run"] is not None:
+            parser.error("dotx stats failures takes --days only, not --by or --run")
+        return {"name": "stats-failures", "days": days}
+    return {**raw, "days": days}
+
+
 def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Command:
     namespace: argparse.Namespace = parser.parse_args(arguments)
     raw: dict[str, object] = dict(vars(namespace))
@@ -799,11 +838,7 @@ def parse_command(parser: argparse.ArgumentParser, arguments: list[str]) -> Comm
         raw["name"] = f"backup-{backup_action}"
     if raw["name"] == "review":
         raw["name"] = f"review-{review_action}"
-    stats_view: object = raw.pop("view", None)
-    if raw["name"] == "stats" and stats_view == "failures":
-        if raw["by"] != "all" or raw["run"] is not None:
-            parser.error("dotx stats failures takes --days only, not --by or --run")
-        raw = {"name": "stats-failures", "days": raw["days"]}
+    raw = _stats_arguments(parser, raw, raw.pop("view", None))
     autonomy_action: object = raw.pop("autonomy_action", None)
     if raw["name"] == "autonomy":
         raw["name"] = f"autonomy-{autonomy_action}"
