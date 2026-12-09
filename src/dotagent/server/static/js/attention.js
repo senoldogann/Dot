@@ -9,7 +9,7 @@ import { appIconFile, currentAppIcon, paintTabIcon } from "./appicon.js";
 import { overallState } from "./face.js";
 import { goTo } from "./hop.js";
 import { readPref, writePref } from "./prefs.js";
-import { shownStatus } from "./runoutcome.js";
+import { endAlertStatus, shownStatus } from "./runoutcome.js";
 import { getSnapshot, onChange, onLifecycle } from "./state.js";
 import { t } from "./i18n.js";
 
@@ -201,8 +201,8 @@ function endNote(runId, status, result) {
 }
 
 async function tellAboutEnd(event) {
-  const status = event.data.goal_blocked === true ? "blocked" : event.data.status;
-  if (status !== "done" && status !== "failed" && status !== "blocked") {
+  const status = endAlertStatus(event.data);
+  if (status === null) {
     return;
   }
   const { run } = await api.get(`/runs/${event.run_id}`);

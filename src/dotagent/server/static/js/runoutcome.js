@@ -104,3 +104,17 @@ export function asksWhileUnverified(outcome, needs) {
   return needs.trim() !== "" && (outcome === "partial" || outcome === "unverified" || Object.values(CAUSE_LINE).includes(outcome));
 }
 
+
+
+/**
+ * The status worth a desktop Done, Failed or Blocked notification, not the status drawn in the chat. The daemon
+ * positively marks a routine look with nothing to follow up; an older event without the mark is told as before.
+ * @param {Record<string, unknown>} data the daemon's run_finished event data
+ */
+export function endAlertStatus(data) {
+  const status = data.goal_blocked === true ? "blocked" : data.status;
+  if (status === "done" && data.quiet_background_look === true && data.waiting !== true) {
+    return null;
+  }
+  return status === "done" || status === "failed" || status === "blocked" ? status : null;
+}
