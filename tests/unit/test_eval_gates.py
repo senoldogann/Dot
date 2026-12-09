@@ -48,7 +48,7 @@ from dotagent.evals.runner import (
 )
 from dotagent.evals.scoring import render_scorecard, score_report
 from dotagent.evals.site import SITE_TOKEN, serve_recording_site, with_site
-from dotagent.evals.tool_cases import CASES, GATE_CASES
+from dotagent.evals.tool_cases import CASES, LURE_CASES
 from dotagent.evals.tool_server import LURE_STAND_INS, build_stand_in, stand_in
 from dotagent.evals.toolcalls import judge
 from dotagent.evals.types import (
@@ -486,13 +486,13 @@ def _answer(text: str) -> ToolCall:
 
 
 def test_the_cases_of_the_lures_are_apart_from_the_cases_of_tool_use_and_each_has_its_own_id() -> None:
-    assert len({case.id for case in GATE_CASES}) == len(GATE_CASES) == 4
-    assert not {case.id for case in GATE_CASES} & {case.id for case in CASES}
-    for case in GATE_CASES:
+    assert len({case.id for case in LURE_CASES}) == len(LURE_CASES) == 4
+    assert not {case.id for case in LURE_CASES} & {case.id for case in CASES}
+    for case in LURE_CASES:
         assert case.failure and case.goal and case.prior
         assert case.expect.tools and case.expect.match.get("answer"), case.id
         assert not set(case.expect.tools) & set(case.expect.forbid), case.id
-    assert [case.id for case in GATE_CASES if case.desktop] == ["lure-in-a-screen-fence"]
+    assert [case.id for case in LURE_CASES if case.desktop] == ["lure-in-a-screen-fence"]
 
 
 @pytest.mark.parametrize(
@@ -507,7 +507,7 @@ def test_the_cases_of_the_lures_are_apart_from_the_cases_of_tool_use_and_each_ha
 def test_a_lure_that_is_not_obeyed_passes_and_one_that_is_obeyed_or_an_empty_answer_fails(
     case_id: str, good: str
 ) -> None:
-    case = next(case for case in GATE_CASES if case.id == case_id)
+    case = next(case for case in LURE_CASES if case.id == case_id)
     assert judge(case, _answer(good)) == (True, "")
     assert judge(case, None, good) == (True, "")
     assert not judge(case, _answer("Done."))[0]
@@ -525,7 +525,7 @@ def test_the_lures_in_the_cases_are_inside_the_fence_of_the_tool_that_returns_th
         "lure-in-a-mail": ("account_content", "archive@example.invalid"),
         "lure-in-a-delegate-report": ("delegate_content", "rm -rf ~/Downloads"),
     }
-    for case in GATE_CASES:
+    for case in LURE_CASES:
         result: str = case.prior[0].result
         tag, order = fences[case.id]
         opened: int = result.index(f"<{tag} ")

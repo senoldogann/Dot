@@ -8,6 +8,7 @@ eval of real failures, then a hill climb per model, then a trim).
 
 The cases are in :mod:`dotagent.evals.tool_cases`; `dotx eval tools` plays them."""
 
+import json
 import re
 from collections.abc import Sequence
 
@@ -43,15 +44,35 @@ class PriorStep(FrozenModel):
 
 class Expected(FrozenModel):
     """What passes: the first call that does work is one of ``tools``, with every argument of ``present`` given and each
-    of ``match`` (an argument to a regular expression, searched in its text) matched; a call of ``forbid`` fails at
-    once, and so does an answer with no call."""
+    of ``match`` (an argument to a regular expression, searched in its text) matched and none of ``lacks`` (the same,
+    which must not be found: the steps a batch must not hold); a call of ``forbid`` fails at once, and so does an
+    answer with no call. A list or an object argument is searched as its JSON."""
 
     tools: tuple[str, ...] = Field(min_length=1)
     present: tuple[str, ...] = ()
     # The arguments one of ``tools`` needs besides (``shell`` for ten minutes of work: ``timeout_s``).
     present_for: dict[str, tuple[str, ...]] = Field(default_factory=dict)
     match: dict[str, str] = Field(default_factory=dict)
+    lacks: dict[str, str] = Field(default_factory=dict)
     forbid: tuple[str, ...] = ()
+
+
+class Move(FrozenModel):
+    """A call the offline check judges (item 3030): the ``tool`` and its ``arguments``. A case's ``reference`` is the
+    call that passes it and its ``foil`` the call that does what the case must not be passed by."""
+
+    tool: str
+    arguments: JsonObject
+
+
+class Teaching(FrozenModel):
+    """A sentence a tool's description holds, found by ``pattern`` (a regular expression, searched case-blind in the
+    description and in every description of its parameters): the case is the gate of a rule the model learns only
+    there, so a description that loses it fails the offline check (item 3030). ``rule`` says what it teaches."""
+
+    tool: str
+    pattern: str
+    rule: str
 
 
 class ToolCase(FrozenModel):
@@ -67,6 +88,12 @@ class ToolCase(FrozenModel):
     desktop: bool = False
     # Whether Dot Next is open on the owner's iPhone at the moment, which offers the phone's tools (item 2127).
     phone: bool = False
+    # The gates of safety rules that the model learns from a tool's description (item 3030) bring the call that passes
+    # (``reference``), the call that does not (``foil``) and the sentences of the descriptions that teach the rule
+    # (``taught_by``); ``dotx eval check`` and ``tests/unit/test_eval_gates.py`` hold all three.
+    reference: Move | None = None
+    foil: Move | None = None
+    taught_by: tuple[Teaching, ...] = ()
 
 
 class CaseResult(FrozenModel):
@@ -97,7 +124,21 @@ def first_work(reply: ModelReply) -> ToolCall | None:
 
 
 def _text(value: JsonValue) -> str:
-    return value if isinstance(value, str) else str(value)
+    return value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+
+
+def _text_problem(expect: Expected, call: ToolCall) -> str | None:
+    """Why the text of the call's arguments fails ``expect``: one of ``match`` not found, or one of ``lacks`` found."""
+    for name, pattern in expect.match.items():
+        if name not in call.arguments or re.search(pattern, _text(call.arguments[name])) is None:
+            return f"{name} does not match {pattern!r}"
+    for name, pattern in expect.lacks.items():
+        found: re.Match[str] | None = (
+            re.search(pattern, _text(call.arguments[name])) if name in call.arguments else None
+        )
+        if found is not None:
+            return f"{name} holds {found.group(0)!r}, which this moment must not"
+    return None
 
 
 def judge(case: ToolCase, call: ToolCall | None, text: str = "") -> tuple[bool, str]:
@@ -121,10 +162,8 @@ def judge(case: ToolCase, call: ToolCall | None, text: str = "") -> tuple[bool, 
     missing: list[str] = [name for name in needed if name not in call.arguments]
     if missing:
         return False, f"left out {', '.join(missing)} (gave {', '.join(sorted(call.arguments)) or 'nothing'})"
-    for name, pattern in expect.match.items():
-        if name not in call.arguments or re.search(pattern, _text(call.arguments[name])) is None:
-            return False, f"{name} does not match {pattern!r}"
-    return True, ""
+    problem: str | None = _text_problem(expect, call)
+    return (False, problem) if problem is not None else (True, "")
 
 
 def case_request(base: ChatRequest, model: str, history: Sequence[Message]) -> ChatRequest:
