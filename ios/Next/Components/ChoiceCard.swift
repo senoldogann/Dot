@@ -60,7 +60,7 @@ struct ChoiceCard: View {
             .padding(.leading, Space.m)
             .padding(.trailing, Space.xs)
             .padding(.bottom, Space.xs)
-            .background(Tone.card, in: rounded(Radius.bubble))
+            .background(Tone.chatCard, in: rounded(Radius.bubble))
             .overlay(rounded(Radius.bubble).strokeBorder(Tone.separator, lineWidth: Space.hair))
             if ask != nil {
                 Text(String(localized: "Or answer in the chat below", comment: "Choice card: under Dot's question, the owner may write an answer of their own instead"))

@@ -99,7 +99,7 @@ struct AskDock: View {
             }
         }
         .padding(Space.m)
-        .background(Tone.card, in: rounded(Radius.composer))
+        .background(Tone.chatCard, in: rounded(Radius.composer))
         .overlay(alignment: .top) { Capsule().fill(Tone.warn).frame(width: 36, height: 3).padding(.top, 5).accessibilityHidden(true) }
         .animation(motionAnimation(.disclosure, reduceMotion: reduceMotion), value: folded)
         .animation(motionAnimation(.disclosure, reduceMotion: reduceMotion), value: index)

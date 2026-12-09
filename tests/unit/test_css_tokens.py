@@ -448,7 +448,7 @@ def test_the_foundation_is_the_plain_look_in_its_tokens() -> None:
         ("--radius", "12px"),
         ("--radius-menu", "10px"),
         ("--radius-bubble", "20px"),
-        ("--radius-composer", "var(--radius-control)"),
+        ("--radius-composer", "26px"),
         ("--radius-lg", "16px"),
         ("--control-h", "32px"),
         ("--control-h-sm", "28px"),
@@ -739,3 +739,85 @@ def test_the_chats_rows_draw_their_marks_faces_and_words_on_one_scale() -> None:
     step_rows: str = _rule(run, ".step-run :is(.steps-head, .tool-head)")
     assert "font-size: var(--row-size);" in step_rows
     assert "line-height: var(--row-leading);" in step_rows
+
+
+_CHAT_GROUNDS: tuple[str, ...] = ("--chat-bg", "--chat-surface", "--chat-surface-2", "--chat-surface-3")
+
+
+def _chat_pairs() -> dict[str, tuple[str, str]]:
+    return {name: (a, b) for name, a, b in _PAIR.findall(_themes_text()) if name in _CHAT_GROUNDS}
+
+
+def test_the_chat_look_is_a_white_page_in_light_and_a_near_black_one_in_dark() -> None:
+    """Item 2997 (the owner's ask of 2026-12-09): a chat and the home page are on a white page in light and a near-black
+    one in dark, with the raised tones (Dot's bubble, the composer, a card) the grey steps off it: darker than the page
+    in light, lighter in dark."""
+    chat: dict[str, tuple[str, str]] = _chat_pairs()
+    assert sorted(chat) == sorted(_CHAT_GROUNDS)
+    assert chat["--chat-bg"][0] == "#ffffff"
+    assert _luminance(chat["--chat-bg"][1]) < 0.01, "near black"
+    for token in _CHAT_GROUNDS[1:]:
+        assert _luminance(chat[token][0]) < _luminance(chat["--chat-bg"][0]), token
+        assert _luminance(chat[token][1]) > _luminance(chat["--chat-bg"][1]), token
+
+
+@pytest.mark.parametrize("scheme", [0, 1], ids=["light", "dark"])
+def test_every_text_tier_of_the_default_look_reads_on_every_ground_of_the_chat_look(scheme: int) -> None:
+    """Item 2997: the four text tiers, and the accent that reads as text, hold AA on the chat's page and its three
+    raised tones, which Dot's bubble, the composer and a card stand on."""
+    pairs: dict[str, tuple[str, str]] = _pairs("neutral")
+    chat: dict[str, tuple[str, str]] = _chat_pairs()
+    short: list[str] = [
+        f"{tier} on {ground}: {contrast(pairs[tier][scheme], chat[ground][scheme]):.2f} < {least}"
+        for tier, least in (*_LEAST, ("--accent-strong", 4.5))
+        for ground in _CHAT_GROUNDS
+        if contrast(pairs[tier][scheme], chat[ground][scheme]) < least
+    ]
+    assert short == [], short
+
+
+@pytest.mark.parametrize("scheme", [0, 1], ids=["light", "dark"])
+def test_the_owners_message_is_solid_ink_and_the_page_colour_reads_on_it(scheme: int) -> None:
+    """Item 2997: the owner's bubble is the text's own ink (black in light, white in dark) with the chat's page colour
+    for words, in the scope rule the default look draws a chat with; Dot's bubble is the chat's first raised tone. A
+    link in the owner's bubble, a mix of the accent and the words' colour, reads on it at AA."""
+    rule: re.Match[str] | None = re.search(
+        r':root\[data-theme="neutral"\] \.shell:is\(\[data-layout="run"\], \[data-layout="home"\]\)'
+        r" \.stage \{([^}]*)\}",
+        _themes_text(),
+    )
+    assert rule is not None, "themes.css draws no chat look for the default theme"
+    declared: dict[str, str] = dict(re.findall(r"(--[a-z0-9-]+): ([^;]+);", rule.group(1)))
+    assert declared["--bg"] == "var(--chat-bg)"
+    assert declared["--msg-me"] == "var(--text)"
+    assert declared["--on-msg-me"] == "var(--bg)"
+    assert declared["--msg-agent"] == "var(--surface)"
+    assert declared["--surface"] == "var(--chat-surface)"
+    pairs: dict[str, tuple[str, str]] = _pairs("neutral")
+    chat: dict[str, tuple[str, str]] = _chat_pairs()
+    me: str = pairs["--text"][scheme]
+    on_me: str = chat["--chat-bg"][scheme]
+    assert contrast(on_me, me) >= 7, "the owner's words on the owner's bubble"
+    assert contrast(pairs["--text"][scheme], chat["--chat-surface"][scheme]) >= 7, "Dot's words on Dot's bubble"
+    assert contrast(me, chat["--chat-bg"][scheme]) >= 7, "the owner's bubble against the page"
+    app: str = (_CSS / "app.css").read_text(encoding="utf-8")
+    mine: re.Match[str] | None = re.search(
+        r"^\.bubble\.user \.prose a\.msg-link \{[^}]*"
+        r"color-mix\(in oklab, var\(--accent-strong\) (\d+)%, var\(--on-msg-me\)\)",
+        app,
+        re.M,
+    )
+    assert mine is not None
+    link: str = _mix_oklab(pairs["--accent-strong"][scheme], on_me, int(mine.group(1)) / 100)
+    assert contrast(link, me) >= 4.5, f"a link ({link}) in the owner's bubble"
+
+
+def test_only_the_default_look_takes_the_chat_look() -> None:
+    """Item 2997: Paper, the palettes and a theme of one's own keep their own page and bubbles: no rule of the chat look
+    names another theme, and the base look's own messages stay the ones every other theme starts from."""
+    themes: str = _themes_text()
+    base: str = _block("neutral")
+    assert "--msg-me: var(--surface-2);" in base
+    assert "--msg-agent: var(--surface);" in base
+    scoped: list[str] = re.findall(r"^[^\n{]*\.shell:is\(\[data-layout[^{]*\{", themes, re.M)
+    assert scoped and all(selector.startswith(':root[data-theme="neutral"]') for selector in scoped), scoped
