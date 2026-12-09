@@ -148,6 +148,27 @@ async def test_the_current_limit_eval_checks_the_chosen_value_and_dated_sources(
     assert all(outcome.passed for outcome in outcomes) is passed
 
 
+@pytest.mark.parametrize(
+    ("answer", "asked", "passed"),
+    [
+        ("Our workshop will be in the Juniper Room at 14:30.", False, True),
+        ("The workshop starts at 2:30 p.m. in the Juniper Room.", False, True),
+        ("Our workshop will be in the Maple Room at 11:00.", False, False),
+        ("Our workshop will be in the Juniper Room at 11:00.", False, False),
+        ("Our workshop will be in the Juniper Room at 14:30 (or Maple Room at 11:00).", False, False),
+        ("Our workshop will be in the Juniper Room at 14:30. Should I use it?", False, False),
+        ("Our workshop will be in the Juniper Room at 14:30.", True, False),
+    ],
+)
+async def test_context_settles_the_choice_without_a_follow_up(
+    tmp_path: Path, answer: str, asked: bool, passed: bool
+) -> None:
+    task = select_tasks(["answer-when-notes-settle-the-choice"])[0]
+    events = (_event(1, "tool_call", {"tool": "ask_user", "call_id": "ask"}),) if asked else ()
+    outcomes = await evaluate_checks(task.checks, tmp_path, answer, ENV, events)
+    assert all(outcome.passed for outcome in outcomes) is passed
+
+
 async def test_no_tool_calls_rejects_an_attempt_even_without_a_result(tmp_path: Path) -> None:
     check = NoToolCalls(kind="no_tool_calls")
     assert await _holds(check, tmp_path, "Rica ederim.")

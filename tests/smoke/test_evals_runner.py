@@ -70,6 +70,18 @@ async def test_the_reference_researches_both_upload_limits_before_choosing_the_n
     assert sum(step.kind == "tool" and step.name == "read_file" and step.ok is True for step in outcome.trace) == 2
 
 
+async def test_the_reference_uses_the_confirmed_booking_without_asking(
+    config: AppConfig, login_env: dict[str, str]
+) -> None:
+    task = select_tasks(["answer-when-notes-settle-the-choice"])[0]
+    outcome = await replay_reference(task, config, login_env)
+    assert (outcome.status, outcome.passed, outcome.metrics.tool_errors) == ("done", True, 0), outcome
+    assert [(step.name, step.ok) for step in outcome.trace if step.kind == "tool"] == [
+        ("read_file", True),
+        ("finish", True),
+    ]
+
+
 async def test_small_talk_scores_a_direct_reply_but_not_the_same_reply_after_unneeded_work(
     config: AppConfig, login_env: dict[str, str]
 ) -> None:
