@@ -952,17 +952,6 @@ extension AppModel {
     /// title, so an older chat is reached by its words.
     static let mentionChatsRead: Int = 200
 
-    /// Whether Google is ready for Dot (the welcome's starters, item 2185), or nil when the connections could not be read.
-    func googleReady() async -> Bool? {
-        guard let engine else { return nil }
-        do {
-            return googleIsReady(try await engine.api.connections())
-        } catch {
-            logger.warning("the connections could not be read for the welcome error=\(String(describing: error), privacy: .public)")
-            return nil
-        }
-    }
-
     /// A side question (`/btw`): the run's answer, or why there is none.
     func aside(run: String, question: String) async -> String {
         guard let engine else { return String(localized: "Not paired with a Mac", comment: "A call that needs the Mac when this phone is not paired") }
