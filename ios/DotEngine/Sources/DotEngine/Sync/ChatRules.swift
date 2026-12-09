@@ -411,10 +411,7 @@ public func putsKeyboardAway(_ action: ComposerAction, recording: Bool) -> Bool 
 
 /// The text with the word being typed after its mark replaced by `chosen` and a space.
 public func completing(_ text: String, with chosen: String) -> String {
-    var words: [Substring] = text.split(separator: " ", omittingEmptySubsequences: false)
-    guard !words.isEmpty else { return chosen + " " }
-    words.removeLast()
-    return (words.map(String.init) + [chosen]).joined(separator: " ") + " "
+    String(text[..<pickerWord(in: text).startIndex]) + chosen + " "
 }
 
 // MARK: The queue's edit
