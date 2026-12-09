@@ -9,6 +9,7 @@ struct PhotoViewerScreen: View {
     /// The photo at its own size; `nil` when it cannot be read.
     let load: @MainActor () async -> UIImage?
     let close: () -> Void
+    var allowsPaging = false
     @State private var shown: Shown = .loading
 
     private enum Shown {
@@ -25,7 +26,7 @@ struct PhotoViewerScreen: View {
                 ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityLabel(String(localized: "Loading the file", comment: "VoiceOver: a file preview is being fetched"))
             case .ready(let image):
-                ZoomableImage(image: image, label: name, pulledDown: close).ignoresSafeArea()
+                ZoomableImage(image: image, label: name, pulledDown: close, allowsPaging: allowsPaging).ignoresSafeArea()
             case .failed:
                 Text(String(localized: "The image could not be read.", comment: "Composer attachment error"))
                     .textRole(.body).foregroundStyle(.white).multilineTextAlignment(.center)
