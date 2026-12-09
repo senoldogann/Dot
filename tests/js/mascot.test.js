@@ -60,11 +60,13 @@ test("the status word says the kind of work, a picture made is drawing, and none
   assert.equal(mascotStatusKey("over"), null);
 });
 
-test("the typing bubble shows while Dot is at its own work, not while its words stream, it waits on the owner or stops", () => {
+test("the typing bubble shows only with the mascot on and Dot at its own work", () => {
   for (const activity of ["queued", "typing", "thinking", "command", "search", "draw", "helper"]) {
-    assert.equal(typingShown(activity), true, activity);
+    assert.equal(typingShown(activity, true), true, activity);
+    assert.equal(typingShown(activity, false), false, activity);
   }
   for (const activity of ["over", "writing", "waiting", "away", "stopping"]) {
-    assert.equal(typingShown(activity), false, activity);
+    assert.equal(typingShown(activity, true), false, activity);
+    assert.equal(typingShown(activity, false), false, activity);
   }
 });

@@ -15,6 +15,7 @@ final class PhonePushDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
         // ActivityKit can launch the app in the background to deliver an update token without drawing a window.
         if !LaunchOptions.read(UserDefaults.standard).drawsFixture {
             model.bind(push: push)
+            if application.applicationState == .background { model.scene(.background) }
             model.load()
         }
         return true

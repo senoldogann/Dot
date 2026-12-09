@@ -29,14 +29,13 @@ from dotagent.core.errors import DotError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import redact_json_by, redact_known
 from dotagent.core.types import FrozenModel, JsonObject
+from dotagent.events import LOOP_STATE_EVENT as LOOP_STATE_EVENT
 from dotagent.events import EventBus
 from dotagent.secrets import known_secrets
 from dotagent.store.db import Store
 from dotagent.store.models import EventRecord
 
 log = get_logger(__name__)
-
-LOOP_STATE_EVENT: str = "loop_state"
 
 
 class LoopState(FrozenModel):

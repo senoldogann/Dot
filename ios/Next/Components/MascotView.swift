@@ -84,10 +84,10 @@ func mascotToolWords(_ tool: String) -> String {
     return String(localized: "⚙️ Working", comment: "Chat header under Dot's name: Dot is at work (item 3009)")
 }
 
-/// Whether the typing bubble shows while a run works (pure), as the web's `typingShown`: while Dot is at its own work and
-/// no words of it stream in sight (they are the message then), never while it waits on the owner or stops.
-func typingShown(_ now: WorkNow) -> Bool {
-    switch now {
+/// With the mascot on, its typing bubble shows while Dot works without showing its answer, waiting on you or stopping.
+func typingShown(_ now: WorkNow, showsMascot: Bool) -> Bool {
+    guard showsMascot else { return false }
+    return switch now {
     case .writing, .waitingForYou, .waitingAway, .stopping: false
     case .queued, .typing, .thinking, .tool, .handoff, .told: true
     }
