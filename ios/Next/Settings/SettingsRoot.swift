@@ -169,7 +169,7 @@ struct SettingsSheet: View {
     // MARK: Search
 
     private var results: some View {
-        let index: [(SettingsEntry, SettingsPage)] = settingsIndex().filter { listsPage($0.1, developerMode: model.developerMode) }
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: model.developerMode).filter { listsPage($0.1, developerMode: model.developerMode) }
         let found: [SettingsEntry] = searchSettings(query, in: index.map(\.0))
         return Group {
             if found.isEmpty {
@@ -287,7 +287,9 @@ func listsPage(_ page: SettingsPage, developerMode: Bool) -> Bool {
     developerMode || !developerPages.contains(page)
 }
 
-func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
+/// The entries of the settings search. Off, developer mode (item 3020) leaves out of Maintenance's synonyms the words of
+/// the pages it does not list there (versions, performance, battery, hangs, crashes).
+func settingsIndex(developerMode: Bool = true) -> [(SettingsEntry, SettingsPage)] {
     // Each entry's path is the group it stands in on the sheet; the unheaded groups have none.
     let agents: String = String(localized: "Bot", comment: "Settings section: how Dot and the bots work")
     // The pages Access holds are found there (item 2649).
@@ -349,8 +351,13 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             String(localized: "usage word pieces tokens days", comment: "Settings search synonyms of Usage (space separated)"), .usage),
         entry(
             "maintenance", String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart"), system,
-            "updates versions resume restart continue claude opencode cli performance battery hangs crashes data desktop app login menu language",
-            String(localized: "updates versions resume restart continue performance battery hangs crashes desktop app login language", comment: "Settings search synonyms of Maintenance (space separated)"), .maintenance),
+            developerMode
+                ? "updates versions resume restart continue claude opencode cli performance battery hangs crashes data desktop app login menu language"
+                : "updates resume restart continue claude opencode cli data desktop app login menu language",
+            developerMode
+                ? String(localized: "updates versions resume restart continue performance battery hangs crashes desktop app login language", comment: "Settings search synonyms of Maintenance (space separated)")
+                : String(localized: "updates resume restart continue desktop app login language", comment: "Settings search synonyms of Maintenance (space separated), developer mode off"),
+            .maintenance),
         entry(
             "channels", String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), agents,
             "channels imessage messages sms progress check now paired number",

@@ -119,9 +119,9 @@ final class InspectorSheetUITests: XCTestCase {
 
     /// Item 2174: the list of what This chat shows: a section unchecked leaves the sheet, the others stay, and Reset to
     /// default brings it back. (The order's moves are DotEngine's `SectionOrderTests`.)
-    /// Developer mode off (item 3020, the default): This chat keeps the task, the recap, the helpers and the changes, and
-    /// shows neither the chat's model with its service and chat space, nor the cost, nor Mac at a glance, nor the model a
-    /// task used; the list of sections offers none of them.
+    /// Developer mode off (item 3020, the default): This chat keeps the task, the recap and the changes, and shows
+    /// neither the chat's model with its service and chat space, nor the helpers, nor the cost, nor Mac at a glance, nor
+    /// the model a task used; the list of sections offers none of them.
     func testDeveloperModeOffLeavesOutTheModelTheCostAndTheMac() {
         let app: XCUIApplication = XCUIApplication()
         app.launchArguments = ["-developerMode", "NO", "-DotNextScene", "n2-inspector", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
@@ -129,7 +129,7 @@ final class InspectorSheetUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["This chat"].waitForExistence(timeout: 20))
         XCTAssertTrue(header(app, "Task").waitForExistence(timeout: 10), "the task's section stays")
         XCTAssertTrue(header(app, "Changes").exists, "the changes stay")
-        for hidden in ["Model for this chat", "Cost", "Mac at a glance"] {
+        for hidden in ["Model for this chat", "Helpers", "Cost", "Mac at a glance"] {
             XCTAssertFalse(header(app, hidden).exists, "\(hidden) is developer mode's")
         }
         header(app, "Task").tap()

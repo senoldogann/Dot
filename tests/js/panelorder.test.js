@@ -9,6 +9,7 @@ import {
   defaultChoices,
   dropBefore,
   parseChoices,
+  withLeftOut,
   withMoved,
   withShown,
 } from "../../src/dotagent/server/static/js/panelorder.js";
@@ -68,4 +69,24 @@ test("a dragged section lands before the first other section whose middle is bel
   assert.equal(dropBefore(others, 10), "a");
   assert.equal(dropBefore(others, 100), "b");
   assert.equal(dropBefore(others, 400), null);
+});
+
+test("a section the panel left out keeps its place and its choice as the others are moved, hidden or reset", () => {
+  const all = withShown(defaultChoices(DEFAULTS), "lineage", false);
+  const shown = all.filter((choice) => choice.id !== "lineage");
+  const moved = withMoved(shown, "outcome", null);
+  assert.deepEqual(withLeftOut(moved, all), [
+    { id: "recap", shown: true },
+    { id: "macScreen", shown: false },
+    { id: "lineage", shown: false },
+    { id: "outcome", shown: true },
+  ]);
+  assert.deepEqual(withLeftOut(withShown(shown, "recap", false), all), [
+    { id: "outcome", shown: true },
+    { id: "recap", shown: false },
+    { id: "lineage", shown: false },
+    { id: "macScreen", shown: false },
+  ]);
+  assert.deepEqual(withLeftOut(defaultChoices(DEFAULTS.filter((s) => s.id !== "lineage")), all), all, "a reset keeps it");
+  assert.deepEqual(withLeftOut(all, all), all);
 });

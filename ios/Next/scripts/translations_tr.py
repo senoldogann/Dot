@@ -1414,6 +1414,7 @@ TR: dict[str, str] = {
     "Opens the Mac's live screen; nothing plays until you open it.": "Mac'in canlı ekranını açar; sen açana kadar hiçbir şey oynamaz.",
     "Recent": "Son",
     "Search chats": "Sohbetlerde ara",
+    "updates resume restart continue desktop app login language": "güncellemeler sürdür yeniden başlat devam masaüstü uygulama oturum açma dil",
     "updates versions resume restart continue performance battery hangs crashes desktop app login language": "güncellemeler sürümler sürdür yeniden başlat devam performans pil donma çökme masaüstü uygulama oturum açma dil",
     "updates versions resume restart continue": "güncellemeler sürümler sürdür yeniden başlat devam",
     # V1 (items 1838-1840): watch the Mac, follow a run live, take its page over. Words of the web's watch.* and

@@ -23,11 +23,22 @@ assistant and not a coding tool. It is one setting of the daemon, `[assistant] d
   phone's performance;
 - the run's panel has no Lineage, Automations, Facts and cost (the task ID, the chat size, the model, who handed the
   task over, the cost) or Mac at a glance (`DEVELOPER_SECTIONS` in `views/run.js`), and the top bar no helpers button;
-  Dot Next's This chat has no Model for this chat (the model, its service and the chat space used), no Cost, no Mac at a
-  glance and no Model used row; Recap, Changes, the results and the helpers stay;
+  Dot Next's This chat has no Model for this chat (the model, its service and the chat space used), no Helpers, no Cost,
+  no Mac at a glance and no Model used row; Recap, Changes and the results stay. The helpers go on both, because they
+  are the runs the model delegated (the Lineage is their list, and Dot Next's Helpers the same rows): a technical view
+  of how a task was done, which a personal assistant's owner reads in the conversation instead, where a helper that
+  asks something still shows; what runs in the background stays in Working in the background. The web and the phone
+  hide them together, so that one setting means one thing;
 - the chat's settings keep the models and the approvals and offer no Mode, Goal mode, Plan first, Reasoning (with the
   choice for one message) or Fast mode, and the model's chip says the model alone. What a chat chose before still goes
-  with its next message.
+  with its next message;
+- Maintenance's search words leave out the pages it does not list (versions, performance, battery, hangs, crashes).
+
+Turning the mode off changes what shows, not what is set: a mode, Plan first, Goal mode, reasoning level or Fast mode
+chosen before stays in force for the chat (and for a new one that takes it from the settings) although its control is
+gone, and turning the mode on again shows it as it was. The panel's sections that the mode hides keep their saved place
+and their choice too (`withLeftOut` in `panelorder.js`, as in Dot Next's `SectionOrder.swift`): a section the viewer
+hid or moved before is where they left it when the mode comes on.
 
 Turned on, every one of them shows as it did before the switch.
 

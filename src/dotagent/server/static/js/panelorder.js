@@ -93,6 +93,31 @@ export function withShown(choices, id, shown) {
 }
 
 /**
+ * The list a viewer `edited`, with each section of `all` it did not hold (one the panel left out, as developer mode
+ * does, item 3020) back at its place and with its choice: what the viewer could not see is kept as it was.
+ * @param {SectionChoice[]} edited
+ * @param {SectionChoice[]} all
+ * @returns {SectionChoice[]}
+ */
+export function withLeftOut(edited, all) {
+  const held = new Set(edited.map((choice) => choice.id));
+  const rest = [...edited];
+  /** @type {SectionChoice[]} */
+  const merged = [];
+  for (const choice of all) {
+    if (!held.has(choice.id)) {
+      merged.push(choice);
+    } else {
+      const next = rest.shift();
+      if (next !== undefined) {
+        merged.push(next);
+      }
+    }
+  }
+  return [...merged, ...rest];
+}
+
+/**
  * `choices` with the section `id` moved to stand before the section `beforeId`, or last when `beforeId` is null.
  * @param {SectionChoice[]} choices
  * @param {string} id

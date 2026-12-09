@@ -104,8 +104,8 @@ struct RunInspector: View {
     // MARK: Sections
 
     private var allChoices: [SectionChoice] { arrangeSections(InspectorPart.defaults, saved: parseChoices(keptSections)) }
-    /// The sections in the viewer's order; off, developer mode (item 3020) leaves out the model, the cost and Mac at a
-    /// glance, from the sheet and from its list of sections alike, and a change of the list keeps their choice.
+    /// The sections in the viewer's order; off, developer mode (item 3020) leaves out the model, the cost, the helpers and
+    /// Mac at a glance, from the sheet and from its list of sections alike, and a change of the list keeps their choice.
     private var choices: [SectionChoice] {
         allChoices.filter { model.developerMode || !(InspectorPart(rawValue: $0.id)?.developerOnly ?? false) }
     }
@@ -619,11 +619,12 @@ enum InspectorPart: String, CaseIterable, Hashable {
     static let defaults: [SectionDefault] = allCases.map { SectionDefault(id: $0.rawValue, shownAtFirst: true) }
 
     /// Whether only developer mode shows the section (item 3020): the chat's model with its service and chat space, the
-    /// cost, and Mac at a glance.
+    /// cost, Mac at a glance and the helpers (the web's Lineage: the runs the model delegated, which an owner who does
+    /// not read the technical side has no use for; a helper that asks something still shows in the conversation).
     var developerOnly: Bool {
         switch self {
-        case .model, .cost, .macStats: true
-        case .messages, .run, .recap, .helpers, .changes, .background: false
+        case .model, .cost, .macStats, .helpers: true
+        case .messages, .run, .recap, .changes, .background: false
         }
     }
 

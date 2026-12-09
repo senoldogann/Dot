@@ -26821,6 +26821,17 @@
         }
       }
     },
+    "updates resume restart continue desktop app login language": {
+      "comment": "Settings search synonyms of Maintenance (space separated), developer mode off",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "güncellemeler sürdür yeniden başlat devam masaüstü uygulama oturum açma dil"
+          }
+        }
+      }
+    },
     "updates versions resume restart continue performance battery hangs crashes desktop app login language": {
       "comment": "Settings search synonyms of Maintenance (space separated)",
       "localizations": {

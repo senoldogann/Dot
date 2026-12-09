@@ -112,7 +112,8 @@ async def _served(home: Path) -> AsyncIterator[str]:
         # The note the Memory page shows is saved with no embedding: no Ollama server is asked (item 486).
         f'[browser]\nheadless = true\n\n[models]\nmain = "{SCRIPTED_MODEL}"'
         "\n\n[memory]\nembed_enabled = false\n\n[agent]"
-        "\ngoal_mode = false",
+        "\ngoal_mode = false"
+        "\n\n[assistant]\ndeveloper_mode = true",
         encoding="utf-8",
     )
     runtime: Runtime = await build_runtime(load_config(home / "config.toml"))

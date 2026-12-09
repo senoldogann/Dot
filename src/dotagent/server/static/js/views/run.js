@@ -2164,9 +2164,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   const fileKey = `dot.panelFile.${run.thread_id}`;
   const [results, outcome] = context.head;
   const [reading, made, skills, memory] = context.rest;
-  const inspector = createInspector({
-    layout,
-    sections: [
+  const allSections = [
       { id: "messages", label: t("run.messages"), shownAtFirst: true, nodes: [messagesSection.element] },
       { id: "outcome", label: t("panelSections.outcome"), shownAtFirst: true, nodes: [results, outcome] },
       { id: "recap", label: t("panel.recap"), shownAtFirst: true, nodes: [recap.element] },
@@ -2183,7 +2181,12 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
       { id: "macScreen", label: t("screen.mac"), shownAtFirst: false, nodes: [macScreen.element] },
       { id: "more", label: t("panelSections.more"), shownAtFirst: true, nodes: [more.element] },
       { id: "macStats", label: t("macStats.title"), shownAtFirst: true, nodes: [macStats.element] },
-    ].filter((section) => developer || !DEVELOPER_SECTIONS.has(section.id)),
+  ];
+  const inspector = createInspector({
+    layout,
+    sections: allSections.filter((section) => developer || !DEVELOPER_SECTIONS.has(section.id)),
+    // The sections developer mode hides keep their saved place and choice (item 3020).
+    leftOut: allSections.filter((section) => !developer && DEVELOPER_SECTIONS.has(section.id)),
     screensIn: "computer",
     onFile: (source) => {
       if (source === null) {
