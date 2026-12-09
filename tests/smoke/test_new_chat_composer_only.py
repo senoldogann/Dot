@@ -1,8 +1,5 @@
-"""The new chat is its composer alone (item 2733): before its first message the home shows one box in the middle of the
-page and nothing else (no face, no greeting, no starters, no first steps), with no border, resting one line high with
-its tool row under it as a chat's box does (item 2857), not a tall one; once the first message is sent the chat looks as
-it does today, its box a line with its hairline. A real server on the scripted model, at wide and narrow widths, in
-light and in dark."""
+"""Before its first message the home shows suggestions and one borderless, one-line box. Sending still opens the
+chat and its usual composer. The browser test uses a real server with a scripted model, at wide and narrow widths."""
 
 import asyncio
 import time
@@ -46,7 +43,7 @@ _VISIBLE_OUTSIDE_THE_BOX: str = """() => {
     return box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== "hidden";
   };
   return [...document.querySelectorAll("main.page *")]
-    .filter((element) => !element.closest(".composer"))
+    .filter((element) => !element.closest(".composer, .chat-starters"))
     .filter((element) => ![...element.classList].some((name) => keep.has(name)))
     .filter((element) => !element.classList.contains("visually-hidden") && !element.closest(".visually-hidden"))
     .filter(shown)
@@ -134,7 +131,7 @@ async def _box(locator: Locator) -> dict[str, float]:
     return box
 
 
-async def test_an_empty_new_chat_shows_its_composer_alone_without_a_border_one_line_high(
+async def test_an_empty_new_chat_offers_drafts_and_keeps_its_borderless_one_line_composer(
     runtime: Runtime, address: str, tmp_path: Path
 ) -> None:
     assert await runtime.store.list_thread_summaries(1) == [], "the new chat is empty: no chat exists yet"
@@ -153,11 +150,14 @@ async def test_an_empty_new_chat_shows_its_composer_alone_without_a_border_one_l
                     rows: Locator = page.get_by_role("navigation", name="Chats").locator(".side-bot, .side-chat")
                     await expect(rows).to_have_count(1)
                     await expect(rows.first).to_have_attribute("data-bot", "dot")
-                # Only the composer: the page's title for a screen reader and the box, no face, name, greeting,
-                # starters, card or row of any kind beside it.
+                # Suggestions, a screen-reader title and the box: no welcome face, greeting or first steps.
+                suggestions: Locator = page.get_by_role("region", name="What I can do for you")
+                await expect(suggestions).to_be_visible()
+                assert 4 <= await suggestions.get_by_role("button").count() <= 6
+                await expect(suggestions.get_by_role("button", name="Summarise today's email")).to_have_count(0)
                 await expect(page.locator(".home > *")).to_have_count(2)
                 await expect(page.locator(".home > .home-start > *:visible")).to_have_count(1)
-                await expect(page.locator(".home-start > .composer-stack > *:visible")).to_have_count(1)
+                await expect(page.locator(".home-start > .composer-stack > *:visible")).to_have_count(2)
                 assert await page.evaluate(_VISIBLE_OUTSIDE_THE_BOX) == [], (width, scheme)
                 for gone in (
                     ".home-who",
@@ -193,10 +193,18 @@ async def test_an_empty_new_chat_shows_its_composer_alone_without_a_border_one_l
                 bar = await _box(page.locator(".stagebar"))
                 stage = await _box(page.locator(".stage"))
                 across: float = box["x"] + box["width"] / 2
-                down: float = box["y"] + box["height"] / 2
+                stack = await _box(page.locator(".home .composer-stack"))
+                down: float = stack["y"] + stack["height"] / 2
                 assert abs(across - (stage["x"] + stage["width"] / 2)) <= _TOLERANCE_PX, (width, across)
                 assert abs(down - (bar["y"] + bar["height"] + height) / 2) <= _TOLERANCE_PX, (width, down)
                 await page.screenshot(path=str(tmp_path / f"new-chat-{width}-{scheme}.png"))
+                if (width, height, scheme) == _SHOTS[0]:
+                    await suggestions.get_by_role("button", name="Plan my week").click()
+                    await expect(page.get_by_role("textbox", name="Goal")).to_have_value(
+                        "Help me make a simple plan for the week. Start by asking what matters most."
+                    )
+                    await expect(suggestions).to_be_hidden()
+                    assert await runtime.store.list_thread_summaries(1) == []
                 await page.close()
         finally:
             await browser.close()
