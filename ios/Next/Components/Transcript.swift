@@ -40,7 +40,7 @@ struct LeadingFractionLayout: Layout {
 }
 
 /// What Dot says, in a quiet bubble of its own on the left (item 2122, the owner's ask of 2026-11-28 after another
-/// assistant's chat): the card fill, the owner's radius and padding, as wide as its words up to `answerBubbleFraction`
+/// assistant's chat): the chat's grey fill (`Tone.chatCard`, item 2997), the owner's radius and padding, as wide as its words up to `answerBubbleFraction`
 /// of the row. Blank words (a reply whose first words have not come) draw no bubble. The web draws it the same way
 /// (`app.css`, `.answer > .prose`). Settings › Appearance › Dot's messages › Plain (item 2283) draws the words alone,
 /// at the column's full width, as before item 2122.
@@ -58,13 +58,14 @@ struct DotBubble<Content: View>: View {
                 content
                     .padding(.horizontal, blank ? 0 : Space.m - 1.75)
                     .padding(.vertical, blank ? 0 : Space.s - 1.75)
-                    .background(blank ? Color.clear : Tone.card, in: rounded(Radius.bubble))
+                    .background(blank ? Color.clear : Tone.chatCard, in: rounded(Radius.bubble))
             }
         }
     }
 }
 
-/// The owner's message (plan §4.1): a bubble at most 85 % wide, radius 20, the nested fill, no stroke.
+/// The owner's message (plan §4.1): a bubble at most 85 % wide, radius 20, in solid ink with the chat's ground for words
+/// (item 2997, the owner's ask of 2026-12-09), no stroke.
 struct UserBubble: View {
     let text: String
     /// The lines shown while a long message is folded; `nil` shows it whole.
@@ -76,14 +77,14 @@ struct UserBubble: View {
         TrailingFractionLayout(fraction: Metric.bubbleFraction) {
             Text(ownerWords(text))
                 .lineLimit(lineLimit)
-                .tint(Tone.text)
+                .tint(Tone.onOwnerBubble)
                 .textRole(.body)
-                .foregroundStyle(Tone.text)
+                .foregroundStyle(Tone.onOwnerBubble)
                 // No selection on a hold: the hold opens the message's actions, Select text among them (web
                 // `messagesheet.js`: a touch screen's hold is the sheet's alone).
                 .padding(.horizontal, Space.m - 1.75)
                 .padding(.vertical, Space.s - 1.75)
-                .background(Tone.nested, in: rounded(Radius.bubble))
+                .background(Tone.ownerBubble, in: rounded(Radius.bubble))
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(String(localized: "You: \(text)", comment: "VoiceOver: the owner's own message; the argument is its text"))
