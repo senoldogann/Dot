@@ -49,6 +49,7 @@ from dotagent.notify.apns_watch import APNS_KINDS, ApnsWatch, wake_phones, watch
 from dotagent.notify.health import NotifyHealth
 from dotagent.notify.needs_you import needs_you_count
 from dotagent.notify.owner import tell_owner
+from dotagent.notify.private_preview import PreviewKeys
 from dotagent.notify.push import PUSH_KINDS, watch_pushes
 from dotagent.notify.tell_ledger import TELL_SOURCE_KINDS, watch_tells
 from dotagent.oauth.accounts import keep_revoking
@@ -403,6 +404,7 @@ async def run_daemon(config: AppConfig) -> int:
     # Read before anything starts (item 1239): a file that cannot be read keeps the daemon from starting, as
     # docs/phone.md says, not after it resumed runs, opened iMessage and started the scheduler, all cut off again.
     phones: PairedPhones = await asyncio.to_thread(PairedPhones.load, phones_path())
+    preview_keys: PreviewKeys = PreviewKeys()
     loop: asyncio.AbstractEventLoop = asyncio.get_running_loop()
     stop: asyncio.Event = asyncio.Event()
     restart_wanted: bool = False
@@ -465,6 +467,7 @@ async def run_daemon(config: AppConfig) -> int:
                             runtime.store,
                             sender,
                             functools.partial(_waiting_on_owner, runtime.store, manager),
+                            preview_keys,
                         ),
                         apns_feed,
                         stopping,
@@ -638,6 +641,7 @@ async def run_daemon(config: AppConfig) -> int:
                 phones=phones,
                 notifications=phone,
                 loop_watch=loop_watch,
+                preview_keys=preview_keys,
             )
             server: DotServer = ReadyServer(
                 serving_config(create_app(context)), stopping, functools.partial(_tell_ready, runtime.bus, unclean)
