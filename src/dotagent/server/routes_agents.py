@@ -276,9 +276,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         with it every day; and each one's home chat, its conversation with the owner (items 1233 and 1245, Dot's
         too)."""
         latest: dict[str, RunRecord] = await store.latest_agent_runs()
-        homes: dict[str, ThreadSummary] = await store.agent_home_chats(
-            _HOME_SOURCES, ctx.runtime.config.scheduler.same_chat
-        )
+        homes, own_chats = await store.agent_home_chats_and_own(_HOME_SOURCES, ctx.runtime.config.scheduler.same_chat)
         dots: RunRecord | None = await store.latest_dot_run()
         titles: dict[str, str] = await store.thread_titles(
             [run.thread_id for run in latest.values()] + ([] if dots is None else [dots.thread_id])
@@ -288,7 +286,7 @@ def agents_router(ctx: ServerContext) -> APIRouter:
         team_only: frozenset[str] = team_only_agents(
             owned,
             await store.list_teams(),
-            await store.agents_with_own_chat(_HOME_SOURCES, ctx.runtime.config.scheduler.same_chat),
+            own_chats,
         )
         dot: AgentSummary = AgentSummary(
             record=await dot_record(store),

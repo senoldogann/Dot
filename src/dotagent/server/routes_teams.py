@@ -65,7 +65,9 @@ def teams_router(ctx: ServerContext) -> APIRouter:
     async def list_teams() -> list[TeamSummary]:
         """The owner's teams, oldest first, each with its agents as they are now, its newest chat and its main chat."""
         agents: dict[str, AgentRecord] = await agents_by_id(store)
-        main: dict[str, ThreadSummary] = await homes()
+        teams: list[TeamRecord] = await store.list_teams()
+        # No team, no main chat to find: the reading ranks every chat of the store (item 3045).
+        main: dict[str, ThreadSummary] = await homes() if teams else {}
         return [
             TeamSummary(
                 record=team,
@@ -73,7 +75,7 @@ def teams_router(ctx: ServerContext) -> APIRouter:
                 latest=max(await chats(team, _CARD_CHATS), key=lambda chat: chat.updated_at, default=None),
                 home=main.get(team.id),
             )
-            for team in await store.list_teams()
+            for team in teams
         ]
 
     @router.post("/teams", status_code=201)
