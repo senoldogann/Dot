@@ -424,7 +424,7 @@ TR: dict[str, str] = {
     "Messages to Dot": "Dot'a mesajlar",
     "Messages checked.": "Mesajlar denetlendi.",
     "Keep the Mac awake while it charges": "Şarj olurken Mac'i uyanık tut",
-    "To make a new code, remove a phone or change the hooks: open on the Mac Settings › Phone or Settings › Hooks. They are ways into Dot, which a phone's key cannot open.": "Yeni kod oluşturmak, bir telefonu kaldırmak ya da kancaları değiştirmek için Mac'te Ayarlar › Telefon'u veya Ayarlar › Kancalar'ı aç. Bunlar Dot'a giriş yollarıdır ve bir telefonun anahtarı bunları açamaz.",
+    "To make a new code, remove a phone or change the hooks: open on the Mac Settings › Devices or Settings › Hooks. They are ways into Dot, which a phone's key cannot open.": "Yeni kod oluşturmak, bir telefonu kaldırmak ya da kancaları değiştirmek için Mac'te Ayarlar › Cihazlar'u veya Ayarlar › Kancalar'ı aç. Bunlar Dot'a giriş yollarıdır ve bir telefonun anahtarı bunları açamaz.",
     "web search engine order key": "web arama motor sıra anahtar",
     "Asked in this order": "Bu sırayla sorulur",
     "Dot asks the next engine when one fails or finds nothing.": "Biri başarısız olursa ya da bir şey bulamazsa Dot sıradaki motora sorar.",
@@ -495,7 +495,7 @@ TR: dict[str, str] = {
     "Settings › Snapshots": "Ayarlar › Ekran görüntüleri",
     "Settings › Speed": "Ayarlar › Hız",
     "Settings › Open source licences": "Ayarlar › Açık kaynak lisansları",
-    "Settings › Phone": "Ayarlar › Telefon",
+    "Settings › Devices": "Ayarlar › Cihazlar",
     # Items 2205-2207: the safety switches and Dot.app's own settings on the phone.
     "Safety": "Güvenlik",
     "Switch these on here. Switching one off is done on your Mac, so a lost phone cannot loosen them.": "Bunları buradan açabilirsin. Kapatmak yalnızca Mac'inde yapılır; böylece kaybolan bir telefon onları gevşetemez.",
@@ -828,7 +828,7 @@ TR: dict[str, str] = {
     "Not sent: the task had ended": "Gönderilmedi: görev bitmişti",
     "Offline": "Çevrimdışı",
     "Offline · saved %@": "Çevrimdışı · %@ kaydedildi",
-    "On your Mac, open Dot › Settings › Phone and make a sign-in code.": "Mac'inde Dot › Ayarlar › Telefon'u aç ve bir giriş kodu oluştur.",
+    "On your Mac, open Dot › Settings › Devices and make a sign-in code.": "Mac'inde Dot › Ayarlar › Cihazlar'u aç ve bir giriş kodu oluştur.",
     "On: words appear as Dot writes them. Off: an answer appears once it is whole.": "Açık: sözcükler Dot yazdıkça görünür. Kapalı: yanıt tamamlanınca bir kerede görünür.",
     "Pair": "Eşleştir",
     "Pair with your Mac": "Mac'inle eşleştir",
@@ -1176,7 +1176,7 @@ TR: dict[str, str] = {
     "Dot waits for your sign-in. Continue it here.": "Dot girişini bekliyor. Buradan devam et.",
     "Sign in to %@ here. Your Mac keeps the sign-in; this phone keeps nothing of it.": "%@ hesabına buradan giriş yap. Girişi Mac'in saklar; bu telefon ondan hiçbir şey saklamaz.",
     "Its sign-in ran out. Authorize Dot again to use it.": "Girişin süresi doldu. Kullanmak için Dot'u yeniden yetkilendir.",
-    "Point the camera at the code in Dot › Settings › Phone on your Mac.": "Kamerayı Mac'indeki Dot › Ayarlar › Telefon'daki koda tut.",
+    "Point the camera at the code in Dot › Settings › Devices on your Mac.": "Kamerayı Mac'indeki Dot › Ayarlar › Cihazlar'daki koda tut.",
     "Pre-approved": "Önceden onaylı",
     "Proof of key": "Anahtar kanıtı",
     "Proposed": "Önerilen",
@@ -1216,7 +1216,7 @@ TR: dict[str, str] = {
     "Tell me when": "Şu durumlarda haber ver",
     "Text": "Metin",
     "Text size": "Metin boyutu",
-    "That code is not your Mac's address. Scan the code under Settings › Phone on the Mac.": "Bu kod Mac'inin adresi değil. Mac'te Ayarlar › Telefon altındaki kodu tara.",
+    "That code is not your Mac's address. Scan the code under Settings › Devices on the Mac.": "Bu kod Mac'inin adresi değil. Mac'te Ayarlar › Cihazlar altındaki kodu tara.",
     "That did not work: %@": "Bu olmadı: %@",
     "The Mac": "Mac",
     "The Mac answers but Dot does not. Start Dot on the Mac.": "Mac yanıt veriyor ama Dot vermiyor. Mac'te Dot'u başlat.",
@@ -1236,7 +1236,7 @@ TR: dict[str, str] = {
     "Time limit": "Süre sınırı",
     "Timestamps": "Saat biçimi",
     "To add a rule that allows, move or switch rules: open on the Mac Settings › Rules. A phone may add a rule that asks or hands to you on the web page.": "İzin veren bir kural eklemek, kuralları taşımak ya da açıp kapatmak için Mac'te Ayarlar › Kurallar'ı aç. Telefon, soran ya da sana bırakan bir kuralı web sayfasında ekleyebilir.",
-    "To make a new code or remove a phone: open on the Mac Settings › Phone. A phone's key cannot do either.": "Yeni kod oluşturmak ya da bir telefonu kaldırmak için Mac'te Ayarlar › Telefon'u aç. Bir telefonun anahtarı ikisini de yapamaz.",
+    "To make a new code or remove a phone: open on the Mac Settings › Devices. A phone's key cannot do either.": "Yeni kod oluşturmak ya da bir telefonu kaldırmak için Mac'te Ayarlar › Cihazlar'u aç. Bir telefonun anahtarı ikisini de yapamaz.",
     "Today": "Bugün",
     "Word pieces read and written by every model call, as the Mac counts them.": "Her model çağrısının okuduğu ve yazdığı sözcük parçaları, Mac'in saydığı gibi.",
     "Turkish": "Türkçe",
@@ -1271,22 +1271,22 @@ TR: dict[str, str] = {
     "up to %lld lines": "en çok %lld satır",
     "usage word pieces tokens days": "kullanım sözcük parçası token günler",
     "👎 on a working task reaches it, ✋ holds it until you write, 📌 keeps a note. Which reaction does what is set on the Mac.": "Çalışan bir göreve 👎 ona ulaşır, ✋ sen yazana kadar bekletir, 📌 bir not tutar. Hangi tepkinin ne yaptığı Mac'te ayarlanır.",
-    "%@ is not a Tailscale address. It ends in .ts.net; Settings › Phone on the Mac shows it.": "%@ bir Tailscale adresi değil. Adres .ts.net ile biter; Mac'te Ayarlar › Telefon gösterir.",
+    "%@ is not a Tailscale address. It ends in .ts.net; Settings › Devices on the Mac shows it.": "%@ bir Tailscale adresi değil. Adres .ts.net ile biter; Mac'te Ayarlar › Cihazlar gösterir.",
     "7KQ2-M9XD": "7KQ2-M9XD",
     "8 letters and digits, good for 10 minutes and once.": "8 harf ve rakam; 10 dakika ve bir kez geçerli.",
     "Code %@-%@": "Kod %@-%@",
-    "Dot Next talks to Dot on your Mac over Tailscale. On the Mac, open Dot › Settings › Phone and show a code.": "Dot Next, Mac'indeki Dot ile Tailscale üzerinden konuşur. Mac'te Dot › Ayarlar › Telefon'u aç ve bir kod göster.",
+    "Dot Next talks to Dot on your Mac over Tailscale. On the Mac, open Dot › Settings › Devices and show a code.": "Dot Next, Mac'indeki Dot ile Tailscale üzerinden konuşur. Mac'te Dot › Ayarlar › Cihazlar'u aç ve bir kod göster.",
     "Enter the code": "Kodu gir",
     "Open Tailscale": "Tailscale'i aç",
     "Pair this phone with another Mac?": "Bu telefon başka bir Mac ile eşleştirilsin mi?",
     "Pair with this Mac": "Bu Mac ile eşleştir",
     "Pairing…": "Eşleştiriliyor…",
     "Scan the code on your Mac": "Mac'indeki kodu tara",
-    "Settings › Phone on the Mac shows it; it ends in .ts.net.": "Mac'te Ayarlar › Telefon gösterir; .ts.net ile biter.",
-    "That code is wrong, used or out of date. Show a new one on your Mac: Settings › Phone.": "Bu kod yanlış, kullanılmış ya da süresi geçmiş. Mac'inde yenisini göster: Ayarlar › Telefon.",
+    "Settings › Devices on the Mac shows it; it ends in .ts.net.": "Mac'te Ayarlar › Cihazlar gösterir; .ts.net ile biter.",
+    "That code is wrong, used or out of date. Show a new one on your Mac: Settings › Devices.": "Bu kod yanlış, kullanılmış ya da süresi geçmiş. Mac'inde yenisini göster: Ayarlar › Cihazlar.",
     "The address must start with https://, or have no prefix at all.": "Adres https:// ile başlamalı ya da hiç önek olmamalı.",
     "This phone forgets its key for the Mac it is paired with; then one tap pairs it with the Mac of the link.": "Bu telefon eşleştiği Mac'in anahtarını unutur; sonra tek dokunuş onu bağlantıdaki Mac ile eşleştirir.",
-    "Your Mac pairs no more phones. Remove one on the Mac in Settings › Phone, then try again.": "Mac'in daha fazla telefon eşleştirmiyor. Mac'te Ayarlar › Telefon'dan birini kaldır, sonra yeniden dene.",
+    "Your Mac pairs no more phones. Remove one on the Mac in Settings › Devices, then try again.": "Mac'in daha fazla telefon eşleştirmiyor. Mac'te Ayarlar › Cihazlar'dan birini kaldır, sonra yeniden dene.",
     "Your Mac's address": "Mac'inin adresi",
     "%@ at %@": "%@ saat %@",
     "Every %@ at %@": "Her %@ saat %@",
@@ -2434,7 +2434,7 @@ TR.update(
         "Dot is waiting for you": "Dot sizi bekliyor",
         "Dot asks for approval": "Dot onay istiyor",
         "Made at %@, %@. Confirm with Face ID only if you made it.": "%1$@ adresinde, %2$@ tarihinde yapıldı. Yalnız kendiniz yaptıysanız Face ID ile onaylayın.",
-        "Approve only a device you paired yourself. One you did not: remove it in Settings › Phone on your Mac.": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Telefon'dan kaldırın.",
+        "Approve only a device you paired yourself. One you did not: remove it in Settings › Devices on your Mac.": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Cihazlar'dan kaldırın.",
         "Change how tasks take this iPhone.": "Görevlerin bu iPhone'u nasıl alacağını değiştirin.",
         "Device %@": "Cihaz %@",
         "Let a new device approve payments.": "Yeni bir cihaz ödemeleri onaylasın.",
@@ -2925,3 +2925,21 @@ TR.update(
         "This is what Dot remembers. At the start of a conversation, Dot looks here for what fits. A nightly tidy sets aside exact copies and old expired notes. You can edit anything below or ask Dot to forget it.": "Dot bunları hatırlıyor. Her konuşmanın başında konuyla ilgili notlara bakıyor. Gece, birebir kopyaları ve süresi çoktan dolmuş notları ayırıyor. Aşağıdaki notları düzenleyebilir veya Dot’tan unutmasını isteyebilirsiniz.",
     }
 )
+
+TR["Manages pairing and device access."] = "Eşleştirmeyi ve cihaz erişimini yönetir."
+
+TR["Last connected"] = "Son bağlantı"
+
+TR["This iPhone"] = "Bu iPhone"
+
+TR["To see or remove paired phones, open Settings › Devices on your Mac."] = "Eşleşen telefonları görmek veya kaldırmak için Mac’inizde Ayarlar › Cihazlar’ı açın."
+
+TR["Phone access"] = "Telefon erişimi"
+
+TR["Can use Dot when connected. Only the Mac manages paired phones."] = "Bağlıyken Dot’u kullanabilir. Eşleşen telefonları yalnızca Mac yönetir."
+
+TR["Disconnect this iPhone"] = "Bu iPhone’un bağlantısını kes"
+
+TR["Disconnect this iPhone? Pair again with a new code. To revoke its access, remove it on your Mac."] = "Bu iPhone’un bağlantısı kesilsin mi? Yeni bir kodla tekrar eşleştirin. Erişimini iptal etmek için Mac’inizde kaldırın."
+
+TR["Unknown"] = "Bilinmiyor"

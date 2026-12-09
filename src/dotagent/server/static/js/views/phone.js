@@ -1,4 +1,4 @@
-// Settings › Phone (items 267, 271, 421 and 565): a guide to Dot on a phone through Tailscale, a step at a time. The card
+// Settings › Devices (items 267, 271, 421 and 565): a guide to Dot on a phone through Tailscale, a step at a time. The card
 // at the head says whether the phone reaches Dot, with the three steps on this Mac, each saying where it stands and
 // offering what does it (Tailscale from the App Store or opened to sign in, Dot served to the tailnet, the daemon started
 // again to take its name), and the switch that keeps the Mac awake. Under it the phone's own steps, with the QR codes its
@@ -583,9 +583,17 @@ export function mount(root, ctx) {
     icon("info"),
     el("span", null, t("views.phone.aPhoneThatSignedIn")),
   );
+  const mac = setSection({
+    title: t("views.phone.thisMac"),
+    body: setCard(setRow({
+      title: t("views.phone.macHostsDot"),
+      lead: t("views.phone.macManagesDevices"),
+      control: t("views.phone.connected"),
+    })),
+  });
   const paired = setSection({
     title: t("views.phone.pairedPhones"),
-    lead: t("views.phone.eachPhoneThatSignsIn"),
+    lead: t("views.phone.pairedDeviceAccess"),
     body: el("div", { class: "phone-paired" }, setCard(phonesBody), pairedNote),
   });
 
@@ -650,7 +658,7 @@ export function mount(root, ctx) {
   const leaseSlot = el("div", null);
   const paymentsSlot = el("div", null);
   const iphoneSlot = el("div", { class: "set-sections" }, linkSlot, leaseSlot, paymentsSlot);
-  const sections = el("div", { class: "set-sections" }, iphoneSlot, reachSlot, setupSlot, signIn, paired);
+  const sections = el("div", { class: "set-sections" }, iphoneSlot, mac, paired, reachSlot, setupSlot, signIn);
 
   /**
    * Read one card from `path` and draw it in `slot` with `draw`; a read that fails shows its error with Retry in that

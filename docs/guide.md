@@ -57,7 +57,7 @@ You can close the window while Dot works. It keeps going, and the answer waits i
 The iPhone uses the Dot on your Mac through **Tailscale**, a free app that links your own devices privately. The
 iPhone needs iOS 17.5 or later.
 
-1. On the Mac, open **Settings › Phone** and do its three steps in order: install Tailscale (**Get Tailscale**), press
+1. On the Mac, open **Settings › Devices** and do its three steps in order: install Tailscale (**Get Tailscale**), press
    **Set up**, then **Restart Dot**. The page shows what is done and what is left.
 2. On the iPhone, install Tailscale and sign in with the same account.
 3. On the Mac, under **Set up a phone**, choose **Open Dot** and scan the QR code with the iPhone's camera. Safari
@@ -67,12 +67,12 @@ iPhone needs iOS 17.5 or later.
    A code works once, for ten minutes.
 6. Your chats from the Mac are in the list. Open the packing list and ask a follow-up.
 
-- The phone reaches Dot while the Mac is on and awake. **Keep this Mac awake while it charges**, in Settings › Phone,
+- The phone reaches Dot while the Mac is on and awake. **Keep this Mac awake while it charges**, in Settings › Devices,
   helps while it is plugged in; a closed MacBook lid still puts it to sleep.
 - **Dot Next** is an experimental iPhone app (iOS 26 or later). It comes through TestFlight, Apple's app for test
   versions, as **Dot Next Agent**, for people invited to test it. To pair it, press **Show code** on the Mac and scan
   the second QR code beside the code.
-- To remove a phone, use **Settings › Phone**; it is signed out at once.
+- To remove a phone, use **Settings › Devices**; it is signed out at once.
 - [Dot on the phone](phone.md) has every detail, and what to do when a step does not work.
 
 ## Asking for work
@@ -142,7 +142,7 @@ you, and writes down why it would have asked. On a phone, switching it on asks y
 **Dot always waits for your yes before paying, in every mode, Free mode too. No rule turns that off.**
 
 - Your yes is your own proof, not a click: Face ID in Dot Next, or a passkey of your Mac that Dot Next confirmed (a
-  passkey is a sign-in your devices keep for you). Set it up in **Settings › Phone**, under **Approving payments**.
+  passkey is a sign-in your devices keep for you). Set it up in **Settings › Devices**, under **Approving payments**.
 - If nobody answers, the payment does not happen.
 
 ### Tasks started by voice
@@ -234,7 +234,7 @@ chat stays as it was, and what is waiting in it (an approval, a queued message) 
 - **The chat:** the answer, its steps, and **What the task changed**.
 - **No model:** a **Set up a model** card on the home screen says what is missing; fix it in **Settings › AI services**, or
   choose a model in the message box.
-- **The phone cannot reach Dot:** **Settings › Phone** shows what is left. The Mac must be awake, and Tailscale signed
+- **The phone cannot reach Dot:** **Settings › Devices** shows what is left. The Mac must be awake, and Tailscale signed
   in on both.
 - **A routine did not run:** its row in **Routines** says when it ran last and why it skipped.
 - **Something else:** **Settings › System** has health checks and **Restart Dot**; **Settings › Diagnostics** has Dot's
