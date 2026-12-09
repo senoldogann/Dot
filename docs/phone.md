@@ -288,8 +288,8 @@ check from the simulator with no Google key. The same by hand:
    on the owner on the home: the Mac has no push setting per bot; the bot and group profiles share a layout,
    `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
    name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), Chats (Start fresh and Chats,
-   at the top, items 2730 and 2983: the profile lists no chat of its own, every chat is behind its Chats row, the same list as the
-   Chats button's sheet), the notices,
+   at the top, items 2730 and 2983: every chat is behind its Chats row, the same list as the Chats button's sheet;
+   a bot's profile also shows its five newest chats, item 3004), the notices,
    Library and Computer, Configure and Notifications, in that order, with the
    same rows, then what is one's alone (Dot's Mac); a group's Library is its latest chat's,
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Set up the group holds Bots (each opening its own profile),
