@@ -59,11 +59,13 @@ MAP_NAME: str = "browser-impact-map.json"
 # A change to one of these is seen by every test, or decides how the tests run, or how the map is made.
 GLOBAL: frozenset[str] = frozenset(
     {
+        ".github/actions/prepare/action.yml",
         ".python-version",
         "pyproject.toml",
         "scripts/browser_affected.py",
         "scripts/browser_local.py",
         "scripts/quarantine.py",
+        "scripts/test_impact.py",
         "tests/impact_plugin.py",
         "tests/quarantine.toml",
         "tests/quarantine_plugin.py",
@@ -124,7 +126,8 @@ class Selection:
 
 def is_inert(path: str) -> bool:
     """Whether a change to ``path`` can reach no browser test, unless one names it."""
-    if path in BUNDLE_FILES:
+    # A file the daemon loads (a built-in skill's SKILL.md, a page under src/) is no prose, whatever its suffix.
+    if path in BUNDLE_FILES or path.startswith("src/"):
         return False
     return path in INERT_FILES or path.startswith(INERT_FOLDERS) or path.endswith(INERT_SUFFIXES)
 

@@ -69,6 +69,7 @@ Usage: uv run python scripts/merge_pr.py <number> <rebase|squash>
 Exit 0: merged. Exit 2: brought up to main, run it again once its checks pass. Exit 1: it cannot be merged as it stands.
 """
 
+import fcntl
 import importlib.util
 import json
 import subprocess
@@ -348,11 +349,15 @@ def _checkout(head: str) -> Path:
 
 def _browser_check(head: str, changed: list[str]) -> None:
     """Run the browser tests ``changed`` can break, on this Mac, against the pull request's head (item 3040); a failure
-    refuses the merge. One merge at a time: they share the worktree."""
-    try:
-        result = browser_local.run_selected(_checkout(head), changed)
-    except (browser_local.StepFailed, RuntimeError) as failed:
-        raise MergeRefused(f"the browser tests could not run: {failed}") from failed
+    refuses the merge. Merges share the worktree, so each holds an exclusive lock on a file in the git directory from
+    the checkout to the end of its tests: a second merge waits instead of swapping the files under the first's run."""
+    common: Path = Path(_run(["git", "rev-parse", "--git-common-dir"]).strip()).resolve()
+    with (common / f"{WORKTREE}.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            result = browser_local.run_selected(_checkout(head), changed)
+        except (browser_local.StepFailed, RuntimeError) as failed:
+            raise MergeRefused(f"the browser tests could not run: {failed}") from failed
     if result is None:
         return
     print(browser_local.summary(result))
