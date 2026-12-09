@@ -103,6 +103,8 @@ async def _daemon(
     config: AppConfig = eval_config(load_default_config())
     embedding: AppConfig = config.model_copy(
         update={
+            # Developer mode on (item 3020): the test reads the panel's Facts and cost, which the mode hides.
+            "assistant": config.assistant.model_copy(update={"developer_mode": True}),
             "memory": config.memory.model_copy(update={"embed_enabled": True, "embed_provider": "ollama"}),
             "providers": config.providers.model_copy(
                 update={

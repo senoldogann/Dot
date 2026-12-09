@@ -171,6 +171,8 @@ async def test_a_run_whose_embeddings_fail_finds_its_notes_and_skills_by_their_w
         ollama: OllamaConfig = base.providers.ollama.model_copy(update={"base_url": ollama_url})
         config: AppConfig = base.model_copy(
             update={
+                # Developer mode on (item 3020): the test reads the panel's Facts and cost, which the mode hides.
+                "assistant": base.assistant.model_copy(update={"developer_mode": True}),
                 "providers": base.providers.model_copy(update={"ollama": ollama}),
                 "memory": base.memory.model_copy(update={"embed_enabled": True}),
                 # Fewer listed than offered, so the skills are picked by meaning.
