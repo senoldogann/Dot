@@ -21,7 +21,7 @@ export function isExperimentalConnector(service) {
 }
 
 const EXPERIMENTAL_TOOLS = new Set([
-  "add_proof", "browser_extension_load", "mcp_resource", "search_flights", "show_cards",
+  "add_proof", "browser_extension_load", "generate_image", "mcp_resource", "search_flights", "show_cards",
 ]);
 
 /** Whether the tool belongs to a feature still unproven in docs/maturity.md. @param {string} tool */

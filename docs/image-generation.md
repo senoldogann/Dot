@@ -1,5 +1,7 @@
 # Making pictures
 
+**Experimental (Deneysel).** See [Maturity](maturity.md).
+
 Dot makes a picture with the tool `generate_image` (item 1969, in the tool group `images`): a logo, a diagram, a social
 card, a cover, an icon, a simple illustration, a chart, or a photo-like image. The PNG is saved in the run's workspace
 at the path the run gives, and it shows in the conversation where it was made, at the conversation's width; a press

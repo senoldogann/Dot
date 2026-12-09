@@ -403,6 +403,19 @@ def test_the_captcha_skill_carries_the_drag_puzzle_and_the_no_asking_rule() -> N
         assert phrase in skill.body
 
 
+def test_the_deep_os_skill_maps_the_macs_personal_data_with_an_approval_class_each() -> None:
+    # Issue #1959 finding F16 (item 3049): Reminders, Notes, Contacts, Messages history, Shortcuts and
+    # Spotlight had no recipe in the skill, so a run reached for the UI instead of the command.
+    path: Path = BUILTIN_SKILLS / "deep-os" / "SKILL.md"
+    skill: Skill = parse_skill(path, path.read_text(encoding="utf-8"), BUILTIN_SOURCE)
+    assert skill.name == "deep-os"
+    for phrase in ("Reminders", "Notes", "Contacts", "Messages", "Shortcuts", "Spotlight", "mdfind"):
+        assert phrase in skill.body
+    # Every recipe says whether it only reads or also writes, so the run knows what waits for the owner's word.
+    assert "Read" in skill.body
+    assert "Write" in skill.body
+
+
 def test_the_skill_tool_puts_dots_own_python_where_a_skill_names_it(tmp_path: Path) -> None:
     skill: Skill = Skill(
         name="excel",

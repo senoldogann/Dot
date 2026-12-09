@@ -1,6 +1,6 @@
 """What one agent knows of the others (item 890, the owner's ask of 2026-10-31: "the agents should see each other, know
 of each other and be able to read each other's chats"; "go and help the agent of the engineer team" should be
-understood). The tools of the group ``office``, which read but for ``send_to_chat``:
+understood). The tools of the group ``chats``, which read but for ``send_to_chat``:
 
 - ``agents_now``: Dot and every agent, each with its role, its teams and what it does now (working on a goal, waiting
   for the owner, free), so a run knows whom a name or a team means.

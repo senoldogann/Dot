@@ -47,6 +47,25 @@ with its answer, and it does not depend on where a window is. Reach for the UI o
 | Mail and calendars | `mail_search`, `mail_read`, `calendar_events` before AppleScript. |
 | Dot itself | `dotx service status`; restart with `dotx service restart --when-idle` (never twice in a row), and only when idle. |
 
+## The Mac's own data
+
+The owner asks for what their Mac already holds: Reminders, Notes, Contacts, Messages, Shortcuts and Spotlight.
+Each recipe says whether it only reads or also writes: a Read recipe only looks; a Write recipe changes the
+owner's things or runs something of theirs: say in your reply what it did. The run's policy decides whether it
+asks first (ask mode does; yolo and free mode go on), as for any other step.
+
+| What the owner asks | The fast path | Class |
+| --- | --- | --- |
+| Reminders still open | `osascript -e 'tell application "Reminders" to get name of every reminder whose completed is false'`; one list's with `of list "Name"`. | Read |
+| A new reminder | `osascript -e 'tell application "Reminders" to make new reminder with properties {name:"Call Anna"}'`; a due date goes in `due date`. | Write |
+| Notes | `osascript -e 'tell application "Notes" to get name of every note'`; read one with `get body of note "Name"`. | Read |
+| A new note | `osascript -e 'tell application "Notes" to make new note with properties {name:"Title", body:"text"}'`. | Write |
+| Contacts | `osascript -e 'tell application "Contacts" to get name of every person'`; one person's mail with `get value of every email of person "Anna"`. (Dot's `vault_contacts` is the saved form details, not this address book.) | Read |
+| A new contact | `osascript -e 'tell application "Contacts" to make new person with properties {first name:"Anna", last name:"Yılmaz"}'`. | Write |
+| Messages history | Read-only from its database: `sqlite3 ~/Library/Messages/chat.db 'select text from message where text is not null order by date desc limit 5;'`. It needs the same Full Disk Access `code_fetch` does; a permission prompt is the owner's to answer. Never write to it, delete from it or send from it. | Read |
+| Shortcuts | `shortcuts list` names them; `shortcuts run "Name"` runs one. | Read to list, Write to run |
+| Spotlight, and pictures | `mdfind "words"`; `mdfind -onlyin ~/Documents "plan"`; pictures with `mdfind -onlyin ~/Pictures 'kMDItemKind == "Image"'`. | Read |
+
 ## Before a destructive command
 
 Emptying the trash, `killall`, `shutdown`, `restart`, erasing a disk and changing a login item are irreversible or

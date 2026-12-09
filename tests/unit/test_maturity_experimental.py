@@ -56,6 +56,10 @@ EXPERIMENTAL: dict[str, Place] = {
     "Charts and product cards (`show_cards`, items 1967 and 2123)": Place(
         "docs/phone.md", "src/dotagent/server/static/js/chatcardchart.js"
     ),
+    "Talk to Dot (item 2652)": Place("docs/voice.md", "src/dotagent/server/static/js/views/system.js"),
+    "Making pictures (`generate_image`, item 1969)": Place(
+        "docs/image-generation.md", "src/dotagent/server/static/js/tools.js"
+    ),
     "Command schedules (item 2323)": Place(
         "docs/memory-and-schedules.md", "src/dotagent/server/static/js/views/schedules.js"
     ),

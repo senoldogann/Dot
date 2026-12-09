@@ -132,7 +132,7 @@ async def _call(runtime: Runtime, run: RunRecord, agent_id: str | None, name: st
 
 async def test_an_agent_sees_the_others_and_reads_one_s_chat_tainted_as_that_chat_was(runtime: Runtime) -> None:
     assert {AGENTS_NOW_TOOL, READ_AGENT_CHAT_TOOL} <= set(AGENT_CORE_TOOLS)
-    assert group_of(AGENTS_NOW_TOOL) == group_of(READ_AGENT_CHAT_TOOL) == "office"
+    assert group_of(AGENTS_NOW_TOOL) == group_of(READ_AGENT_CHAT_TOOL) == "chats"
     engineer: AgentRecord = await _agent(runtime, "Engineer", "Fixes the app's bugs")
     writer: AgentRecord = await _agent(runtime, "Writer", "Writes the release notes")
     await runtime.store.create_team("Engineer team", "Builds the app", [engineer.id], None)
@@ -202,7 +202,7 @@ async def test_a_run_finds_the_chats_by_their_titles_and_reads_one_by_its_id(run
     their titles, each saying whose it is and where it stands; a title made of a goal that came of a page or a mail is
     fenced and marks the reader untrusted. read_chat reads one by its id as read_agent_chat reads an agent's."""
     assert {CHATS_TOOL, READ_CHAT_TOOL} <= set(AGENT_CORE_TOOLS)
-    assert group_of(CHATS_TOOL) == group_of(READ_CHAT_TOOL) == "office"
+    assert group_of(CHATS_TOOL) == group_of(READ_CHAT_TOOL) == "chats"
     planner: AgentRecord = await _agent(runtime, "Planner", "Plans the launch")
     launch: RunRecord = await _run(runtime, planner, "Plan the Gistsmith launch week", tainted=True)
     await runtime.store.set_run_status(launch.id, "running")
