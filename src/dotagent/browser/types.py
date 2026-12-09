@@ -256,6 +256,9 @@ class ScriptRun(FrozenModel):
     # The requests other than reads (not GET, HEAD or OPTIONS) the page sent while the script ran and the page settled
     # after it, as method, host and path, each with how many times (item 741): what a script may have sent away.
     sent: tuple[str, ...] = ()
+    # The presses on a control that pays the guard stopped in the chat's tabs while the script ran and the page settled
+    # (item 2976): this script's, or a timer's or listener's an earlier one left behind. None of them paid.
+    stopped_presses: int = 0
 
 
 class TextWait(FrozenModel):

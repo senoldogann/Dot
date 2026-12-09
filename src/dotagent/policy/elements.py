@@ -32,7 +32,7 @@ _SENTENCE_START: str = r"(?:^\s*|\n[^\S\n]*|[.!?·•|:—–]\s+|\s-\s+)"
 # A call to pay. The control that takes the money is the one that counts, so a way to the payment page ("Checkout",
 # "Proceed to checkout", "Continue to payment") stays a plain click: the run fills the order and the button that pays
 # ("Place order", "Pay €19.90", "Complete checkout") is the one handed to the owner.
-_FINANCIAL_ACTION: re.Pattern[str] = re.compile(
+FINANCIAL_ACTION: re.Pattern[str] = re.compile(
     r"(?i)\b(?:buy now|buy it now|purchase|place (?:your |my |the |a )?(?:order|bid)"
     r"|(?:complete|confirm|submit|finish) (?:your |my |the )?(?:order|purchase|payment|booking|checkout|bid)"
     r"|order now|pay now|pay with|(?:continue|proceed|go) to pay|make (?:a )?payment|submit payment|bid now|donate"
@@ -48,7 +48,7 @@ _FINANCIAL_ACTION: re.Pattern[str] = re.compile(
 )
 # A verb that offers something for the amount of money its label names: "Rent HD $3.99", "Subscribe for €4.99/month",
 # "Upgrade · 99 TL". Without an amount, "Subscribe" stays a follow.
-_PRICED_ACTION: re.Pattern[str] = re.compile(
+PRICED_ACTION: re.Pattern[str] = re.compile(
     rf"(?i){_SENTENCE_START}(?:rent|subscribe|upgrade|renew|unlock|tilaa|vuokraa)\b"
 )
 # "Order", "Book" or "Reserve" with an amount in the text is an offer too ("Book 2 tickets · $40", "Reserve for 2
@@ -60,7 +60,7 @@ _BOOKING: re.Pattern[str] = re.compile(rf"(?i){_SENTENCE_START}(?:order|book|res
 # can be the start of a price. Only those shapes are left out, so a label nobody foresaw errs towards the hand-off: a
 # number or a colon after the word may start the price ("Book 1500 TL", "Book: $199"), and a row of past orders that
 # shows its number without "#" hands the click off too.
-_BOOKING_LABEL: re.Pattern[str] = re.compile(
+BOOKING_LABEL: re.Pattern[str] = re.compile(
     rf"(?i){_SENTENCE_START}(?:order|book|reserve)\b"
     r"(?!\s*#|\s+(?:summary|history|details|status|number|total|price)\b)"
 )
@@ -126,9 +126,9 @@ def looks_like_key(text: str) -> bool:
 
 
 def _pays(text: str, booking: re.Pattern[str]) -> bool:
-    if _FINANCIAL_ACTION.search(text) is not None:
+    if FINANCIAL_ACTION.search(text) is not None:
         return True
-    offers: bool = _PRICED_ACTION.search(text) is not None or booking.search(text) is not None
+    offers: bool = PRICED_ACTION.search(text) is not None or booking.search(text) is not None
     return offers and bool(find_amounts(text))
 
 
@@ -142,7 +142,7 @@ def asks_to_pay(text: str) -> bool:
 def label_asks_to_pay(label: str) -> bool:
     """Whether a control's label is a call to pay, as :func:`asks_to_pay` judges a dialog, except that a label shaped
     as a record ("Order 4521 · $45.00 · Delivered") is none."""
-    return _pays(label, _BOOKING_LABEL)
+    return _pays(label, BOOKING_LABEL)
 
 
 def typing_reasons(element: Element | None, text: str | None) -> list[str]:
