@@ -18,7 +18,7 @@ Proven by a real run on the owner's Mac, each with its date and evidence in the 
 web UI, schedules, watcher checks, the watchers of mail and calendar, Dot's own initiative, helpers
 and teams of agents, the pre-push review, runs on the Claude plan, OpenCode Go, the Anthropic API and Antigravity, shell
 and files, terminal sessions, Dot's Chrome and its vault logins, web search, mail and calendar, memory, the Mac's
-desktop, `code_run`, `watch_video`, notices over iMessage, paper trading, the morning brief, the evening check-in,
+desktop, `code_run`, `watch_video`, notices over iMessage, the morning brief, the evening check-in,
 dollar estimates, and the iPhone's calendar read through Dot Next.
 
 **Experimental (Deneysel):** Dot driving the iPhone (`phone_*` over WebDriverAgent), the iPhone
@@ -27,7 +27,7 @@ every row below that says unproven: proof checks, custom providers, flight searc
 (Google Ads, Analytics 4 and Search Console, Canva, Higgsfield, Datadog, Plaid, Railway, Otter.ai, Ahrefs), `mcp_resource`,
 loading a browser extension, Safari read and act, the Cua background driver, objectives, the continuing-work ledger,
 webhook routines, command schedules and the schedule pre-check, and charts and product cards.
-Proven but with gaps a row names: live trading, the watchers' GitHub kind and
+Proven but with gaps a row names: the watchers' GitHub kind and
 run action, the iPhone's location.
 
 **The limit is 30 days** (`.github/workflows/maturity.yml`, daily, never in the gate). A row that lapses is proven again
@@ -62,7 +62,6 @@ content of a run is copied here, only counts and dates.
 | Python with Dot's tools (`code_run`) | 2026-11-25 | 1 successful call | One call is thin proof |
 | Videos (`watch_video`) | 2026-11-23 | 1 successful call | One call is thin proof |
 | Notices to the owner over iMessage | 2026-11-25 | 20 notices sent, the newest on 2026-11-25 | Messages the owner sends to Dot over iMessage are not in this record |
-| Trading (paper) | 2026-11-21 | Paper trading days recorded daily to 2026-11-21 | Live trading is unproven |
 | Morning brief | 2026-11-09 | Its schedule's last firing ended done | Switched off by the owner since |
 | Evening check-in | 2026-11-08 | Its schedule's last firing ended done | Switched off by the owner since |
 | The owner's iPhone (`phone_*` tools) | unproven | Only `phone_status` answered (2026-11-24); notices since say WebDriverAgent cannot be reached | **Experimental.** No tap, type or screen of the phone on record |

@@ -1,8 +1,7 @@
 """Dot's chart palette (item 2116) is one palette on the phone and the web (item 2028): DotNext's `ChartPalette.swift`
 holds the same `--chart-*` tokens, light and dark, as the web's `themes.css`.
 
-The web tokens arrive with item 2116 (pull request #1318). Until it merges, `themes.css` defines none and `_ITEM_2116`
-(that pull request's values) is what both are held to; once it merges, `themes.css` is read and must match too."""
+`themes.css` defines the tokens (item 2116, pull request #1318) and both sides are held to `_ITEM_2116`."""
 
 import re
 from pathlib import Path
@@ -49,6 +48,6 @@ def test_the_phones_chart_palette_is_item_2116s() -> None:
     assert _tones(_SWIFT_TONE, _SWIFT.read_text(encoding="utf-8")) == _ITEM_2116
 
 
-def test_the_webs_chart_tokens_once_defined_are_the_phones() -> None:
+def test_the_webs_chart_tokens_are_the_phones() -> None:
     web: Tones = _tones(_CSS_TOKEN, _THEMES.read_text(encoding="utf-8"))
-    assert web in ({}, _ITEM_2116), "themes.css's --chart-* tokens and ChartPalette.swift must stay identical"
+    assert web == _ITEM_2116, "themes.css's --chart-* tokens and ChartPalette.swift must stay identical"
