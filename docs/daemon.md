@@ -681,8 +681,8 @@ stopped", item 2719). That row, while it shows, is drawn as a developer tool dra
 while it works, amber while it waits for you, a check in the text's ink when it is done, item 839, red when it
 failed), the job as the title (an agent's run is named by the agent first, "Scout", any other is numbered "Helper
 1" for a screen reader only; the goal's paths are cut to their last two parts, "…/housestory/brief.md", item 669), under
-it in one quiet line what it does now in the words of the line over the composer ("Running swift test", "Reading
-README.md", "List folder: shelf-3"; item 1331) and, once it ended, the start of its answer as the result (item 245),
+it in one quiet line what it does now ("Running swift test", "Reading README.md", "List folder: shelf-3"; item 1331;
+the line over the composer says "Working…" for a command instead, item 3034) and, once it ended, the start of its answer as the result (item 245),
 its state in a word beside the time it has taken ("Running 8m 15s": the word in blue while it works, amber while it
 waits, red when it failed; the time counts on every second), the way to its own page (under the pointer, where there
 is one; on a touch screen, on an open row, item 1281) and a chevron that opens its steps. In a group the rows share one

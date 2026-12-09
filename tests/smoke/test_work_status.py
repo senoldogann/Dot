@@ -1,8 +1,8 @@
 """The work told in one line (item 663). With Settings › Interface › Work in a chat on "What it is doing", a run's steps
 and thoughts are out of the conversation, and one line under it says what the run does now, in the words of its
-latest event ("Running a command…" while a command runs); pressed, it shows the steps again, and once the run is over it
-offers them. With the default, every step shows and the line does not. Measured in Chrome on a real run of a scripted
-model whose command takes a few seconds."""
+latest event ("Working…" while a command runs without its own summary); pressed, it shows the steps again, and once
+the run is over it offers them. With the default, every step shows and the line does not. Measured in Chrome on a real
+run of a scripted model whose command takes a few seconds."""
 
 # Test-change: The phone uses Hide steps and shows single calls directly in a visible work log.
 # Test-change: The line says its words as Dot Next's does (item 2662): a state that waits on the owner or on a stop is
@@ -43,7 +43,6 @@ _TURNS: tuple[ScriptedTurn, ...] = (
     ScriptedTurn(text="Listing it now.", calls=(ScriptedCall(tool="shell", arguments={"command": "sleep 6"}),)),
     ScriptedTurn(text="", calls=(ScriptedCall(tool=FINISH_TOOL, arguments={"answer": "Done.", "success": True}),)),
 )
-# The words the line has for the command, with the command it runs (item 1091).
 # What the step said it does next, which the line says while its command runs (item 1131).
 _TOLD_WORDS: str = r"^Listing it now…$"
 
@@ -512,7 +511,7 @@ async def test_messages_only_tells_the_calls_as_dots_messages_and_the_line_says_
     own_home: Path, tmp_path: Path
 ) -> None:
     """Item 1976 and the owner's word of 2026-11-27: with "Messages only" a call is no message of its own; the one live
-    line says what the run does ("Running sleep 6…") and how long it has worked; with "What it is doing" no time
+    line says that it is working and how long it has worked; with "What it is doing" no time
     shows."""
     async with _served(own_home, _SILENT_TURNS) as (manager, address, port):
         run: RunRecord = await _start(manager)
@@ -523,13 +522,18 @@ async def test_messages_only_tells_the_calls_as_dots_messages_and_the_line_says_
                 await expect(page.locator(".step-run")).to_be_hidden()
                 line: Locator = page.locator(".work-status")
                 await expect(line).to_have_attribute("data-state", "working")
-                await expect(line.locator(".work-status-words")).to_have_text(re.compile(r"^Running "))
+                await expect(line).to_have_attribute("data-kind", "command")
+                await expect(line.locator(".work-status-words")).to_have_text("Working…")
                 await expect(page.locator(".say-narration")).to_have_count(0)
                 await expect(line.locator(".work-status-time")).to_have_text(re.compile(r"^· \d+ s$"))
                 await page.screenshot(path=str(tmp_path / "messages.png"))
                 other: Page = await _open(browser, port, address, run.id, "status", 390)
                 await expect(other.locator(".work-status")).to_have_attribute("data-state", "working")
                 await expect(other.locator(".work-status-time")).to_be_hidden()
+                await expect(other.locator(".work-status")).to_have_attribute("data-kind", "command")
+                await expect(other.locator(".work-status-words")).to_have_text("Working…")
+                await other.locator(".work-status").click()
+                await expect(other.locator(".step-run", has_text="sleep 20").first).to_be_visible()
                 async with asyncio.timeout(60):
                     assert (await manager.wait(run.id)).status == "done"
                 # Over, the answer stands, no line of a call beside it, and the steps are one press away.
@@ -546,7 +550,7 @@ async def test_with_messages_only_the_line_says_the_call_not_the_message_above_i
     own_home: Path, tmp_path: Path, width: int
 ) -> None:
     """Item 2472, after Grok Bot's line under its message: with "Messages only" what the run said on the way stands as
-    its message right above the line, which says the call at hand ("Running sleep 6…") rather than those words again;
+    its message right above the line, which says it is working rather than repeating those words or showing the command;
     with "What it is doing" the message folds away and the line says it (item 1131)."""
     async with _served(own_home, _TURNS) as (manager, address, port):
         async with httpx.AsyncClient(base_url=address, headers={"Authorization": f"Bearer {TOKEN}"}) as api:
@@ -584,7 +588,7 @@ async def test_with_messages_only_the_line_says_the_call_not_the_message_above_i
                 await expect(allow).to_be_visible()
                 await allow.click()
                 await expect(page.locator(".bubble.say.say-progress")).to_have_text("Listing it now.")
-                await expect(line.locator(".work-status-words")).to_have_text("Running sleep 6…")
+                await expect(line.locator(".work-status-words")).to_have_text("Working…")
                 await expect(line.locator(".turn-face .avatar")).to_have_count(1)
                 await page.screenshot(path=str(tmp_path / f"line-under-message-{width}.png"))
                 await expect(other.locator(".work-status-words")).to_have_text(re.compile(_TOLD_WORDS))
@@ -674,11 +678,11 @@ async def test_the_fast_models_words_say_the_work_in_place_of_the_steps_own(own_
             try:
                 page: Page = await _open(browser, port, address, run.id, "messages", width)
                 words: Locator = page.locator(".work-status .work-status-words")
-                await expect(words).to_have_text("Running sleep 20…")
+                await expect(words).to_have_text("Working…")
                 bus = manager._runtime.bus
                 # The fast model's call is the run's side call: no step of the run's own model, so no typing.
                 await bus.emit(run.id, "model_call", _SIDE_CALL, True)
-                await expect(words).to_have_text("Running sleep 20…")
+                await expect(words).to_have_text("Working…")
                 await expect(page.locator(".work-status")).to_have_attribute("data-kind", "command")
                 await bus.emit(
                     run.id, "work_words", {"text": "Gistsmith için kanal araştırıyor", "model": "fast"}, True

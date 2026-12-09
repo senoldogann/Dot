@@ -230,6 +230,17 @@ final class ChatWordsTests: XCTestCase {
         XCTAssertEqual(toolLine(waiting.waitingAway(nil)), toolLine(captionEntry(HelperStep(tool: "desktop_act", target: "Relay Chat", line: "", at: 0))))
     }
 
+    func testCompactWorkLineKeepsTheCommandInTheSteps() {
+        let step = HelperStep(tool: "shell", target: "sleep 20", line: "", at: 0)
+        XCTAssertEqual(
+            workLineWords(.tool(step)),
+            String(localized: "Working", comment: "Status word: a run is at work"))
+        let row: ToolEntry = ToolEntry(
+            id: "t:1", tool: "shell", kind: .command, target: step.target, args: "", output: "",
+            state: .running, images: [], startedAt: 0, endedAt: nil, waitsAwayUpTo: nil)
+        XCTAssertTrue(toolLine(row).contains("sleep 20"))
+    }
+
     /// Item 2002: work handed to a helper is said in plain words with the helper's title, in the phone's language;
     /// never "delegate", "child" or "subagent".
     func testHandedWorkIsSaidInPlainWords() {
