@@ -8,6 +8,8 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Literal
 
+from pydantic import JsonValue
+
 from dotagent.core.logs import get_logger
 from dotagent.core.types import FrozenModel, JsonObject
 from dotagent.store.db import Store
@@ -26,6 +28,10 @@ DAEMON_RESTARTED_EVENT: str = "daemon_restarted"
 DAEMON_READY_EVENT: str = "daemon_ready"
 # The event of a run put in the queue, which names the run it was queued on behalf of.
 RUN_QUEUED_EVENT: str = "run_queued"
+RUN_STARTS: frozenset[str] = frozenset({RUN_QUEUED_EVENT, "run_started"})
+# A daemon's revision notice and a private, store-only snapshot the loop reads on resume.
+THREAD_CHANGED_EVENT: str = "thread_changed"
+LOOP_STATE_EVENT: str = "loop_state"
 # The stored event of Dot itself at each switch of the owner's free mode (item 2627): :class:`FreeModeSwitched`.
 FREE_MODE_SWITCHED_EVENT: str = "free_mode_switched"
 # Where a switch of free mode came from (item 2627). ``phone`` is a paired phone's own key, which the guard checked;
@@ -68,8 +74,10 @@ def free_mode_source(by_phone: bool, origin: str | None, fetch_site: str | None,
 
 def joins_family(family: set[str], event: EventRecord) -> bool:
     """Whether ``event`` announces a run that was queued on behalf of a run of ``family``."""
+    if event.kind != RUN_QUEUED_EVENT:
+        return False
     parent: object = event.data.get(_PARENT_KEY)
-    return event.kind == RUN_QUEUED_EVENT and isinstance(parent, str) and parent in family
+    return isinstance(parent, str) and parent in family
 
 
 class Subscription:
@@ -128,6 +136,31 @@ class FamilySubscription(Subscription):
         return False
 
 
+class ThreadSubscription(FamilySubscription):
+    """The chat's notices and runs, and the runs they started. A new run joins before its first delta arrives.
+
+    An older command can relay a start without a chat id. Let the reader verify that start against the store;
+    unrelated deltas and other events do not get through, even on this compatibility path.
+    """
+
+    def __init__(self, thread_id: str, family: set[str]) -> None:
+        super().__init__(family)
+        self.thread_id: str = thread_id
+
+    def wants(self, event: EventRecord) -> bool:
+        if event.kind == THREAD_CHANGED_EVENT:
+            return event.data.get("thread_id") == self.thread_id
+        if super().wants(event):
+            return True
+        if event.kind not in RUN_STARTS or event.id <= 0 or event.run_id == SYSTEM_RUN_ID:
+            return False
+        chat: JsonValue = event.data.get("thread_id")
+        if chat == self.thread_id:
+            self.family.add(event.run_id)
+            return True
+        return chat is None
+
+
 class EventBus:
     """Connector between the agent loop and everything that watches it."""
 
@@ -152,6 +185,8 @@ class EventBus:
 
     def publish(self, record: EventRecord) -> None:
         """Offer an event the store already holds, or one only shown live, to those who follow it."""
+        if record.kind == LOOP_STATE_EVENT:
+            return
         if record.id > 0 and record.id not in self._told_ids:
             if len(self._told) == _TOLD_KEPT:
                 self._told_ids.discard(self._told.popleft())
@@ -191,6 +226,12 @@ class EventBus:
         """The events of the runs in ``family``, which the caller may grow, and of the runs they queue, which join it
         (:class:`FamilySubscription`)."""
         async with self._listening(FamilySubscription(family)) as subscription:
+            yield subscription
+
+    @asynccontextmanager
+    async def subscribe_thread(self, thread_id: str, family: set[str]) -> AsyncIterator[Subscription]:
+        """Only this chat's notices, runs and their helpers (:class:`ThreadSubscription`)."""
+        async with self._listening(ThreadSubscription(thread_id, family)) as subscription:
             yield subscription
 
     @asynccontextmanager
