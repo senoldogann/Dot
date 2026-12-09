@@ -72,6 +72,9 @@ final class AppModel {
     /// when that chat changed, never when another open chat did (a helper's chat streaming beside the one on screen, a
     /// team's bots at work). The dictionary itself changes only when a chat is opened or closed.
     private(set) var chatSlots: [String: ChatSlot] = [:]
+    private(set) var galleryCache = GalleryCache()
+    @ObservationIgnored private var galleryReads: [String: (id: UUID, cursor: String?, task: Task<SettingsFailure?, Never>)] = [:]
+    @ObservationIgnored private(set) var galleryEpoch = UUID()
     private(set) var outbox: [OutboxItem] = []
     private(set) var accepted: [String: AcceptedMessage] = [:]
     /// The files of the messages this phone sent, by outbox key, drawn in the message's bubble at once while it goes (item
@@ -195,7 +198,13 @@ final class AppModel {
             push?.show(shown)
         }
         let gone: Set<String> = next.goneChats
-        if gone != goneChats { goneChats = gone }
+        if gone != goneChats {
+            for thread in gone.subtracting(goneChats) {
+                galleryCache.remove(thread)
+                galleryReads.removeValue(forKey: thread)?.task.cancel()
+            }
+            goneChats = gone
+        }
         // A chat the Mac says went may have been a bot's home chat: the agents are read again for the one that follows it.
         let told: Set<String> = Set(next.list.deleted.keys)
         if let before = deletedTold, !told.subtracting(before).isEmpty, engine != nil { rereadAgents() }
@@ -216,7 +225,10 @@ final class AppModel {
         if next.workingAt != workingAt { workingAt = next.workingAt }
         if next.startedChats != startedChats { startedChats = next.startedChats }
         if next.refusedDeletes != refusedDeletes { refusedDeletes = next.refusedDeletes }
-        if next.reset != reset { reset = next.reset }
+        if next.reset != reset {
+            if next.reset != nil { clearGallery() }
+            reset = next.reset
+        }
         if next.heard != heard { heard = next.heard }
         if let fresh: DaemonReset = next.reset, !fresh.taken, UserDefaults.standard.double(forKey: Self.rescuedKey) != fresh.at { rescue(fresh) }
     }
@@ -564,6 +576,7 @@ final class AppModel {
         forgetting = true
         defer { forgetting = false }
         push?.disconnect()
+        clearGallery()
         requestedRun = nil
         visiblePushThread = nil
         watching?.cancel()
@@ -1034,6 +1047,43 @@ extension AppModel {
             logger.warning("an attached picture could not be read whole id=\(id, privacy: .public) error=\(String(describing: error), privacy: .public)")
             return nil
         }
+    }
+
+    func reuseGallery(_ thread: String) { galleryCache.touch(thread) }
+
+    func readGallery(_ thread: String, before cursor: String?) async -> SettingsFailure? {
+        guard !goneChats.contains(thread) else { return nil }
+        // A read of the same page is joined; a read of the first page replaces a "Load more" still on its way, whose page
+        // the cache would drop anyway once the first page resets the list.
+        if let waiting = galleryReads[thread] {
+            if waiting.cursor == cursor { return await waiting.task.value }
+            guard cursor == nil else { return nil }
+            waiting.task.cancel()
+        }
+        let reading = UUID()
+        let task = Task { [weak self] () -> SettingsFailure? in
+            guard let self else { return nil }
+            let result = await read { api throws(DaemonRequestError) in try await api.gallery(thread: thread, before: cursor) }
+            guard !Task.isCancelled, galleryReads[thread]?.id == reading else { return nil }
+            galleryReads.removeValue(forKey: thread)
+            switch result {
+            case .loaded(let page):
+                galleryCache.record(page, for: thread, after: cursor)
+                return nil
+            case .failed(let reason): return reason
+            case .loading: return nil
+            }
+        }
+        galleryReads[thread] = (reading, cursor, task)
+        return await task.value
+    }
+
+    private func clearGallery() {
+        for read in galleryReads.values { read.task.cancel() }
+        galleryReads.removeAll()
+        galleryCache = GalleryCache()
+        galleryEpoch = UUID()
+        images.removeAllObjects()
     }
 
     /// The bytes a decoded picture holds in memory.
