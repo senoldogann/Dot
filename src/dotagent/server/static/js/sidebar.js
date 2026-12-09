@@ -17,7 +17,7 @@
 // chats it has, to its conversation (item 1233), else its page; under them All agents and a new agent.
 
 import { AGENTS_CHANGED_EVENT, ApiError, api, request, SCHEDULES_CHANGED_EVENT, sharedGet, TEAMS_CHANGED_EVENT } from "./api.js";
-import { age, clip, copyText, dateTime, debounce, el, foldSearch, keepChildren, setText } from "./dom.js";
+import { age, clip, copyText, dateTime, debounce, el, foldSearch, keepChildren, setText, visibleTicker } from "./dom.js";
 import { withoutPolicyReason } from "./approvalwords.js";
 import { t, tCount } from "./i18n.js";
 import { goTo } from "./hop.js";
@@ -28,7 +28,7 @@ import { badgeCode } from "./badge.js";
 import { shownOwner } from "./presence.js";
 import { dotName } from "./face.js";
 import { requestCompose } from "./shortcuts.js";
-import { waitsOn } from "./rowwaits.js";
+import { chatRowKey, sameChatRow, waitsOn } from "./rowwaits.js";
 import { PHONE } from "./layout.js";
 import { loopRhythm, nextFiring } from "./rhythm.js";
 import { closeMenu, closeMenuLeftBehind, menuOpenedBy, openMenu, openOnHold } from "./menu.js";
@@ -460,11 +460,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const channelsNav = el("div", { class: "side-channels" });
   const keptSections = new Map();
   const keptLabels = new Map();
-  const ageTicker = setInterval(() => {
+  const ageTicker = visibleTicker(() => {
     for (const node of element.querySelectorAll(".side-age")) {
       setText(node, age(Number(node.dataset.ts)));
     }
-  }, AGE_REFRESH_MS);
+  }, AGE_REFRESH_MS, { onReturn: true });
   const search = el("input", {
     class: "side-search-input",
     type: "search",
@@ -1458,9 +1458,15 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     // What waits of it is in the key: a pinned chat whose step was answered, or that gained one, is drawn anew (the
     // pre-push review of item 836); so are the helpers its run waits on and what works for it in the background
     // (`GET /threads/view`, item 2010), which can come after the list was drawn (item 2446).
-    const key = JSON.stringify([chat, family, waits.byChat.get(chat.id) ?? null, waitsByChat.get(chat.id) ?? null, agentOf(chat).name]);
+    const key = chatRowKey(
+      chat,
+      agentOf(chat),
+      family?.children.length ?? 0,
+      waits.byChat.get(chat.id) ?? null,
+      waitsByChat.get(chat.id) ?? null,
+    );
     const kept = keptRows.get(chat.id);
-    if (kept !== undefined && kept.key === key) {
+    if (kept !== undefined && sameChatRow(kept.key, key)) {
       rowNodes.set(chat.id, kept.link);
       return kept.node;
     }
@@ -2218,7 +2224,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       disposed = true;
       settingsNav.dispose();
       closeMenu();
-      clearInterval(ageTicker);
+      ageTicker.dispose();
       stopLifecycle();
       stopLive();
       window.removeEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);

@@ -9,6 +9,16 @@ final class ScheduleCreateTests: XCTestCase {
         try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(value)) as? [String: Any])
     }
 
+    func testScheduleAndPhoneFormatsCanAlternateTimeZones() throws {
+        let time = try XCTUnwrap(PhoneTimes.moment("2027-01-15T12:00:00.500Z"))
+        let east = try XCTUnwrap(TimeZone(secondsFromGMT: 3 * 3600))
+        let west = try XCTUnwrap(TimeZone(secondsFromGMT: -5 * 3600))
+        let schedule = ScheduleRhythm.once(time)
+        XCTAssertEqual(schedule.at(in: east), "2027-01-15T15:00:00+03:00")
+        XCTAssertEqual(PhoneTimes.wire(time, zone: west), "2027-01-15T07:00:00-05:00")
+        XCTAssertEqual(schedule.at(in: east), "2027-01-15T15:00:00+03:00")
+    }
+
     func testEachRhythmIsTheWebFormsCron() {
         XCTAssertEqual(ScheduleRhythm.hourly.cron, "0 * * * *")
         XCTAssertEqual(ScheduleRhythm.daily(hour: 9, minute: 0).cron, "0 9 * * *")

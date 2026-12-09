@@ -273,7 +273,7 @@ about; two rows a section (a run without the runs it delegated), then **Show N m
 in place (item 364), and the page scrolls to what does not fit. A section folds on a click of
 its title, which counts its rows, and the folds are kept in that browser. The line and the strip follow the lifecycle
 stream, so an answer or a run's end moves them at once; `GET /api/activity` carries the list of what is due as `due`. The composer works as the iPhone app's does, on every width (item 2015). It is one rounded box (item 1330): its corner
-is the token's (`--radius-composer`, which is `--radius-control`, the small 8 px corner of an input, no pill: item 2782 (the phone's composer keeps its round 27 pt corner, item 2855), which took the pill of 27 px of item 2142 away), its edge a hairline that grows stronger under the pointer and in focus, on the
+is the token's (`--radius-composer`, 26 px, a pill again in the chat look of item 2997, after the small 8 px corner of item 2782; the phone's composer keeps its round 27 pt corner, item 2855), its edge a hairline that grows stronger under the pointer and in focus, on the
 page's own surface (the new chat's box, item 2733, has no edge and is always in the second shape below, the words over the controls). While the words are short (32 characters at most, on one line, with no file or pick) and the box itself is at least 340 px wide (an iPhone SE's box, 320 px across, keeps the words on a line of their own whatever their length) it is one row:
 the **+**, the words, the model as its provider's mark and a chevron, the size of the chat (a ring, once a run has one),
 the microphone and the round send (in the ink in the Neutral look, as the phone's; a look of its own paints it in its
@@ -1306,8 +1306,8 @@ light and white in dark, the lines a quarter as far; **Chat width**, how wide th
 share one width and stand exactly in the middle of the room, the same gap at the left and at the right: the space between
 the sidebar and the window's right edge, or what the panel leaves when it is open (item 2903, which took back the right
 offset of item 2860); a window narrower than the column gives it its full width. The Routine row and the new chat's box
-stand on the same column. **Dot's messages** (items 2283 and 2918), Plain (the default), on the chat's own ground, or In a
-bubble (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
+stand on the same column. **Dot's messages** (items 2283 and 2997), In a bubble (the default), or Plain, on the chat's own ground
+(`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
 (comfortable or compact); **Fold steps**, which starts groups collapsed by default; and the side panel, which follows
 the theme picked for light until you set it yourself. **Motion**: **Panel animation**, how long the sidebar and
 the side panel take to slide (0 to 400 ms, 200 by default; while the system reduces motion they never slide), and "Faces
@@ -1347,7 +1347,7 @@ pages (a card, a settings' group, a tile) has no frame of its own: in light a wh
 as the phone groups them (item 2313), on a 24 px corner (`--radius-section`, the phone's, item 2314) with no line around
 it and none between its rows, and the High contrast theme and the contrast setting draw the line again; a box within a box is a soft fill; a card holds 16 px of room (the compact density
 keeps 12); only what floats casts a shadow (menus, dialogs, sheets and the panel of questions that takes the composer's place; the composer itself is a hairline box and casts none; a menu's rows are 28 px tall and its
-icons of a 1.5 stroke against the interface's 1.75); the radii are a 0.5 rem scale, one token for each kind of box
+icons of a 2 stroke against the interface's 2.25, item 2997); the radii are a 0.5 rem scale, one token for each kind of box
 (`--radius-*` in `app.css`), and what is fully round takes `--radius-pill`, which is the one place that says what that is;
 the open row of the sidebar and the open tab of Settings are a flat tint of the ink, the row's name a step bolder; a
 chat's name in the sidebar is cut with an ellipsis where they run out of room; motion has one calm easing

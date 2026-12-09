@@ -22892,13 +22892,13 @@
         }
       }
     },
-    "Toolbar and composer · medium": {
+    "Toolbar and composer · semibold": {
       "comment": "Symbol sample sheet: a context and the symbol weight used there",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Araç çubuğu ve yazma alanı · orta"
+            "value": "Araç çubuğu ve yazma alanı · yarı kalın"
           }
         }
       }
