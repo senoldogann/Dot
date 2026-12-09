@@ -286,7 +286,7 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
     }
     var all: [(SettingsEntry, SettingsPage)] = [
         entry(
-            "mac", String(localized: "Dot's computer", comment: "Settings row: the paired Mac Dot works on"), access, "this mac connection tailscale address key pair diagnose network status proof",
+            "mac", String(localized: "Devices", comment: "Access row: the phones paired with Dot"), access, "devices phone this mac connection tailscale address key pair diagnose network status proof",
             String(localized: "connection tailscale address key pair diagnose network", comment: "Settings search synonyms of This Mac (space separated)"), .mac),
         entry(
             "notifications", String(localized: "Notifications", comment: "Settings row"), "", "push alerts banner needs you done ready",

@@ -235,7 +235,7 @@ struct PendingPaymentKeysSection: View {
                 GroupedSection(
                     header: String(localized: "New devices that ask to approve payments", comment: "This Mac section: payment keys that wait"),
                     footer: String(
-                        localized: "Approve only a device you paired yourself. One you did not: remove it in Settings › Phone on your Mac.",
+                        localized: "Approve only a device you paired yourself. One you did not: remove it in Settings › Devices on your Mac.",
                         comment: "This Mac: footer under the waiting payment keys")
                 ) {
                     ForEach(keys.pending) { key in

@@ -132,7 +132,7 @@ final class SettingsControlsUITests: XCTestCase {
         // Each row of the settings sheet (PLAN §27) and the title of its page; the pages Access holds through its rows
         // (item 2649), "Access" before the row's name.
         let pages: [(String, String)] = [
-            ("Access › Devices", "This Mac"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
+            ("Access › Devices", "Devices"), ("Notifications", "Notifications"), ("General", "General"), ("Appearance", "Appearance"), ("Chat", "Chat"),
             ("AI services", "AI services"), ("Scheduled tasks", "Scheduled tasks"), ("Access › How Dot asks", "Rules"),
             ("Access › Memory", "Memory"), ("Agents", "Agents"), ("Health and version", "Health and version"), ("Usage", "Usage"),
         ]

@@ -39,6 +39,6 @@ files or accounts you care about.
 
 ## Connect your phone
 
-Open **Settings › Phone** on the Mac and follow the steps to set up Tailscale. On your iPhone, sign in to the same
+Open **Settings › Devices** on the Mac and follow the steps to set up Tailscale. On your iPhone, sign in to the same
 tailnet, then use the pairing QR code with Dot Next if you already have the app. You can also open Dot in Safari,
 add it to your Home Screen and sign in with the code shown on the Mac. [Phone setup and pairing](phone.md)

@@ -472,7 +472,7 @@ region, `en-US`, `tr-TR`), starts the program and answers `{"id": "…"}`; `POST
 `{"piece": 0, "data_b64": "<samples>"}`, base64 of 16-bit little-endian samples at 16 kHz with no header, two seconds at
 the most, numbered from 0 in the order they were recorded; `POST /api/voice/streams/<id>/end` answers `{"text": "…"}`,
 empty when nothing was heard; `DELETE /api/voice/streams/<id>` drops one. They are behind the token like every route, so
-the phone paired in Settings › Phone reaches them as it reaches the composer. A piece that is no base64 of whole
+the phone paired in Settings › Devices reaches them as it reaches the composer. A piece that is no base64 of whole
 samples, one out of its turn (which drops the stream: a piece was lost on the way) and one past five minutes are a 422
 that says what to do; a stream that is no longer open is a 404; a Mac that cannot is a 422 too, with `context.code`
 `unavailable`, `unsupported-language`, `busy` (two streams are open, the most at once, as the model is large),
@@ -1206,7 +1206,7 @@ failed and never a value.
 Settings lists the first steps under its list on a phone and at the head of General in a wider window (the home no
 longer does, item 2733; item 2751): tell Dot
 your name (Settings › General), bring your passwords (Settings › Vault, Import from CSV), reach Dot from iMessage
-(Settings › Channels), pair your phone (Settings › Phone), connect your apps (Settings › Connectors) and introduce
+(Settings › Channels), pair your phone (Settings › Devices), connect your apps (Settings › Connectors) and introduce
 yourself (a first chat), each a link to its page and a check once it is done, with how many are. **Hide** puts the
 card away for good in that browser, and it goes by itself once every step is done; a Dot used for long never shows it
 (`GET /api/assistant/first-steps`: `fresh` and each step's `done`, read from the store, the channels, the paired phones

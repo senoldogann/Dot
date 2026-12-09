@@ -10,7 +10,7 @@ what is known.
 and the screens that offer it: the web's `experimentalBadge()` (`tests/unit/test_maturity_experimental.py` checks the
 row, the page and the web together) and Dot Next's `ExperimentalBadge` in the same place, which no test checks yet. A part
 with no screen of its own (Dot Next's cards, push alerts, Live Activities) is covered by the badge on the pairing line of
-Settings › Phone. None is removed or hidden.
+Settings › Devices. None is removed or hidden.
 
 ## What is proven
 

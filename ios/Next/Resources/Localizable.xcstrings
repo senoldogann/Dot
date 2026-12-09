@@ -295,13 +295,13 @@
         }
       }
     },
-    "%@ is not a Tailscale address. It ends in .ts.net; Settings › Phone on the Mac shows it.": {
+    "%@ is not a Tailscale address. It ends in .ts.net; Settings › Devices on the Mac shows it.": {
       "comment": "Pairing error: the address is not under ts.net; the argument is the host",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ bir Tailscale adresi değil. Adres .ts.net ile biter; Mac'te Ayarlar › Telefon gösterir."
+            "value": "%@ bir Tailscale adresi değil. Adres .ts.net ile biter; Mac'te Ayarlar › Cihazlar gösterir."
           }
         }
       }
@@ -3183,13 +3183,13 @@
         }
       }
     },
-    "Approve only a device you paired yourself. One you did not: remove it in Settings › Phone on your Mac.": {
+    "Approve only a device you paired yourself. One you did not: remove it in Settings › Devices on your Mac.": {
       "comment": "This Mac: footer under the waiting payment keys",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Telefon'dan kaldırın."
+            "value": "Yalnız kendi eşleştirdiğiniz bir cihazı onaylayın. Eşleştirmediğiniz birini Mac'inizde Ayarlar › Cihazlar'dan kaldırın."
           }
         }
       }
@@ -4065,6 +4065,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kamera"
+          }
+        }
+      }
+    },
+    "Can use Dot when connected. Only the Mac manages paired phones.": {
+      "comment": "Devices: scope of a paired phone",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlıyken Dot’u kullanabilir. Eşleşen telefonları yalnızca Mac yönetir."
           }
         }
       }
@@ -6299,6 +6310,28 @@
         }
       }
     },
+    "Disconnect this iPhone": {
+      "comment": "Devices: forget this phone’s local pairing",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone’un bağlantısını kes"
+          }
+        }
+      }
+    },
+    "Disconnect this iPhone? Pair again with a new code. To revoke its access, remove it on your Mac.": {
+      "comment": "Devices: confirmation of local disconnect, not revocation",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone’un bağlantısı kesilsin mi? Yeni bir kodla tekrar eşleştirin. Erişimini iptal etmek için Mac’inizde kaldırın."
+          }
+        }
+      }
+    },
     "Disk": {
       "comment": "Diagnostics: Dot's use of disk space",
       "localizations": {
@@ -6508,13 +6541,13 @@
         }
       }
     },
-    "Dot Next talks to Dot on your Mac over Tailscale. On the Mac, open Dot › Settings › Phone and show a code.": {
+    "Dot Next talks to Dot on your Mac over Tailscale. On the Mac, open Dot › Settings › Devices and show a code.": {
       "comment": "Pairing screen: the one line under the title",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot Next, Mac'indeki Dot ile Tailscale üzerinden konuşur. Mac'te Dot › Ayarlar › Telefon'u aç ve bir kod göster."
+            "value": "Dot Next, Mac'indeki Dot ile Tailscale üzerinden konuşur. Mac'te Dot › Ayarlar › Cihazlar'u aç ve bir kod göster."
           }
         }
       }
@@ -7354,17 +7387,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un tarayıcısı, canlı"
-          }
-        }
-      }
-    },
-    "Dot's computer": {
-      "comment": "Settings row: the paired Mac Dot works on",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un bilgisayarı"
           }
         }
       }
@@ -8927,17 +8949,6 @@
         }
       }
     },
-    "Forget the key": {
-      "comment": "Confirmation button that forgets the phone's key",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anahtarı unut"
-          }
-        }
-      }
-    },
     "Forget this note?": {
       "comment": "Memory: confirm forgetting a note",
       "localizations": {
@@ -8945,28 +8956,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu not unutulsun mu?"
-          }
-        }
-      }
-    },
-    "Forget this phone's key": {
-      "comment": "Settings row: forgets the key this phone was paired with",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu telefonun anahtarını unut"
-          }
-        }
-      }
-    },
-    "Forget this phone's key? You pair again with a new code.": {
-      "comment": "Confirmation of forgetting the phone's key",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu telefonun anahtarı unutulsun mu? Yeni bir kodla yeniden eşleştirirsin."
           }
         }
       }
@@ -10777,6 +10766,17 @@
         }
       }
     },
+    "Last connected": {
+      "comment": "Devices: last successful connection to the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son bağlantı"
+          }
+        }
+      }
+    },
     "Last day": {
       "comment": "Speed: the last 24 hours",
       "localizations": {
@@ -11678,6 +11678,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yönetici incelemesi"
+          }
+        }
+      }
+    },
+    "Manages pairing and device access.": {
+      "comment": "Devices: what the Mac can manage",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşleştirmeyi ve cihaz erişimini yönetir."
           }
         }
       }
@@ -15624,6 +15635,17 @@
         }
       }
     },
+    "Phone access": {
+      "comment": "Devices: the phone's access level",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefon erişimi"
+          }
+        }
+      }
+    },
     "Phones paired with Dot": {
       "comment": "Access: the line under Devices",
       "localizations": {
@@ -15877,13 +15899,13 @@
         }
       }
     },
-    "Point the camera at the code in Dot › Settings › Phone on your Mac.": {
+    "Point the camera at the code in Dot › Settings › Devices on your Mac.": {
       "comment": "QR scan: what to point at",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kamerayı Mac'indeki Dot › Ayarlar › Telefon'daki koda tut."
+            "value": "Kamerayı Mac'indeki Dot › Ayarlar › Cihazlar'daki koda tut."
           }
         }
       }
@@ -18855,6 +18877,28 @@
         }
       }
     },
+    "Settings › Devices": {
+      "comment": "Where on the Mac: the Phone page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar › Cihazlar"
+          }
+        }
+      }
+    },
+    "Settings › Devices on the Mac shows it; it ends in .ts.net.": {
+      "comment": "Pairing screen: where the address is",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'te Ayarlar › Cihazlar gösterir; .ts.net ile biter."
+          }
+        }
+      }
+    },
     "Settings › Diagnostics": {
       "comment": "Where on the Mac: diagnostics",
       "localizations": {
@@ -18906,28 +18950,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Açık kaynak lisansları"
-          }
-        }
-      }
-    },
-    "Settings › Phone": {
-      "comment": "Where on the Mac: the Phone page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar › Telefon"
-          }
-        }
-      }
-    },
-    "Settings › Phone on the Mac shows it; it ends in .ts.net.": {
-      "comment": "Pairing screen: where the address is",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac'te Ayarlar › Telefon gösterir; .ts.net ile biter."
           }
         }
       }
@@ -21038,24 +21060,24 @@
         }
       }
     },
-    "That code is not your Mac's address. Scan the code under Settings › Phone on the Mac.": {
+    "That code is not your Mac's address. Scan the code under Settings › Devices on the Mac.": {
       "comment": "QR scan: a code that is not a Dot address",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu kod Mac'inin adresi değil. Mac'te Ayarlar › Telefon altındaki kodu tara."
+            "value": "Bu kod Mac'inin adresi değil. Mac'te Ayarlar › Cihazlar altındaki kodu tara."
           }
         }
       }
     },
-    "That code is wrong, used or out of date. Show a new one on your Mac: Settings › Phone.": {
+    "That code is wrong, used or out of date. Show a new one on your Mac: Settings › Devices.": {
       "comment": "Pairing error: the Mac refused the code",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu kod yanlış, kullanılmış ya da süresi geçmiş. Mac'inde yenisini göster: Ayarlar › Telefon."
+            "value": "Bu kod yanlış, kullanılmış ya da süresi geçmiş. Mac'inde yenisini göster: Ayarlar › Cihazlar."
           }
         }
       }
@@ -22303,6 +22325,17 @@
         }
       }
     },
+    "This iPhone": {
+      "comment": "Devices: the phone that is using Dot Next",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone"
+          }
+        }
+      }
+    },
     "This iPhone could not keep the message. Free some space, then try again.": {
       "comment": "Share sheet: writing the message failed",
       "localizations": {
@@ -22425,7 +22458,7 @@
       }
     },
     "This phone's key": {
-      "comment": "Diagnosis hop: the daemon takes the phone's key\nThis Mac section: the phone's own key",
+      "comment": "Diagnosis hop: the daemon takes the phone's key",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -22628,13 +22661,13 @@
         }
       }
     },
-    "To make a new code, remove a phone or change the hooks: open on the Mac Settings › Phone or Settings › Hooks. They are ways into Dot, which a phone's key cannot open.": {
-      "comment": "This Mac: footer under the key: what only the Mac does (pairing codes, phones, hooks; item 2209)",
+    "To see or remove paired phones, open Settings › Devices on your Mac.": {
+      "comment": "Devices: the Mac manages the list and revokes keys",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yeni kod oluşturmak, bir telefonu kaldırmak ya da kancaları değiştirmek için Mac'te Ayarlar › Telefon'u veya Ayarlar › Kancalar'ı aç. Bunlar Dot'a giriş yollarıdır ve bir telefonun anahtarı bunları açamaz."
+            "value": "Eşleşen telefonları görmek veya kaldırmak için Mac’inizde Ayarlar › Cihazlar’ı açın."
           }
         }
       }
@@ -23042,6 +23075,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Göster"
+          }
+        }
+      }
+    },
+    "Unknown": {
+      "comment": "Devices: the phone count is not available",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilinmiyor"
           }
         }
       }
@@ -25297,13 +25341,13 @@
         }
       }
     },
-    "Your Mac pairs no more phones. Remove one on the Mac in Settings › Phone, then try again.": {
+    "Your Mac pairs no more phones. Remove one on the Mac in Settings › Devices, then try again.": {
       "comment": "Pairing error: the Mac holds keys for as many phones as it takes",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'in daha fazla telefon eşleştirmiyor. Mac'te Ayarlar › Telefon'dan birini kaldır, sonra yeniden dene."
+            "value": "Mac'in daha fazla telefon eşleştirmiyor. Mac'te Ayarlar › Cihazlar'dan birini kaldır, sonra yeniden dene."
           }
         }
       }
