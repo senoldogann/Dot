@@ -962,11 +962,11 @@ MCP servers of a plugin that came while Dot runs start when Dot starts again.
 `dotx skills lint` says what each skill lacks to be followed and checked ([The lint of a skill](#the-lint-of-a-skill)).
 A copy of a skill (the same name, description and instructions in its `SKILL.md` in another folder, as a sync of the
 same skills leaves in `~/.claude/skills`; the folders' other files are not compared, and the first one's are used)
-counts once and is not listed, in Dot's skills and under Found on this Mac (item 707). A skill another one has the name
+counts once and is not listed, in Dot's skills and in what Dot finds from the Mac's other agents (below, item 707). A skill another one has the name
 of is listed, and the doctor's row says how many there are without counting them against it: nothing is wrong with them,
 and one is offered.
 
-**Found on this Mac.** Dot also finds, read-only, the skills and MCP servers that the Mac's other agents have set up:
+**Found from the Mac's other agents.** Dot also finds, read-only, the skills and MCP servers that the Mac's other agents have set up:
 the skills of Claude Code (`~/.claude/skills`), of the plugins installed in Claude Code (each one's `installPath` in
 `~/.claude/plugins/installed_plugins.json`, with its `skills/` and `.mcp.json`) and of Codex (`~/.codex/skills`), and
 the MCP servers of Claude Code (those for every project, `mcpServers` in `~/.claude.json`; a project's own are not

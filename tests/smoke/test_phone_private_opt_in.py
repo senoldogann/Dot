@@ -38,3 +38,21 @@ async def test_the_opt_in_is_kept_until_the_phone_registers_without_a_key_or_is_
         assert await opted_in(runtime.store, other_id)
         assert (await client.delete(f"/phone/phones/{other_id}", headers=MAC)).status_code == 204
         assert not await opted_in(runtime.store, other_id)
+
+
+async def test_the_opt_in_is_kept_before_the_device_is(own_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """An event handled between the two writes would send detailed text to a phone opting in for the first time
+    (item 3026): the opt-in is already there when the device row is written."""
+    async with served(own_home) as (client, _, runtime):
+        phone_id, phone = await pair_phone(client)
+        store = runtime.store
+        keep_device = store.set_apns_device
+        seen: list[bool] = []
+
+        async def watched(*args: object) -> None:
+            seen.append(await opted_in(store, phone_id))
+            await keep_device(*args)
+
+        monkeypatch.setattr(store, "set_apns_device", watched)
+        assert (await client.post("/phone/apns", json=_TOKENS, headers={**phone, KEY_HEADER: _KEY})).status_code == 204
+        assert seen == [True]

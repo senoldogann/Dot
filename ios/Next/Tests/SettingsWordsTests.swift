@@ -93,7 +93,7 @@ final class SettingsWordsTests: XCTestCase {
     }
 
     func testTheSearchIndexFindsRulesByApprovalsAndMaintenanceByResume() {
-        let index: [(SettingsEntry, SettingsPage)] = settingsIndex()
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: true)
         let ids: (String) -> [String] = { query in searchSettings(query, in: index.map(\.0)).map(\.id) }
         XCTAssertEqual(ids("approvals").first, "rules")
         XCTAssertEqual(ids("resume"), ["maintenance"])
@@ -113,7 +113,7 @@ final class SettingsWordsTests: XCTestCase {
     }
 
     func testPluginSearchOpensOneConnectAppsResult() {
-        let index: [(SettingsEntry, SettingsPage)] = settingsIndex()
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: true)
         for query in ["plugins", "install extensions", "plugins revert"] {
             let hits: [SettingsEntry] = searchSettings(query, in: index.map(\.0))
             XCTAssertEqual(hits.map(\.id), ["connect-apps"], query)
@@ -134,7 +134,7 @@ final class SettingsWordsTests: XCTestCase {
 
     /// Item 2649: the pages Access holds are found under Access, and a result opens over Access; the others alone.
     func testThePagesAccessHoldsAreFoundUnderAccess() {
-        let index: [(SettingsEntry, SettingsPage)] = settingsIndex()
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: true)
         let held: [String] = ["mac", "rules", "memory", "vault", "browser"]
         for id in held {
             let found: (SettingsEntry, SettingsPage)? = index.first { $0.0.id == id }
