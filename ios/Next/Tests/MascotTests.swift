@@ -36,10 +36,14 @@ final class MascotTests: XCTestCase {
         XCTAssertEqual(mascotStatusWords(.tool(HelperStep(tool: "browser_click", target: "", line: "", at: 0))), "🌐 Browsing")
         XCTAssertEqual(mascotStatusWords(.tool(HelperStep(tool: "shell", target: "ls", line: "", at: 0))), "⚙️ Working")
         XCTAssertEqual(mascotStatusWords(.waitingForYou), "🙋 Waiting for you")
-        XCTAssertTrue(typingShown(.typing))
-        XCTAssertTrue(typingShown(.tool(HelperStep(tool: "shell", target: "ls", line: "", at: 0))))
+        XCTAssertTrue(typingShown(.typing, showsMascot: true))
+        XCTAssertFalse(typingShown(.typing, showsMascot: false))
+        let working: WorkNow = .tool(HelperStep(tool: "shell", target: "ls", line: "", at: 0))
+        XCTAssertTrue(typingShown(working, showsMascot: true))
+        XCTAssertFalse(typingShown(working, showsMascot: false))
         for now: WorkNow in [.writing, .waitingForYou, .waitingAway, .stopping] {
-            XCTAssertFalse(typingShown(now), "\(now)")
+            XCTAssertFalse(typingShown(now, showsMascot: true), "\(now)")
+            XCTAssertFalse(typingShown(now, showsMascot: false), "\(now)")
         }
     }
 
