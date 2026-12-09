@@ -135,7 +135,7 @@ final class SettingsWordsTests: XCTestCase {
     /// Item 2649: the pages Access holds are found under Access, and a result opens over Access; the others alone.
     func testThePagesAccessHoldsAreFoundUnderAccess() {
         let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: true)
-        let held: [String] = ["mac", "rules", "memory", "vault", "browser"]
+        let held: [String] = ["rules", "memory", "vault", "browser"]
         for id in held {
             let found: (SettingsEntry, SettingsPage)? = index.first { $0.0.id == id }
             XCTAssertEqual(found?.0.path, "Access", id)
@@ -145,6 +145,15 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(settingsTrail(.keys), [.keys])
         XCTAssertEqual(settingsTrail(.access), [.access])
         XCTAssertEqual(searchSettings("chrome", in: index.map(\.0)).first?.id, "browser")
+    }
+
+    func testDevicesSearchOpensStraightFromSettings() {
+        let index: [(SettingsEntry, SettingsPage)] = settingsIndex(developerMode: false)
+        let devices = index.filter { $0.1 == .mac }
+        XCTAssertEqual(devices.map(\.0.id), ["mac"])
+        XCTAssertEqual(devices.first?.0.path, "")
+        XCTAssertEqual(settingsTrail(.mac), [.mac])
+        XCTAssertTrue(searchSettings("devices", in: index.map(\.0)).contains { $0.id == "mac" })
     }
 
     /// Item 2118: a vault item's row says what the web's row says, and never more than the daemon listed.

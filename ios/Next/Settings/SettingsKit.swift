@@ -54,8 +54,8 @@ enum SettingsPage: Hashable, Sendable {
 }
 
 /// The pages that stand under Access alone (item 2649, the owner's ask of 2026-12-05: one place per job): Access's rows
-/// open them, and Settings' list no longer has rows of its own for them.
-let accessPages: Set<SettingsPage> = [.plugins, .memory, .rules, .vault, .mac, .browser]
+/// open them, and Settings' list no longer has rows of its own for them. Devices now stands in Settings itself.
+let accessPages: Set<SettingsPage> = [.plugins, .memory, .rules, .vault, .browser]
 
 /// The stack a search result opens (pure): a page Access holds over Access, so Back leads where its row stands; any
 /// other page alone.
