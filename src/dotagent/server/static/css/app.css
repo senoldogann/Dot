@@ -812,6 +812,11 @@ input[type="radio"] {
   text-align: center;
 }
 
+/* Turns before those shown are still to load: the head waits for the top of the conversation, as Dot Next's does. */
+.run-thread:has(.load-earlier) > .chat-hero {
+  display: none;
+}
+
 .chat-hero-face {
   display: grid;
   place-items: center;
