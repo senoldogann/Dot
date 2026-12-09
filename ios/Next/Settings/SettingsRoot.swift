@@ -289,7 +289,7 @@ func listsPage(_ page: SettingsPage, developerMode: Bool) -> Bool {
 
 /// The entries of the settings search. Off, developer mode (item 3020) leaves out of Maintenance's synonyms the words of
 /// the pages it does not list there (versions, performance, battery, hangs, crashes).
-func settingsIndex(developerMode: Bool = true) -> [(SettingsEntry, SettingsPage)] {
+func settingsIndex(developerMode: Bool) -> [(SettingsEntry, SettingsPage)] {
     // Each entry's path is the group it stands in on the sheet; the unheaded groups have none.
     let agents: String = String(localized: "Bot", comment: "Settings section: how Dot and the bots work")
     // The pages Access holds are found there (item 2649).
