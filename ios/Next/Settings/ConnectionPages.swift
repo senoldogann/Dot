@@ -269,6 +269,15 @@ func appVersionWords() -> String {
 /// switch is flipped at once and put back when the Mac refuses it.
 struct NotificationsPage: View {
     @Environment(AppModel.self) private var model: AppModel
+    @AppStorage(PreviewKeyStore.setting) private var privatePreviews = false
+    @AppStorage(PreviewKeyStore.revocationPending) private var previewRevocationPending = false
+
+    private var privatePreviewBinding: Binding<Bool> {
+        Binding(get: { privatePreviews || previewRevocationPending }, set: { enabled in
+            PreviewKeyStore.changePreference(enabled)
+            model.refreshPrivateTaskPreviews()
+        })
+    }
     @State private var state: Loadable<PushSettings> = .loading
     @State private var problem: SettingsFailure?
     @State private var permission: UNAuthorizationStatus?
@@ -296,6 +305,19 @@ struct NotificationsPage: View {
                     ToggleRow(
                         systemImage: "checkmark.circle", title: String(localized: "Done, failed or blocked", comment: "Push kind: a task ended"),
                         description: String(localized: "A task you started ended", comment: "Push kind description"), isOn: binding(settings, \.done))
+                }
+                GroupedSection {
+                    ToggleRow(
+                        systemImage: "lock.shield",
+                        title: String(localized: "Private task previews", comment: "Notifications: display a private preview"),
+                        description: String(localized: "Show the bot and a short outcome when iPhone previews are set to When Unlocked. A notification that arrives while the phone is locked stays generic, and the Live Activity shows no names.", comment: "Notifications: requirement for private previews"),
+                        isOn: privatePreviewBinding)
+                    if previewRevocationPending {
+                        Notice(
+                            tone: .warn,
+                            message: String(localized: "Dot could not turn off private previews. Try again, or set Show Previews to Never in iPhone Settings.", comment: "Notifications: unable to remove the private preview key"),
+                            dismiss: nil)
+                    }
                 }
             }
         }
