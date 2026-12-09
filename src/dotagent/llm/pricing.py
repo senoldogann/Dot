@@ -15,7 +15,7 @@ models) costs nothing; and a model the catalogue has no price for, or tokens who
 
 import json
 import os
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from typing import Literal
 
 from pydantic import Field
@@ -254,10 +254,3 @@ def estimate(book: PriceBook | None, uses: Iterable[TokenUse], sizes: Sequence[i
         plan_models=tuple(sorted(plan)),
         prices_at=None if book is None else book.fetched_at,
     )
-
-
-def estimates_by_key(
-    book: PriceBook | None, uses: Mapping[str, Sequence[TokenUse]], sizes: Sequence[int]
-) -> dict[str, CostEstimate]:
-    """:func:`estimate` of each key's uses (a day, a run)."""
-    return {key: estimate(book, listed, sizes) for key, listed in uses.items()}

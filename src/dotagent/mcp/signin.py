@@ -642,10 +642,6 @@ class SignIns:
         self._codes: dict[str, asyncio.Future[AuthorizationCodeResult]] = {}
         self._waiting: dict[str, _Waiting] = {}
 
-    def link_of(self, server: str) -> str | None:
-        """The link of the sign-in under way to ``server``; ``None`` when none waits for the owner."""
-        return next((waiting.link for waiting in self._waiting.values() if waiting.server == server), None)
-
     def flow(self, config: McpServerConfig, origin: str, on_link: Callable[[str], None]) -> OAuthClientProvider:
         """The library's flow for a sign-in from a page on ``origin``, which only a server that answers 401 starts:
         ``on_link`` gets the authorization server's page to send the owner to, and the flow then waits for the
