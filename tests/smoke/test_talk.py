@@ -26,7 +26,9 @@ from dotagent.agent.manager import RunManager
 from dotagent.agent.owner_words import typed_words
 from dotagent.config import VoiceConfig, load_config
 from dotagent.evals.runner import SCRIPTED_MODEL
+from dotagent.evals.scripted import ScriptedProvider
 from dotagent.evals.types import ScriptedCall, ScriptedTurn
+from dotagent.llm.types import ChatRequest, DeltaSink, ModelReply
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.scheduler.runner import Scheduler
 from dotagent.server import UI_SOURCE, VOICE_SOURCE
@@ -504,7 +506,7 @@ async def test_a_note_of_a_spoken_run_makes_its_reader_tap(
 
 
 async def test_the_answer_to_a_mail_a_spoken_task_sent_keeps_the_tap(
-    served: tuple[RunManager, int], runtime: Runtime, replies: Replies
+    served: tuple[RunManager, int], runtime: Runtime, replies: Replies, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A schedule's run finds the reply to a mail a spoken task sent and hands it to that chat; the run that answers it
     waits for the tap before its mail (the security review of item 2652: it went out unasked)."""
@@ -518,12 +520,28 @@ async def test_the_answer_to_a_mail_a_spoken_task_sent_keeps_the_tap(
     )
     assert (await manager.wait(spoken.id)).status == "done"
     finder_chat: ThreadRecord = await runtime.store.create_thread("Mail check", "schedule")
-    replies.push(
-        ScriptedTurn(text="", calls=(ScriptedCall(tool="shell", arguments={"command": "sleep 3"}),)),
-        ScriptedTurn(text="", calls=(ScriptedCall(tool="shell", arguments={"command": SENDMAIL}),)),
-        finish("Not sent."),
-        finish("Checked."),
+    # These chats work at once, so a shared FIFO of turns cannot assign their work. The finder stays at work until
+    # the hand-off is checked; the answer chat gets the attempted send whichever model call the runner starts first.
+    finding: asyncio.Event = asyncio.Event()
+    release: asyncio.Event = asyncio.Event()
+    finder_model: ScriptedProvider = ScriptedProvider(PROVIDER, [finish("Checked.")])
+    answer_model: ScriptedProvider = ScriptedProvider(
+        PROVIDER,
+        [
+            ScriptedTurn(text="", calls=(ScriptedCall(tool="shell", arguments={"command": SENDMAIL}),)),
+            finish("Not sent."),
+        ],
     )
+
+    async def complete(request: ChatRequest, sink: DeltaSink) -> ModelReply:
+        if request.session_key == finder_chat.id:
+            finding.set()
+            await release.wait()
+            return await finder_model.complete(request, sink)
+        assert request.session_key == spoken_chat.id
+        return await answer_model.complete(request, sink)
+
+    monkeypatch.setattr(replies, "complete", complete)
     finder: RunRecord = await manager.start_firing(
         "Check the mail.",
         "Check the mail.",
@@ -538,14 +556,21 @@ async def test_the_answer_to_a_mail_a_spoken_task_sent_keeps_the_tap(
         typed_words("Check the mail."),
         spoken=False,
     )
-    async with runtime.bus.subscribe_kinds(frozenset({"approval_requested"})) as asked:
-        answer: RunRecord = await manager.hand_reply(finder.id, spoken_chat.id, "Answer Ayse's reply.", "Ayse replied.")
+    try:
         async with asyncio.timeout(_WAIT_S):
-            event = await asked.queue.get()
-    assert event.run_id == answer.id
-    pending = await runtime.store.list_approvals("pending", 10)
-    assert [record.tool for record in pending] == ["shell"]
-    await runtime.approvals.resolve(pending[0].id, False, "test", "", None)
+            await finding.wait()
+        async with runtime.bus.subscribe_kinds(frozenset({"approval_requested"})) as asked:
+            answer: RunRecord = await manager.hand_reply(
+                finder.id, spoken_chat.id, "Answer Ayse's reply.", "Ayse replied."
+            )
+            async with asyncio.timeout(_WAIT_S):
+                event = await asked.queue.get()
+        assert event.run_id == answer.id
+        pending = await runtime.store.list_approvals("pending", 10)
+        assert [record.tool for record in pending] == ["shell"]
+        await runtime.approvals.resolve(pending[0].id, False, "test", "", None)
+    finally:
+        release.set()
     for run in (answer, finder):
         assert (await manager.wait(run.id)).status == "done"
 
