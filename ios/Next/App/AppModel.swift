@@ -68,6 +68,9 @@ final class AppModel {
     // The store's snapshot by part (item 1848): a screen is drawn again only when a part it reads changed, so a streamed word
     // redraws the open chat and not the chat list beneath it, the tab bar or Settings.
     private(set) var list: ListProjection = ListProjection()
+    /// How many of the newest chats the list asks the Mac for (item 2983): `ChatListWindow.first` until the owner taps
+    /// Show more at the end of a chats list.
+    private(set) var chatLimit: Int = ChatListWindow.first
     /// The open chats, each in a slot of its own (item 2239): a screen reads its chat through `chat(_:)` and is drawn again
     /// when that chat changed, never when another open chat did (a helper's chat streaming beside the one on screen, a
     /// team's bots at work). The dictionary itself changes only when a chat is opened or closed.
@@ -638,6 +641,7 @@ final class AppModel {
         loading = nil
         var leaving: Engine? = engine
         engine = nil
+        chatLimit = ChatListWindow.first
         host = nil
         let asking: PhoneAskLoop? = asks
         asks = nil
@@ -749,6 +753,17 @@ final class AppModel {
     }
 
     // MARK: Chats
+
+    /// Whether the Mac may hold chats the list does not show yet: it was full at its window, and the window can still grow.
+    var mayHaveMoreChats: Bool { ChatListWindow.mayHaveMore(shown: list.rows.count, limit: chatLimit) }
+
+    /// Show more at the end of a chats list: the list reads the next window of the Mac's chats.
+    func showMoreChats() {
+        guard let engine else { return }
+        chatLimit = ChatListWindow.next(after: chatLimit)
+        let limit: Int = chatLimit
+        Task { await engine.supervisor.showMoreChats(limit: limit) }
+    }
 
     func open(_ thread: String) {
         guard let engine else { return }

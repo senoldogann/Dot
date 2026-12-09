@@ -143,13 +143,16 @@ enum ChatListScope: Equatable, Sendable {
     /// among them), read from the bots each time, so a chat made or deleted meanwhile is there or gone
     /// (item 1965: the ids taken when the page opened went stale); `agent` is the bot's agent (`nil`: Dot).
     case botChats(bot: String, agent: String?)
+    /// A group chat's chats as the home counts them now (`groups(...)`), read each time like a bot's (item 2983).
+    case groupChats(team: String)
 
-    /// Whether the scope holds `row`, with the bots as they stand (pure).
-    func holds(_ row: ThreadRow, bots: [Bot]) -> Bool {
+    /// Whether the scope holds `row`, with the bots and the group chats as they stand (pure).
+    func holds(_ row: ThreadRow, bots: [Bot], groups: [GroupChat] = []) -> Bool {
         switch self {
         case .all: true
         case .bot(let agent): row.summary.actorId == agent
         case .botChats(let bot, _): bots.first { $0.id == bot }?.chats.contains { $0.summary.id == row.summary.id } ?? false
+        case .groupChats(let team): groups.first { $0.id == team }?.chats.contains { $0.summary.id == row.summary.id } ?? false
         }
     }
 
@@ -158,6 +161,7 @@ enum ChatListScope: Equatable, Sendable {
         switch self {
         case .all: nil
         case .bot(let agent), .botChats(_, let agent): agent
+        case .groupChats: nil
         }
     }
 }
@@ -293,15 +297,17 @@ struct ChatListView: View {
     /// The chats the owner hid, which the list's Hidden row opens (item 2465); one that waits on them stays in the list.
     private var hiddenRows: [ThreadRow] {
         let bots: [Bot] = model.bots
+        let groups: [GroupChat] = model.groups
         let pending: [String: Bool] = model.hidesOnTheirWay
-        return model.list.ordered.filter { scope.holds($0, bots: bots) && standsHidden($0, pending: pending) }
+        return model.list.ordered.filter { scope.holds($0, bots: bots, groups: groups) && standsHidden($0, pending: pending) }
     }
 
     private var rows: [ThreadRow] {
         let words: String = query.trimmingCharacters(in: .whitespaces)
         let bots: [Bot] = model.bots
+        let groups: [GroupChat] = model.groups
         let pending: [String: Bool] = model.hidesOnTheirWay
-        let all: [ThreadRow] = model.list.ordered.filter { scope.holds($0, bots: bots) && !standsHidden($0, pending: pending) }
+        let all: [ThreadRow] = model.list.ordered.filter { scope.holds($0, bots: bots, groups: groups) && !standsHidden($0, pending: pending) }
         guard !words.isEmpty else { return all }
         return all.filter { $0.summary.title.localizedStandardContains(words) || $0.summary.lastMessage.localizedStandardContains(words) }
     }
@@ -343,6 +349,20 @@ struct ChatListView: View {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: Space.s, leading: Space.gutter, bottom: Space.s, trailing: Space.gutter))
                 .accessibilityIdentifier("chats.hidden")
+            }
+            // The Mac answers its newest chats; the list that came back full can ask for the next ones (item 2983).
+            if model.mayHaveMoreChats, !selecting, query.isEmpty {
+                Button { model.showMoreChats() } label: {
+                    Text(String(localized: "Show more chats", comment: "Chats list: reads the next older chats from the Mac"))
+                        .textRole(.body).foregroundStyle(Tone.text)
+                        .frame(maxWidth: .infinity, minHeight: Metric.hit, alignment: .center)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(Tone.ground)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: Space.s, leading: Space.gutter, bottom: Space.s, trailing: Space.gutter))
+                .accessibilityIdentifier("chats.showMore")
             }
         }
         .listStyle(.plain)
@@ -519,8 +539,9 @@ struct HiddenChatsList: View {
 
     private var rows: [ThreadRow] {
         let bots: [Bot] = model.bots
+        let groups: [GroupChat] = model.groups
         let pending: [String: Bool] = model.hidesOnTheirWay
-        return model.list.ordered.filter { scope.holds($0, bots: bots) && standsHidden($0, pending: pending) }
+        return model.list.ordered.filter { scope.holds($0, bots: bots, groups: groups) && standsHidden($0, pending: pending) }
     }
 
     var body: some View {

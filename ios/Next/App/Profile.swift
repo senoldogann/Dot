@@ -6,7 +6,7 @@ import SwiftUI
 // owner's report of 2026-12-01: "why are they different, why have we no standard?"). `ProfileLayout` holds the order and
 // the look of every section, so that the two screens cannot drift again:
 //
-//   header (face, name, one line, Edit) · Chats (Start fresh, All chats) · notices · Library + Computer · Work · Configure ·
+//   header (face, name, one line, Edit) · Chats (Start fresh, Chats) · notices · Library + Computer · Work · Configure ·
 //   Notifications
 //
 // then what is only one of them's (Dot's Mac, an agent's instructions). `BotProfile` and `GroupProfile` fill it.
@@ -34,10 +34,10 @@ enum ProfileStart {
     case startFresh((() -> Void)?)
 }
 
-/// A profile, section by section in the one order: its header, Chats (Start fresh and All chats), its notices, Library and Computer, the Configure
+/// A profile, section by section in the one order: its header, Chats (Start fresh and the chats list), its notices, Library and Computer, the Configure
 /// section (`configureTitle`, its rows `configure`), the Notifications switch (the phone's own unread count, keyed by
-/// `muteKey`, a bot's or a team's id) and `more`. Chats (`start`, All chats) stand at the top, under the header (item 2730).
-struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View, More: View>: View {
+/// `muteKey`, a bot's or a team's id) and `more`. Chats (`start`, the chats list) stand at the top, under the header (item 2730).
+struct ProfileLayout<Face: View, Notices: View, Configure: View, ChatsList: View, More: View>: View {
     let name: String
     /// The one line under the name: a bot's role, a group chat's purpose or how many bots it has; `nil` for none.
     let line: String?
@@ -56,7 +56,8 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
     @ViewBuilder let face: () -> Face
     @ViewBuilder let notices: () -> Notices
     @ViewBuilder let configure: () -> Configure
-    @ViewBuilder let allChats: () -> AllChats
+    /// The one chats list of the bot or the group chat (`ChatListView`, item 2983): the same page as the sheet over the composer.
+    @ViewBuilder let chatsList: () -> ChatsList
     @ViewBuilder let more: () -> More
 
     @Environment(AppModel.self) private var model: AppModel
@@ -117,8 +118,8 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
         }
     }
 
-    /// Start fresh and All chats (items 2609, 2650 and 2730): the first section under the header. The main chat is the chat
-    /// screen's, and the chats Start fresh moved aside are in All chats.
+    /// Start fresh and Chats (items 2609, 2650, 2730 and 2983): the first section under the header. The main chat is the chat
+    /// screen's, and the chats Start fresh moved aside are in the chats list, with every other chat.
     private var chatsSection: some View {
         GroupedSection(header: openRecentChat == nil
             ? String(localized: "Chats", comment: "Title of the chat list")
@@ -150,9 +151,9 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
                 ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)
             } else {
                 NavigationRow(
-                    systemImage: "bubble.left.and.bubble.right", title: String(localized: "All chats", comment: "Bot profile: opens every chat of the bot"),
-                    description: nil, detail: nil, destination: allChats)
-                .accessibilityIdentifier("profile.allChats")
+                    systemImage: "bubble.left.and.bubble.right", title: String(localized: "Chats", comment: "Title of the chat list"),
+                    description: nil, detail: nil, destination: chatsList)
+                .accessibilityIdentifier("profile.chats")
             }
         }
     }

@@ -46,7 +46,7 @@ struct BotProfile: View {
                     face: { LivingBotFace(id: bot.id, look: bot.record.look, size: profileFaceSize, alive: botState(bot).isLive) },
                     notices: { notices(bot) },
                     configure: { configure(bot) },
-                    allChats: { BotChatsPage(scope: .botChats(bot: bot.id, agent: bot.isDot ? nil : bot.id), open: open).environment(\.botChat, botChat) },
+                    chatsList: { BotChatsPage(scope: .botChats(bot: bot.id, agent: bot.isDot ? nil : bot.id), open: open).environment(\.botChat, botChat) },
                     more: { more(bot) })
             }
         }
@@ -216,8 +216,9 @@ struct DotModelRow: View {
     }
 }
 
-/// Every chat of a bot as the chat list draws it (`ChatListView`, items 1800-1802: Pinned, search, Select with Pin and
-/// Delete for several); a chat tapped opens in the bot's chat screen.
+/// The chats list of a bot or a group chat, the page of its profile's Chats (item 2983): `ChatListView` (items 1800-1802:
+/// Pinned, search, Select with Select all, Pin and Delete for several), as the sheet over the composer draws it; a chat
+/// tapped opens in the bot's chat screen.
 struct BotChatsPage: View {
     let scope: ChatListScope
     let open: (String) -> Void

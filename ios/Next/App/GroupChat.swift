@@ -89,7 +89,7 @@ struct GroupChatScreen: View {
                 .environment(
                     \.chatSwitch,
                     ChatSwitch(
-                        open: thread, bot: header.record, name: group.team.record.name, chats: botChatRows(group.chats, open: thread),
+                        open: thread, scope: .groupChats(team: group.id), chats: botChatRows(group.chats, open: thread),
                         select: { chosen = $0 }))
                 .onAppear { if chosen == nil, route.thread == nil, held != thread { held = thread } }
         } else {

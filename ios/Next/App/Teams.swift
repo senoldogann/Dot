@@ -54,7 +54,7 @@ struct GroupProfile: View {
                 face: { TeamFaces(members: teamMembers(team), size: profileFaceSize, most: 3) },
                 notices: { notices },
                 configure: { configure },
-                allChats: { TeamChatsPage(team: team, open: open) },
+                chatsList: { BotChatsPage(scope: .groupChats(team: team.record.id), open: open) },
                 more: { EmptyView() })
         }
         .task { await loadSchedules() }
@@ -139,28 +139,6 @@ struct TeamBotsPage: View {
             }
         }
         .navigationDestination(item: $chat) { thread in ChatScreen(thread: thread, initialPanel: nil, editsFirstQueued: false, find: nil) }
-    }
-}
-
-/// Every chat of a group chat the Mac listed (its newest hundred), the one that moved last first; one opens.
-struct TeamChatsPage: View {
-    let team: TeamDetail
-    let open: (String) -> Void
-
-    var body: some View {
-        SettingsScroll(title: String(localized: "All chats", comment: "Bot profile: opens every chat of the bot")) {
-            GroupedSection(header: nil, footer: nil) {
-                ForEach(team.chats, id: \.id) { chat in
-                    Button { open(chat.id) } label: {
-                        ListRow(
-                            systemImage: chat.pinnedAt != nil ? "pin" : nil, title: chat.title, description: chat.lastMessage.isEmpty ? nil : chat.lastMessage,
-                            accessory: .detail(rowTime(chat.updatedAt, now: .now)))
-                    }
-                    .buttonStyle(RowPressStyle())
-                    .accessibilityIdentifier("profile.chat")
-                }
-            }
-        }
     }
 }
 

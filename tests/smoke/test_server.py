@@ -1466,6 +1466,46 @@ async def test_deleting_chats_takes_their_runs_delegations_events_and_approvals_
     assert (await client.request("DELETE", "/api/threads", json={})).status_code == 422
 
 
+async def test_several_chats_chosen_in_a_list_are_deleted_by_one_request_that_keeps_all_or_none(
+    client: httpx.AsyncClient, runtime: Runtime
+) -> None:
+    """Item 2983: the chats list's Select › Delete (web and iPhone) sends every ticked chat in one `DELETE
+    /api/threads`: one chat with a run under way refuses the whole request, and nothing is deleted until it ends."""
+    first, (first_run,) = await _chat(runtime, "first of three", 1)
+    second, (second_run,) = await _chat(runtime, "second of three", 1)
+    third, (third_run,) = await _chat(runtime, "third of three", 1)
+    kept, (kept_run,) = await _chat(runtime, "not chosen", 1)
+    for over in (first_run, second_run, kept_run):
+        await runtime.store.finish_run(over.id, "done", "Done.")
+    ticked: list[str] = [first.id, second.id, third.id]
+
+    refused: httpx.Response = await client.request("DELETE", "/api/threads", json={"ids": ticked})
+    assert refused.status_code == 409, refused.text
+    assert refused.json()["context"]["thread_ids"] == [third.id]
+    assert {first.id, second.id, third.id, kept.id} <= set(await _chat_ids(client)), "none is deleted while one works"
+
+    await runtime.store.finish_run(third_run.id, "done", "Done.")
+    answer: httpx.Response = await client.request("DELETE", "/api/threads", json={"ids": ticked})
+    assert answer.status_code == 200, answer.text
+    assert sorted(answer.json()["deleted"]) == sorted(ticked)
+    assert answer.json()["missing"] == []
+    chats: list[str] = await _chat_ids(client)
+    assert kept.id in chats and not set(ticked) & set(chats), "the chats chosen are gone and the one left alone stays"
+    for run_id in (first_run.id, second_run.id, third_run.id):
+        assert (await client.get(f"/api/runs/{run_id}")).status_code == 404
+
+
+async def test_the_chats_list_reads_as_many_chats_as_it_asks_for(client: httpx.AsyncClient, runtime: Runtime) -> None:
+    """Item 2983: Show more asks `GET /api/threads/view?limit=` for the next window; the Mac answers that many."""
+    made: list[str] = [(await _chat(runtime, f"window {number}", 1))[0].id for number in range(3)]
+    narrow: httpx.Response = await client.get("/api/threads/view", params={"limit": 2})
+    assert narrow.status_code == 200, narrow.text
+    assert len(narrow.json()["threads"]) == 2, "the Mac answers as many chats as asked for"
+    wide: httpx.Response = await client.get("/api/threads/view", params={"limit": 500})
+    assert {row["summary"]["id"] for row in wide.json()["threads"]} >= set(made)
+    assert (await client.get("/api/threads/view", params={"limit": 501})).status_code == 422
+
+
 async def test_a_chat_is_named_and_pinned_from_its_menu(client: httpx.AsyncClient, runtime: Runtime) -> None:
     older, _ = await _chat(runtime, "older chat", 1)
     newer, _ = await _chat(runtime, "newer chat", 1)

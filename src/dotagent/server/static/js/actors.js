@@ -6,6 +6,8 @@
 import { sharedGet } from "./api.js";
 import { mountCharacter } from "./character/character.js";
 import { el } from "./dom.js";
+import { dotLookChanged } from "./appicon.js";
+import { DOT_LOOK } from "./dotlook.js";
 import { hashId, hueLook, hueOf } from "./hues.js";
 import { readPref, writePref } from "./prefs.js";
 
@@ -15,8 +17,6 @@ const MOVE_KEY = "dot.characters";
 // A wink now and then while a live face rests: the pause between two, and the wink's own length.
 const WINK_EVERY_MS = [6000, 11000];
 const WINK_MS = 1600;
-// Dot before the owner chooses: the round face in the amber of its old badge.
-const DOT_LOOK = { shape: "circle", expression: "neutral", colour: "amber" };
 // How a face's state shows: the animation posed and, at rest, the expression that replaces the look's own.
 const FACE_OF_STATE = {
   idle: { animation: "idle", expression: null },
@@ -44,6 +44,10 @@ export function rememberLook(id, look) {
     looks.delete(id);
   } else {
     looks.set(id, look);
+  }
+  if (id === DOT_ID) {
+    // Dot's colour is the tab icon's spot while something waits for you (item 2983).
+    dotLookChanged(look ?? DOT_LOOK);
   }
 }
 
@@ -98,6 +102,10 @@ export function actorFace(id, state, look) {
   const face = handle.element;
   face.classList.add("avatar");
   face.dataset.state = state;
+  if (id === DOT_ID) {
+    // Dot's notification pastille wears Dot's own colour (item 2983, app.css `.character-notif`).
+    face.dataset.actor = "dot";
+  }
   if (!hasLook(id, look)) {
     face.dataset.hue = String(hueOf(id));
   }
