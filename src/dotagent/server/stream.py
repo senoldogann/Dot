@@ -8,8 +8,11 @@ import asyncio
 import base64
 import json
 import time
+from collections import OrderedDict
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterable, Mapping
 from contextlib import aclosing
+from types import TracebackType
+from weakref import ReferenceType, ref
 
 from starlette.responses import StreamingResponse
 
@@ -17,7 +20,6 @@ from dotagent.agent.approvals import QUESTION_LEFT_EVENT
 from dotagent.agent.chat_title import CHAT_TITLED_EVENT
 from dotagent.agent.gate import HANDBACK_EVENT, TAKEOVER_EVENT
 from dotagent.agent.helper_reports import HELPER_RELEASED_EVENT
-from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.agent.manager import QUEUE_CHANGED_EVENT, TERMINALS_CHANGED_EVENT
 from dotagent.agent.reaction_words import REACTION_ADDED_EVENT, REACTION_REMOVED_EVENT
 from dotagent.agent.rewind import CHAT_REWOUND_EVENT
@@ -26,7 +28,7 @@ from dotagent.core.errors import PhoneError
 from dotagent.core.images import EncodedImage, encode_image
 from dotagent.core.logs import get_logger
 from dotagent.drafts.service import DRAFT_CREATED_EVENT, DRAFT_DECIDED_EVENT
-from dotagent.events import SNAPSHOT_EVENT, SNAPSHOT_FAILED_EVENT, EventBus, joins_family
+from dotagent.events import LOOP_STATE_EVENT, SNAPSHOT_EVENT, SNAPSHOT_FAILED_EVENT, EventBus, joins_family
 from dotagent.notify.owner import OWNER_TOLD_EVENT
 from dotagent.phone.desk import PhoneDesk
 from dotagent.scheduler import SCHEDULE_MISSED_EVENT, SCHEDULE_RUN_ENDED_EVENT, SCHEDULE_STOPPED_EVENT
@@ -109,10 +111,25 @@ def resume_after(after: int, last_event_id: str | None) -> int:
     return max(after, int(sent)) if sent.isascii() and sent.isdigit() and len(sent) <= 18 else after
 
 
+# Every subscriber sees the same record object on a publish. An identity key also distinguishes id-0 deltas;
+# a weak reference keeps the encoded frame only while a reader or queue still holds that event.
+_FRAMES: dict[int, tuple[ReferenceType[EventRecord], bytes]] = {}
+
+
 def encode_event(event: EventRecord) -> bytes:
-    """One event as a server-sent event frame."""
+    """One server-sent event frame, serialized once for the subscribers that share this record."""
+    key: int = id(event)
+    cached: tuple[ReferenceType[EventRecord], bytes] | None = _FRAMES.get(key)
+    if cached is not None and cached[0]() is event:
+        return cached[1]
+
+    def forget(_dead: ReferenceType[EventRecord]) -> None:
+        _FRAMES.pop(key, None)
+
     identifier: str = f"id: {event.id}\n" if event.id > 0 else ""
-    return f"{identifier}event: {event.kind}\ndata: {event.model_dump_json()}\n\n".encode()
+    frame: bytes = f"{identifier}event: {event.kind}\ndata: {event.model_dump_json()}\n\n".encode()
+    _FRAMES[key] = (ref(event, forget), frame)
+    return frame
 
 
 def encode_frame(frame: Frame) -> bytes:
@@ -225,18 +242,25 @@ def reread_after(after: int, newest: int) -> int:
     return max(after, newest - _REREAD_SLACK)
 
 
+_SENT_KEPT: int = 8192
+
+
 class SentEvents:
-    """The stored events a stream has sent, and the newest id sent of each run."""
+    """Recently sent ids and the newest id of each run. After an unusually large replay, the client can see an old
+    duplicate: never assume every id smaller than a run's newest was sent, since the relay may deliver one late.
+    """
 
     def __init__(self) -> None:
-        self.ids: set[int] = set()
+        self.ids: OrderedDict[int, None] = OrderedDict()
         self.newest: dict[str, int] = {}
 
     def __contains__(self, event_id: object) -> bool:
         return event_id in self.ids
 
     def add(self, event: EventRecord) -> None:
-        self.ids.add(event.id)
+        self.ids[event.id] = None
+        if len(self.ids) > _SENT_KEPT:
+            self.ids.popitem(last=False)
         self.newest[event.run_id] = max(event.id, self.newest.get(event.run_id, 0))
 
 
@@ -246,22 +270,45 @@ async def _widen(store: Store, family: set[str]) -> None:
         family.update(child.id for child in await store.list_child_runs(member))
 
 
-async def next_event(
-    queue: asyncio.Queue[EventRecord], stopping: asyncio.Event, timeout_s: float = _KEEPALIVE_S
-) -> EventRecord | None:
-    """The next event of ``queue``; ``None`` when none came within ``timeout_s`` (the keepalive interval) or the daemon
-    is stopping."""
-    if stopping.is_set():
-        return None
-    getter: asyncio.Task[EventRecord] = asyncio.create_task(queue.get())
-    stopper: asyncio.Task[bool] = asyncio.create_task(stopping.wait())
-    try:
-        await asyncio.wait({getter, stopper}, timeout=timeout_s, return_when=asyncio.FIRST_COMPLETED)
-        return getter.result() if getter.done() else None
-    finally:
-        getter.cancel()
-        stopper.cancel()
-        await asyncio.wait({getter, stopper})
+class EventReader:
+    """A stream reader shares one shutdown waiter across all its idle reads, and doesn't schedule a task to take
+    an event already waiting in its queue.
+    """
+
+    def __init__(self, queue: asyncio.Queue[EventRecord], stopping: asyncio.Event) -> None:
+        self.queue: asyncio.Queue[EventRecord] = queue
+        self.stopping: asyncio.Event = stopping
+        self.stopper: asyncio.Task[bool] | None = None
+
+    async def __aenter__(self) -> "EventReader":
+        return self
+
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, trace: TracebackType | None
+    ) -> None:
+        if self.stopper is not None:
+            self.stopper.cancel()
+            await asyncio.wait({self.stopper})
+
+    async def next_event(self, timeout_s: float = _KEEPALIVE_S) -> EventRecord | None:
+        """The next event, or ``None`` at the keepalive deadline or shutdown."""
+        if self.stopping.is_set():
+            return None
+        try:
+            return self.queue.get_nowait()
+        except asyncio.QueueEmpty:
+            pass
+        if timeout_s <= 0:
+            return None
+        if self.stopper is None:
+            self.stopper = asyncio.create_task(self.stopping.wait())
+        getter: asyncio.Task[EventRecord] = asyncio.create_task(self.queue.get())
+        try:
+            await asyncio.wait({getter, self.stopper}, timeout=timeout_s, return_when=asyncio.FIRST_COMPLETED)
+            return getter.result() if getter.done() else None
+        finally:
+            getter.cancel()
+            await asyncio.wait({getter})
 
 
 async def _opened(body: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
@@ -293,7 +340,7 @@ async def follow_run(ctx: ServerContext, run_id: str, after: int, stored_only: b
     store: Store = ctx.runtime.store
     family: set[str] = {run_id}
     sent: SentEvents = SentEvents()
-    async with ctx.runtime.bus.subscribe_family(family) as feed:
+    async with ctx.runtime.bus.subscribe_family(family) as feed, EventReader(feed.queue, ctx.stopping) as reader:
 
         async def stored(upto_end: bool) -> tuple[bytes, bool]:
             """The frames of the stored events that have not gone out yet (with ``upto_end``, those up to the run's
@@ -346,7 +393,7 @@ async def follow_run(ctx: ServerContext, run_id: str, after: int, stored_only: b
                     yield frames
                 return
             due: float = (FLUSH_S if owed else _KEEPALIVE_S) - (time.monotonic() - written)
-            incoming: EventRecord | None = await next_event(feed.queue, ctx.stopping, max(0.0, due))
+            incoming: EventRecord | None = await reader.next_event(max(0.0, due))
             if incoming is None:
                 if ctx.stopping.is_set():
                     return
@@ -381,11 +428,11 @@ async def follow_lifecycle(bus: EventBus, stopping: asyncio.Event) -> AsyncItera
     """The moments at which the runs and approvals of any run change; clients refetch what they show. A client that
     fell so far behind that events were lost is told to read everything again (``resync``), since this stream replays
     nothing. Ends when the daemon starts to stop."""
-    async with bus.subscribe_kinds(LIFECYCLE_KINDS) as feed:
+    async with bus.subscribe_kinds(LIFECYCLE_KINDS) as feed, EventReader(feed.queue, stopping) as reader:
         dropped: int = 0
         owed: bool = False
         while True:
-            event: EventRecord | None = await next_event(feed.queue, stopping, FLUSH_S if owed else _KEEPALIVE_S)
+            event: EventRecord | None = await reader.next_event(FLUSH_S if owed else _KEEPALIVE_S)
             if feed.dropped != dropped:
                 dropped = feed.dropped
                 yield RESYNC

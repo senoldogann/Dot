@@ -6,6 +6,24 @@ import XCTest
 
 /// Item 1926: the pure rules of what the app costs and of its performance record.
 final class PerformanceTests: XCTestCase {
+    func testTheReportShelfKeepsAnAdditionWhileAnOlderBatchIsSent() async throws {
+        let folder: URL = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file: URL = folder.appending(path: "reports.json")
+        let older: PhoneReport = PhoneReport(source: .app, beginsAt: 1, endsAt: 2, appVersion: "1", osVersion: "26")
+        let newer: PhoneReport = PhoneReport(source: .app, beginsAt: 3, endsAt: 4, appVersion: "1", osVersion: "26")
+        let shelf: PerfReportShelf = PerfReportShelf(file: file)
+        // The shelf reads on its actor when it first needs data, not in its synchronous initializer.
+        try JSONEncoder().encode([older]).write(to: file)
+        let sending: [PhoneReport] = await shelf.batch()
+        XCTAssertEqual(sending, [older])
+        await shelf.add([newer])
+        await shelf.remove(sending)
+        let reopened: [PhoneReport] = await PerfReportShelf(file: file).batch()
+        XCTAssertEqual(reopened, [newer])
+    }
+
     func testAPictureIsCutToItsLongSideAndASmallOneIsKept() {
         XCTAssertEqual(fittedSize(CGSize(width: 4032, height: 3024), longest: 1600), CGSize(width: 1600, height: 1200))
         XCTAssertEqual(fittedSize(CGSize(width: 3024, height: 4032), longest: 1600), CGSize(width: 1200, height: 1600))
