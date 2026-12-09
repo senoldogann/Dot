@@ -6,7 +6,7 @@
 // (voicestream.js).
 
 // The worklet, beside this file.
-const WORKLET = new URL("./voicecapture.js", import.meta.url).href;
+const WORKLET = "/js/voicecapture.js";
 // How long a context that was asked to start may take before the page says it did not (Safari at times never answers).
 const START_MS = 2000;
 

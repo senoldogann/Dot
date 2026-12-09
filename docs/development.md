@@ -7,6 +7,13 @@ uv run playwright install chromium webkit   # Playwright's Chromium (the browser
 scripts/check.sh                   # the gate's checks that run on this machine
 ```
 
+The web app runs directly from its source modules in a clean checkout. For the packaged interface, run
+`npm run build:web` and restart the daemon. The entry and its versioned pieces are kept at startup along with the
+other pages. To read and debug the original modules when the bundle is present, start with `DOT_WEB_SOURCE=1`.
+Use that setting for existing browser tests that import an original module by name after a local build.
+The browser smoke compares cold source and bundled openings on localhost; run it with
+`uv run pytest -s tests/smoke/test_web_bundle.py` after installing the browser tools above.
+
 A guard that fails says what to do; its message is the rule. What no check holds:
 
 - A batch of items is one pull request, opened from the items' records: `gh pr create --title "$(uv run python

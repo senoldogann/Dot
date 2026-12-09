@@ -768,9 +768,10 @@ says why in `dotx.log`.
 
 The daemon answers with gzip what a browser asks it for that way (item 381): the pages' scripts and sheets and the API's
 answers, past 1 KiB; the event streams go as they are written, and the fonts and the images, compressed already, as they
-are. The page names the modules its entry script imports statically (`modulepreload`), so a phone asks for them at once
-instead of one import after another; a page that is not the chat or the home loads its script when it is first asked
-for, and the browser fetches those scripts once it is idle, so that the first one asked for opens at once (item 388).
+are. The packaged home asks for a small bundle and names its immediate parts so a phone can fetch them together.
+The selected language and views such as Chat, Settings and Agents load when needed. The browser does not open those
+views in the background. The service worker keeps the files fetched for each page by their build, so a view that
+was not loaded before going offline may need a connection (item 2992).
 Each page of the settings loads its own script only when it is opened, and none is fetched ahead (item 2974): fetching
 them all at the first idle moment held the first settings page back several times over.
 

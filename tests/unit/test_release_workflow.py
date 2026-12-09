@@ -29,7 +29,15 @@ def test_nothing_is_published_unless_the_tag_and_the_gate_passed() -> None:
     assert all(isinstance(job.get("permissions", {}), dict) for job in jobs.values() if isinstance(job, dict))
     publish = jobs["publish"]
     assert isinstance(publish, dict)
-    assert set(publish["needs"]) == {"tag", "gate"}
+    assert set(publish["needs"]) == {"tag", "gate", "build"}
+    build = jobs["build"]
+    assert isinstance(build, dict) and set(build["needs"]) == {"tag", "gate"}
+    assert "permissions" not in build
+    commands = "\n".join(str(step.get("run", "")) for step in build["steps"])
+    assert "npm ci --ignore-scripts" in commands and "npm run build:web" in commands
+    assert "scripts/check_web_wheel.py" in commands
+    assert [step["run"] for step in publish["steps"] if "run" in step] == ["uv publish --trusted-publishing always"]
+    assert any(step.get("with", {}).get("name") == "python-distributions" for step in publish["steps"])
     assert publish["environment"] == "pypi"
     assert jobs["gate"] == {"needs": "tag", "uses": "./.github/workflows/gate.yml"}
     # The release starts from the push of its tag, and the called gate sees that push as its own event: only main's ref

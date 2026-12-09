@@ -67,6 +67,35 @@ async def test_the_pages_served_are_those_read_when_the_daemon_started(tmp_path:
         assert (await client.get("/help/")).text == "<p>Help</p>"
 
 
+async def test_the_bundle_and_its_entry_stay_together_until_the_next_start(tmp_path: Path) -> None:
+    bundle_index = '<script type="module" src="/bundle/app-first.js"></script>'
+    root = _pages(tmp_path, {**FILES, "bundle/index.html": bundle_index, "bundle/app-first.js": "export const x = 1;"})
+    packaged = keep_pages(root)
+    source = keep_pages(root, source=True)
+    assert source.build != packaged.build
+    assert "bundle/app-first.js" not in source.files
+    (root / "bundle" / "app-first.js").unlink()
+    _pages(
+        root,
+        {
+            "bundle/index.html": bundle_index.replace("app-first.js", "app-second.js"),
+            "bundle/app-second.js": "export const x = 2;",
+        },
+    )
+    newer = keep_pages(root)
+    assert newer.build != packaged.build
+    async with _client(packaged) as client:
+        page = await client.get("/")
+        script = await client.get("/bundle/app-first.js")
+        assert page.text == bundle_index and script.text == "export const x = 1;"
+        assert page.headers["x-dot-pages"] == script.headers["x-dot-pages"] == packaged.build
+        assert (await client.get("/bundle/app-second.js")).status_code == 404
+        assert (await client.get("/bundle/index.html")).status_code == 404
+    async with _client(newer) as client:
+        assert (await client.get("/bundle/app-first.js")).status_code == 404
+        assert (await client.get("/bundle/app-second.js")).text == "export const x = 2;"
+
+
 async def test_every_page_names_its_build_and_dots_own_page_carries_it(tmp_path: Path) -> None:
     """The phone's service worker keeps its copies by the build each file names, also when the file is answered 304, and
     a page answered from a copy compares the build written in it with the daemon's."""

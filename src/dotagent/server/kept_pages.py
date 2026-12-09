@@ -29,6 +29,7 @@ from starlette.websockets import WebSocketClose
 # How many hex digits of the digest of the pages (:func:`pages_build`) a page compares.
 _BUILD_DIGITS: int = 16
 _INDEX: str = "index.html"
+_BUNDLE: str = "bundle"
 # The header that names the build of the pages a file is of (item 328).
 BUILD_HEADER: str = "x-dot-pages"
 # The mark in a page that the daemon fills with the build as it serves the page (item 328).
@@ -72,16 +73,21 @@ def pages_build(files: Mapping[str, KeptPage]) -> str:
     return digest.hexdigest()[:_BUILD_DIGITS]
 
 
-def keep_pages(directory: Path) -> KeptPages:
-    """The pages under ``directory`` as they are now, hidden files and those in hidden folders left out."""
+def keep_pages(directory: Path, *, source: bool = False) -> KeptPages:
+    """Keep the bundled entry when it is built, or the source entry for development."""
     files: dict[str, KeptPage] = {}
     for path in sorted(directory.rglob("*")):
         place: Path = path.relative_to(directory)
+        if source and place.parts[0] == _BUNDLE:
+            continue
         if path.is_file() and not any(part.startswith(".") for part in place.parts):
             body: bytes = path.read_bytes()
             files[place.as_posix()] = KeptPage(
                 body=body, modified=path.stat().st_mtime, digest=hashlib.sha256(body).hexdigest()
             )
+    bundled: KeptPage | None = files.pop(f"{_BUNDLE}/{_INDEX}", None)
+    if bundled is not None:
+        files[_INDEX] = bundled
     return KeptPages(files=files, build=pages_build(files))
 
 

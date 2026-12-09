@@ -260,7 +260,7 @@ def _phone_held(ctx: ServerContext, phone_id: str) -> bool:
 def create_app(ctx: ServerContext) -> FastAPI:
     """Build the application for one running Dot; the guard wraps everything, the UI files answer last, as they were
     when it was built (item 309, :mod:`dotagent.server.kept_pages`)."""
-    pages: KeptPages = keep_pages(STATIC_DIR)
+    pages: KeptPages = keep_pages(STATIC_DIR, source=os.environ.get("DOT_WEB_SOURCE") == "1")
     app: FastAPI = FastAPI(title="Dot", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(
         health_router(ctx.notifications, functools.partial(awake_state, ctx.runtime.config, ctx.runtime.work_awake))
