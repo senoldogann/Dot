@@ -137,7 +137,8 @@ final class ChatListTests: XCTestCase {
         let led: ThreadRow = try row("a", status: "done", asks: 0, pinned: false, actor: "team_1")
         let other: ThreadRow = try row("b", status: "done", asks: 0, pinned: false, actor: nil)
         let team: TeamSummary = TeamSummary(
-            record: NamedRecord(id: "team_1", name: "Crew", role: nil, purpose: nil, hiddenAt: nil), members: nil, home: nil, main: .unread)
+            record: try JSONDecoder().decode(NamedRecord.self, from: Data(#"{"id": "team_1", "name": "Crew"}"#.utf8)), members: nil, home: nil,
+            main: .unread)
         let groups: [GroupChat] = [GroupChat(team: team, chats: [led], main: .unread, unread: 0, asks: 0)]
         let scope: ChatListScope = .groupChats(team: "team_1")
         XCTAssertTrue(scope.holds(led, bots: [], groups: groups))
