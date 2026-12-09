@@ -50,6 +50,9 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
     let notificationsFooter: String
     /// The first row of Chats: Start fresh.
     let start: ProfileStart
+    var botStatus: BotProfileStatus? = nil
+    var botAbilities: BotProfileAbilities? = nil
+    var openRecentChat: ((String) -> Void)? = nil
     @ViewBuilder let face: () -> Face
     @ViewBuilder let notices: () -> Notices
     @ViewBuilder let configure: () -> Configure
@@ -61,6 +64,7 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
 
     var body: some View {
         header
+        if let botAbilities { botAbilities }
         chatsSection
         notices()
         places
@@ -82,7 +86,9 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
             Text(name).textRole(.title).foregroundStyle(Tone.text).multilineTextAlignment(.center)
             if let line, !line.isEmpty {
                 Text(line).textRole(.footnote).foregroundStyle(Tone.secondary).multilineTextAlignment(.center)
+                    .lineLimit(botStatus == nil ? nil : 1)
             }
+            if let botStatus { BotProfileStatusLabel(status: botStatus) }
             if let edit {
                 Button(String(localized: "Edit", comment: "Bot profile: opens the bot's edit page"), action: edit)
                     .buttonStyle(SecondaryButtonStyle())
@@ -114,7 +120,9 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
     /// Start fresh and All chats (items 2609, 2650 and 2730): the first section under the header. The main chat is the chat
     /// screen's, and the chats Start fresh moved aside are in All chats.
     private var chatsSection: some View {
-        GroupedSection(header: String(localized: "Chats", comment: "Title of the chat list"), footer: nil) {
+        GroupedSection(header: openRecentChat == nil
+            ? String(localized: "Chats", comment: "Title of the chat list")
+            : String(localized: "Recent chats", comment: "Bot profile: the owner's newest chats with this bot"), footer: nil) {
             switch start {
             case .startFresh(let action):
                 // A bot and a group chat have one chat (items 2609 and 2650): Start fresh leaves it for an empty one,
@@ -128,6 +136,15 @@ struct ProfileLayout<Face: View, Notices: View, Configure: View, AllChats: View,
                 .buttonStyle(RowPressStyle())
                 .disabled(action == nil)
                 .accessibilityIdentifier("profile.chatsStart")
+            }
+            if let openRecentChat {
+                ForEach(chats.filter { $0.hiddenAt == nil }.prefix(5), id: \.id) { chat in
+                    Button { openRecentChat(chat.id) } label: {
+                        ListRow(systemImage: "bubble.left", title: chat.title, description: nil, accessory: .chevron)
+                    }
+                    .buttonStyle(RowPressStyle())
+                    .accessibilityIdentifier("profile.recentChat." + chat.id)
+                }
             }
             if chats.isEmpty {
                 ListRow(systemImage: nil, title: String(localized: "No chat yet", comment: "Home: a bot that has no chat"), description: nil, accessory: .none)

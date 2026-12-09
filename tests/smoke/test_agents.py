@@ -411,6 +411,12 @@ async def test_an_agent_is_made_runs_in_its_own_voice_and_bounds_and_leaves_its_
             await expect(page_ui).to_have_title("Scout · Bots · Dot")
             await expect(page_ui.get_by_role("heading", level=1)).to_have_text("Scout")
             await expect(page_ui.locator(".stage-title h1.stage-name")).to_have_count(1)
+            await expect(page_ui.locator("[data-bot-profile-status]")).to_have_text("Connected")
+            await expect(page_ui.get_by_role("region", name="What it can do")).to_contain_text("Connected apps")
+            recent_chats = page_ui.get_by_role("region", name="Recent chats")
+            await expect(recent_chats.locator(f'a[href="#/runs/{second_id}"]')).to_be_visible()
+            await expect(recent_chats.locator(f'a[href="#/runs/{dots_id}"]')).to_have_count(0)
+            await expect(page_ui.locator(".agent-profile-advanced").get_by_text("Advanced")).to_be_visible()
             # The page lists no run (item 1266): its chats' runs are the API's.
             assert await page_ui.locator(".list-row[data-run]").count() == 0
             # What it learned: the skill with Share.

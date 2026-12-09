@@ -258,14 +258,29 @@ public struct AgentListItem: Codable, Sendable, Hashable, Identifiable {
     }
 }
 
+/// The names a bot's profile shows from its existing learned skill records.
+public struct ProfileLearning: Codable, Sendable, Hashable {
+    public struct Skill: Codable, Sendable, Hashable {
+        public let name: String
+        public let retired: Bool
+        public let resting: Bool?
+    }
+    public let skills: [Skill]
+
+    public var activeNames: [String] { skills.filter { !$0.retired && $0.resting != true }.map(\.name) }
+}
+
 /// `GET /api/agents/{id}`: an agent and its own chat.
 public struct AgentDetailView: Codable, Sendable, Hashable {
     public let record: AgentRecordView
     public let home: ChatLine?
 
-    public init(record: AgentRecordView, home: ChatLine?) {
+    public let learned: ProfileLearning?
+
+    public init(record: AgentRecordView, home: ChatLine?, learned: ProfileLearning? = nil) {
         self.record = record
         self.home = home
+        self.learned = learned
     }
 }
 

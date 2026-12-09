@@ -15569,4 +15569,10 @@ dialog.product-sheet::backdrop {
   .chat-starter:hover {
     border-color: var(--accent);
   }
+
+.agent-profile-role {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

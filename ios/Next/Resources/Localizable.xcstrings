@@ -18921,17 +18921,6 @@
         }
       }
     },
-    "Set up the bot": {
-      "comment": "Bot profile: the section of what the bot does and runs on",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Botu ayarla"
-          }
-        }
-      }
-    },
     "Set up the group": {
       "comment": "Group profile: the section of what the group is and runs on",
       "localizations": {
