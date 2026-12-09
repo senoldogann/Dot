@@ -118,6 +118,7 @@ _WORKING: frozenset[str] = frozenset(WORKING_STATUSES)
 class ThreadViewQuery(FrozenModel):
     tail: int = Field(default=20, ge=1, le=MOST_RUNS)
     before: str | None = Field(default=None, max_length=100)
+    dock: bool = False
 
 
 class ThreadsViewQuery(FrozenModel):
@@ -222,6 +223,15 @@ class ThreadView(FrozenModel):
     terminals: list[TerminalView]
     # The tasks of the chat (item 2013): of the chat this thread is, or is a lane of; none while it has no lane.
     tasks: TasksView
+
+
+class ThreadDockView(FrozenModel):
+    """What the web chat needs beside its transcript when opened, without repeating the transcript's reads."""
+
+    queue: QueueView
+    tasks: TasksView
+    reactions: list[ReactionRecord]
+    branched_from: BranchOrigin | None
 
 
 class ThreadRow(FrozenModel):
@@ -389,6 +399,25 @@ async def thread_view(ctx: ServerContext, thread_id: str, tail: int, before: str
         drafts=await store.thread_drafts(thread_id),
         terminals=terminals_of(ctx, thread_id),
         tasks=await tasks_view(ctx, thread_id),
+    )
+
+
+async def requested_thread_view(
+    ctx: ServerContext, thread_id: str, query: ThreadViewQuery
+) -> ThreadView | ThreadDockView:
+    if query.dock:
+        return await thread_dock_view(ctx, thread_id)
+    return await thread_view(ctx, thread_id, query.tail, query.before)
+
+
+async def thread_dock_view(ctx: ServerContext, thread_id: str) -> ThreadDockView:
+    """The web chat's opening read: the same values the individual dock routes return."""
+    tasks: TasksView = await tasks_view(ctx, thread_id)  # checks the chat exists
+    return ThreadDockView(
+        queue=await queue_view(ctx, thread_id),
+        tasks=tasks,
+        reactions=await ctx.runtime.store.thread_reactions(thread_id),
+        branched_from=await ctx.runtime.store.branch_origin(thread_id),
     )
 
 

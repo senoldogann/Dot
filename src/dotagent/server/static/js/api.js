@@ -1,6 +1,6 @@
 // The client of the Dot daemon API: bearer token, JSON requests, server-sent events and images.
 
-import { listKey } from "./cacherules.js";
+import { listKey, listToKeep } from "./cacherules.js";
 import { claim, forget, keepList, keptList } from "./datacache.js";
 import { UNREACHABLE } from "./errors.js";
 import { noteCopy, noteReached, noteUnreachable, phoneScreen } from "./linkfacts.js";
@@ -472,7 +472,7 @@ function sharedRead(path, signal) {
  * `linkfacts.js` says the page shows a copy, and since when. A refusal of the daemon's, a rejected key among them, is
  * never answered from a copy.
  */
-export async function request(method, path, body, signal) {
+export async function request(method, path, body, signal, onLate = null) {
   if (method !== "GET") {
     if (!resilient() || !isKeptWrite(path)) {
       return ask(method, path, body);
@@ -509,7 +509,7 @@ export async function request(method, path, body, signal) {
   }
   let value;
   try {
-    value = copy === null ? await asked : await answeredInTime(asked, copy, path);
+    value = copy === null ? await asked : await answeredInTime(asked, copy, path, onLate);
   } catch (error) {
     if (copy === null || !unreachable(error)) {
       throw error;
@@ -532,7 +532,7 @@ const LATE = Symbol("late");
 /** The daemon's answer, or `LATE` once `COPY_PATIENCE_MS` has passed with the copy in hand: the answer that comes after is
  * kept and, when it is not what the copy said, told to the page (`FRESH_EVENT`), which reads again what it drew from the
  * copy (an answer that says the same would only make the page ask again, and a slow link ask for ever). */
-async function answeredInTime(asked, copy, path) {
+async function answeredInTime(asked, copy, path, onLate) {
   let patient = null;
   const slow = new Promise((resolve) => {
     patient = setTimeout(() => resolve(LATE), COPY_PATIENCE_MS);
@@ -545,7 +545,8 @@ async function answeredInTime(asked, copy, path) {
           if (cacheOn()) {
             keepList(path, value);
           }
-          if (JSON.stringify(value) !== JSON.stringify(copy.value)) {
+          onLate?.(value);
+          if (JSON.stringify(listToKeep(path, value)) !== JSON.stringify(listToKeep(path, copy.value))) {
             window.dispatchEvent(new CustomEvent(FRESH_EVENT, { detail: { path } }));
           }
         },
@@ -705,12 +706,13 @@ function forgetSharedReads(path) {
 /** `GET path`, shared with the same read already on its way; each caller gets a copy of its own, so that none sees
  * what another changes in it. Once a change (`request`) is answered, the next read goes to the daemon again; a read
  * asked while a change is on its way may share one from before it, and the page reads again on the change's own event
- * (`AGENTS_CHANGED_EVENT` and the others). */
-export function sharedGet(path, signal) {
+ * (`AGENTS_CHANGED_EVENT` and the others). A phone that returned a copy can give the later answer to `onLate`;
+ * the caller then checks that its read is still the newest before showing the answer. */
+export function sharedGet(path, signal, onLate = null) {
   if (resilient()) {
     // On a phone a read is shared with the same read on its way by `request` itself (item 1521), whose callers each leave
     // it by their own `signal`.
-    return request("GET", path, null, signal);
+    return request("GET", path, null, signal, onLate);
   }
   let pending = sharedReads.get(path);
   if (pending === undefined) {

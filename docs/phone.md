@@ -838,6 +838,12 @@ on the same Mac when the browser reports that the network is down.
   so that a link that carries nothing as Dot opens ends in the screen of a Dot out of reach, which tries again by itself,
   instead of waiting for the browser's own timeout (a list the phone holds a copy of is drawn from it after three seconds,
   as above).
+- **Fewer reads as the web app opens (item 2986).** The sidebar reads the chat list and its background-work markers
+  together, but a phone's offline copy still keeps only the chat summaries. The sidebar and home share an activity
+  read on its way. A quick connection to the live stream serves the shell's opening read without repeating it; a
+  slow connection still lets the shell draw before it catches up. Opening a chat reads its queue, tasks, reactions
+  and source link together, without rereading the conversation. These reads still wait for Dot's proof before
+  carrying the access key.
 - **A stream that is never silent without being noticed (item 1522).** The page reads its streams with `fetch` and a
   stream reader, not with `EventSource`, which cannot see the comment lines that are Dot's `: open` and its `: keepalive`
   every 15 seconds, and so could tell a quiet stream from a dead socket by nothing. A small parser (`js/sseframes.js`)

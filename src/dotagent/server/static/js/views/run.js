@@ -233,6 +233,10 @@ function keepRun(runId, kept) {
 }
 
 function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, reload, kept }) {
+  // The dock and the branch link need the same chat at opening. Read those parts together; the run's
+  // own events are still read by its history/stream, and each panel can read by itself on an older daemon.
+  const threadPath = `/threads/${encodeURIComponent(detail.run.thread_id)}`;
+  const openingChat = readNow ? api.get(`${threadPath}/view?dock=true`, { signal }).catch(() => null) : null;
   const runId = detail.run.id;
   let run = detail.run;
   let status = run.status;
@@ -739,6 +743,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   let runningNow = { count: 0, problem: false };
   const queue = createQueue({
     threadId: run.thread_id,
+    initial: openingChat,
     frame,
     onSteered: (text) => holdMessage(text),
     onStarted: (startedRunId, afterRunId) => {
@@ -908,6 +913,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   let paintChatMore = null;
   const tasks = chatTasks({
     threadId: run.thread_id,
+    initial: openingChat,
     onChange: (info) => {
       tasksNow = info;
       drawnThread?.toggleAttribute("data-task", isTask());
@@ -2230,7 +2236,7 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   });
   // The reactions of the chat on Dot's messages (item 586): read once the page stands, and again when the daemon tells that
   // one was put or taken back, here or on another screen.
-  const reactions = createReactions({ threadId: run.thread_id, signal });
+  const reactions = createReactions({ threadId: run.thread_id, signal, initial: openingChat });
   const questionsChanged = debounce(() => reconcile(), QUESTIONS_SETTLE_MS);
   const timeline = createTimeline({
     // What is answered here with no link is kept under this chat, in order with what else is done in it (item 1523).
@@ -2499,8 +2505,8 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
   // A chat started from an answer says where it came from, a link at its top that opens the source (item 2862); a chat that
   // was not has no line. A read that fails is logged and leaves the line out (the page itself stands); leaving the page
   // cancels it.
-  api
-    .get(`/threads/${encodeURIComponent(run.thread_id)}/branched-from`, { signal })
+  Promise.resolve(openingChat)
+    .then((view) => view === null ? api.get(`${threadPath}/branched-from`, { signal }) : view.branched_from)
     .then((origin) => {
       if (origin !== null && !signal.aborted) {
         thread.prepend(el("a", { class: "branch-origin", href: originHref(origin) }, icon("branch"), el("span", null, t("messages.fromChat", { title: origin.title }))));

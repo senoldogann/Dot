@@ -37,7 +37,7 @@ function oneLine(text) {
  * of the queue (item 352: the line over the composer counts them; item 1383: on a phone it says whether the queue is
  * held, could not be read, or has a message on its way, which the queue's own banner is not drawn there to say).
  */
-export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onChange, onRouted }) {
+export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onChange, onRouted, initial = null }) {
   const listId = `queue-${threadId}`;
   // Its reads end when the chat is left (item 1521).
   const leaving = new AbortController();
@@ -122,11 +122,11 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
   }
 
   /** Read the chat's queue; one that cannot be read keeps what was shown and says why, with Read again. */
-  async function load() {
+  async function load(opening = null) {
     const mine = ++reads;
     let view;
     try {
-      view = await api.get(`/threads/${threadId}/queue`, { signal: leaving.signal });
+      view = (await opening)?.queue ?? (await api.get(`/threads/${threadId}/queue`, { signal: leaving.signal }));
     } catch (error) {
       if (leaving.signal.aborted) {
         return;
@@ -398,9 +398,9 @@ export function createQueue({ threadId, frame, onSteered, onStarted, onEdit, onC
   });
   // The queue is read again each time the stream is live: a message queued before this page followed it sent no
   // event this page saw.
-  const stopLive = onLiveRead(load);
+  const stopLive = onLiveRead(() => load());
 
-  load();
+  load(initial);
 
   // `add` and `saveEdit` throw what fails, so that the page keeps the composer's text when its message is not kept.
   return {

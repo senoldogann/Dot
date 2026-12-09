@@ -29,6 +29,7 @@ from dotagent.server.thread_sync import (
     HEARTBEAT_S,
     QUIET_HEARTBEAT_S,
     STREAM_HEARTBEAT_HEADER,
+    ThreadDockView,
     ThreadStreamQuery,
     ThreadsView,
     ThreadsViewQuery,
@@ -39,9 +40,9 @@ from dotagent.server.thread_sync import (
     follow_threads,
     helper_title,
     parse_cursors,
+    requested_thread_view,
     tasks_view,
     terminals_of,
-    thread_view,
     threads_view,
 )
 from dotagent.server.views import (
@@ -149,9 +150,9 @@ def threads_router(ctx: ServerContext) -> APIRouter:
         )
 
     @router.get("/threads/{thread_id}/view")
-    async def view_thread(thread_id: str, query: Annotated[ThreadViewQuery, Query()]) -> ThreadView:
-        """The chat's small state at its revision (item 1686); 404 for no chat."""
-        return await thread_view(ctx, thread_id, query.tail, query.before)
+    async def view_thread(thread_id: str, query: Annotated[ThreadViewQuery, Query()]) -> ThreadView | ThreadDockView:
+        """A chat's state at its revision (item 1686), or only its dock and branch link; 404 for no chat."""
+        return await requested_thread_view(ctx, thread_id, query)
 
     @router.get("/threads/{thread_id}/stream")
     async def stream_thread(
