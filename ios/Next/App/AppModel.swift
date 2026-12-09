@@ -472,7 +472,12 @@ final class AppModel {
             return
         }
         let api: DaemonAPI = DaemonAPI(host: host, key: key, session: DaemonAPI.makeSession(), streamSession: DaemonAPI.makeStreamSession())
-        let engine: Engine = Engine(api: api, folder: folder, link: LinkWatcher.system(), clock: SystemClock(), jitter: { Double.random(in: 0...1) })
+        let asks: PhoneAskLoop = PhoneAskLoop(api: api, handler: PhoneAsks(), clock: SystemClock())
+        self.asks = asks
+        let engine: Engine = Engine(
+            api: api, folder: folder, link: LinkWatcher.system(), clock: SystemClock(),
+            jitter: { Double.random(in: 0...1) }, phoneAsks: asks
+        )
         self.engine = engine
         self.host = host
         phase = .ready
@@ -497,9 +502,6 @@ final class AppModel {
         Task { await engine.supervisor.start() }
         Task { await Self.registerPaymentFace(api) }
         adoptShares(engine)
-        let asks: PhoneAskLoop = PhoneAskLoop(api: api, handler: PhoneAsks(), clock: SystemClock())
-        self.asks = asks
-        Task { await asks.start() }
         Task { await tellAccess() }
         perf.start()
         perf.appeared()
@@ -624,7 +626,6 @@ final class AppModel {
                 if returning { await engine.api.connectionBroke() }
                 push?.foreground()
                 push?.show(list)
-                Task { await asks?.start() }
                 Task { await tellAccess() }
                 Task { await lookAtPhoneLease() }
                 await engine.supervisor.enterForeground()
@@ -636,7 +637,6 @@ final class AppModel {
             PhaseMeter.enter("background")
             perf.disappeared()
             Task { await engine.supervisor.enterBackground() }
-            Task { await asks?.stop() }
         default: break
         }
     }

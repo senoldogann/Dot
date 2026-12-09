@@ -9,7 +9,7 @@ public struct Engine: Sendable {
     public let link: LinkWatcher
 
     /// `folder` is the engine's `v2/` folder (the app group's in the app, a scratch folder in the tests).
-    public init(api: DaemonAPI, folder: URL, link: LinkWatcher, clock: any EngineClock, jitter: @escaping @Sendable () -> Double) {
+    public init(api: DaemonAPI, folder: URL, link: LinkWatcher, clock: any EngineClock, jitter: @escaping @Sendable () -> Double, phoneAsks: PhoneAskLoop? = nil) {
         let store: SyncStore = SyncStore(cache: SyncCache(folder: folder.appending(path: "cache", directoryHint: .isDirectory)), clock: clock)
         let outbox: Outbox = Outbox(
             directory: folder.appending(path: "outbox", directoryHint: .isDirectory), api: api, link: link, clock: clock,
@@ -18,7 +18,7 @@ public struct Engine: Sendable {
         self.store = store
         self.outbox = outbox
         self.link = link
-        self.supervisor = Supervisor(api: api, store: store, outbox: outbox, link: link, clock: clock, jitter: jitter)
+        self.supervisor = Supervisor(api: api, store: store, outbox: outbox, link: link, clock: clock, jitter: jitter, phoneAsks: phoneAsks)
     }
 
     /// The `v2/` folder of DotNext's app group; `nil` when the group is not there (a build without the entitlement).

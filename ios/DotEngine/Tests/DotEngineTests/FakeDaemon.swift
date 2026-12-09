@@ -85,6 +85,12 @@ final class FakeDaemon: @unchecked Sendable {
 
     /// The daemon from before item 1686: the sync calls answer 404.
     var old: Bool = false
+
+    var quietStreams: Bool {
+        get { lock.withLock { quiet } }
+        set { lock.withLock { quiet = newValue } }
+    }
+    private var quiet: Bool = false
     /// The key whose proof `/api/proof` answers: another key is an address that moved, or a Mac that removed this phone
     /// (the daemon answers an id it does not list with a proof under a random secret).
     var provedKey: String {
@@ -984,8 +990,10 @@ final class FakeProtocol: URLProtocol, @unchecked Sendable {
     private var isStopped: Bool { state.withLock { stopped } }
 
     private func open(url: URL, query: [String: String], on daemon: FakeDaemon) {
+        var headers = ["Content-Type": "text/event-stream"]
+        if daemon.quietStreams, request.value(forHTTPHeaderField: "X-Dot-Heartbeat") == "30" { headers["X-Dot-Heartbeat"] = "30" }
         let response: HTTPURLResponse = HTTPURLResponse(
-            url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/event-stream"])!
+            url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         let made: FakeStream = FakeStream(
             path: url.path,
