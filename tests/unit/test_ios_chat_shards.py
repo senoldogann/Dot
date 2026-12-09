@@ -118,11 +118,14 @@ def test_a_shard_with_no_tests_is_an_error(monkeypatch: pytest.MonkeyPatch) -> N
 
 def test_the_night_s_run_holds_every_part_and_every_chat_shard() -> None:
     loaded = yaml.safe_load((_ROOT / ".github" / "workflows" / "ios.yml").read_text(encoding="utf-8"))
-    part = loaded["jobs"]["tests"]["strategy"]["matrix"]["part"]
+    strategy = loaded["jobs"]["tests"]["strategy"]
+    part = strategy["matrix"]["part"]
 
     assert isinstance(part, list), part
     assert len(part) == len(set(part)), "a part named twice"
     assert set(part) == {"controls", "rows", "settings", "chat-detail", "settings-detail", *shards.SHARDS}
+    assert strategy["max-parallel"] == 2 and strategy["fail-fast"] is False
+    assert part.index("rows") > part.index("chat3"), "queue the slower chat shard before the short settings rows"
 
 
 def test_the_repository_s_own_shards_cover_every_chat_test() -> None:

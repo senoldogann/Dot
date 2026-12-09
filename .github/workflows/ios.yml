@@ -137,19 +137,13 @@ jobs:
     needs: [build, engine]
     runs-on: macos-26
     timeout-minutes: 65
-    # The parts by the time their tests took on the runner (items 2439 and 2680, December 2026): ChatUITests' 55 tests
-    # were 34-39 minutes as one part, so item 2680 dealt them three ways, about 12 1/2 minutes each (the medians of the
-    # passing runs of 2026-12-03..05, scripts/ios_chat_shards.py); each test of SettingsControlsUITests (it taps every
-    # row, and every control of every native page) 16-27, the unit tests with the chat's settings, Settings' and the
-    # vault's UI tests about 20. The long parts `controls` and `rows` start first, then `settings`, the longest of the
-    # rest: with two runners, the other parts pair with it in turn, and the stage is about as long as the one 50-minute
-    # chat job was (each shard pays the runner's start). The chat is no longer the longest job, and a failed chat test
-    # now fails a ~20-minute shard. The longest starts first; the others wait for one of the two to end.
+    # Queue the slower parts first, using their median runner times in three whole runs (see the roadmap).
+    # With two slots this leaves shorter parts to fill the gaps at the end. Runner start order is not guaranteed.
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        part: ["controls", "rows", "settings", "chat1", "chat2", "chat3", "chat-detail", "settings-detail"]
+        part: ["chat3", "controls", "settings", "chat2", "settings-detail", "chat1", "chat-detail", "rows"]
     name: tests (${{ matrix.part }})
     steps:
       # StringCatalogTests reads Resources/Localizable.xcstrings at its source path.
