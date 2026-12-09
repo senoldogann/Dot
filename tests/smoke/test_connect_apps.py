@@ -264,3 +264,36 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             await phone.screenshot(path=str(tmp_path / "connectors-390-dark.png"))
         finally:
             await browser.close()
+
+
+async def test_settings_search_for_plugins_has_one_door_to_the_catalogue(address: str) -> None:
+    async with async_playwright() as playwright:
+        browser = await playwright.chromium.launch(headless=True)
+        try:
+            for width, language, query, manage in (
+                (1280, "en", "install extensions", "Manage plugins"),
+                (390, "tr", "eklenti kur", "Eklentileri yönet"),
+            ):
+                page: Page = await _page(browser, address, width, "light")
+                await page.add_init_script(f"localStorage.setItem('dot.uiLanguage', '{language}')")
+                await page.goto(f"{address}/#/settings")
+                await page.reload()
+                await expect(page.locator("html")).to_have_attribute("lang", language)
+                search: Locator = page.locator(".snav-input:visible")
+                await search.fill(query)
+                settings = page.locator(".snav-link:visible, .settings-list .settings-row:visible")
+                await expect(settings).to_have_count(1)
+                await expect(settings.first).to_have_attribute("href", "#/settings/connectors")
+                await settings.first.click()
+                await expect(page).to_have_url(f"{address}/#/settings/connectors")
+                await page.get_by_role("link", name=manage).click()
+                await expect(page).to_have_url(f"{address}/#/settings/plugins")
+                await page.reload()
+                await expect(page.locator(".settings-pane[data-page='plugins']")).to_be_visible()
+                await page.goto(f"{address}/#/settings/access")
+                await expect(page.locator(".access-row[data-row='plugins']")).to_have_attribute(
+                    "href", "#/settings/connectors"
+                )
+                await page.context.close()
+        finally:
+            await browser.close()
