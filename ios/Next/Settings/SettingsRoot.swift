@@ -95,7 +95,7 @@ struct SettingsSheet: View {
                 Button { connectApps = .list } label: {
                     ListRow(
                         systemImage: "square.grid.2x2", title: String(localized: "Connect apps", comment: "Home: opens the sheet that connects apps"),
-                        description: String(localized: "Search plugins", comment: "Settings: the line under Connect apps"), accessory: .chevron)
+                        description: String(localized: "Accounts, apps and permissions", comment: "Settings: the line under Connect apps"), accessory: .chevron)
                 }
                 .buttonStyle(RowPressStyle())
             }
@@ -359,7 +359,7 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "licences licenses open source packages about", String(localized: "licences open source packages", comment: "Settings search synonyms of Open source licences (space separated)"), .licences),
         entry(
             "plugins", String(localized: "Plugins", comment: "Access row: the plugins Dot reads"), access, "plugins installed versions revert remove trash extensions",
-            String(localized: "plugins installed versions revert", comment: "Settings search synonyms of Plugins (space separated)"), .plugins),
+            String(localized: "plugins installed versions revert", comment: "Settings search synonyms of Plugins (space separated)"), .connectApps),
         entry(
             "browser", String(localized: "Browser", comment: "Access row: the Chrome Dot works in"), access, "browser chrome profile sign in headless window pages site data",
             String(localized: "browser chrome profile sign in", comment: "Settings search synonyms of Browser (space separated)"), .browser),

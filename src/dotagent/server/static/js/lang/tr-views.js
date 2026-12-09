@@ -408,7 +408,11 @@ export const TR_VIEWS = {
   "views.connectors.yourOwnConnectedApp": "Kendi bağlı uygulamanız",
   "views.connectors.addConnectedApp": "Bağlı uygulama ekle",
   "views.connectors.aConnectedAppGivesDot": "Bağlı bir uygulama Dot'a yapabileceği daha çok şey verir. Dot birini saklamadan önce dener, istediğinde ona bu tarayıcıda oturum açar ve yapabildiklerini sonradan başlayan görevlere sunar.",
-  "views.connectors.connectors": "Bağlayıcılar",
+  "views.connectors.mailAndCalendar": "E-posta ve takvim",
+  "views.connectors.phoneApps": "iPhone uygulamaları",
+  "views.connectors.managePlugins": "Eklentileri yönet",
+  "views.connectors.customActions": "Bu uygulamanın işlemlerini kullanır.",
+  "views.connectors.connectors": "Uygulamaları bağla",
   // views/controls.js
   "views.controls.blue": "Mavi",
   "views.controls.green": "Yeşil",
