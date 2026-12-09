@@ -2791,9 +2791,6 @@ EN_PLURALS.update(
 EN_PLURALS.update(
     {
         "Seen %lld times · last %@": ("Seen %lld time · last %@", "Seen %lld times · last %@"),
-            "Dot lists a problem once it has gone wrong %lld time.",
-            "Dot lists a problem once it has gone wrong %lld times.",
-        ),
     }
 )
 # Item 2767: the call screen's own settings and living backgrounds (the web's talk.* words).
