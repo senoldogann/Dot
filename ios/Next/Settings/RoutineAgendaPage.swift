@@ -1,21 +1,41 @@
 import DotEngine
 import SwiftUI
+import Synchronization
 
 // MARK: Next 7 days
 
-/// A day of the agenda in words: the daemon's `YYYY-MM-DD` (a date in the Mac's zone) read as that date wherever the phone
-/// is, as "Friday 15 January" (pure).
-func agendaDayWords(_ date: String, locale: Locale) -> String {
+// These are mutable Foundation classes. Keep them behind one lock and cache at most the last UI locale.
+private struct AgendaFormatters {
     let parser: DateFormatter = DateFormatter()
-    parser.locale = Locale(identifier: "en_US_POSIX")
-    parser.timeZone = TimeZone(identifier: "UTC")
-    parser.dateFormat = "yyyy-MM-dd"
-    guard let day = parser.date(from: date) else { return date }
-    let shown: DateFormatter = DateFormatter()
-    shown.locale = locale
-    shown.timeZone = parser.timeZone
-    shown.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
-    return shown.string(from: day)
+    let day: DateFormatter = DateFormatter()
+    let names: ListFormatter = ListFormatter()
+    var locale: Locale?
+
+    init() {
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.timeZone = TimeZone(identifier: "UTC")
+        parser.dateFormat = "yyyy-MM-dd"
+        day.timeZone = parser.timeZone
+    }
+
+    mutating func use(_ locale: Locale) {
+        guard self.locale != locale else { return }
+        self.locale = locale
+        day.locale = locale
+        day.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
+        names.locale = locale
+    }
+}
+
+private let agendaFormatters: Mutex<AgendaFormatters> = Mutex(AgendaFormatters())
+
+/// The daemon's day in the Mac's zone, read as that date wherever the phone is: "Friday 15 January" (pure).
+func agendaDayWords(_ date: String, locale: Locale) -> String {
+    agendaFormatters.withLock { formatters in
+        guard let day = formatters.parser.date(from: date) else { return date }
+        formatters.use(locale)
+        return formatters.day.string(from: day)
+    }
 }
 
 /// How late a firing missed while the Mac slept may still start, in words: "6 hours" (pure).
@@ -32,9 +52,10 @@ func agendaWindowWords(seconds: Int, locale: Locale) -> String {
 
 /// Names read as a list the language's way: "a, b and c" (pure).
 func agendaNames(_ names: [String], locale: Locale) -> String {
-    let formatter: ListFormatter = ListFormatter()
-    formatter.locale = locale
-    return formatter.string(from: names) ?? names.joined(separator: ", ")
+    agendaFormatters.withLock { formatters in
+        formatters.use(locale)
+        return formatters.names.string(from: names) ?? names.joined(separator: ", ")
+    }
 }
 
 /// What may stop a run starting, in words, as the web's marks say it (pure).

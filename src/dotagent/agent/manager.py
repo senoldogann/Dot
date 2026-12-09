@@ -76,7 +76,7 @@ from dotagent.agent.mode_words import resolve_mode_with_reason, resolved_mode
 from dotagent.agent.orders import WorkDesk
 from dotagent.agent.owed import ASSESSMENT_KEY, OutcomeAssessment, assessment_of, declare_owed, owed_ending
 from dotagent.agent.owner_words import ANSWER_MARK, answer_words, lasting, said_text, typed_words, without_repeats
-from dotagent.agent.owners import RunOwner, clear_gone_owners, owner_alive
+from dotagent.agent.owners import RunOwner, clear_gone_owners, other_owner_lock_exists, owner_alive
 from dotagent.agent.parking import (
     EXACT_KEY,
     Parking,
@@ -906,15 +906,10 @@ class RunManager:
         store: Store = self._runtime.store
         mine: str = self._owner_id()
         upto: int = await store.last_event_id()
-        events: list[EventRecord] = await store.events_of_others(mine, after, upto, _RELAY_PAGE)
-        directory: Path = run_owners_dir()
-        working: list[WorkingRun] = await store.working_runs_of_others(mine)
-        alive: set[str] = set()
-        for owner in {run.owner for run in working}:
-            if await asyncio.to_thread(owner_alive, directory, owner):
-                alive.add(owner)
+        # A finished command may already have removed its lock. Its stored events still go out.
+        events: list[EventRecord] = await store.events_of_others(mine, after, upto, _RELAY_PAGE) if upto > after else []
         # Before the events go out: a follower that hears one finds its run at work.
-        self._elsewhere = frozenset(run.run_id for run in working if run.owner in alive)
+        self._elsewhere = await self._working_elsewhere(mine)
         ended: list[str] = []
         for event in events:
             if self._runtime.bus.told(event.id):
@@ -937,6 +932,17 @@ class RunManager:
                 log.exception("queue_not_followed", run_id=run_id)
             self._unfollowed.discard(run_id)
         return events[-1].id if len(events) == _RELAY_PAGE else upto
+
+    async def _working_elsewhere(self, mine: str) -> frozenset[str]:
+        directory: Path = run_owners_dir()
+        if not await asyncio.to_thread(other_owner_lock_exists, directory, mine):
+            return frozenset()
+        working: list[WorkingRun] = await self._runtime.store.working_runs_of_others(mine)
+        alive: set[str] = set()
+        for owner in {run.owner for run in working}:
+            if await asyncio.to_thread(owner_alive, directory, owner):
+                alive.add(owner)
+        return frozenset(run.run_id for run in working if run.owner in alive)
 
     async def watch_commands(self) -> None:
         """Every ``COMMAND_CHECK_S`` until cancelled, store the ends the store refused (:meth:`store_left_ends`),
