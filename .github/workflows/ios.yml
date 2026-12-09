@@ -10,9 +10,9 @@
 # the screenshots in it for 7 days.
 #
 # The account runs five macOS runners at once and the gate's own jobs need them, so a run holds two at most: `engine`
-# beside `build`, then the `tests` parts two at a time (`max-parallel`), then `e2e` alone. A pull request runs none of
-# this (the owner's decision of 2026-12-06, evening, item 2723: the long UI suites run only at night, and every day's
-# merges are checked by the fast Linux checks alone). The push to main that changes what the app is made or tested from
+# beside `build`, then the `tests` parts two at a time (`max-parallel`), then `e2e` alone. A review-ready pull request from
+# this repository with native files runs only `build`, with a read-only token and no artifact. The long UI
+# suites still run only at night or by hand. The push to main that changes what the app is made or tested from
 # runs `engine` and `build` only, so a build that breaks on the merged tip is seen at once (item 2714). The tests (the
 # unit tests, `settings`, the chat's three shards, `controls`, `rows`, `chat-detail` and `settings-detail`) and `e2e` run every night
 # and when asked, and the owner's deploy waits for the night's run to pass (scripts/main_macos_green.py check). A
@@ -25,6 +25,15 @@
 name: ios
 
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    branches: [main]
+    paths:
+      - "ios/**"
+      - "!ios/README.md"
+      - "!ios/Next/README.md"
+      - ".github/workflows/ios.yml"
+      - "scripts/ios_chat_shards.py"
   push:
     branches: [main]
     paths:
@@ -66,6 +75,7 @@ env:
 # Each action is pinned by the commit its tag named when it was pinned, given in the comment (as in gate.yml).
 jobs:
   engine:
+    if: ${{ github.event_name != 'pull_request' }}
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -83,6 +93,9 @@ jobs:
         run: swift test
 
   build:
+    if: >-
+      ${{ github.event_name != 'pull_request'
+      || (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -108,18 +121,18 @@ jobs:
       - name: The chat shards cover every test
         run: python3 scripts/ios_chat_shards.py check
       - name: Keep the build for the tests
+        if: ${{ github.event_name != 'pull_request' }}
         run: tar -C "$RUNNER_TEMP/dd/Build" -czf "$RUNNER_TEMP/products.tgz" Products
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ github.event_name != 'pull_request' }}
         with:
           name: dotnext-build
           path: ${{ runner.temp }}/products.tgz
           retention-days: 1
 
   tests:
-    # Not on the push to main that merges a pull request (item 2714): main's push runs `engine` and `build` (a build
-    # that breaks on the merged tip is seen at once) and the night's whole run, or one asked for, runs the tests. A chat
-    # shard alone is 20 macOS minutes.
-    if: ${{ github.event_name != 'push' }}
+    # Only the night's whole run or one asked for runs the tests. A chat shard alone is 20 macOS minutes.
+    if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
     # After `engine` too, so that `engine` never runs beside two parts: two macOS runners at most.
     needs: [build, engine]
     runs-on: macos-26
@@ -313,9 +326,10 @@ jobs:
           if-no-files-found: ignore
 
   # The one check to read: it passes only when every job above passed, `e2e` skipped only in a run that is not the whole
-  # one (a push's), `tests` skipped only on a push to main; a skipped `engine` fails it.
+  # one (a push's), `tests` skipped only on a push to main; a skipped `engine` fails it. On a pull request, read
+  # the build job directly; do not report a compile-only run as a full iPhone verdict.
   ios:
-    if: always()
+    if: ${{ always() && github.event_name != 'pull_request' }}
     needs: [engine, build, tests, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -339,7 +353,7 @@ jobs:
   # night's run to pass (scripts/main_macos_green.py check).
   main-health:
     needs: [ios]
-    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    if: ${{ always() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

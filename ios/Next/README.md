@@ -226,11 +226,11 @@ with `ChatSettingsUITests`, `SettingsUITests` and `VaultUITests`), `tests (chat-
 `tests (settings-detail)` (the additional fixture UI suites), `e2e` (`scripts/e2e_settings.sh` against a
 throwaway daemon of the same commit), and `ios`, which passes only when all of them did.
 
-- A pull request runs none of it (the owner's decision of 2026-12-06, evening, item 2723: the long browser and iPhone UI
-  suites run only at night, and every day's merges are checked by the fast Linux checks alone). The push to `main` that
-  changes `ios/`, this workflow, the sync contract's schema or the chat shards' list runs `engine` and `build` alone
-  (item 2714: a build that breaks on the merged tip is seen at once; a chat shard is 20 macOS minutes). The whole run
-  (`engine`, `build`, every `tests` part and `e2e`, about an hour) runs every night and when asked:
+- A review-ready pull request to main from this repository that changes native files, the workflow or the chat shard
+  checker gets the `build` job for early compile feedback. It does not run tests, upload its build or replace
+  the required gate. The push to `main` that changes `ios/`, this workflow, the sync contract's schema or the chat
+  shards' list runs `engine` and `build` alone (item 2714). The whole run (`engine`, `build`, every `tests` part and
+  `e2e`) runs every night and when asked:
   `gh workflow run ios.yml --ref <branch>` runs it on a branch before its pull request merges.
 - A failure opens the fix item "ios.yml is red on main" (`scripts/main_macos_green.py`) and holds no merge: only the
   gate blocks. It holds the deploy: `uv run python scripts/main_macos_green.py check` is not green while the newest
