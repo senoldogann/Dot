@@ -10,7 +10,8 @@ func savedWhen(_ time: Double, locale: Locale) -> String {
 
 /// The line under a saved page's title in the list: its current revision and when it changed (pure).
 func savedMeta(_ output: SavedOutput, locale: Locale) -> String {
-    String(localized: "Revision \(output.revision), changed \(savedWhen(output.updatedAt, locale: locale))", comment: "Saved: the line under a saved page; the arguments are its current revision and when it changed")
+    if output.kind != "page" { return savedWhen(output.updatedAt, locale: locale) }
+    return String(localized: "Revision \(output.revision), changed \(savedWhen(output.updatedAt, locale: locale))", comment: "Saved: the line under a saved page; the arguments are its current revision and when it changed")
 }
 
 /// A revision's name in the picker, by how it came to be: saved, updated by Dot (it showed the page again) or restored
@@ -55,8 +56,8 @@ struct SavedPage: View {
             LoadedPage(state: state, macPlace: macPlace, retry: { Task { await load() } }) { outputs in
                 if outputs.isEmpty && savedQuery(search).isEmpty {
                     EmptyState(
-                        title: String(localized: "No saved pages yet", comment: "Saved: empty"), systemImage: "bookmark",
-                        detail: String(localized: "Save a page Dot shows in a chat, and it is kept here with its earlier revisions.", comment: "Saved: empty"), actionTitle: nil, action: {}
+                        title: String(localized: "No saved items yet", comment: "Saved: empty"), systemImage: "bookmark",
+                        detail: String(localized: "Save photos, files and pages from chats to find them here.", comment: "Saved: empty"), actionTitle: nil, action: {}
                     ).fillsScrollPage()
                 } else if outputs.isEmpty {
                     SearchEmptyState(query: savedQuery(search)).fillsScrollPage()
@@ -67,7 +68,7 @@ struct SavedPage: View {
                 }
             }
         }
-        .searchable(text: $search, prompt: String(localized: "Search saved pages", comment: "Saved: the search of the saved pages by title"))
+        .searchable(text: $search, prompt: String(localized: "Search Saved", comment: "Saved: search by name"))
         .task(id: savedQuery(search)) {
             // A pause after the last key, as the web's search.
             if !search.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
@@ -168,13 +169,28 @@ struct SavedViewerPage: View {
             case .failed(let failure):
                 ScrollView { FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await load() } }).padding(Space.gutter) }
             case .loaded(let detail):
-                viewer(detail)
+                if detail.output.kind == "page" { viewer(detail) } else { savedFile(detail.output) }
             }
         }
         .background(Tone.ground)
         .navigationTitle(state.value?.output.title ?? macPlace)
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+    }
+
+    private func savedFile(_ output: SavedOutput) -> some View {
+        let photo = output.kind == "image"
+        return VStack(spacing: Space.m) {
+            if photo {
+                GalleryPicture(transfer: .saved(output.id), name: output.title)
+            } else {
+                Label(output.title, systemImage: output.kind == "video" ? "film" : "doc")
+                    .font(.headline)
+            }
+            GalleryFileActions(transfer: .saved(output.id), name: output.title, image: photo)
+        }
+        .padding(Space.gutter)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder

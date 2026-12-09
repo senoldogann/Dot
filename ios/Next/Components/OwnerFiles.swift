@@ -91,7 +91,10 @@ struct OwnerFilesView: View {
                 // Up to ten of them: in a row when they fit, else a row that scrolls.
                 let row = HStack(spacing: Space.xxs) {
                     ForEach(tiles, id: \.id) { file in
-                        if file.kind == "video" { OwnerVideoTile(file: file) } else { OwnerPictureTile(file: file) }
+                        Group {
+                            if file.kind == "video" { OwnerVideoTile(file: file) } else { OwnerPictureTile(file: file) }
+                        }
+                        .modifier(GalleryBubbleMenu(source: .attachment, ref: file.id))
                     }
                 }
                 ViewThatFits(in: .horizontal) {
@@ -99,7 +102,9 @@ struct OwnerFilesView: View {
                     ScrollView(.horizontal) { row }.scrollIndicators(.hidden).defaultScrollAnchor(.trailing)
                 }
             }
-            ForEach(chips, id: \.id) { OwnerFileChip(file: $0) }
+            ForEach(chips, id: \.id) { file in
+                OwnerFileChip(file: file).modifier(GalleryBubbleMenu(source: .attachment, ref: file.id))
+            }
         }
     }
 }
