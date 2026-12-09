@@ -5,7 +5,8 @@ other open one back to run its checks again. What that costs is two pull request
 `main` together. Most such breaks are in a file both changed; this script merges at once when `main` has moved since
 the pull request's checks began under none of its files, and otherwise brings the branch up to `main`
 (`gh pr update-branch`) and stops, so that the checks run again on what the merge would make. A pull request's checks
-are its Linux jobs alone (item 1886): what only macOS shows, and a break across files that neither shares, shows after
+are its Linux jobs (item 1886), plus one iPhone compile on one macOS runner when it touches `ios/` (ios.yml, item 3013;
+no merge waits for it): what only macOS shows, and a break across files that neither shares, shows after
 the merge, in `main`'s own runs of the gate (Linux smoke, the unit tests and the macOS jobs the push's files can
 affect; item 2714) and of ios.yml (`engine` and `build`); the browser and iPhone UI suites and the macOS smoke tests
 run only at night (item 2723), and no merge waits for them. The issue "main is red on macOS" says so (item 1899).

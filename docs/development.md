@@ -20,9 +20,11 @@ A guard that fails says what to do; its message is the rule. What no check holds
   scripts/pr_body.py N M --title)" --body "$(uv run python scripts/pr_body.py N M)"`.
 - Merge only with `uv run python scripts/merge_pr.py <n> rebase` (`squash` for one item): it alone refuses a red gate.
   Only the gate (`ci`) blocks a merge (the owner's decision of 2026-12-06), and the gate runs no browser test and no
-  iPhone test: the long UI suites run only at night (the owner's decision of 2026-12-06, evening, item 2723), so every
-  day's merges are checked by the fast Linux checks alone, and a nightly agent with the night's runs finds what the day
-  broke. A red `ios.yml`, `browser.yml` or `smoke-macos.yml` run on main opens a fix item "<workflow> is red on main"
+  iPhone UI test. What runs when: a pull request runs the fast Linux checks, and one that touches `ios/` also gets one
+  compile of the iPhone app on one macOS runner before it merges (`ios.yml`; not for drafts or forks, no secrets, early
+  feedback and not a merge requirement; the owner's decision of 2026-12-09, item 3013). The long browser, iPhone UI and
+  macOS suites run only at night and when asked (the owner's decision of 2026-12-06, evening, item 2723), and a nightly
+  agent with the night's runs finds what the day broke. A red `ios.yml`, `browser.yml` or `smoke-macos.yml` run on main opens a fix item "<workflow> is red on main"
   and holds no merge. A flaky UI test that failed and then passed at the same commit goes on `tests/quarantine.toml`
   (`scripts/quarantine.py add` takes the two runs as proof): it still runs and is reported, its failure does not turn
   the job red, and it leaves after 20 passes in a row; fixing it at its root stays a top item. A small

@@ -2,7 +2,8 @@
 # uploads them through PyPI's trusted publishing, which needs no token. The project's publisher on pypi.org names this
 # repository, this workflow (release.yml) and the environment "pypi"; the tag must say the version pyproject.toml has.
 # Before anything is published (item 457), the tagged commit must be a commit of main and the whole gate must pass on
-# it again (it runs no browser test: those run at night, browser.yml, item 2723): a version is accepted by PyPI once, so
+# it again (it runs no browser and no iPhone UI test: the full native suites run at night, browser.yml and ios.yml,
+# item 2723): a version is accepted by PyPI once, so
 # the publish is the one step that cannot be taken back. These checks stop a mistake (a tag on a branch, a wrong
 # version), not someone who can push tags: the workflow that runs is the tagged commit's own. What stops that is a
 # setting of the repository, docs/operations.md (Releasing) says which.

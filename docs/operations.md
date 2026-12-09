@@ -199,7 +199,8 @@ git push origin v0.1.0
 
 The workflow publishes only what the gate passed again (item 457): a first job checks that the tagged commit is a commit
 of `main` and that the tag and the version agree, the whole gate then runs again on that commit (`gate.yml` is called,
-whatever the change; it runs no browser test, which run every night, `browser.yml`, item 2723), and only when both
+whatever the change; it runs no browser and no iPhone UI test, which run every night, `browser.yml` and `ios.yml`,
+item 2723), and only when both
 passed does the build job bundle the web interface, build the source distribution and wheel with `uv build`, and check the
 packaged web entry. The separate publish job downloads only those distributions from that run and uploads them with `uv publish`; a failed or cancelled job
 before it skips it, and nothing reaches PyPI. A tag to publish is about eight minutes from PyPI, and the GitHub release,

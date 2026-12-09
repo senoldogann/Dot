@@ -2,7 +2,8 @@
 # Chrome (on the runner's image), Playwright's headless shell and WebKit (the phone's engine). They run every night and
 # on demand (`gh workflow run browser.yml --ref <branch>` runs them on a branch), and nowhere else: a pull request, a
 # push to main and a release run no browser test (the owner's decision of 2026-12-06, evening, item 2723: every day's
-# merges are checked by the fast Linux checks alone, and a nightly agent and the night's runs find what the day broke).
+# merges are checked by the fast Linux checks, plus, for a pull request that touches ios/, one iPhone compile on one
+# macOS runner (ios.yml, item 3013), and a nightly agent and the night's runs find what the day broke).
 # A run on main keeps the fix item "browser.yml is red on main" (item 1936, and the owner's decision of 2026-12-06 that
 # only the gate blocks merges): `main-health` opens or comments on it, naming each failed test, when it failed, and
 # closes it when a later run on main passes. The owner's Dot is updated only while the newest completed night run of
