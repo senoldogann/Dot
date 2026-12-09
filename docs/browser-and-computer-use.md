@@ -490,7 +490,11 @@ Both modes share what follows.
   site's API called with the page's session) is said with its value and in the run's log (`browser_script_sent`), its
   method, host and path and how many times (item 741), and nothing of it is held back or asked about; its words are read
   for a secret, as a command line's are: in a run that read outside content, a script that carries a key or a secret Dot
-  holds is refused in every mode, `yolo` too (item 561, *No secret out* in [Safety](safety.md#safety)). Outside `yolo`
+  holds is refused in every mode, `yolo` too (item 561, *No secret out* in [Safety](safety.md#safety)). In every mode,
+  `yolo` and free mode too, its press on a control that pays as `browser_act` judges a click (a button or link such as
+  "Pay now" or "Place order") is stopped in the page, also one a timer it left makes later, and the call fails (item
+  2976, *A page script presses no control that pays* in [Safety](safety.md#safety)): the run presses that button with
+  `browser_act`. Outside `yolo`
   it is refused on a page that holds a password, one-time-code or card field, in any frame (a script reads a field's
   value whole, one Chrome filled in too), and from then on no text a browser tool of that chat gives back shows the
   values of the site's cookies, the ones long enough to be a session (a plain word such as `dismissed` is no session):
