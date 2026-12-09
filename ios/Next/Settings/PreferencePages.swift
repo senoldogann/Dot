@@ -512,6 +512,7 @@ struct ChatSettingsPage: View {
     @Environment(AppModel.self) private var model: AppModel
     @AppStorage(PrefKey.haptics) private var haptics: Bool = true
     @AppStorage(PrefKey.showSteps) private var showSteps: Bool = true
+    @AppStorage(PrefKey.showMascot) private var showMascot: Bool = true
     @State private var reactions: Loadable<ReactionsConfig> = .loading
     @State private var problem: SettingsFailure?
 
@@ -531,6 +532,11 @@ struct ChatSettingsPage: View {
                     description: String(localized: "Off: only the messages, and one line that says what Dot is doing. No step shows, while a task works or once it ended.", comment: "Description of the Show steps switch (item 1915)"),
                     isOn: $showSteps)
                 .accessibilityIdentifier("settings.showSteps")
+                ToggleRow(
+                    systemImage: "face.smiling", title: String(localized: "Show Dot in chats", comment: "Settings switch: Dot's mascot in the header of a chat with Dot (item 3009)"),
+                    description: String(localized: "Dot at the top of a chat with Dot, with a word of what it is doing: it thinks, works, listens while you write, waits for you and is glad when it is done.", comment: "Description of the Show Dot in chats switch (item 3009)"),
+                    isOn: $showMascot)
+                .accessibilityIdentifier("settings.showMascot")
             }
             if let problem { FailureBanner(failure: problem, macPlace: String(localized: "Settings › General › Reactions", comment: "Where on the Mac: the reactions settings"), retry: nil) }
             LoadedPage(state: reactions, macPlace: String(localized: "Settings › General › Reactions", comment: "Where on the Mac: the reactions settings"), retry: { Task { await load() } }) { config in
