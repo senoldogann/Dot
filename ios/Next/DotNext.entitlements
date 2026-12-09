@@ -11,6 +11,7 @@
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)dev.dotagent.phone.next</string>
+		<string>$(AppIdentifierPrefix)dev.dotagent.phone.previews</string>
 	</array>
 </dict>
 </plist>
