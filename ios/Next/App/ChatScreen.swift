@@ -158,7 +158,6 @@ struct ChatScreen: View {
     @State private var pinned: Bool = true
     /// The owner's finger moves the transcript, or it glides on after it.
     @State private var ownerScrolls: Bool = false
-    @State private var showsJump: Bool = false
     /// Whether the transcript is at its end now, as the scroll last said.
     @State private var atEnd: Bool = true
     /// Reading the page of runs before those the chat holds ("Load earlier activity").
@@ -597,15 +596,6 @@ struct ChatScreen: View {
         .task(id: ChatEnd(last: items.last, starting: startingSince != nil, run: activeRun?.id)) {
             await showEnd()
         }
-        .task(id: pinned) {
-            // The jump button comes after a short pause, so it does not flicker while words stream (debounced).
-            if pinned {
-                showsJump = false
-                return
-            }
-            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-            showsJump = !pinned
-        }
         .task(id: thread) {
             try? await Task.sleep(for: .milliseconds(80))
             await showEnd()
@@ -850,27 +840,29 @@ struct ChatScreen: View {
     @ViewBuilder private func bottom(_ items: [TranscriptItem]) -> some View {
         let entries: [DockEntry] = dock
         VStack(alignment: .leading, spacing: Space.xs) {
-            FloatingWorkingControl(
-                summary: WorkingSummary(
-                    // A run that simply works or starts has no segment (item 2105): the live line says it.
-                    status: model.visibleLink == nil && capsuleStatus == .waitingOnYou ? .waitingOnYou : nil,
-                    activity: model.visibleLink == nil ? activityWords : nil,
-                    since: activityWords == nil ? activeRun.map { Date(timeIntervalSince1970: $0.createdAt) } ?? startingSince : nil,
-                    // The chat's queue on the Mac, which the segment's sheet lists; the phone's own messages still to go
-                    // say so under their bubbles ("Pending", "Waiting for the link"), item 1931.
-                    queued: view?.queue.messages.count ?? 0,
-                    helpersDone: newestRunHelpers.filter { !helperState($0.status).isLive }.count, helpersTotal: newestRunHelpers.count,
-                    plan: newestPlan(items).map(PlanProgress.init(steps:)),
-                    link: model.visibleLink, tasks: capsuleTaskCount(view?.tasks), unreadTasks: unreadTaskCount(view?.tasks), chats: chatsAttention),
-                showsScrollToBottom: showsJump, openStatus: { panel = .inspector },
-                openPlan: { panel = .plan }, openQueue: { panel = .queue }, openHelpers: { panel = .agents }, openTasks: { panel = .tasks },
-                openChats: { panel = .chats },
-                scrollToBottom: {
-                    pinned = true
-                    withAnimation { position.scrollTo(edge: .bottom) }
-                }
-            )
-            .frame(maxWidth: .infinity, alignment: .center)
+            ScrollJumpFollow(pinned: $pinned) { showsJump in
+                FloatingWorkingControl(
+                    summary: WorkingSummary(
+                        // A run that simply works or starts has no segment (item 2105): the live line says it.
+                        status: model.visibleLink == nil && capsuleStatus == .waitingOnYou ? .waitingOnYou : nil,
+                        activity: model.visibleLink == nil ? activityWords : nil,
+                        since: activityWords == nil ? activeRun.map { Date(timeIntervalSince1970: $0.createdAt) } ?? startingSince : nil,
+                        // The chat's queue on the Mac, which the segment's sheet lists; the phone's own messages still to go
+                        // say so under their bubbles ("Pending", "Waiting for the link"), item 1931.
+                        queued: view?.queue.messages.count ?? 0,
+                        helpersDone: newestRunHelpers.filter { !helperState($0.status).isLive }.count, helpersTotal: newestRunHelpers.count,
+                        plan: newestPlan(items).map(PlanProgress.init(steps:)),
+                        link: model.visibleLink, tasks: capsuleTaskCount(view?.tasks), unreadTasks: unreadTaskCount(view?.tasks), chats: chatsAttention),
+                    showsScrollToBottom: showsJump, openStatus: { panel = .inspector },
+                    openPlan: { panel = .plan }, openQueue: { panel = .queue }, openHelpers: { panel = .agents }, openTasks: { panel = .tasks },
+                    openChats: { panel = .chats },
+                    scrollToBottom: {
+                        pinned = true
+                        withAnimation { position.scrollTo(edge: .bottom) }
+                    }
+                )
+                .frame(maxWidth: .infinity, alignment: .center)
+            }
             if !entries.isEmpty {
                 AskDock(
                     entries: entries,
@@ -1348,6 +1340,26 @@ struct SideAnswer: Identifiable, Equatable {
     let question: String
     let answer: String
     var id: String { question + answer }
+}
+
+/// The jump button's debounce follows the transcript without redrawing the chat. The scroll may leave its end,
+/// wait long enough to show the button, then return to the end; only the floating control needs these changes.
+private struct ScrollJumpFollow<Content: View>: View {
+    @Binding var pinned: Bool
+    @ViewBuilder let content: (Bool) -> Content
+    @State private var showsJump: Bool = false
+
+    var body: some View {
+        content(showsJump)
+            .task(id: pinned) {
+                if pinned {
+                    showsJump = false
+                    return
+                }
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                showsJump = !pinned
+            }
+    }
 }
 
 /// The follow of `EndHold`: a move of the transcript's height the hold is armed for restarts a short wait, and once the

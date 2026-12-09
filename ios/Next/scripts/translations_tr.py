@@ -2895,3 +2895,12 @@ TR.update(
         "Search Saved": "Kaydedilenlerde ara",
     }
 )
+
+# Connect apps is the entry point for accounts, installed plugins and iPhone permissions.
+TR.update({
+    "Accounts, apps and permissions": "Hesaplar, uygulamalar ve izinler",
+    "Manage plugins": "Eklentileri yönet",
+    "Other connected apps": "Diğer bağlı uygulamalar",
+    "Use actions from this app.": "Bu uygulamanın işlemlerini kullanır.",
+    "iPhone apps": "iPhone uygulamaları",
+})

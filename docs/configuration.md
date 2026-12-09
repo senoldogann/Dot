@@ -190,6 +190,9 @@ Dot, is refused with "the database was written by a newer version of Dot: update
 written to it, by a Dot from item 1268 on (an older one does not read the version). To go back from an upgrade,
 restore that copy as above, with the Dot that wrote it: what was written since the upgrade is not in it.
 
+The version 11 upgrade (item 2988) adds indexes so Dot spends less time looking up chats, schedules, and open asks.
+It keeps every row; the first start makes the usual copy before building the indexes.
+
 Logs are structured and go to `~/Library/Logs/Dot/dotx.log` (another folder with `DOT_LOG_DIR`: `dotx service status`
 names the one in use, and the sign-in screen of a daemon that could not answer points to it); at 10 MB it is moved to
 `dotx.log.1` (the one before is dropped) and a new one is started (two processes that find it full together take
