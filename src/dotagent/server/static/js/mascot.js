@@ -82,10 +82,10 @@ export function mascotStatusKey(activity) {
   return STATUS_WORDS[activity] ?? STATUS_WORDS.other;
 }
 
-/** Whether the chat shows the typing bubble (pure): while its run is at its own work and no words of it stream in sight
- * (they are the message then), never while it waits on the owner or stops. */
-export function typingShown(activity) {
-  return !UNTYPED.has(activity);
+/** Whether to show the mascot's typing bubble: while a run works without streaming its answer, waiting on the owner
+ * or stopping. Turning the mascot off leaves the ordinary work line to say what the run does. */
+export function typingShown(activity, showsMascot) {
+  return showsMascot && !UNTYPED.has(activity);
 }
 
 /** The avatar in `state`, hidden from a screen reader: every picture stands in place, the state's in sight. */
