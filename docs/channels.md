@@ -145,7 +145,7 @@ folds like Chats does and keeps its fold (item 619, [Dot's web UI](daemon.md#the
   on the phone](phone.md)), as the phone's own pages open there, and never carry the access token. This Mac's own address, `127.0.0.1`, opens nothing on a
   phone, so with no `[server] reach` no link is sent (item 611): an answer cut short says *The rest of the answer is
   in Dot on your Mac*, a wait says *Answer it in Dot on your Mac, not here*, a line of tells is the tell and nothing
-  after it, and the tab says why once, in its facts (*Links in messages*, below). Settings › Phone sets the name.
+  after it, and the tab says why once, in its facts (*Links in messages*, below). Settings › Devices sets the name.
 - What Dot tells you on its own comes the same way (item 582): the first line of the morning brief and each tell of a
   watcher ([Dot comes to you](proactive.md)), as one message, **marked** as an answer is, that holds the title (one
   Dot gives, such as *Dot did on its own*, in your language, item 918; a watcher's name as you wrote it), a colon, the
@@ -397,7 +397,7 @@ Mac](safety.md#what-leaves-this-mac).
 | *Newest message* does not move after you wrote | Dot sees no new row: see *chat.db-wal*; quit and reopen Messages |
 | *Newest message* is a lower row than *Read up to*, or *Moved down* is there | Messages' database was rebuilt or restored: Dot moved its place down to the newest row (item 611) and reads from there, so what you write now is read |
 | a message gets *Dot is stopped: the emergency stop is engaged* | the emergency stop of Dot is engaged: release it (the banner at the top of any page of Dot), then send the message again |
-| a message of Dot's has no link | `[server] reach` names no address a phone can open: see *Links in messages*, and Settings › Phone |
+| a message of Dot's has no link | `[server] reach` names no address a phone can open: see *Links in messages*, and Settings › Devices |
 | the answer ends *Left out: …* | the answer named a file that is not sent: over 20 MB, not a PNG, JPEG, GIF, HEIC or WebP by its first bytes, in a hidden folder, in `~/Library` or outside Dot's workspace and your home folder, or the fifth picture of a message (item 617) |
 | a picture the answer names does not come | Messages did not take the file: *Last error* has what it said and the log `channel_picture_not_sent`; Automation for Messages, or the folder `~/Pictures/Dot` (Dot copies each picture there and Messages reads the copy) |
 | the message is on the Mac, nothing runs | pair the number your iPhone writes from: the chat is named for it |

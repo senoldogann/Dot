@@ -1,7 +1,7 @@
 """Settings › Access in a browser (item 2623): the rows of what Dot can reach in three groups, each with its state in
 words at its right, a step the owner can take in the accent; the iPhone's rows are what the paired phone last told
-(item 2622), not links, with a line that says when; with no phone paired they lead to Settings › Phone. The same page in
-Turkish, and on a phone's width. No network and no model service is used."""
+(item 2622), not links, with a line that says when; with no phone paired they lead to Settings › Devices. The same
+page in Turkish, and on a phone's width. No network and no model service is used."""
 
 from pathlib import Path
 
@@ -38,7 +38,7 @@ async def test_access_says_where_each_row_stands(own_home: Path) -> None:
             rows = page.locator(".access-row")
             await expect(rows).to_have_count(10)
             await expect(page.locator("nav.crumbs")).to_have_text("Settings/Access")
-            # No phone paired: the iPhone's rows say so, in the accent, and lead to Settings › Phone.
+            # No phone paired: the iPhone's rows say so, in the accent, and lead to Settings › Devices.
             contacts = page.locator(".access-row[data-row='contacts']")
             await expect(contacts).to_contain_text("No iPhone paired")
             await expect(contacts.locator(".access-step")).to_have_count(1)

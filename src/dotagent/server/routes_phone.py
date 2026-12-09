@@ -22,7 +22,7 @@ from dotagent.events import SYSTEM_RUN_ID
 from dotagent.notify.apns import FLEET_ID
 from dotagent.notify.apns_watch import LIVE_REGISTERED_EVENT
 from dotagent.notify.live_start import forget_live_start_token, keep_live_start_token
-from dotagent.notify.private_preview import KEY_HEADER
+from dotagent.notify.private_preview import KEY_HEADER, enroll_preview, forget_opt_in
 from dotagent.notify.settings import PushSettings, forget_push_settings, keep_push_settings, push_settings_of
 from dotagent.payments.keys import PaymentKeys
 from dotagent.server.context import ServerContext
@@ -117,7 +117,7 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         the daemon answers to it (422 before)."""
         running: tuple[str, ...] = tuple(ctx.runtime.config.server.reach)
         if code == "dot" and not running:
-            raise PhoneSetupError("Dot answers to no name on a tailnet yet: set it up in Settings › Phone first", {})
+            raise PhoneSetupError("Dot answers to no name on a tailnet yet: set it up in Settings › Devices first", {})
         text: str = DOWNLOAD_PAGE if code == "tailscale" else f"https://{running[0]}/"
         # Core Image makes it: imported here, on the event loop's thread, before a worker draws it (the module binds its
         # transform as it loads, which two workers at once must not do), and so that the server loads where Core Image
@@ -135,7 +135,7 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         refuse_from_a_phone(http.scope, "show the picture of a sign-in code")
         running: tuple[str, ...] = tuple(ctx.runtime.config.server.reach)
         if not running:
-            raise PhoneSetupError("Dot answers to no name on a tailnet yet: set it up in Settings › Phone first", {})
+            raise PhoneSetupError("Dot answers to no name on a tailnet yet: set it up in Settings › Devices first", {})
         if current is None or current.expires_at <= time.time():
             raise PhoneSetupError("there is no sign-in code on screen: show one first", {})
         link: str = "dotnext://pair?" + urlencode({"host": f"https://{running[0]}", "code": current.code})
@@ -179,7 +179,7 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         if not outcome.matched:
             log.warning("phone_pairing_refused", code_left=outcome.left is not None)
             raise PairingRefused(
-                "that sign-in code is wrong, used or out of date; ask for a new one in Settings › Phone on your Mac",
+                "that sign-in code is wrong, used or out of date; ask for a new one in Settings › Devices on your Mac",
                 {"tries_left": 0 if outcome.left is None else outcome.left.tries_left},
             )
         _, key = await phones.pair(http.headers.get("user-agent"), time.time())
@@ -207,6 +207,7 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         if not is_phone_id(phone_id) or not await phones.remove(phone_id):
             raise NotFoundError("that phone is not paired", {})
         ctx.preview_keys.forget(phone_id)
+        await forget_opt_in(ctx.runtime.store, phone_id)
         await ctx.runtime.store.delete_apns_device(phone_id)
         await ctx.runtime.store.delete_phone_push_subscriptions(phone_id)
         await forget_push_settings(ctx.runtime.store, phone_id)
@@ -228,7 +229,9 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         if all(phone.id != phone_id for phone in phones.listed()):
             await ctx.runtime.store.delete_apns_device(phone_id)
             raise NotFoundError("that phone is not paired", {})
-        ctx.preview_keys.set(phone_id, registration.device_token, http.headers.get(KEY_HEADER))
+        await enroll_preview(
+            ctx.runtime.store, ctx.preview_keys, phone_id, registration.device_token, http.headers.get(KEY_HEADER)
+        )
         log.info("apns_device_registered", phone=phone_id, environment=registration.environment)
         return Response(status_code=204)
 

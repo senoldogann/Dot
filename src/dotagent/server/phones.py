@@ -1,5 +1,5 @@
 """The phones paired with Dot (item 670): each holds a key of its own, which the guard takes beside the installation's
-token, and which Settings › Phone lists and removes.
+token, and which Settings › Devices lists and removes.
 
 A key is ``phone.<id>.<secret>``: the id names the phone, the secret is 32 random bytes. The daemon keeps the SHA-256
 of the key, never the key, in ``<home>/phones.json`` (readable by the owner only, written whole), with the phone's
@@ -153,7 +153,7 @@ class PairedPhones:
         leaves its code good."""
         if len(self._phones) >= MAX_PHONES:
             raise ConfigError(
-                f"{MAX_PHONES} phones are paired already: remove one in Settings › Phone on your Mac first",
+                f"{MAX_PHONES} phones are paired already: remove one in Settings › Devices on your Mac first",
                 {"phones": len(self._phones)},
             )
 

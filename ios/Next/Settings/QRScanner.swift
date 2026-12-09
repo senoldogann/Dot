@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 import os
 
-/// Scans a QR code Settings › Phone on the Mac shows (PARITY "Pair by QR"): the code for Dot Next
+/// Scans a QR code Settings › Devices on the Mac shows (PARITY "Pair by QR"): the code for Dot Next
 /// (`GET /api/phone/pair-qr`, the address and the sign-in code, paired on one tap) or the address alone
 /// (`GET /api/phone/qr/dot`, the code then typed). Camera denied or missing says so and leaves the typed way open.
 struct QRScanSheet: View {
@@ -35,8 +35,8 @@ struct QRScanSheet: View {
                             .ignoresSafeArea()
                             Text(
                                 wrongCode
-                                    ? String(localized: "That code is not your Mac's address. Scan the code under Settings › Phone on the Mac.", comment: "QR scan: a code that is not a Dot address")
-                                    : String(localized: "Point the camera at the code in Dot › Settings › Phone on your Mac.", comment: "QR scan: what to point at"))
+                                    ? String(localized: "That code is not your Mac's address. Scan the code under Settings › Devices on the Mac.", comment: "QR scan: a code that is not a Dot address")
+                                    : String(localized: "Point the camera at the code in Dot › Settings › Devices on your Mac.", comment: "QR scan: what to point at"))
                                 .textRole(.footnote).fontWeight(.medium).foregroundStyle(Tone.text)
                                 .padding(Space.m)
                                 .floatingGlass(in: Capsule())

@@ -1,4 +1,4 @@
-// Settings › Phone (items 267, 271, 421 and 565): a guide to Dot on a phone through Tailscale, a step at a time. The card
+// Settings › Devices (items 267, 271, 421 and 565): a guide to Dot on a phone through Tailscale, a step at a time. The card
 // at the head says whether the phone reaches Dot, with the three steps on this Mac, each saying where it stands and
 // offering what does it (Tailscale from the App Store or opened to sign in, Dot served to the tailnet, the daemon started
 // again to take its name), and the switch that keeps the Mac awake. Under it the phone's own steps, with the QR codes its
@@ -14,7 +14,8 @@ import { copyText, duration, el } from "../dom.js";
 import { experimentalBadge } from "../experimental.js";
 import { icon } from "../icons.js";
 import { emptyPanel, errorPanel, inlineLoading, loadingPanel, segmented, setCard, setRow, setSection, switchRowSetting } from "../panels.js";
-import { getSnapshot } from "../state.js";
+import { linkFacts, onLinkFacts, phoneScreen } from "../linkfacts.js";
+import { getSnapshot, onChange } from "../state.js";
 import { attempt, confirmDialog, settingFold, toast } from "../ui.js";
 import { t } from "../i18n.js";
 
@@ -49,6 +50,28 @@ const IPHONE_STATES = {
   unclear: t("views.phone.answeringButNotSayingWhether"),
   unreachable: t("views.phone.outOfReachBringIt"),
 };
+
+// How the page's link to the Mac's Dot stands, and the words that say it. A page served from the offline copy, or one whose
+// last read or stream could not reach Dot, is not connected, whatever the page itself shows.
+const MAC_LINK_WORDS = {
+  connected: t("views.phone.connected"),
+  connecting: t("views.phone.macConnecting"),
+  unreachable: t("views.phone.macUnreachable"),
+  offline: t("views.phone.macOffline"),
+};
+
+/** @returns {keyof typeof MAC_LINK_WORDS} */
+function macLink() {
+  const facts = linkFacts();
+  if (facts.copyFrom !== null || (phoneScreen() && !navigator.onLine)) {
+    return "offline";
+  }
+  const stream = getSnapshot().stream;
+  if (facts.unreachable || stream === "reconnecting") {
+    return "unreachable";
+  }
+  return stream === "live" ? "connected" : "connecting";
+}
 
 function dayOf(seconds) {
   return new Date(seconds * 1000).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
@@ -583,9 +606,29 @@ export function mount(root, ctx) {
     icon("info"),
     el("span", null, t("views.phone.aPhoneThatSignedIn")),
   );
+  // The state of the link, drawn again whenever the page learns it changed.
+  const macLinkState = el("span", { class: "phone-mac-link" });
+  function paintMacLink() {
+    const state = macLink();
+    macLinkState.dataset.link = state;
+    macLinkState.textContent = MAC_LINK_WORDS[state];
+  }
+  paintMacLink();
+  const stopLinkFacts = onLinkFacts(paintMacLink);
+  const stopLinkState = onChange(paintMacLink);
+  window.addEventListener("online", paintMacLink);
+  window.addEventListener("offline", paintMacLink);
+  const mac = setSection({
+    title: t("views.phone.thisMac"),
+    body: setCard(setRow({
+      title: t("views.phone.macHostsDot"),
+      lead: t("views.phone.macManagesDevices"),
+      control: macLinkState,
+    })),
+  });
   const paired = setSection({
     title: t("views.phone.pairedPhones"),
-    lead: t("views.phone.eachPhoneThatSignsIn"),
+    lead: t("views.phone.pairedDeviceAccess"),
     body: el("div", { class: "phone-paired" }, setCard(phonesBody), pairedNote),
   });
 
@@ -650,7 +693,7 @@ export function mount(root, ctx) {
   const leaseSlot = el("div", null);
   const paymentsSlot = el("div", null);
   const iphoneSlot = el("div", { class: "set-sections" }, linkSlot, leaseSlot, paymentsSlot);
-  const sections = el("div", { class: "set-sections" }, iphoneSlot, reachSlot, setupSlot, signIn, paired);
+  const sections = el("div", { class: "set-sections" }, iphoneSlot, mac, paired, reachSlot, setupSlot, signIn);
 
   /**
    * Read one card from `path` and draw it in `slot` with `draw`; a read that fails shows its error with Retry in that
@@ -782,6 +825,10 @@ export function mount(root, ctx) {
   window.addEventListener("focus", relist);
   return () => {
     disposed = true;
+    stopLinkFacts();
+    stopLinkState();
+    window.removeEventListener("online", paintMacLink);
+    window.removeEventListener("offline", paintMacLink);
     window.removeEventListener("focus", relist);
     clearTimeout(following);
     for (const url of made) {

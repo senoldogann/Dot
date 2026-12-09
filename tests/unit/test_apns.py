@@ -68,7 +68,7 @@ from dotagent.notify.apns_watch import (
 from dotagent.notify.live_now import LiveNow, tool_now
 from dotagent.notify.live_start import keep_live_start_token, live_start_token_of
 from dotagent.notify.owner import OWNER_TOLD_EVENT
-from dotagent.notify.private_preview import PreviewKeys
+from dotagent.notify.private_preview import PreviewKeys, keep_opt_in
 from dotagent.notify.push import push_event, read_or_create_keys
 from dotagent.notify.settings import PushSettings, keep_push_settings
 from dotagent.proactive import INITIATIVE_LOOK_GOAL, INITIATIVE_SOURCE, UNWATCHED_SOURCES
@@ -1053,6 +1053,41 @@ async def test_dotnext_live_activity_text_is_generic_only_for_a_phone_with_priva
             assert '"title": "Dot"' in other and '"line": "Working"' in other
         else:
             assert "Find ten leads for the launch" in other and "Vesper" in other and "Running a command" in other
+    finally:
+        await store.close()
+
+
+async def test_dotnext_live_activity_stays_generic_for_an_opted_in_phone_after_a_daemon_restart(tmp_path: Path) -> None:
+    """Item 3024: the phone opted in before the daemon restarted, so the key is gone from memory (it is never kept on
+    disk) and the phone has not enrolled again. Its Live Activity must still carry no chat title, bot name or step; the
+    phone that did not opt in keeps its text."""
+    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        await keep_opt_in(store, "p2")  # what the registration kept before the restart
+        apple = _Apple({})
+        config: ApnsConfig = _CONFIG.model_copy(update={"topic": "dev.dotagent.phone.next"})
+        restarted = PreviewKeys()  # a new daemon: no key held
+        assert not restarted.enrolled_phone("p2")
+        watch = ApnsWatch(
+            store, ApnsSender(config, ec.generate_private_key(ec.SECP256R1()), apple), preview_keys=restarted
+        )
+        for phone, device, start in (("p1", _DEVICE, _START), ("p2", _OTHER_DEVICE, _START_P2)):
+            await store.set_apns_device(phone, device, None, "sandbox", _NOW)
+            await keep_live_start_token(store, phone, start)
+        run: RunRecord = await _agent_run(store, BACKGROUND_SOURCE, "Vesper")
+        await watch.on_event(_event(run.id, "run_started", {}), _NOW)
+        await store.set_live_activity(FLEET_ID, "p1", _ACTIVITY, _NOW)
+        await store.set_live_activity(FLEET_ID, "p2", _ACTIVITY_P2, _NOW)
+        await watch.on_event(_registered(), _NOW)
+        await watch.on_event(_event(run.id, "tool_call", {"tool": "shell"}), _NOW + PROGRESS_EVERY_S)
+
+        starts = {url.rsplit("/", 1)[1]: _state((url, headers, body)) for url, headers, body in _starts(apple)}
+        sent: str = json.dumps([starts[_START_P2], _live_pushes_to(apple, _ACTIVITY_P2)])
+        for hidden in ("Find ten leads", "Vesper", "Running a command"):
+            assert hidden not in sent
+        assert '"title": "Dot"' in sent and '"line": "Working"' in sent
+        plain: str = json.dumps([starts[_START], _live_pushes_to(apple, _ACTIVITY)])
+        assert "Find ten leads for the launch" in plain and "Vesper" in plain
     finally:
         await store.close()
 

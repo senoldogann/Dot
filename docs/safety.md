@@ -324,10 +324,10 @@ payment's card only with a proof that you gave it yourself, judged in `ApprovalB
   uses only after Face ID or Touch ID, with no passcode to fall back on, and which never leaves the phone; the phone
   registered its public key with its own key (`POST /api/phone/payment-key`);
 - in the web UI, a passkey of the device (WebAuthn, ES256, user verification required: Touch ID, Face ID, the device's
-  PIN) signs the card's own challenge. A passkey is added in Settings › Phone (`POST /api/payments/passkeys`) and
+  PIN) signs the card's own challenge. A passkey is added in Settings › Devices (`POST /api/payments/passkeys`) and
   answers nothing until a paired iPhone confirms it after Face ID (`POST /api/payments/passkeys/{id}/confirm`), so one a
   task made with the installation's token approves nothing. Passkeys need a secure page with a name: Dot at its
-  Tailscale name or at `localhost`, not at an address of numbers: at one (Dot.app loads `127.0.0.1`), Settings › Phone
+  Tailscale name or at `localhost`, not at an address of numbers: at one (Dot.app loads `127.0.0.1`), Settings › Devices
   offers no **Add a passkey** and says to open Dot at its Tailscale name, and a payment's Allow says to approve it in
   Dot Next (item 2379).
 
@@ -368,7 +368,7 @@ reads nor writes; removing a phone removes its key and the passkeys it confirmed
 **Who adds a Face ID key, and what this does not bound** (item 2342, the independent security review of item 2339). The
 installation's token pairs a phone, so a phone's key is no proof of you. Only the first Face ID key ever is trusted on
 first use (on a Dot where no phone's Face ID key was registered yet, a task with the installation's token can be
-that first one: Dot Next registers its key each time it starts, so open it once after updating, and Settings › Phone
+that first one: Dot Next registers its key each time it starts, so open it once after updating, and Settings › Devices
 lists the phones that approve payments, where one you do not know stands out); every later one, from a new device or a phone whose Face ID changed, waits until a phone that already
 approves payments approves it with Face ID in Dot Next › This Mac, and the phones that approve payments are told. The
 trust on first use never opens again, a removed phone's key included; if you lose every phone, remove

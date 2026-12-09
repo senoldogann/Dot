@@ -81,9 +81,9 @@ async def test_twenty_phones_at_most(tmp_path: Path) -> None:
     phones: PairedPhones = PairedPhones.load(tmp_path / "phones.json")
     for _ in range(MAX_PHONES):
         await phones.pair(None, 1000.0)
-    with pytest.raises(ConfigError, match="remove one in Settings › Phone"):
+    with pytest.raises(ConfigError, match="remove one in Settings › Devices"):
         phones.check_room()
-    with pytest.raises(ConfigError, match="remove one in Settings › Phone"):
+    with pytest.raises(ConfigError, match="remove one in Settings › Devices"):
         await phones.pair(None, 1000.0)
     assert len(phones.listed()) == MAX_PHONES
 

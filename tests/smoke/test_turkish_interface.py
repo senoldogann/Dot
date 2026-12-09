@@ -47,7 +47,7 @@ _TABS: dict[str, str] = {
     "plugins": "Eklentiler",
     "skills": "Beceriler",
     "keys": "Yapay zekâ hizmetleri",
-    "phone": "Telefon",
+    "phone": "Cihazlar",
     "channels": "Kanallar",
     "system": "Sistem",
     "repair": "Sorunlar",

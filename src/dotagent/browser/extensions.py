@@ -53,7 +53,7 @@ _COPY_MODE: int = 0o700
 PHONE_ON_REFUSAL: str = (
     "Dot's browser loads no extension while the iPhone is on ([phone] enabled): an extension's service worker sends "
     "requests no rule of Dot reads, and would reach WebDriverAgent on the phone. Those loaded before stay recorded and "
-    "load again once the phone is off (Settings › Phone)"
+    "load again once the phone is off (Settings › Devices)"
 )
 
 

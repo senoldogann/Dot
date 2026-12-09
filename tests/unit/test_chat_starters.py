@@ -38,3 +38,14 @@ def test_a_bot_prioritises_its_role_without_claiming_tools_it_cannot_use() -> No
     }
     assert chat_starters(tools, True, _bot("Art director", "calendar_events")) == ("calendar", *GENERAL_STARTERS)
     assert chat_starters(tools - {"generate_image"}, True, artist) == ("downloads", *GENERAL_STARTERS)
+
+
+def test_a_role_matches_whole_words_not_the_letters_inside_them() -> None:
+    """Item 3024: "smart" holds "art" and "profile" holds "file", and neither puts a card first."""
+    tools = {"mail_search", "mail_read", "calendar_events", "list_dir", "generate_image"}
+    plain = ("mail", "calendar", *GENERAL_STARTERS)
+    assert chat_starters(tools, True, _bot("A smart helper", *tools)) == plain
+    assert chat_starters(tools, True, _bot("Keeps a profile up to date", *tools)) == plain
+    # The same words, whole, still do.
+    assert chat_starters(tools, True, _bot("Smart art, drawn.", *tools)) == ("cartoon", "mail", *GENERAL_STARTERS)
+    assert chat_starters(tools, True, _bot("Tidy the FILES", *tools)) == ("downloads", "mail", *GENERAL_STARTERS)

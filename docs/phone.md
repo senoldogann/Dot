@@ -35,7 +35,7 @@ more than two seconds. Its colours follow the light or dark appearance
 through CSS `light-dark()`, so it needs iOS 17.5 or later (Safari 17.5; Chrome 123 and Firefox 120 on a computer). It
 needs to reach the Mac, and a push needs a secure address, so the way there is your own network:
 
-Settings › Phone (items 271, 421 and 565) guides you there a step at a time. Its first card says whether the phone
+Settings › Devices (items 271, 421 and 565) guides you there a step at a time. Its first card says whether the phone
 reaches Dot, **Ready: your phone reaches Dot** with the name it reaches Dot by, or, while a step is left, how many
 of the three steps on this Mac are done (*2 of 3 steps done on this Mac*, in words and in a track of three), and holds
 those steps side by side, each saying where it stands and offering what does it; it reads Tailscale again every few
@@ -184,7 +184,7 @@ check from the simulator with no Google key. The same by hand:
    presents it as `https://<mac>.<tailnet>.ts.net`, with a certificate of its own, to your tailnet only.
 2. Put that name in `[server] reach = ["<mac>.<tailnet>.ts.net"]` and restart the daemon: a request with that `Host`,
    and a page from `https://` that name, is served like a local one. `dotx url` then prints the signed-in address for
-   the phone too (the token stays in the fragment). Settings › Phone lists the address (item 267).
+   the phone too (the token stays in the fragment). Settings › Devices lists the address (item 267).
 3. On the phone, Settings › General › Notifications on (on an iPhone in Dot added to the Home Screen and opened from
    there, where alone iOS lets a page take notifications; its Safari tab says so, item 501): the browser subscribes to
    the daemon's web push, its subscription taken as the browser sends it (`expirationTime` is iOS's to send and Dot
@@ -710,7 +710,7 @@ pane of System Settings) answers the installation's token alone, never a phone's
 names. A phone's key may save, replace, check and remove the API keys of the AI services (item 2054), never read one: a phone
 that is taken could put a key of someone else's account in place of yours, so every such change is told to you on the
 Mac and your other ways at once, naming the provider and the phone, and is limited to 5 in 10 minutes; remove the phone
-(the tell names it by its id, as Settings › Phone lists it) and put your own key back. The tell reaches the Mac as a
+(the tell names it by its id, as Settings › Devices lists it) and put your own key back. The tell reaches the Mac as a
 desktop notification while Dot's window is open, your Messages channel if it is on, and the Mac's list of tells; the
 push goes to the phones too, the one that made the change among them. The keys of the web search services (Settings ›
 Web search) are not among these: a phone saves them untold, as before. `yolo`, which asks nothing but a payment (items 2069 and 2140; and the outward steps of a run started by voice, item 2652), is
@@ -719,11 +719,12 @@ in `yolo`, make a schedule, a loop of a chat (`/loop`) or an agent kept in `yolo
 one go on, and what such a run does is not held by these limits (it may do whatever your account may). Removing a phone
 does not undo what it did: a phone that may have been used against you is removed, the installation's key made new as
 well (below), and what it may have changed looked over (schedules, agents, Settings). On a phone, Settings
-› Phone says so and has no Show code, and Settings › Channels says where to pair a number. The paired phones' file is one of Dot's own files, which a run's commands and file
+› Devices says so and has no Show code, and Settings › Channels says where to pair a number. The paired phones' file is one of Dot's own files, which a run's commands and file
 tools can neither read nor change in every mode but `yolo` ([Safety](safety.md)).
 
-A phone that is lost, or that should no longer reach Dot: **Settings › Phone › Paired phones** lists each phone that
-signed in with a code, with when it was paired and last used, and **Remove** signs it out at once (`DELETE
+On the Mac, **Settings › Devices** shows this Mac and the paired phones. A phone that signed in with a code shows
+when it paired and last used Dot; a last-used time does not mean that phone is online. **Remove** asks for confirmation
+and signs it out at once (`DELETE
 /api/phone/phones/{id}`): its key is refused from its next request, the streams it has open end, and it is back at the
 sign-in screen, where a new code is needed. Its APNs device and the web push subscriptions it registered are deleted
 with it (item 1311). A phone paired before item 670 holds the installation's own token, which
@@ -733,7 +734,12 @@ daemon makes a new token, every browser and phone signs in or pairs again (`dotx
 the desktop app reads the new one from the file. `tailscale serve reset` stops presenting Dot on the tailnet, and taking
 the name out of `[server] reach`, then restarting the daemon, stops it answering to that name.
 
-In Dot Next, every banner that says the Mac refused the phone's key (the home, Settings, Settings › Mac) has **Pair
+In Dot Next, open **Settings › Access › Devices** to see this iPhone, the Mac's connection and the number of paired
+phones when the count is available. The list of other phones and revoking their access remain Mac-only.
+**Disconnect this iPhone** asks first, then forgets the pairing on that iPhone; to revoke its key on the server, use
+**Remove** on the Mac. The old web Phone address opens the same Devices page.
+
+In Dot Next, every banner that says the Mac refused the phone's key (the home, Settings, Settings › Access › Devices) has **Pair
 again**, which forgets the key, the address and the saved chats and opens the pairing screen at once, whether or not the
 Mac answers. A pairing QR code scanned while the key is refused opens the pairing screen with its code, with no question
 first; with a key that works, Dot Next asks before it forgets it (item 2187).
@@ -921,7 +927,7 @@ or drop the video onto it. Dot keeps uploaded videos in the run's workspace, whe
 
 **Experimental (Deneysel)**, as Dot Next itself is until it passes its parity list on the owner's iPhone
 ([Maturity](maturity.md)): Apple accepts its Live Activity starts on the owner's Dot, and whether the lock screen shows
-them, and the Turkish alerts, is not yet on record. Settings › Phone on the web wears an Experimental badge beside
+them, and the Turkish alerts, is not yet on record. Settings › Devices on the web wears an Experimental badge beside
 Dot Next's QR code.
 
 DotNext registers APNs and Live Activity tokens using its paired key and the existing phone routes. Its lock-screen
@@ -939,7 +945,7 @@ Dot Next's notification switches cover questions and approvals and the three tas
 
 The daemon defaults to `[apns].topic = "dev.dotagent.phone.next"` (item 2307). If your config explicitly sets the
 retired app's topic (`dev.dotagent.phone`), update it and restart the daemon. Pair and open Dot Next to register its
-tokens. Remove the retired app's phone registration in Settings › Phone. Dot Next has its own Keychain and app group, so
+tokens. Remove the retired app's phone registration in Settings › Devices. Dot Next has its own Keychain and app group, so
 the retired app's pairing and local drafts do not transfer.
 
 On a paired iPhone, Dot Next asks iOS for notification permission and registers with APNs when it comes to the
@@ -973,7 +979,7 @@ words name Apple's products or Siri (error 90626); `tests/unit/test_ios_intent_w
 What the native iPhone app asks of the daemon, as a contract the app can be written to (`ios/`). Every path is under
 `/api` of the tailnet address the app was given (`https://<mac>.<tailnet>.ts.net`); bodies and answers are JSON.
 
-**Auth.** `Authorization: Bearer phone.<id>.<secret>`: the phone's own key, from pairing with the code of Settings › Phone
+**Auth.** `Authorization: Bearer phone.<id>.<secret>`: the phone's own key, from pairing with the code of Settings › Devices
 (`POST /api/phone/pair`). The key is sent only after the host has proved it holds it
 (`GET /api/proof?nonce=...&phone=<id>`, no key on that call, item 2957), once per connection. A call that belongs to one
 phone (its switches, its tokens) answers **403** to the Mac's own token, which belongs to none; `GET /api/away` and
@@ -1220,7 +1226,7 @@ the three iPhone rows are read live from iOS: "Connect" asks iOS's own question 
 contacts' or the location's while in use), "Off in iPhone Settings" opens Dot Next's page of iOS
 Settings, and a given one says what Dot does with it and where to turn it off. On the web the Mac rows open their
 settings pages; the iPhone rows are what the phone last told, not links (the web cannot show iOS's question), with a
-line under them that says when, and with no phone paired they read "No iPhone paired" and open Settings › Phone. The
+line under them that says when, and with no phone paired they read "No iPhone paired" and open Settings › Devices. The
 words are roadmap item 2623's catalogue, in English and in the app's formal Turkish.
 
 `GET /api/access` says where every row of Access stands: `rows` in the page's order, each `{id, state, count, mode}` (`id` one of
@@ -1287,7 +1293,7 @@ call was on its way (nothing is kept).
 
 Dot Next sends the token it holds at startup and again when ActivityKit changes it. The
 device's registration still carries `start_token: null`. The app sends the `DELETE` when the phone's key is forgotten
-(Settings › Forget this phone's key, or a changed address), with the key it held, and when Live Activities are switched off
+(Settings › Access › Devices › Disconnect this iPhone, or a changed address), with the key it held, and when Live Activities are switched off
 for Dot in the iPhone's settings (switched on again, the token goes again); a `DELETE` that does not get through (no link)
 leaves the token with the daemon until the phone is removed there, which forgets it too. The activity's own token, which
 ActivityKit gives once the activity started, goes as it did (`POST /api/phone/apns/activity`).
@@ -1584,8 +1590,11 @@ turned Private task previews on. A phone that has turned it on is sent the gener
 agent name and a fixed line ("Working", "Waiting for you", "Done", "Failed"), with the timer, because a Live Activity
 shows on a locked phone and the preview key cannot be read there. Rich private Live Activity text is not enabled
 yet; the widget's protected rendering needs verification on a signed phone.
-The opt-in key is enrolled on the same proved HTTPS link as the app's device registration, kept in the Mac daemon's
-memory, and enrolled again when the app returns to the foreground after a daemon restart.
+The opt-in key is enrolled on the same proved HTTPS link as the app's device registration and kept only in the Mac
+daemon's memory. The fact that the phone opted in, which holds no key and no text, is kept in the daemon's database and
+survives a restart (item 3024): until the phone enrolls its key again, its Live Activity stays generic and a task alert
+goes with its generic text and no sealed preview. A registration without the key (the setting turned off) or the phone's
+removal forgets it.
 
 An **alert** (`alert_payload`):
 
