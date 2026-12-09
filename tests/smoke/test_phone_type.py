@@ -345,6 +345,12 @@ async def test_every_page_on_a_phone_reads_at_a_phones_size_and_takes_a_finger(
                 await page.get_by_role("button", name="Show sidebar").click()
                 await expect(page.locator(".sidebar")).to_be_in_viewport()
                 faults += _faults(f"{device} sidebar", await _seen(page, ".sidebar"))
+                filters = page.get_by_role("group", name="Chat filters")
+                await expect(filters.get_by_role("button")).to_have_count(4)
+                await filters.locator(".side-unread-chip").click()
+                await expect(filters.locator(".side-unread-chip")).to_have_attribute("aria-pressed", "true")
+                faults += _faults(f"{device} chat filters", await _seen(page, ".side-unread-bar"))
+                assert await filters.evaluate("(bar) => bar.scrollWidth <= bar.clientWidth"), device
                 await context.close()
             assert faults == [], "\n".join(faults)
         finally:

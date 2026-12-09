@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { ALL_SHOWN, botsMatching, cutShort, markedWord, SEARCH_SCOPES, scopedFinds, snippetPiece } from "../../src/dotagent/server/static/js/searchscope.js";
+import { ALL_SHOWN, botsMatching, cutShort, hasNarrowedResults, markedWord, SEARCH_SCOPES, scopedFinds, snippetPiece } from "../../src/dotagent/server/static/js/searchscope.js";
 
 const finds = { bots: ["b1"], messages: ["m1", "m2", "m3", "m4"], files: ["f1", "f2"] };
 
@@ -40,4 +40,13 @@ test("a bot is found by its name or role, every word, folded", () => {
   );
   assert.deepEqual(botsMatching(agents, "drafts taxes"), []);
   assert.deepEqual(botsMatching(agents, "  "), []);
+});
+
+test("an empty filter uses this paint's activity, but a search still needs a match", () => {
+  const empty = { inChannels: false, hasActivity: false, searching: false, searchMatches: false };
+  assert.equal(hasNarrowedResults(empty), false);
+  assert.equal(hasNarrowedResults({ ...empty, hasActivity: true }), true);
+  assert.equal(hasNarrowedResults({ ...empty, searching: true, hasActivity: true }), false);
+  assert.equal(hasNarrowedResults({ ...empty, searching: true, searchMatches: true }), true);
+  assert.equal(hasNarrowedResults({ ...empty, searching: true, inChannels: true }), true);
 });

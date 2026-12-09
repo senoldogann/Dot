@@ -77,3 +77,11 @@ export function botsMatching(agents, query) {
     return words.every((word) => text.includes(word));
   });
 }
+/**
+ * Results outside the regular chat rows. Unrelated attention rows stay visible during a search, but they are not
+ * matches and must not hide the search's empty note. A filter without search shows its actual activity rows instead.
+ * @param {{inChannels: boolean, hasActivity: boolean, searching: boolean, searchMatches: boolean}} results
+ */
+export function hasNarrowedResults({ inChannels, hasActivity, searching, searchMatches }) {
+  return inChannels || (searching ? searchMatches : hasActivity);
+}
