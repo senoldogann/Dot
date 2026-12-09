@@ -115,7 +115,7 @@ func idleOfferWords(_ offer: IdleSchedule) -> String {
 func idleSourceWords(_ offer: IdleSchedule) -> String {
     if offer.kind == "mail" {
         return String(
-            localized: "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connectors) first, with no model, and runs it only when they changed.",
+            localized: "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connect apps) first, with no model, and runs it only when they changed.",
             comment: "Schedules: what the offered mail source reads before a run")
     }
     let pages: String = offer.sources.joined(separator: ", ")

@@ -6763,13 +6763,13 @@
         }
       }
     },
-    "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": {
+    "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connect apps.": {
       "comment": "Connect apps detail: GitHub's read-only switch is on",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Bağlayıcılar."
+            "value": "Dot orada bakabilir ama hiçbir şeyi değiştiremez. Yeniden değiştirebilmesi için bunu Mac'inizde kapatın: Ayarlar › Uygulamaları bağla."
           }
         }
       }
@@ -7163,13 +7163,13 @@
         }
       }
     },
-    "Dot reads and sends mail from the accounts signed in on your Mac. Add or remove them on the Mac, in Settings › Connectors.": {
+    "Dot reads and sends mail from the accounts signed in on your Mac. Add or remove them on the Mac, in Settings › Connect apps.": {
       "comment": "Access: the note of Mail with accounts",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot, Mac'inizde oturum açılmış hesaplardan e-posta okur ve gönderir. Hesapları Mac'te, Ayarlar › Bağlayıcılar'da ekleyin veya kaldırın."
+            "value": "Dot, Mac'inizde oturum açılmış hesaplardan e-posta okur ve gönderir. Hesapları Mac'te, Ayarlar › Uygulamaları bağla'da ekleyin veya kaldırın."
           }
         }
       }
@@ -7703,13 +7703,13 @@
         }
       }
     },
-    "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connectors) first, with no model, and runs it only when they changed.": {
+    "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connect apps) first, with no model, and runs it only when they changed.": {
       "comment": "Schedules: what the offered mail source reads before a run",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Bağlayıcılar) ve yalnızca onlar değiştiyse çalıştırır."
+            "value": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Uygulamaları bağla) ve yalnızca onlar değiştiyse çalıştırır."
           }
         }
       }
@@ -8737,13 +8737,13 @@
         }
       }
     },
-    "Finish on your Mac: open Settings › Connectors › %@. Your Mac takes a sign-in, a key or an access code there, not from a phone.": {
+    "Finish on your Mac: open Settings › Connect apps › %@. Your Mac takes a sign-in, a key or an access code there, not from a phone.": {
       "comment": "Connect apps detail: the service is connected on the Mac alone; the argument is the service",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac'inde bitir: Ayarlar › Bağlayıcılar › %@ sayfasını aç. Oturum açma, anahtar ya da erişim kodu telefondan değil, Mac'te alınır."
+            "value": "Mac'inde bitir: Ayarlar › Uygulamaları bağla › %@ sayfasını aç. Oturum açma, anahtar ya da erişim kodu telefondan değil, Mac'te alınır."
           }
         }
       }
@@ -11609,13 +11609,13 @@
         }
       }
     },
-    "Mail accounts are signed in on your Mac, in Settings › Connectors. iPhones let no app read the Mail app.": {
+    "Mail accounts are signed in on your Mac, in Settings › Connect apps. iPhones let no app read the Mail app.": {
       "comment": "Access: the note of Mail with no account",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "E-posta hesaplarında Mac'inizden, Ayarlar › Bağlayıcılar'da oturum açılır. iPhone, hiçbir uygulamanın Mail uygulamasını okumasına izin vermez."
+            "value": "E-posta hesaplarında Mac'inizden, Ayarlar › Uygulamaları bağla'da oturum açılır. iPhone, hiçbir uygulamanın Mail uygulamasını okumasına izin vermez."
           }
         }
       }
@@ -14058,13 +14058,13 @@
         }
       }
     },
-    "Nothing to connect from here: open Settings › Connectors on your Mac to see what it needs.": {
+    "Nothing to connect from here: open Settings › Connect apps on your Mac to see what it needs.": {
       "comment": "Connect apps detail: no way of the service has a step",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buradan bağlanacak bir şey yok: neye ihtiyaç duyduğunu görmek için Mac'inde Ayarlar › Bağlayıcılar'ı aç."
+            "value": "Buradan bağlanacak bir şey yok: neye ihtiyaç duyduğunu görmek için Mac'inde Ayarlar › Uygulamaları bağla'yı aç."
           }
         }
       }
@@ -18925,13 +18925,13 @@
         }
       }
     },
-    "Settings › Connectors": {
-      "comment": "Where on the Mac: the Connectors page",
+    "Settings › Connect apps": {
+      "comment": "Where on the Mac: the Connect apps page",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ayarlar › Bağlayıcılar"
+            "value": "Ayarlar › Uygulamaları bağla"
           }
         }
       }
