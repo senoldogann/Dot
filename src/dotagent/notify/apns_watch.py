@@ -56,7 +56,14 @@ from dotagent.notify.apns import (
 from dotagent.notify.live_now import PROGRESS_KINDS, THINKING, WAITING, WORKING, LiveNow, live_now
 from dotagent.notify.live_start import forget_live_start_token, live_start_token_of
 from dotagent.notify.owner import OWNER_TOLD_EVENT
-from dotagent.notify.private_preview import Outcome, PreviewKeys, TaskPreview, private_alert
+from dotagent.notify.private_preview import (
+    Outcome,
+    PreviewKeys,
+    TaskPreview,
+    forget_opt_in,
+    opted_in,
+    private_alert,
+)
 from dotagent.notify.push import (
     PUSH_KINDS,
     PushGroup,
@@ -260,6 +267,7 @@ class ApnsWatch:
     async def _forget_if_gone(self, device: ApnsDevice, reply: ApnsReply) -> None:
         if gone(reply):
             self._preview_keys.forget(device.phone_id)
+            await forget_opt_in(self._store, device.phone_id)
             await self._store.delete_apns_device(device.phone_id)
             log.info("apns_device_gone", phone=device.phone_id, status=reply.status, reason=reply.reason)
 
@@ -306,10 +314,14 @@ class ApnsWatch:
             return payload
         return private_alert(payload, preview, key, device.phone_id, int(time.time()))
 
-    def _fleet_for(self, device: ApnsDevice, state: FleetState) -> FleetState:
+    async def _fleet_for(self, device: ApnsDevice, state: FleetState) -> FleetState:
         """``state`` as ``device`` may be told it: Dot Next's phone that turned Private task previews on gets only the
-        generic rows; any other phone gets the chat title, the bot's name and the step, as before (item 2984)."""
-        if self._sender.topic == DOT_NEXT_TOPIC and self._preview_keys.enrolled_phone(device.phone_id):
+        generic rows; any other phone gets the chat title, the bot's name and the step, as before (item 2984). The
+        opt-in is read from what the phone enrolled and from what the daemon kept of it, so a restart that lost the
+        key does not open the lock screen to the chat's text before the phone enrolls again (item 3024)."""
+        if self._sender.topic == DOT_NEXT_TOPIC and (
+            self._preview_keys.enrolled_phone(device.phone_id) or await opted_in(self._store, device.phone_id)
+        ):
             return _generic_fleet(state)
         return state
 
@@ -378,7 +390,7 @@ class ApnsWatch:
         }
         for device in await self._store.list_apns_devices():
             activity: LiveActivity | None = activities.get(device.phone_id)
-            state: FleetState = self._fleet_for(device, fleet)
+            state: FleetState = await self._fleet_for(device, fleet)
             # Its age counts from its first token (a token that turns keeps it, ``Store.set_live_activity``): a new
             # activity is told only once the row of the one before is gone (its end, its age, the app's forget).
             if activity is not None and now - activity.created_at >= ACTIVITY_LIFE_S:
@@ -430,7 +442,7 @@ class ApnsWatch:
             token: str | None = await live_start_token_of(self._store, device.phone_id)
             if token is None:
                 continue
-            state: FleetState = self._fleet_for(device, fleet)
+            state: FleetState = await self._fleet_for(device, fleet)
             start_payload: JsonObject = (
                 localized_live_start_payload(state, now)
                 if self._sender.topic == DOT_NEXT_TOPIC
