@@ -204,8 +204,14 @@ function flowNotShown(past, flow, error) {
 }
 
 /** A message you sent a turn while it worked, with the reaction `reaction` Dot put on it (null for none). */
+function placedPage(page) {
+  const card = pageCard(page.id, page.title);
+  card.dataset.message = page.message;
+  return card;
+}
+
 function steerMessage(block, reaction) {
-  const message = userMessage({ text: block.steer.text, sentAt: block.steer.sentAt, files: block.steer.files, editFromHere: null });
+  const message = userMessage({ text: block.steer.text, sentAt: block.steer.sentAt, files: block.steer.files, editFromHere: null, id: block.steer.id });
   if (reaction !== null) {
     showDotReaction(message, reaction);
   }
@@ -330,10 +336,10 @@ function drawFlow(past, flow, asked, events, reactions, signal, bots) {
       // reaction that you sent on with Steer is (item 586): its note holds your words, and they stand as your message.
       blocks.push(
         event.data.owner_text !== undefined
-          ? { steer: { text: event.data.owner_text, files: event.data.files ?? [], sentAt: event.ts } }
+          ? { steer: { text: event.data.owner_text, files: event.data.files ?? [], sentAt: event.ts, id: `e:${event.id}` } }
           : event.data.vouches === false
             ? { kept: event.data.text }
-            : { steer: { text: event.data.text, files: event.data.files ?? [], sentAt: event.ts } },
+            : { steer: { text: event.data.text, files: event.data.files ?? [], sentAt: event.ts, id: `e:${event.id}` } },
       );
     } else if (event.kind === "schedule_made") {
       // A schedule the turn made (item 665) is a line of the conversation where it came, as on the run's own page.
@@ -370,7 +376,7 @@ function drawFlow(past, flow, asked, events, reactions, signal, bots) {
     } else if (event.kind === "page_shown") {
       // A page the run showed (`show_page`, item 193) stands where it came, in its frame, as on the run's own page.
       batch = null;
-      blocks.push({ page: { id: event.data.page_id, title: event.data.title } });
+      blocks.push({ page: { id: event.data.page_id, title: event.data.title, message: `e:${event.id}` } });
     } else if (event.kind === "tool_call" && QUIET_TOOLS.has(event.data.tool)) {
       finishing.set(event.data.call_id, event.data.args);
     } else if (event.kind === "tool_call") {
@@ -414,7 +420,7 @@ function drawFlow(past, flow, asked, events, reactions, signal, bots) {
       : block.cards !== undefined
       ? block.cards
       : block.page !== undefined
-      ? pageCard(block.page.id, block.page.title)
+      ? placedPage(block.page)
       : block.picture !== undefined
       ? pictureCard(block.picture)
       : block.schedule !== undefined
@@ -643,7 +649,7 @@ function turn(past, editFromHereOf, known, signal, reactions, bots, branchOf) {
                   editFromHere: editFromHereOf(past),
                   id: `u:${past.id}`,
                 });
-  const element = el("section", { class: ended ? "turn" : "turn turn-working" }, asked, ops, answer);
+  const element = el("section", { class: ended ? "turn" : "turn turn-working", dataset: { galleryRun: past.id } }, asked, ops, answer);
   if (ended) {
     if (known !== undefined) {
       if ("error" in known) {

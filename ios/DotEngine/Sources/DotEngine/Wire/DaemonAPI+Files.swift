@@ -149,13 +149,17 @@ extension DaemonAPI {
     /// Cancelling the task that calls it stops the transfer. Whatever stops it, a failure or a cancel or the ceiling, the
     /// partial file is removed before it throws.
     public func saveFileMedia(path: String, to destination: URL, limit: Int) async throws(MediaSaveFailure) {
+        try await saveFileTransfer(
+            route: "/api/files/media", query: [URLQueryItem(name: "path", value: path)], to: destination, limit: limit)
+    }
+
+    func saveFileTransfer(route: String, query: [URLQueryItem], to destination: URL, limit: Int) async throws(MediaSaveFailure) {
         do {
             try await proveDaemon()
         } catch {
             throw .request(error)
         }
-        let route: String = "/api/files/media"
-        var built: URLRequest = request(method: "GET", path: route, query: [URLQueryItem(name: "path", value: path)], body: nil)
+        var built: URLRequest = request(method: "GET", path: route, query: query, body: nil)
         built.setValue("*/*", forHTTPHeaderField: "Accept")
         built.timeoutInterval = 300
         let bytes: URLSession.AsyncBytes

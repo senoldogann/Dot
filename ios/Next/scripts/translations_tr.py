@@ -2875,3 +2875,20 @@ TR.update(
         "Opens the chat this one was started from": "Bu sohbetin başlatıldığı sohbeti açar",
     }
 )
+
+# Item 2960: Gallery in chats and file copies from Saved.
+TR.update(
+    {
+        "Photos": "Fotoğraflar",
+        "No photos or files in this chat yet": "Bu sohbette henüz fotoğraf veya dosya yok",
+        "Load more": "Daha fazla yükle",
+        "Save to Photos": "Fotoğraflara Kaydet",
+        "Show in chat": "Sohbette göster",
+        "The copy could not be saved.": "Kopya kaydedilemedi.",
+        "The file could not be saved.": "Dosya kaydedilemedi.",
+        "That message is no longer available.": "Bu mesaj artık açılamıyor.",
+        "No saved items yet": "Henüz kaydedilmiş öğe yok",
+        "Save photos, files and pages from chats to find them here.": "Sohbetlerden fotoğraf, dosya ve sayfa kaydedip onları burada bulabilirsin.",
+        "Search Saved": "Kaydedilenlerde ara",
+    }
+)

@@ -35,27 +35,41 @@ def _fill(path: Path) -> None:
         connection.commit()
 
 
-def _plan(path: Path) -> str:
-    """How SQLite reads the model calls of one run for its bill (``store.stats``), on a read-only connection as the
-    bill's own."""
+def _event_plan(path: Path) -> tuple[list[str], bool]:
+    """The bill's plan and whether the store has recorded planner statistics for its event rows."""
     sql: str = stats._CALLS_SQL.format(scope=stats._RUN_SCOPE)
     with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as connection:
         rows = connection.execute(f"EXPLAIN QUERY PLAN {sql}", ("run_007", stats.CALL_EVENT)).fetchall()
-    return " | ".join(str(row[3]) for row in rows)
+        has_statistics_table = connection.execute("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_stat1'").fetchone()
+        has_event_statistics: bool = (
+            has_statistics_table is not None
+            and connection.execute("SELECT 1 FROM sqlite_stat1 WHERE tbl = 'events'").fetchone() is not None
+        )
+    return [str(row[3]) for row in rows], has_event_statistics
+
+
+def _assert_run_kind_seek(plan: list[str]) -> None:
+    # A kind-only index visits events from every run; a run-only index still scans other kinds in the run.
+    (event_read,) = [step for step in plan if step.startswith(("SEARCH e ", "SCAN e "))]
+    assert event_read.startswith(("SEARCH e USING INDEX ", "SEARCH e USING COVERING INDEX ")), plan
+    assert event_read.endswith("(run_id=? AND kind=?)"), plan
 
 
 async def test_a_store_opened_on_a_long_history_reads_a_runs_events_through_that_run(tmp_path: Path) -> None:
     path: Path = tmp_path / "dot.sqlite3"
     await (await Store.open(path, tmp_path / "screenshots")).close()
     _fill(path)
-    # Without statistics SQLite takes the index of the kind, which every run's events of that kind are under.
-    assert "events_kind_ts" in _plan(path)
+    # The composite index gives a bounded seek even before the store has statistics about the populated event table.
+    before, had_statistics = _event_plan(path)
+    assert not had_statistics
+    _assert_run_kind_seek(before)
     store: Store = await Store.open(path, tmp_path / "screenshots")
     try:
-        plan: str = _plan(path)
+        after, has_statistics = _event_plan(path)
     finally:
         await store.close()
-    assert "events_run" in plan and "events_kind_ts" not in plan, plan
+    assert has_statistics
+    _assert_run_kind_seek(after)
 
 
 async def test_relay_polls_the_occupied_index_and_returns_other_owners_in_order(tmp_path: Path) -> None:

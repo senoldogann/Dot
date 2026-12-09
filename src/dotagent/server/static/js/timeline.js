@@ -1489,7 +1489,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
       // The queued follow-up of a reaction that you sent on with Steer is yours to send (item 586): the note the run read
       // holds your words, and they stand as your message, though the reaction vouches for nothing.
       if (record.data.owner_text !== undefined) {
-        place(scope, userMessage({ text: record.data.owner_text, sentAt: record.ts, files, editFromHere: null }), record.ts);
+        place(scope, userMessage({ text: record.data.owner_text, sentAt: record.ts, files, editFromHere: null, id: `e:${record.id}` }), record.ts);
         return;
       }
       // An answer to a question the run left (item 2332): the question's own line shows it, so it is not drawn twice.
@@ -1501,7 +1501,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         note(scope, record.ts, "hand", clip(text, 400), "");
         return;
       }
-      place(scope, userMessage({ text, sentAt: record.ts, files, editFromHere: null }), record.ts);
+      place(scope, userMessage({ text, sentAt: record.ts, files, editFromHere: null, id: `e:${record.id}` }), record.ts);
     },
 
     // A schedule the run made (item 665): a line of the conversation that leads to it.
@@ -1570,7 +1570,9 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
 
     // A page the run showed (`show_page`, item 193), in its frame.
     page_shown(scope, record) {
-      place(scope, pageCard(record.data.page_id, record.data.title), record.ts);
+      const shownPage = pageCard(record.data.page_id, record.data.title);
+      shownPage.dataset.message = `e:${record.id}`;
+      place(scope, shownPage, record.ts);
     },
 
     plan(scope, record) {

@@ -54,6 +54,7 @@ from dotagent.store.daily import DailyMetric, read_day
 from dotagent.store.endings import RESULT_RESTARTED, Ending, classify_ending
 from dotagent.store.failed import failed_result_sql
 from dotagent.store.kinds import KindBy, MemoryKind, rule_kind
+from dotagent.store.memory_vectors import VectorRows, compact_vector, compact_vectors
 from dotagent.store.models import (
     BOT_HELD_WORK_ORDERS,
     DOT_AGENT_ID,
@@ -95,6 +96,8 @@ from dotagent.store.models import (
     EventRecord,
     FileHit,
     FollowUpOf,
+    GalleryAsset,
+    GalleryEvent,
     LiveActivity,
     MemoryOrder,
     MemoryOrigin,
@@ -253,9 +256,8 @@ CREATE TABLE IF NOT EXISTS shown_pages (
 CREATE INDEX IF NOT EXISTS shown_pages_run ON shown_pages(run_id);
 CREATE TABLE IF NOT EXISTS saved_outputs (
     id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL, pinned_at REAL,
-    created_at REAL NOT NULL, updated_at REAL NOT NULL, revision INTEGER NOT NULL
+    created_at REAL NOT NULL, updated_at REAL NOT NULL, revision INTEGER NOT NULL, asset_ref TEXT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS saved_outputs_title ON saved_outputs(thread_id, title);
 CREATE TABLE IF NOT EXISTS saved_output_revisions (
     output_id TEXT NOT NULL, revision INTEGER NOT NULL, page_id TEXT NOT NULL UNIQUE, run_id TEXT NOT NULL,
     html TEXT NOT NULL, source TEXT NOT NULL, created_at REAL NOT NULL, PRIMARY KEY (output_id, revision)
@@ -746,7 +748,7 @@ def _saved_output(row: aiosqlite.Row) -> SavedOutput:
         id=row["id"],
         thread_id=row["thread_id"],
         title=row["title"],
-        kind="page",
+        kind=row["kind"],
         pinned_at=row["pinned_at"],
         created_at=row["created_at"],
         updated_at=row["updated_at"],
@@ -1672,6 +1674,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
     if "seen_at" in await _add_columns(connection, "threads", _ADDED_THREAD_COLUMNS):
         # The chats of a store from before item 131 are taken as seen, so that none of them shows up unread at once.
         await connection.execute("UPDATE threads SET seen_at = ?", (time.time(),))
+    await _add_columns(connection, "saved_outputs", (("asset_ref", "TEXT"),))
     await _add_columns(connection, "queue_holds", (("reason", "TEXT NOT NULL DEFAULT 'owner'"),))
     # The phone whose key registered a web push subscription (item 1311), so that removing the phone removes it; one
     # registered with the installation's token, or before this column, belongs to no phone.
@@ -1710,7 +1713,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
 # or renamed, data rewritten) is a step of ``_MIGRATIONS`` under the next version, and raises this. A database below
 # the version is copied first; one of a later version (a newer Dot wrote it) is refused, so that this one never writes
 # what it does not know. test_store_schema.py pins the tables of the version.
-SCHEMA_VERSION: int = 9
+SCHEMA_VERSION: int = 11
 
 
 async def _drop_trading_tables(connection: aiosqlite.Connection) -> None:
@@ -1873,6 +1876,27 @@ async def _make_post_shares(connection: aiosqlite.Connection) -> None:
     await connection.execute("CREATE INDEX IF NOT EXISTS post_shares_run ON post_shares(share_run_id)")
 
 
+async def _limit_saved_title_uniqueness_to_pages(connection: aiosqlite.Connection) -> None:
+    """Version 10 (item 2956): keep updating saved pages by title, but let distinct files share a name."""
+    await connection.execute("DROP INDEX IF EXISTS saved_outputs_title")
+    await connection.execute(
+        "CREATE UNIQUE INDEX saved_outputs_title ON saved_outputs(thread_id, title) WHERE kind = 'page'"
+    )
+
+
+async def _index_chat_reads(connection: aiosqlite.Connection) -> None:
+    """Version 11 (item 2988): index the records the chat views read, without rewriting stored rows."""
+    for statement in (
+        "CREATE INDEX IF NOT EXISTS events_run_kind_id ON events(run_id, kind, id)",
+        "CREATE INDEX IF NOT EXISTS schedules_thread_enabled_cron ON schedules(thread_id, enabled, cron)",
+        "CREATE INDEX IF NOT EXISTS runs_chat_latest ON runs(thread_id, created_at DESC)"
+        " WHERE parent_run_id IS NULL AND rewound_at IS NULL",
+        "CREATE INDEX IF NOT EXISTS approvals_open ON approvals(status, created_at, run_id, id)"
+        " WHERE status IN ('pending', 'left')",
+    ):
+        await connection.execute(statement)
+
+
 # The steps after the additive layer, each under the version it brings the database to, in order. Version 1 is the
 # additive layer itself, which every open applies: no step.
 _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]], ...] = (
@@ -1884,6 +1908,8 @@ _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]]
     (7, _make_post_shares),
     (8, _drop_campaign_tables),
     (9, _drop_meeting_tables),
+    (10, _limit_saved_title_uniqueness_to_pages),
+    (11, _index_chat_reads),
 )
 # Where the copy made before a migration goes, beside the database, in a folder of the version it was copied from,
 # which keeps its newest two (``_copy_before_upgrade``); runs neither read nor change them (``runtime._guarded_files``),
@@ -2079,6 +2105,8 @@ async def _whole[R](store: "Store", write: Awaitable[R]) -> R:
     try:
         return await write
     except BaseException:
+        # A local vector write may have updated the snapshot before its transaction failed.
+        store._memory_vector_cache = None
         await store._db.rollback()
         raise
 
@@ -2195,16 +2223,20 @@ _LANE_UNREAD_SQL: str = (
 )
 
 
-def _thread_summaries_sql(where: str, order: str) -> str:
+def _thread_summaries_sql(where: str, order: str, *, only_thread: bool = False) -> str:
     """The query of the chats' summaries (``Store.list_thread_summaries``), with ``where`` after its joins (its own
-    marks after the seven of the query) and ``order`` after its ORDER BY."""
+    marks after the six of the query) and ``order`` after its ORDER BY. ``only_thread`` needs an extra first mark and
+    restricts the rows read for the window functions, before they can rank the whole store."""
+    # The unselective parent index (most runs have no parent) can otherwise beat the thread seek in the planner.
+    ranked_from: str = "runs INDEXED BY runs_chat_latest" if only_thread else "runs"
+    ranked_where: str = " AND thread_id = ?" if only_thread else ""
     return (
         "WITH ranked AS ("
         " SELECT thread_id, id, status, mode, created_at, finished_at,"
         "  ROW_NUMBER() OVER (PARTITION BY thread_id ORDER BY created_at DESC, rowid DESC) AS place,"
         "  COUNT(*) OVER (PARTITION BY thread_id) AS run_count"
-        " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL"
-        " AND (? IS NULL OR thread_id IN (SELECT id FROM threads WHERE team_id = ?))"
+        f" FROM {ranked_from} WHERE parent_run_id IS NULL AND rewound_at IS NULL"
+        f"{ranked_where} AND (? IS NULL OR thread_id IN (SELECT id FROM threads WHERE team_id = ?))"
         # A lane of a chat (item 1984) is a task of that chat, not a chat of its own.
         " AND thread_id NOT IN (SELECT id FROM threads WHERE lane_of IS NOT NULL)"
         f"{_UNLISTED_SQL})"
@@ -2252,6 +2284,7 @@ class Store:
         self._rules_cache: tuple[RuleRecord, ...] | None = None
         self._rules_data_version: int | None = None
         self._rules_gen: int = 0
+        self._memory_vector_cache: tuple[int, VectorRows] | None = None
 
     @classmethod
     async def open(cls, path: Path, image_dir: Path) -> "Store":
@@ -2382,16 +2415,8 @@ class Store:
         """The chat as :meth:`list_thread_summaries` lists it, ``None`` for a thread that is no chat (one that holds a
         helper's runs only)."""
         row: aiosqlite.Row | None = await self._one(
-            _thread_summaries_sql(" WHERE t.id = ?", "updated_at DESC LIMIT 1"),
-            (
-                None,
-                None,
-                _LAST_MESSAGE_READ_CHARS,
-                _LAST_MESSAGE_READ_CHARS,
-                int(same_chat),
-                int(same_chat),
-                thread_id,
-            ),
+            _thread_summaries_sql("", "updated_at DESC LIMIT 1", only_thread=True),
+            (thread_id, None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, int(same_chat), int(same_chat)),
         )
         return None if row is None else _summary(row)
 
@@ -4363,6 +4388,22 @@ class Store:
             current = _run(row)
         return True
 
+    async def delegated_root_threads(self, run_ids: Sequence[str]) -> dict[str, str]:
+        """The chat of each delegated run's topmost ancestor, read in one query."""
+        if not run_ids:
+            return {}
+        marks: str = ", ".join("?" for _ in run_ids)
+        rows: list[aiosqlite.Row] = await self._all(
+            "WITH RECURSIVE ancestors(child, thread_id, parent_id) AS ("
+            f" SELECT id, thread_id, parent_run_id FROM runs WHERE parent_run_id IS NOT NULL AND id IN ({marks})"
+            " UNION"
+            " SELECT a.child, p.thread_id, p.parent_run_id FROM ancestors AS a"
+            " JOIN runs AS p ON p.id = a.parent_id"
+            ") SELECT a.child, a.thread_id FROM ancestors AS a WHERE a.parent_id IS NULL",
+            run_ids,
+        )
+        return {str(row["child"]): str(row["thread_id"]) for row in rows}
+
     async def get_deleted_run(self, run_id: str) -> DeletedRunRecord:
         """What the run ledger keeps of ``run_id``, a run deleted with its chat (item 2077); ``NotFoundError`` when the
         ledger has no row of it (a run still kept, one deleted before the ledger was, or no run of Dot's)."""
@@ -6243,6 +6284,48 @@ class Store:
         await self._db.commit()
         return page
 
+    async def gallery_records(
+        self, thread_id: str, run_id: str | None = None
+    ) -> tuple[list[GalleryEvent], list[tuple[str, str, float, str, int]]]:
+        """Only this chat's visible runs: relevant events and shown-page metadata (not HTML). A helper works in a chat
+        of its own, but the pictures it made show under the answer of the run that delegated to it, so those come
+        too, under that run."""
+        await self.get_thread(thread_id)
+        scope: str = "r.thread_id = ? AND r.rewound_at IS NULL"
+        params: tuple[str, ...] = (thread_id,)
+        if run_id is not None:
+            scope += " AND r.id = ?"
+            params += (run_id,)
+        events = await self._all(
+            "WITH RECURSIVE family(id, chat_run) AS ("
+            f"SELECT r.id, r.id FROM runs AS r WHERE {scope}"
+            " UNION SELECT helper.id, family.chat_run FROM runs AS helper JOIN family"
+            " ON helper.parent_run_id = family.id WHERE helper.thread_id != ? AND helper.rewound_at IS NULL)"
+            " SELECT e.*, family.chat_run AS chat_run FROM family JOIN events AS e ON e.run_id = family.id"
+            " WHERE (family.id = family.chat_run AND (e.kind IN ('attachments', 'steer', 'page_shown')"
+            " OR (e.kind = 'tool_result'"
+            " AND json_extract(e.data, '$.tool') IN ('generate_image', 'write_file', 'edit_file')"
+            " AND json_extract(e.data, '$.ok') = 1)))"
+            " OR (family.id != family.chat_run AND e.kind = 'tool_result'"
+            " AND json_extract(e.data, '$.tool') = 'generate_image' AND json_extract(e.data, '$.ok') = 1)"
+            " ORDER BY e.id",
+            (*params, thread_id),
+        )
+        pages = await self._all(
+            "SELECT p.id, p.run_id, p.created_at, p.title, length(CAST(p.html AS BLOB)) AS size"
+            f" FROM runs AS r JOIN shown_pages AS p ON p.run_id = r.id WHERE {scope}",
+            params,
+        )
+        return (
+            [GalleryEvent(chat_run=row["chat_run"], event=_event(row)) for row in events],
+            [(row["id"], row["run_id"], row["created_at"], row["title"], row["size"]) for row in pages],
+        )
+
+    @property
+    def image_dir(self) -> Path:
+        """Where the store keeps the images it names in tool receipts."""
+        return self._image_dir
+
     async def shown_page_ids(self, run_id: str) -> frozenset[str]:
         """The ids of the pages run ``run_id`` showed, as their rows keep them (item 2581's receipts of a page)."""
         rows = await self._all("SELECT id FROM shown_pages WHERE run_id = ?", (run_id,))
@@ -6255,7 +6338,7 @@ class Store:
         if row is None:
             row = await self._one(
                 "SELECT r.page_id AS id, r.run_id, o.title, r.html, r.created_at FROM saved_output_revisions AS r"
-                " JOIN saved_outputs AS o ON o.id = r.output_id WHERE r.page_id = ?",
+                " JOIN saved_outputs AS o ON o.id = r.output_id WHERE r.page_id = ? AND o.kind = 'page'",
                 (page_id,),
             )
         if row is None:
@@ -6292,6 +6375,41 @@ class Store:
         )
         return [_saved_revision(row) for row in rows]
 
+    async def saved_asset(self, output_id: str) -> GalleryAsset:
+        row: aiosqlite.Row | None = await self._one(
+            "SELECT asset_ref FROM saved_outputs WHERE id = ? AND asset_ref IS NOT NULL", (output_id,)
+        )
+        if row is None:
+            raise NotFoundError("saved file not found", {"output_id": output_id})
+        return GalleryAsset.model_validate_json(str(row["asset_ref"]))
+
+    @_writing
+    async def save_gallery_asset(self, thread_id: str, run_id: str, key: str, asset: GalleryAsset) -> SavedOutput:
+        """Keep a reference to the original, in the same list as saved pages; a repeat is the same saved output."""
+        await self.get_thread(thread_id)
+        run = await self._one(
+            "SELECT id FROM runs WHERE id = ? AND thread_id = ? AND rewound_at IS NULL", (run_id, thread_id)
+        )
+        if run is None:
+            raise NotFoundError("the file's message is no longer in this chat", {"run_id": run_id})
+        page_id: str = f"asset_{key}"
+        kept: aiosqlite.Row | None = await self._one(
+            "SELECT output_id FROM saved_output_revisions WHERE page_id = ?", (page_id,)
+        )
+        if kept is not None:
+            return await self.get_saved_output(str(kept["output_id"]))
+        output_id: str = f"saved_{secrets.token_urlsafe(_PAGE_ID_BYTES)}"
+        now: float = time.time()
+        await self._db.execute(
+            "INSERT INTO saved_outputs(id, thread_id, title, kind, pinned_at, created_at, updated_at, revision,"
+            " asset_ref)"
+            " VALUES(?, ?, ?, ?, NULL, ?, ?, 0, ?)",
+            (output_id, thread_id, asset.name, asset.kind, now, now, asset.model_dump_json()),
+        )
+        await self._push_saved_revision(output_id, page_id, run_id, "", "save", now)
+        await self._db.commit()
+        return await self.get_saved_output(output_id)
+
     @_writing
     async def save_page(self, page_id: str) -> SavedOutput:
         """Save the page ``page_id`` (a run showed it, or a saved output keeps it): a saved output of the chat of the
@@ -6309,7 +6427,7 @@ class Store:
             raise NotFoundError("the chat that showed the page is gone", {"page_id": page_id})
         thread_id: str = str(run["thread_id"])
         found: aiosqlite.Row | None = await self._one(
-            "SELECT id FROM saved_outputs WHERE thread_id = ? AND title = ?", (thread_id, page.title)
+            "SELECT id FROM saved_outputs WHERE thread_id = ? AND title = ? AND kind = 'page'", (thread_id, page.title)
         )
         now: float = time.time()
         if found is not None:
@@ -6333,7 +6451,7 @@ class Store:
         row: aiosqlite.Row | None = await self._one(
             "SELECT o.id, c.html FROM saved_outputs AS o JOIN runs AS r ON r.thread_id = o.thread_id"
             " JOIN saved_output_revisions AS c ON c.output_id = o.id AND c.revision = o.revision"
-            " WHERE r.id = ? AND o.title = ?",
+            " WHERE r.id = ? AND o.title = ? AND o.kind = 'page'",
             (page.run_id, page.title),
         )
         if row is None or row["html"] == page.html:
@@ -7488,10 +7606,11 @@ class Store:
             (record.id, fold_search(content), fold_search(tag_text)),
         )
         if vector is not None:
+            blob: bytes = pack_vector(vector)
             await self._db.execute(
-                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)",
-                (record.id, len(vector), pack_vector(vector)),
+                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)", (record.id, len(vector), blob)
             )
+            self._cache_memory_vector(record.id, blob)
         return record
 
     @_writing
@@ -7649,12 +7768,13 @@ class Store:
             "INSERT INTO memories_fts(id, content, tags) VALUES(?, ?, ?)",
             (memory_id, fold_search(content), fold_search(tag_text)),
         )
-        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (memory_id,))
+        await self._delete_memory_vector(memory_id)
         if vector is not None:
+            blob: bytes = pack_vector(vector)
             await self._db.execute(
-                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)",
-                (memory_id, len(vector), pack_vector(vector)),
+                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)", (memory_id, len(vector), blob)
             )
+            self._cache_memory_vector(memory_id, blob)
         await self._db.commit()
         return await self.get_memory(memory_id)
 
@@ -7689,7 +7809,7 @@ class Store:
     async def delete_memory(self, memory_id: str) -> bool:
         cursor = await self._db.execute("DELETE FROM memories WHERE id = ?", (memory_id,))
         await self._db.execute("DELETE FROM memories_fts WHERE id = ?", (memory_id,))
-        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (memory_id,))
+        await self._delete_memory_vector(memory_id)
         await self._db.commit()
         return cursor.rowcount > 0
 
@@ -7750,6 +7870,51 @@ class Store:
         allowed, bound = ("", ()) if among is None else _awake(among)
         rows = await self._all(f"SELECT id, vec FROM memory_vectors WHERE 1 = 1{allowed}", bound)
         return [(str(row["id"]), unpack_vector(bytes(row["vec"]))) for row in rows]
+
+    async def _delete_memory_vector(self, memory_id: str) -> None:
+        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (memory_id,))
+        self._cache_memory_vector(memory_id, None)
+
+    def _cache_memory_vector(self, memory_id: str, blob: bytes | None) -> None:
+        """The caller holds the write lock; a worker may still rank against the previous snapshot."""
+        cached = self._memory_vector_cache
+        if cached is None:
+            return
+        version, vectors = cached
+        if blob is None and memory_id not in vectors:
+            return
+        updated: VectorRows = vectors.copy()
+        if blob is None:
+            updated.pop(memory_id)
+        else:
+            updated[memory_id] = compact_vector(blob)
+        self._memory_vector_cache = (version, updated)
+
+    async def _memory_vectors_at(self, version: int) -> VectorRows:
+        cached = self._memory_vector_cache
+        if cached is not None and cached[0] == version:
+            return cached[1]
+        rows = await self._all("SELECT id, vec FROM memory_vectors", ())
+        vectors: VectorRows = await asyncio.to_thread(compact_vectors, rows)
+        self._memory_vector_cache = (version, vectors)
+        return vectors
+
+    async def memory_vectors_for_search(self, among: AwakeNotes | None = None) -> Iterable[tuple[str, Sequence[float]]]:
+        """A read-only snapshot for ranking off the loop. SQLite still decides which notes are awake on each search."""
+        async with self._write_lock:
+            version: int = await self._data_version()
+            snapshot: VectorRows = await self._memory_vectors_at(version)
+            if among is None:
+                return snapshot.items()
+            allowed, bound = _awake(among)
+            ids = await self._all(f"SELECT id FROM memory_vectors WHERE 1 = 1{allowed}", bound)
+            if await self._data_version() == version:
+                return ((str(row["id"]), snapshot[str(row["id"])]) for row in ids)
+            # Another connection changed the store mid-search. Use one query for eligibility and vectors so the two
+            # never come from different snapshots; don't block this search waiting for other writers to stop.
+            self._memory_vector_cache = None
+            rows = await self._all(f"SELECT id, vec FROM memory_vectors WHERE 1 = 1{allowed}", bound)
+        return (await asyncio.to_thread(compact_vectors, rows)).items()
 
     async def help_vectors(self, model: str) -> dict[str, tuple[float, ...]]:
         """The embeddings kept of the texts help is ranked by (item 404), by text, those ``model`` made."""
@@ -7952,7 +8117,7 @@ class Store:
         )
         await self._db.execute("DELETE FROM memories WHERE id = ?", (record.id,))
         await self._db.execute("DELETE FROM memories_fts WHERE id = ?", (record.id,))
-        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (record.id,))
+        await self._delete_memory_vector(record.id)
 
     async def restore_memory(self, memory_id: str, rest_tag: str, when: float) -> MemoryRecord:
         """Bring a note back from the trash (item 584), awake: its ``rest_tag`` comes off, what put it aside
@@ -8013,10 +8178,13 @@ class Store:
             if row["vec"] is not None and (others is None or int(others["dim"]) == int(row["dim"])):
                 # Over any vector left under its id (an embedding that ended after the note was forgotten, which an
                 # older Dot let through), which made the restore fail.
+                blob: bytes = bytes(row["vec"])
                 await self._db.execute(
                     "INSERT OR REPLACE INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)",
-                    (record.id, int(row["dim"]), bytes(row["vec"])),
+                    (record.id, int(row["dim"]), blob),
                 )
+                self._cache_memory_vector(record.id, None)
+                self._cache_memory_vector(record.id, blob)
             await self._db.execute("DELETE FROM memory_trash WHERE id = ?", (memory_id,))
             return record
 
@@ -8201,16 +8369,19 @@ class Store:
             "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, model),
         )
-        await self._db.execute("DELETE FROM memory_vectors")
-        await self._db.execute("UPDATE memory_trash SET dim = NULL, vec = NULL")
+        await self._clear_memory_vectors()
         await self._db.commit()
 
     @_writing
     async def clear_memory_vectors(self) -> None:
         """Drop every note's vector, the trash's too, as the embedding model changed: each is embedded again."""
+        await self._clear_memory_vectors()
+        await self._db.commit()
+
+    async def _clear_memory_vectors(self) -> None:
         await self._db.execute("DELETE FROM memory_vectors")
         await self._db.execute("UPDATE memory_trash SET dim = NULL, vec = NULL")
-        await self._db.commit()
+        self._memory_vector_cache = None
 
     async def memories_without_vectors(self, limit: int) -> list[MemoryRecord]:
         rows = await self._all(
@@ -8224,12 +8395,15 @@ class Store:
         """Keep the vector of the note ``memory_id`` embedded from ``content``, only while the note is there with those
         words (the review of 2026-11-01): one forgotten or rewritten while it was embedded gets no stale vector, nor
         an orphan one that a restore of the note would then collide with."""
-        await self._db.execute(
+        blob: bytes = pack_vector(vector)
+        changed = await self._db.execute(
             "INSERT INTO memory_vectors(id, dim, vec) SELECT ?, ?, ?"
             " WHERE EXISTS (SELECT 1 FROM memories WHERE id = ? AND content = ?)"
             " ON CONFLICT(id) DO UPDATE SET dim = excluded.dim, vec = excluded.vec",
-            (memory_id, len(vector), pack_vector(vector), memory_id, content),
+            (memory_id, len(vector), blob, memory_id, content),
         )
+        if changed.rowcount > 0:
+            self._cache_memory_vector(memory_id, blob)
         await self._db.commit()
 
     # ----- schedules -------------------------------------------------------------------------

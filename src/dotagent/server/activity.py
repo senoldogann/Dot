@@ -71,21 +71,16 @@ def _actor_of(run: RunRecord) -> str | None:
     return run.id if run.parent_run_id is not None else None
 
 
-async def _root_thread(store: Store, run: RunRecord) -> str | None:
-    """The chat of the run at the top of ``run``'s delegations (item 1074), None for a run no other run started."""
-    if run.parent_run_id is None:
-        return None
-    top: RunRecord = run
-    while top.parent_run_id is not None:
-        top = await store.get_run(top.parent_run_id)
-    return top.thread_id
-
-
-async def _run_row(
-    store: Store, channels: Mapping[str, str], run: RunRecord, section: str, kind: str, detail: str, title: str
+def _run_row(
+    root_threads: Mapping[str, str],
+    channels: Mapping[str, str],
+    run: RunRecord,
+    section: str,
+    kind: str,
+    detail: str,
+    title: str,
 ) -> ActivityRow:
-    """A row for a run; one that ended carries its minutes and its tokens. ``channels``: the channel of each run's last
-    tool result (:meth:`Store.last_result_channels`), read for every row at once."""
+    """A row for a run; one that ended carries its minutes and its tokens."""
     return ActivityRow(
         id=run.id,
         section=section,
@@ -102,18 +97,18 @@ async def _run_row(
         steps=run.steps,
         parent_run_id=run.parent_run_id,
         actor_id=_actor_of(run),
-        root_thread_id=await _root_thread(store, run),
+        root_thread_id=root_threads.get(run.id),
         thread_id=run.thread_id,
     )
 
 
-async def _working_row(store: Store, channels: Mapping[str, str], run: RunRecord) -> ActivityRow:
+def _working_row(root_threads: Mapping[str, str], channels: Mapping[str, str], run: RunRecord) -> ActivityRow:
     """A run that works now: a run delegated by another, or a run of its own."""
     if run.parent_run_id is not None:
-        return await _run_row(
-            store, channels, run, "working", "delegated", "a helper of another task", _title(run.goal)
+        return _run_row(
+            root_threads, channels, run, "working", "delegated", "a helper of another task", _title(run.goal)
         )
-    return await _run_row(store, channels, run, "working", "run", "", _title(run.goal))
+    return _run_row(root_threads, channels, run, "working", "run", "", _title(run.goal))
 
 
 def _due_schedule_row(schedule: ScheduleRecord, due: float) -> ActivityRow:
@@ -208,21 +203,23 @@ async def activity_view(store: Store, manager: RunManager, now: float) -> Activi
         and run.id not in under
         and run.source != REVIEW_SOURCE
     ]
-    channels: dict[str, str] = await store.last_result_channels(
-        [*live, *(child.id for child in children), *(run.id for run in ended_today)]
+    rows: list[RunRecord] = [*live.values(), *children, *ended_today]
+    channels: dict[str, str] = await store.last_result_channels([run.id for run in rows])
+    root_threads: dict[str, str] = await store.delegated_root_threads(
+        [run.id for run in rows if run.parent_run_id is not None]
     )
     for run in live.values():
         if manager.held(run.id):
             waiting.append(
-                await _run_row(store, channels, run, "waiting", "takeover", "you have its browser", _title(run.goal))
+                _run_row(root_threads, channels, run, "waiting", "takeover", "you have its browser", _title(run.goal))
             )
             covered.add(run.id)
     for run in live.values():
         if run.id not in covered:
-            working.append(await _working_row(store, channels, run))
-    ended_delegated: list[ActivityRow] = [await _working_row(store, channels, child) for child in children]
+            working.append(_working_row(root_threads, channels, run))
+    ended_delegated: list[ActivityRow] = [_working_row(root_threads, channels, child) for child in children]
     recent: list[ActivityRow] = [
-        await _run_row(store, channels, run, "recent", "run", "", _title(run.goal)) for run in ended_today
+        _run_row(root_threads, channels, run, "recent", "run", "", _title(run.goal)) for run in ended_today
     ]
     waiting.sort(key=lambda row: row.since)
     working.sort(key=lambda row: row.since)

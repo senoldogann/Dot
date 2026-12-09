@@ -4616,3 +4616,91 @@ dialog.computer-full::backdrop {
 .file-audio {
   width: 100%;
 }
+
+.chat-gallery {
+  width: min(46rem, calc(100dvw - var(--space-6)));
+  max-height: min(45rem, calc(100dvh - var(--space-6)));
+  overflow: auto;
+  padding: var(--space-4);
+}
+
+.gallery-head,
+.gallery-tabs,
+.gallery-actions,
+.gallery-item-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.gallery-head {
+  justify-content: space-between;
+}
+
+.gallery-tabs {
+  margin-block: var(--space-3);
+}
+
+.gallery-tabs [aria-pressed="true"] {
+  font-weight: var(--weight-label);
+  text-decoration: underline;
+}
+
+.gallery-rows {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.gallery-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+}
+
+.gallery-item {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  padding: var(--space-2);
+}
+
+.gallery-item-open {
+  text-align: start;
+  min-width: 0;
+}
+
+.gallery-item-name {
+  overflow-wrap: anywhere;
+}
+
+.gallery-grid .gallery-item-open {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.gallery-grid img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.gallery-actions {
+  flex-wrap: wrap;
+}
+
+.gallery-bubble-item {
+  display: grid;
+  min-width: 0;
+}
+
+.gallery-bubble-save {
+  display: none;
+  justify-self: start;
+}
+
+.run-thread .gallery-bubble-save {
+  display: inline-flex;
+}

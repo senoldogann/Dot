@@ -13,7 +13,9 @@ struct DesktopAppSection: View {
     private var macPlace: String { String(localized: "Settings › System", comment: "Where on the Mac: the System page") }
 
     var body: some View {
-        Group {
+        // A stack, not a `Group`: a group hands its `.task` to each view in it, and with nothing read yet it holds none, so
+        // the read never ran and the section never showed (ios.yml run 48135454002, `testDotAppsOwnSettingsStandInMaintenance`).
+        VStack(alignment: .leading, spacing: Space.groupedGutter) {
             if let problem { FailureBanner(failure: problem, macPlace: macPlace, retry: nil) }
             if let settings {
                 GroupedSection(

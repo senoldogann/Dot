@@ -6,10 +6,14 @@ page again under the title of an output saved from that chat, it becomes the out
 revision the owner saw as current, so that a restore never overwrites a change made in between (409). Deleting a chat
 deletes what was saved from it. Behind the API's token like the rest."""
 
+import asyncio
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Query, Response
 
+from dotagent.previews.delivery import serve_asset, serve_thumbnail
 from dotagent.server.context import ServerContext
 from dotagent.server.views import SavedChange, SavedRestore, SaveRequest
 from dotagent.store.db import Store
@@ -17,6 +21,24 @@ from dotagent.store.models import SavedOutput, SavedOutputDetail
 
 # The longest search read: a title is at most a page title long.
 _QUERY_CHARS: int = 200
+
+
+@dataclass(frozen=True)
+class SavedFiles:
+    store: Store
+    workspace: Path
+
+    async def file(self, output_id: str) -> Response:
+        asset = await self.store.saved_asset(output_id)
+        return await asyncio.to_thread(serve_asset, asset, self.workspace, self.store.image_dir)
+
+    async def image(self, output_id: str) -> Response:
+        asset = await self.store.saved_asset(output_id)
+        return await asyncio.to_thread(serve_asset, asset, self.workspace, self.store.image_dir, inline=True)
+
+    async def thumbnail(self, output_id: str) -> Response:
+        asset = await self.store.saved_asset(output_id)
+        return await serve_thumbnail(asset, self.workspace, self.store.image_dir)
 
 
 def saved_router(ctx: ServerContext) -> APIRouter:
@@ -43,6 +65,11 @@ def saved_router(ctx: ServerContext) -> APIRouter:
         if (await store.list_saved_outputs("", request.page_id)) != []:
             response.status_code = 200
         return await store.save_page(request.page_id)
+
+    files = SavedFiles(store, ctx.runtime.workspace)
+    router.add_api_route("/saved/{output_id}/file", files.file, methods=["GET"])
+    router.add_api_route("/saved/{output_id}/image", files.image, methods=["GET"])
+    router.add_api_route("/saved/{output_id}/thumbnail", files.thumbnail, methods=["GET"])
 
     @router.get("/saved/{output_id}")
     async def get_saved(output_id: str) -> SavedOutputDetail:

@@ -153,13 +153,14 @@ async def test_deleting_a_chat_deletes_what_was_saved_from_it_and_nothing_else(s
 
 
 class _Runtime:
-    def __init__(self, store: Store) -> None:
+    def __init__(self, store: Store, workspace: Path) -> None:
         self.store: Store = store
+        self.workspace: Path = workspace
 
 
 class _Context:
-    def __init__(self, store: Store) -> None:
-        self.runtime: _Runtime = _Runtime(store)
+    def __init__(self, store: Store, workspace: Path) -> None:
+        self.runtime: _Runtime = _Runtime(store, workspace)
 
 
 async def _answer(_request: Request, error: Exception) -> JSONResponse:
@@ -167,18 +168,19 @@ async def _answer(_request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"error": str(error)}, status_code=status_for(error))
 
 
-def _app(store: Store) -> FastAPI:
+def _app(store: Store, workspace: Path) -> FastAPI:
     app: FastAPI = FastAPI()
-    app.include_router(saved_router(cast(ServerContext, _Context(store))))
+    app.include_router(saved_router(cast(ServerContext, _Context(store, workspace))))
     app.add_exception_handler(DotError, _answer)
     return app
 
 
-async def test_the_routes_save_list_pin_restore_and_delete(store: Store) -> None:
+async def test_the_routes_save_list_pin_restore_and_delete(store: Store, tmp_path: Path) -> None:
     thread = await store.create_thread("Quarter", "test")
     run: RunRecord = await _run(store, thread.id)
     page: ShownPage = await _page(store, run, "Q3 report", "v1")
-    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=_app(store)), base_url="http://dot") as client:
+    app: FastAPI = _app(store, tmp_path)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://dot") as client:
         made: httpx.Response = await client.post("/api/saved", json={"page_id": page.id})
         again: httpx.Response = await client.post("/api/saved", json={"page_id": page.id})
         missing: httpx.Response = await client.post("/api/saved", json={"page_id": "page_nothing"})

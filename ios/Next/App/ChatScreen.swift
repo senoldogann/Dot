@@ -30,26 +30,83 @@ struct ScrollFacts: Equatable {
 
 /// The hold on a chat's end while its rows settle late (the owner's report of 2026-12-07, item 2748's second cause): the
 /// opening's few scrolls (`showEnd`) end half a second in, and a picture, a card or a work log group that is measured
-/// later pushed the end away with nothing to bring it back, so the chat stood in its middle. After the content's height
-/// moved, one scroll to the end follows once it has stopped moving, while the chat is pinned and the owner's finger is
-/// off it. The passes are counted, not timed: a lazy stack's rows each change the height once as they are measured, and
-/// following every move without end held the phone at 100 % CPU (item 1932), so a chat gets `budget` passes and then the
-/// follow of new words (`ChatEnd`) alone. Pure.
+/// later pushed the end away with nothing to bring it back, so the chat stood in its middle. A move of the content's
+/// height that came while the end was in sight arms the hold; while it is armed every move restarts the wait, and once
+/// the height has stopped moving one scroll to the end follows, while the chat is pinned and the owner's finger is off
+/// it. A move while the end was already away arms nothing: the end left by another way (the composer grew a line, the
+/// keyboard came), and the lazy stack's own re-measure of the rows coming into sight that follows it is no late row
+/// (ios.yml run 48135454002: each such pass scrolled, and each scroll drew the chat screen again, ten to fourteen times
+/// while typing a sentence). A pass is a scroll to an end the lazy stack has only estimated, so it may land short: the
+/// rows it brings into sight are measured and move the height with the end still away. Until the end is seen again
+/// (`reached`) the hold is `reaching`, and those moves arm it as a late row does. A finger on the transcript while the
+/// end is away is the owner's and stops the follow (`followsAfterScroll`), so a wait that ends under it lets the hold
+/// go: the owner's own scroll back to the end starts the follow again. The passes are counted, not timed: a lazy stack's
+/// rows each change the height once as they are measured, and following every move without end held the phone at
+/// 100 % CPU (item 1932), so a chat gets `budget` passes and then the follow of new words (`ChatEnd`) alone. Pure.
 struct EndHold: Equatable {
     static let budget: Int = 24
     private(set) var passes: Int = 0
+    private(set) var armed: Bool = false
+    /// A pass was taken and the end has not been seen since.
+    private(set) var reaching: Bool = false
 
-    /// Whether a pass is due: the chat follows, the owner is not scrolling, and the budget is not spent.
+    /// Whether a pass can come: the chat follows, the owner is not scrolling, and the budget is not spent.
     func due(pinned: Bool, ownerScrolls: Bool) -> Bool {
         pinned && !ownerScrolls && passes < Self.budget
     }
 
-    /// Takes a pass if one is due and the end is away; whether it was taken.
+    /// The content's height moved; `endWasInSight` is whether the end stood in sight just before. Whether the wait for a
+    /// pass starts again.
+    mutating func moved(endWasInSight: Bool, pinned: Bool, ownerScrolls: Bool) -> Bool {
+        guard due(pinned: pinned, ownerScrolls: ownerScrolls) else { return false }
+        if endWasInSight || reaching { armed = true }
+        return armed
+    }
+
+    /// The end came into sight: the last pass reached it.
+    mutating func reached() {
+        reaching = false
+    }
+
+    /// The end was put back by another scroll (the composer grew, `keepsEndOverGrownInset`): the moves that follow it are
+    /// the lazy stack's re-measure of that scroll, no late row, so nothing stays armed or reaching (on the big chat each
+    /// line typed took a pass otherwise, and each pass drew the chat screen again).
+    mutating func letGo() {
+        armed = false
+        reaching = false
+    }
+
+    /// The height stood still for the wait: takes a pass if the hold is armed, one is due and the end is away; whether it
+    /// was taken. The hold is disarmed either way, and it stays `reaching` only after a pass it took.
     mutating func take(pinned: Bool, ownerScrolls: Bool, atEnd: Bool) -> Bool {
-        guard due(pinned: pinned, ownerScrolls: ownerScrolls), !atEnd else { return false }
+        let wasArmed: Bool = armed
+        armed = false
+        reaching = false
+        guard wasArmed, due(pinned: pinned, ownerScrolls: ownerScrolls), !atEnd else { return false }
         passes += 1
+        reaching = true
         return true
     }
+}
+
+/// The content's height and the bottom inset (the composer and the keyboard over the transcript) in whole points, and
+/// whether the end is in sight, as the transcript's scroll says (`EndHold`, `keepsEndOverGrownInset`).
+struct HeightFacts: Equatable {
+    let height: Int
+    let inset: Int
+    let atEnd: Bool
+}
+
+/// Whether the chat scrolls to its end because what stands over the transcript's bottom grew (the composer took another
+/// line, the keyboard came) while the chat follows: the scroll view keeps its offset when its inset grows, so the newest
+/// words slid under the composer while the chat still counted as pinned (item 2977; the iPhone 17 Pro simulator, iOS
+/// 26.5: four lines typed in `n2-chat` left Dot's last answer 142 pt under the composer's top). It asks whether the chat
+/// follows, not whether the end was in sight just before: the tap on the field moves the end a little out of sight
+/// before the keyboard comes, with the chat still pinned. The composer's first layout (an inset that grows from 0) is the
+/// opening's, whose own scrolls (`showEnd`) put the end in place. One scroll per growth, not a pass of `EndHold`: it does
+/// not wait for a still height, and it never moves the inset again, so it cannot loop. Pure.
+func keepsEndOverGrownInset(before: HeightFacts, now: HeightFacts, pinned: Bool, ownerScrolls: Bool) -> Bool {
+    pinned && !ownerScrolls && before.inset > 0 && now.inset > before.inset
 }
 
 /// What stands at a chat's end: its last row, and the line under it that says a run starts or works. The chat follows
@@ -92,6 +149,7 @@ struct ChatScreen: View {
     @State private var attachments: [ComposerAttachment] = []
     @State private var keepingMessage: Bool = false
     @State private var panel: ChatPanel?
+    @State private var galleryFocus: GalleryItem?
     @State private var dockFolded: Bool = false
     @State private var shownAsks: [DockEntry] = []
     @State private var dismissedAsks: Set<String> = []
@@ -100,12 +158,8 @@ struct ChatScreen: View {
     @State private var pinned: Bool = true
     /// The owner's finger moves the transcript, or it glides on after it.
     @State private var ownerScrolls: Bool = false
-    @State private var showsJump: Bool = false
     /// Whether the transcript is at its end now, as the scroll last said.
     @State private var atEnd: Bool = true
-    /// The passes that bring a chat back to its end after the content's height moved (`EndHold`), and the tick that asks for one.
-    @State private var endHold: EndHold = EndHold()
-    @State private var settleTick: Int = 0
     /// Reading the page of runs before those the chat holds ("Load earlier activity").
     @State private var earlierLoad: EarlierLoad = .idle
     /// The blocks the transcript draws (item 2633): the newest, until the owner scrolls up past them.
@@ -283,7 +337,11 @@ struct ChatScreen: View {
                 asks: LiveAsks(
                     entries: dockWithChoices, actor: botChat?.record.name ?? String(localized: "Dot", comment: "The assistant's name in a chat's subtitle"),
                     actions: askActions))
+            .environment(\.galleryBubbleSave, { source, ref, run in
+                Task { toast = await saveGalleryBubble(model, thread: thread, source: source, ref: ref, run: run) }
+            })
             .sheet(item: $panel) { panel in sheet(panel) }
+            .task(id: galleryFocus) { if let item = galleryFocus { await focusGallery(item) } }
             .toastHost($toast, seconds: 4) { _ in }
             .modifier(RouteToastHost(thread: thread, routeToast: $routeToast, moving: $moving, open: { openTask($0) }, tell: { toast = $0 }))
             .onAppear {
@@ -462,6 +520,8 @@ struct ChatScreen: View {
             .padding(.horizontal, Space.gutter)
             .padding(.vertical, Space.m)
             .modifier(TimeShift(reveal: timeReveal))
+            // The transcript's very end, for the scroll that keeps it above a grown composer (`EndHoldFollow`).
+            .background(alignment: .bottom) { Color.clear.frame(height: 1).id(EndHoldFollow.endID) }
         }
         // The window's first block stays where it is once the chat's view is in (item 2633): a block that streams in at the
         // end adds to the window and never pushes one out of its top, which would move the rows under the owner's eyes.
@@ -520,19 +580,8 @@ struct ChatScreen: View {
             pinned = followsAfterScroll(following: pinned, atEnd: now.atEnd, ownerScrolls: ownerScrolls, ownerMovedUp: now.offset < before.offset)
         }
         // A height that moves after the opening (a picture, a card, a work log group, markdown measured late) asks for one
-        // pass once it has stopped moving (`EndHold`): the debounce below is what keeps this from being item 1932's loop.
-        .onScrollGeometryChange(for: Int.self) { geometry in
-            Int(geometry.contentSize.height.rounded())
-        } action: { _, _ in
-            if endHold.due(pinned: pinned, ownerScrolls: ownerScrolls) { settleTick += 1 }
-        }
-        .task(id: settleTick) {
-            guard settleTick > 0 else { return }
-            do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
-            if endHold.take(pinned: pinned, ownerScrolls: ownerScrolls, atEnd: atEnd) {
-                position.scrollTo(edge: .bottom)
-            }
-        }
+        // pass once it has stopped moving (`EndHold`), in a modifier of its own so that a move never draws this screen.
+        .modifier(EndHoldFollow(thread: thread, pinned: $pinned, ownerScrolls: $ownerScrolls, atEnd: $atEnd, position: $position))
         // New words are followed when the transcript's end changes, never when its height does (item 1932): a lazy
         // stack estimates the rows out of sight, so its height moves as rows come into sight, and following each move
         // scrolled, which brought other rows into sight, which moved the height again, without end (the asks scene
@@ -540,17 +589,7 @@ struct ChatScreen: View {
         .task(id: ChatEnd(last: items.last, starting: startingSince != nil, run: activeRun?.id)) {
             await showEnd()
         }
-        .task(id: pinned) {
-            // The jump button comes after a short pause, so it does not flicker while words stream (debounced).
-            if pinned {
-                showsJump = false
-                return
-            }
-            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-            showsJump = !pinned
-        }
         .task(id: thread) {
-            endHold = EndHold()
             try? await Task.sleep(for: .milliseconds(80))
             await showEnd()
         }
@@ -630,6 +669,31 @@ struct ChatScreen: View {
         }
     }
 
+    /// Bring the originating turn into the transcript, reading older pages through the existing history path.
+    private func focusGallery(_ item: GalleryItem) async {
+        defer { if galleryFocus == item { galleryFocus = nil } }
+        if let engine = model.engine {
+            while !Task.isCancelled, let held = await engine.store.chat(thread), held.hasEarlier,
+                !held.heldRuns.contains(where: { $0.id == item.runId })
+            {
+                guard await model.loadEarlier(thread), (await engine.store.chat(thread))?.oldestHeld != held.oldestHeld else { break }
+            }
+        }
+        guard !Task.isCancelled else { return }
+        pinned = false
+        window = .all
+        // Give the transcript its older blocks before asking the scroll view for a row in them.
+        do { try await Task.sleep(for: .milliseconds(32)) } catch { return }
+        let ids = Set(built.blocks.map(\.id))
+        if let anchor = item.transcriptAnchors.first(where: { ids.contains($0) }) {
+            position.scrollTo(id: anchor, anchor: .center)
+        } else {
+            toast = ToastMessage(
+                id: UUID(), text: String(localized: "That message is no longer available.", comment: "Gallery: the original message could not be opened"),
+                systemImage: "exclamationmark.triangle", actionTitle: nil)
+        }
+    }
+
     @ViewBuilder private func row(_ item: TranscriptItem) -> some View {
         switch item {
         case .owner(let id, let text, let delivery, let files):
@@ -689,8 +753,8 @@ struct ChatScreen: View {
             ShownChartCard(chart: chart)
         case .scopeAdded(_, let scope):
             ScopeAddedRow(scope: scope)
-        case .images(_, let names):
-            MadeImagesStrip(names: names)
+        case .images(let id, let names):
+            MadeImagesStrip(names: names, run: String(id.dropFirst("img:".count)))
         case .products(_, let products):
             VStack(alignment: .leading, spacing: Space.xs) {
                 ExperimentalBadge()
@@ -769,27 +833,29 @@ struct ChatScreen: View {
     @ViewBuilder private func bottom(_ items: [TranscriptItem]) -> some View {
         let entries: [DockEntry] = dock
         VStack(alignment: .leading, spacing: Space.xs) {
-            FloatingWorkingControl(
-                summary: WorkingSummary(
-                    // A run that simply works or starts has no segment (item 2105): the live line says it.
-                    status: model.visibleLink == nil && capsuleStatus == .waitingOnYou ? .waitingOnYou : nil,
-                    activity: model.visibleLink == nil ? activityWords : nil,
-                    since: activityWords == nil ? activeRun.map { Date(timeIntervalSince1970: $0.createdAt) } ?? startingSince : nil,
-                    // The chat's queue on the Mac, which the segment's sheet lists; the phone's own messages still to go
-                    // say so under their bubbles ("Pending", "Waiting for the link"), item 1931.
-                    queued: view?.queue.messages.count ?? 0,
-                    helpersDone: newestRunHelpers.filter { !helperState($0.status).isLive }.count, helpersTotal: newestRunHelpers.count,
-                    plan: newestPlan(items).map(PlanProgress.init(steps:)),
-                    link: model.visibleLink, tasks: capsuleTaskCount(view?.tasks), unreadTasks: unreadTaskCount(view?.tasks), chats: chatsAttention),
-                showsScrollToBottom: showsJump, openStatus: { panel = .inspector },
-                openPlan: { panel = .plan }, openQueue: { panel = .queue }, openHelpers: { panel = .agents }, openTasks: { panel = .tasks },
-                openChats: { panel = .chats },
-                scrollToBottom: {
-                    pinned = true
-                    withAnimation { position.scrollTo(edge: .bottom) }
-                }
-            )
-            .frame(maxWidth: .infinity, alignment: .center)
+            ScrollJumpFollow(pinned: $pinned) { showsJump in
+                FloatingWorkingControl(
+                    summary: WorkingSummary(
+                        // A run that simply works or starts has no segment (item 2105): the live line says it.
+                        status: model.visibleLink == nil && capsuleStatus == .waitingOnYou ? .waitingOnYou : nil,
+                        activity: model.visibleLink == nil ? activityWords : nil,
+                        since: activityWords == nil ? activeRun.map { Date(timeIntervalSince1970: $0.createdAt) } ?? startingSince : nil,
+                        // The chat's queue on the Mac, which the segment's sheet lists; the phone's own messages still to go
+                        // say so under their bubbles ("Pending", "Waiting for the link"), item 1931.
+                        queued: view?.queue.messages.count ?? 0,
+                        helpersDone: newestRunHelpers.filter { !helperState($0.status).isLive }.count, helpersTotal: newestRunHelpers.count,
+                        plan: newestPlan(items).map(PlanProgress.init(steps:)),
+                        link: model.visibleLink, tasks: capsuleTaskCount(view?.tasks), unreadTasks: unreadTaskCount(view?.tasks), chats: chatsAttention),
+                    showsScrollToBottom: showsJump, openStatus: { panel = .inspector },
+                    openPlan: { panel = .plan }, openQueue: { panel = .queue }, openHelpers: { panel = .agents }, openTasks: { panel = .tasks },
+                    openChats: { panel = .chats },
+                    scrollToBottom: {
+                        pinned = true
+                        withAnimation { position.scrollTo(edge: .bottom) }
+                    }
+                )
+                .frame(maxWidth: .infinity, alignment: .center)
+            }
             if !entries.isEmpty {
                 AskDock(
                     entries: entries,
@@ -1075,7 +1141,7 @@ struct ChatScreen: View {
                 find: {
                     findIndex = 0
                     finding = ""
-                }, library: { panel = .files }, call: call, sendResult: sendResult)
+                }, library: { panel = .files }, gallery: { panel = .gallery }, call: call, sendResult: sendResult)
         } else {
             header
         }
@@ -1113,21 +1179,20 @@ struct ChatScreen: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button(String(localized: "Changes and files", comment: "Chat header quick panel: what the run changed"), systemImage: "folder") { panel = .inspector }
             Button(String(localized: "Agents", comment: "Chat header quick panel: the chat's helpers"), systemImage: "person.2") { panel = .agents }
-            if call != nil || sendResult != nil {
-                Menu {
-                    if let call {
-                        Button(String(localized: "Call Dot", comment: "Chat menu: starts a spoken conversation with Dot on a call screen"), systemImage: "phone", action: call)
-                            .accessibilityIdentifier("chat.call")
-                    }
-                    if let sendResult {
-                        Button(String(localized: "Send to the chat", comment: "Chat menu of a task: sends the task's result to the chat it is a task of"), systemImage: "arrowshape.turn.up.left", action: sendResult)
-                            .accessibilityIdentifier("chat.sendResult")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
+            Menu {
+                Button(String(localized: "Gallery", comment: "Chat menu and sheet: photos and files from this chat"), systemImage: "photo.on.rectangle") { panel = .gallery }
+                if let call {
+                    Button(String(localized: "Call Dot", comment: "Chat menu: starts a spoken conversation with Dot on a call screen"), systemImage: "phone", action: call)
+                        .accessibilityIdentifier("chat.call")
                 }
-                .accessibilityLabel(String(localized: "More", comment: "VoiceOver: the ⋯ menu of a bot's chat"))
+                if let sendResult {
+                    Button(String(localized: "Send to the chat", comment: "Chat menu of a task: sends the task's result to the chat it is a task of"), systemImage: "arrowshape.turn.up.left", action: sendResult)
+                        .accessibilityIdentifier("chat.sendResult")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
             }
+            .accessibilityLabel(String(localized: "More", comment: "VoiceOver: the ⋯ menu of a bot's chat"))
         }
     }
 
@@ -1187,6 +1252,11 @@ struct ChatScreen: View {
 
     @ViewBuilder private func sheet(_ panel: ChatPanel) -> some View {
         switch panel {
+        case .gallery:
+            ChatGallery(thread: thread, close: { self.panel = nil }, show: { item in
+                self.panel = nil
+                galleryFocus = item
+            })
         case .plan:
             // The plan as its run left it: a step in progress when the run failed or was stopped says so.
             let end: PlanEnd = PlanEnd(runStatus: ownRuns.last?.status)
@@ -1263,6 +1333,81 @@ struct SideAnswer: Identifiable, Equatable {
     let question: String
     let answer: String
     var id: String { question + answer }
+}
+
+/// The jump button's debounce follows the transcript without redrawing the chat. The scroll may leave its end,
+/// wait long enough to show the button, then return to the end; only the floating control needs these changes.
+private struct ScrollJumpFollow<Content: View>: View {
+    @Binding var pinned: Bool
+    @ViewBuilder let content: (Bool) -> Content
+    @State private var showsJump: Bool = false
+
+    var body: some View {
+        content(showsJump)
+            .task(id: pinned) {
+                if pinned {
+                    showsJump = false
+                    return
+                }
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                showsJump = !pinned
+            }
+    }
+}
+
+/// The follow of `EndHold`: a move of the transcript's height the hold is armed for restarts a short wait, and once the
+/// height stood still for it, one pass scrolls to the end if the end is away. A bottom inset that grew while the chat
+/// follows scrolls to the end at once (`keepsEndOverGrownInset`). Its state is its own (ios.yml run 48135454002): kept in the
+/// chat screen, each move of the height changed the screen's state and drew the whole screen again, whose rows were
+/// measured again, which moved the height again; on iOS 26 the big chat's first open drew the screen 119 to 134 times
+/// in one hold of the main thread of 3.7 to 12.6 s and made 914 to 1013 row views, against 90 to 106 for the next opens.
+/// Here a move draws this modifier alone, never the rows. The follow's facts are the screen's, read when a move or a pass
+/// comes (a binding read there is the value now, and draws nothing when it changes). A new chat starts with a new hold.
+private struct EndHoldFollow: ViewModifier {
+    let thread: String
+    @Binding var pinned: Bool
+    @Binding var ownerScrolls: Bool
+    @Binding var atEnd: Bool
+    @Binding var position: ScrollPosition
+    @State private var hold: EndHold = EndHold()
+    @State private var settleTick: Int = 0
+
+    /// The id of the transcript's last point, which the scroll over a grown composer goes to.
+    static let endID: String = "chat.transcript.end"
+
+    func body(content: Content) -> some View {
+        // The scroll over a grown composer goes through the reader, not `position`: a change of `position` draws the whole
+        // chat screen again, once per line the composer takes (`testTypingDoesNotDrawTheChatAgain`).
+        ScrollViewReader { reader in
+            follow(content, reader: reader)
+        }
+    }
+
+    private func follow(_ content: Content, reader: ScrollViewProxy) -> some View {
+        content
+            .onScrollGeometryChange(for: HeightFacts.self) { geometry in
+                HeightFacts(
+                    height: Int(geometry.contentSize.height.rounded()), inset: Int(geometry.contentInsets.bottom.rounded()),
+                    atEnd: isAtEnd(distanceFromEnd: Double(geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y - geometry.containerSize.height)))
+            } action: { before, now in
+                if now.atEnd, hold.reaching { hold.reached() }
+                if keepsEndOverGrownInset(before: before, now: now, pinned: pinned, ownerScrolls: ownerScrolls) {
+                    if hold.armed || hold.reaching { hold.letGo() }
+                    reader.scrollTo(Self.endID, anchor: .bottom)
+                    return
+                }
+                guard now.height != before.height else { return }
+                if hold.moved(endWasInSight: before.atEnd, pinned: pinned, ownerScrolls: ownerScrolls) { settleTick += 1 }
+            }
+            .task(id: settleTick) {
+                guard settleTick > 0 else { return }
+                do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+                if hold.take(pinned: pinned, ownerScrolls: ownerScrolls, atEnd: atEnd) {
+                    position.scrollTo(edge: .bottom)
+                }
+            }
+            .onChange(of: thread) { _, _ in hold = EndHold() }
+    }
 }
 
 /// The lists the composer's pickers read (the daemon's palette, this chat's changed files) and the side answer's alert.

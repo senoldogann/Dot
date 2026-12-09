@@ -2,6 +2,26 @@
 // Keys are named after the module that draws them. The Turkish catalogue (tr-app.js) has the same keys.
 
 export const EN_APP = {
+  // gallery.js
+  "gallery.title": "Gallery",
+  "gallery.photos": "Photos",
+  "gallery.files": "Files",
+  "gallery.save": "Save",
+  "gallery.saved": "Saved",
+  "gallery.download": "Download",
+  "gallery.showInChat": "Show in chat",
+  "gallery.empty": "No photos or files in this chat yet",
+  "gallery.noPhotos": "No photos in this chat",
+  "gallery.noFiles": "No files in this chat",
+  "gallery.more": "Show more",
+  "gallery.retry": "Try again",
+  "gallery.loading": "Loading gallery…",
+  "gallery.couldNotLoad": "Could not open the gallery. {reason}",
+  "gallery.previous": "Previous photo",
+  "gallery.next": "Next photo",
+  "gallery.unavailable": "This file is not available",
+  "gallery.messageUnavailable": "This message is no longer available",
+  "gallery.bytes": "bytes",
   // accounts.js
   "accounts.accounts": "Accounts",
   "accounts.gmailGoogleCalendarOutlookAnd": "Gmail, Google Calendar, Outlook and Microsoft 365, through their own sign-in",

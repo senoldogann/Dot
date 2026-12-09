@@ -30,6 +30,8 @@ _PINNED: dict[int, str] = {
     7: "96d00a6bce194993f850d0fa7daba29ff539b1d4c2c5392ee45e1bbd2c7702c8",
     8: "2328b6ff7e008b5953b29765517ead4c3e89b25a0ec97e6c0467abca91d1edee",
     9: "13716559261ba852525b07c39f604f8aa834331f03d1702aa80b1850504da0a9",
+    10: "1ff5518b61962bea6870ff06804837b1a6ad2b6e7426f72db21d8c2681438460",
+    11: "8fc3d8ea41bee1b7b323e80d818bd9dc20c8c22c946e582290634ebef3952469",
 }
 
 
@@ -78,6 +80,114 @@ async def test_a_new_database_is_made_at_the_schema_version_with_the_pinned_tabl
     )
     # A new database has nothing to keep: no copy is made.
     assert not (tmp_path / BEFORE_UPGRADE_DIR).exists()
+
+
+async def test_a_version_9_database_keeps_saved_pages_when_files_can_share_their_titles(tmp_path: Path) -> None:
+    database: Path = tmp_path / "dot.sqlite3"
+    with sqlite3.connect(database) as legacy:
+        legacy.executescript(
+            """
+            PRAGMA user_version = 9;
+            CREATE TABLE saved_outputs (
+                id TEXT PRIMARY KEY, thread_id TEXT NOT NULL, title TEXT NOT NULL, kind TEXT NOT NULL, pinned_at REAL,
+                created_at REAL NOT NULL, updated_at REAL NOT NULL, revision INTEGER NOT NULL
+            );
+            CREATE UNIQUE INDEX saved_outputs_title ON saved_outputs(thread_id, title);
+            INSERT INTO saved_outputs VALUES ('saved-page', 'chat', 'report', 'page', NULL, 1, 2, 1);
+            CREATE TABLE saved_output_revisions (
+                output_id TEXT NOT NULL, revision INTEGER NOT NULL, page_id TEXT NOT NULL UNIQUE, run_id TEXT NOT NULL,
+                html TEXT NOT NULL, source TEXT NOT NULL, created_at REAL NOT NULL, PRIMARY KEY (output_id, revision)
+            );
+            INSERT INTO saved_output_revisions VALUES ('saved-page', 1, 'page-1', 'run', '<p>Report</p>', 'save', 1);
+            """
+        )
+    store: Store = await Store.open(database, tmp_path / "images")
+    try:
+        page = await store.get_saved_output("saved-page")
+        assert (page.thread_id, page.title, page.kind, page.revision, page.page_id) == (
+            "chat",
+            "report",
+            "page",
+            1,
+            "page-1",
+        )
+    finally:
+        await store.close()
+
+    assert _version(database) == SCHEMA_VERSION
+    (backup,) = (tmp_path / BEFORE_UPGRADE_DIR / "v9").glob("dot-*.sqlite3.gz")
+    with sqlite3.connect(_unpacked(backup, tmp_path / "before.sqlite3")) as before:
+        assert before.execute("SELECT id FROM saved_outputs").fetchall() == [("saved-page",)]
+        assert "asset_ref" not in {row[1] for row in before.execute("PRAGMA table_info(saved_outputs)")}
+        assert (
+            "WHERE"
+            not in before.execute("SELECT sql FROM sqlite_master WHERE name = 'saved_outputs_title'").fetchone()[0]
+        )
+
+    with sqlite3.connect(database) as migrated:
+        assert migrated.execute("SELECT asset_ref FROM saved_outputs").fetchone() == (None,)
+        migrated.execute("INSERT INTO saved_outputs VALUES ('file-1', 'chat', 'report', 'file', NULL, 1, 2, 1, '{}')")
+        migrated.execute("INSERT INTO saved_outputs VALUES ('file-2', 'chat', 'report', 'file', NULL, 1, 2, 1, '{}')")
+        with pytest.raises(sqlite3.IntegrityError, match="UNIQUE"):
+            migrated.execute(
+                "INSERT INTO saved_outputs VALUES ('page-2', 'chat', 'report', 'page', NULL, 1, 2, 1, NULL)"
+            )
+
+    after_upgrade: str = _tables_digest(database)
+    reopened: Store = await Store.open(database, tmp_path / "images")
+    await reopened.close()
+    assert _tables_digest(database) == after_upgrade
+    assert list((tmp_path / BEFORE_UPGRADE_DIR / "v9").glob("dot-*.sqlite3.gz")) == [backup]
+
+
+async def test_a_version_10_database_takes_the_chat_read_indexes_and_keeps_its_rows(tmp_path: Path) -> None:
+    database: Path = tmp_path / "dot.sqlite3"
+    first: Store = await Store.open(database, tmp_path / "images")
+    try:
+        thread = await first.create_thread("Kept", "ui")
+        run = await first.create_run(
+            thread.id, "Kept run", "task", "m:m", None, "test", "medium", "standard", None, "ask", False, None, None
+        )
+        event = await first.add_event(run.id, "tool_result", {"tool": "shell", "channel": "kept"})
+        ask = await first.create_approval(run.id, "ask_user", "Kept question", "question", {})
+        loop = await first.add_schedule(
+            "Report", "*/5 * * * *", None, "Write report", "task", 100.0, UNSET_OPTIONS, thread.id, True
+        )
+        other = await first.create_thread("Unrelated", "ui")
+        await first.create_run(
+            other.id, "Another run", "task", "m:m", None, "test", "medium", "standard", None, "ask", False, None, None
+        )
+    finally:
+        await first.close()
+    with sqlite3.connect(database) as legacy:
+        for index in ("events_run_kind_id", "schedules_thread_enabled_cron", "runs_chat_latest", "approvals_open"):
+            legacy.execute(f"DROP INDEX IF EXISTS {index}")
+        legacy.execute("PRAGMA user_version = 10")
+    assert _tables_digest(database) == _PINNED[10]
+
+    opened: Store = await Store.open(database, tmp_path / "images")
+    try:
+        assert (await opened.get_run(run.id)).goal == "Kept run"
+        assert await opened.last_result_channels([event.run_id]) == {run.id: "kept"}
+        assert [row.id for row in await opened.thread_asks(thread.id)] == [ask.id]
+        assert await opened.ask_counts() == {thread.id: 1}
+        assert (await opened.get_schedule(loop.id)).thread_id == thread.id
+        listed = await opened.list_thread_summaries(10, same_chat=True)
+        picked = await opened.thread_summary(thread.id, same_chat=True)
+        assert picked == next(row for row in listed if row.id == thread.id)
+        assert picked is not None
+        assert (picked.run_count, picked.loop_cron, picked.loop_next_at) == (1, "*/5 * * * *", 100.0)
+    finally:
+        await opened.close()
+
+    assert _version(database) == SCHEMA_VERSION == 11
+    assert _tables_digest(database) == _PINNED[11]
+    (backup,) = (tmp_path / BEFORE_UPGRADE_DIR / "v10").glob("dot-*.sqlite3.gz")
+    assert _tables_digest(_unpacked(backup, tmp_path / "before.sqlite3")) == _PINNED[10]
+    again: Store = await Store.open(database, tmp_path / "images")
+    await again.close()
+    assert _tables_digest(database) == _PINNED[11]
+    assert list((tmp_path / BEFORE_UPGRADE_DIR / "v10").glob("dot-*.sqlite3.gz")) == [backup]
 
 
 async def test_a_database_from_before_versions_is_copied_then_brought_to_the_version_and_keeps_its_rows(
