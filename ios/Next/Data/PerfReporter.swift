@@ -11,23 +11,20 @@ import os
 /// nothing goes anywhere else. A report not sent stays for the next time (the newest `limit` are kept).
 @MainActor
 final class PerfReporter: NSObject, MXMetricManagerSubscriber {
-    static let limit: Int = 200
-    private let file: URL
-    private var held: [PhoneReport]
+    nonisolated static let limit: Int = 200
+    private nonisolated let shelf: PerfReportShelf
+    private var recording: Task<Void, Never>?
     private var opened: PerfReading?
     private var openedWall: Double = 0
     private var sending: Bool = false
+    private var inForeground: Bool = false
     private var started: Bool = false
     private let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "perf")
 
-    init(file: URL) {
-        self.file = file
-        held = Self.load(file)
+    init(file: URL? = nil) {
+        shelf = PerfReportShelf(file: file)
         super.init()
     }
-
-    /// The file the reports wait in, in the app's caches.
-    static var defaultFile: URL { URL.cachesDirectory.appending(path: "dotnext-perf-reports.json") }
 
     /// Starts hearing MetricKit's deliveries (iOS hands them about once a day, and the diagnostics as they come).
     func start() {
@@ -38,26 +35,34 @@ final class PerfReporter: NSObject, MXMetricManagerSubscriber {
 
     /// The app came to the screen: a time open starts.
     func appeared() {
+        inForeground = true
         opened = PerfCounters.shared.reading()
         openedWall = Date().timeIntervalSince1970
     }
 
     /// The app left the screen: the time it was open becomes a report, sent the next time it opens.
     func disappeared() {
+        inForeground = false
         guard let from: PerfReading = opened, let to: PerfReading = PerfCounters.shared.reading() else { return }
         opened = nil
         let report: PhoneReport = appReport(
             from: from, to: to, openedAt: openedWall, appVersion: Self.appVersion, osVersion: Self.osVersion)
-        add([report])
+        let previous: Task<Void, Never>? = recording
+        recording = Task { [shelf] in
+            await previous?.value
+            await shelf.add([report])
+        }
     }
 
     /// Sends the reports held, oldest first, `PhoneReports.most` at a time; those that could not go wait for the next.
     func send(with api: DaemonAPI) async {
-        guard !sending else { return }
+        guard inForeground, !sending else { return }
         sending = true
         defer { sending = false }
-        while !held.isEmpty {
-            let batch: [PhoneReport] = reportsToSend(held).send
+        await recording?.value
+        while inForeground, !Task.isCancelled {
+            let batch: [PhoneReport] = await shelf.batch()
+            guard inForeground, !Task.isCancelled, !batch.isEmpty else { return }
             do {
                 try await api.sendMetrics(batch)
             } catch {
@@ -66,36 +71,8 @@ final class PerfReporter: NSObject, MXMetricManagerSubscriber {
                 // Refused for good (a 422): dropped, or it would block every newer report. Anything else is kept for the next
                 // time the app opens: the record is the owner's, not worth a retry loop now.
                 guard error.refusesTheReportsForGood else { return }
-                held = held.filter { !batch.contains($0) }
-                save()
-                continue
             }
-            held = held.filter { !batch.contains($0) }
-            save()
-        }
-    }
-
-    private func add(_ reports: [PhoneReport]) {
-        held = heldReports(held, adding: reports, limit: Self.limit)
-        save()
-    }
-
-    private func save() {
-        do {
-            try JSONEncoder().encode(held).write(to: file, options: .atomic)
-        } catch {
-            logger.error("performance reports not kept path=\(self.file.path, privacy: .public) error=\(String(describing: error), privacy: .public)")
-        }
-    }
-
-    private static func load(_ file: URL) -> [PhoneReport] {
-        guard let data: Data = try? Data(contentsOf: file) else { return [] }
-        do {
-            return try JSONDecoder().decode([PhoneReport].self, from: data)
-        } catch {
-            Logger(subsystem: "dev.dotagent.phone.next", category: "perf").warning(
-                "held performance reports unreadable, started again error=\(String(describing: error), privacy: .public)")
-            return []
+            await shelf.remove(batch)
         }
     }
 
@@ -111,12 +88,60 @@ final class PerfReporter: NSObject, MXMetricManagerSubscriber {
 
     nonisolated func didReceive(_ payloads: [MXMetricPayload]) {
         let reports: [PhoneReport] = payloads.map(metricReport)
-        Task { @MainActor in self.add(reports) }
+        Task { [shelf] in await shelf.add(reports) }
     }
 
     nonisolated func didReceive(_ payloads: [MXDiagnosticPayload]) {
         let reports: [PhoneReport] = payloads.map(diagnosticReport)
-        Task { @MainActor in self.add(reports) }
+        Task { [shelf] in await shelf.add(reports) }
+    }
+}
+
+/// One serialized owner of the file: a report added during a send is not lost when the sent batch is removed.
+actor PerfReportShelf {
+    private let overrideFile: URL?
+    private var held: [PhoneReport]?
+    private let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "perf")
+
+    init(file: URL?) { overrideFile = file }
+
+    private var file: URL { overrideFile ?? URL.cachesDirectory.appending(path: "dotnext-perf-reports.json") }
+
+    private func reports() -> [PhoneReport] {
+        if let held { return held }
+        let read: [PhoneReport] = Self.load(file)
+        held = read
+        return read
+    }
+
+    func batch() -> [PhoneReport] { reportsToSend(reports()).send }
+
+    func add(_ incoming: [PhoneReport]) {
+        save(heldReports(reports(), adding: incoming, limit: PerfReporter.limit))
+    }
+
+    func remove(_ batch: [PhoneReport]) {
+        save(reports().filter { !batch.contains($0) })
+    }
+
+    private func save(_ reports: [PhoneReport]) {
+        held = reports
+        do {
+            try JSONEncoder().encode(reports).write(to: file, options: .atomic)
+        } catch {
+            logger.error("performance reports not kept path=\(self.file.path, privacy: .public) error=\(String(describing: error), privacy: .public)")
+        }
+    }
+
+    private static func load(_ file: URL) -> [PhoneReport] {
+        guard let data: Data = try? Data(contentsOf: file) else { return [] }
+        do {
+            return try JSONDecoder().decode([PhoneReport].self, from: data)
+        } catch {
+            Logger(subsystem: "dev.dotagent.phone.next", category: "perf").warning(
+                "held performance reports unreadable, started again error=\(String(describing: error), privacy: .public)")
+            return []
+        }
     }
 }
 

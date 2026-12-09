@@ -1065,7 +1065,8 @@ scroll hitches; and with a diagnostics delivery the count of its crash, hang, CP
 contents) and its own counters of each time it was open (the seconds, the bytes it read from and sent to the Mac, its
 requests, the streams it opened and those that broke, how often it redrew a chat). Only numbers come: no chat's words,
 no path, no stack. The reports wait on the phone and go when the app is open; nothing is sent from the background, and
-nothing goes anywhere but the paired Mac.
+nothing goes anywhere but the paired Mac. Launch can draw while the key, saved chats and waiting messages are read
+away from the screen's work (item 2991). The performance report file is also read and saved separately.
 
 `POST` takes `{"reports": [...]}`, 1 to 50 reports, each with `source` (`metrickit` or `app`), `begins_at` and `ends_at`
 (Unix seconds), `app_version` and `os_version` (at most 40 characters each) and the measures it has, each optional and
