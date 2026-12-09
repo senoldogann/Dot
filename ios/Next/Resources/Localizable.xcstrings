@@ -6752,6 +6752,17 @@
         }
       }
     },
+    "Dot could not turn off private previews. Try again, or set Show Previews to Never in iPhone Settings.": {
+      "comment": "Notifications: unable to remove the private preview key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot özel önizlemeleri kapatamadı. Tekrar deneyin veya iPhone Ayarları’nda Önizlemeleri Göster’i Asla olarak ayarlayın."
+          }
+        }
+      }
+    },
     "Dot decides: it only looks when you ask it to look, and otherwise does the job": {
       "comment": "Chat mode Auto, its hint",
       "localizations": {
@@ -11610,6 +11621,17 @@
         }
       }
     },
+    "Made an image.": {
+      "comment": "Private notification: a task produced an image",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görsel oluşturdu."
+          }
+        }
+      }
+    },
     "Made at %@, %@. Confirm with Face ID only if you made it.": {
       "comment": "This Mac: a passkey that waits for this phone: its origin and when it was added",
       "localizations": {
@@ -15469,6 +15491,17 @@
         }
       }
     },
+    "Part of the task is done.": {
+      "comment": "Private notification: a task was partially completed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevin bir kısmı tamamlandı."
+          }
+        }
+      }
+    },
     "Partly done": {
       "comment": "Status word: the run ended with its answer, and part of what the owner asked for was not delivered",
       "localizations": {
@@ -16159,6 +16192,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Birincil yazı"
+          }
+        }
+      }
+    },
+    "Private task previews": {
+      "comment": "Notifications: display a private preview",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özel görev önizlemeleri"
           }
         }
       }
@@ -19529,6 +19573,17 @@
         }
       }
     },
+    "Show the bot and a short outcome when iPhone previews are set to When Unlocked. A notification that arrives while the phone is locked stays generic, and the Live Activity shows no names.": {
+      "comment": "Notifications: requirement for private previews",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botu ve kısa sonucu, iPhone önizlemeleri Kilit Açıkken olarak ayarlandığında göster. Telefon kilitliyken gelen bildirim genel kalır ve Canlı Etkinlik ad göstermez."
+          }
+        }
+      }
+    },
     "Show the live picture": {
       "comment": "Mini pill: opens the folded mini player",
       "localizations": {
@@ -20917,6 +20972,17 @@
         }
       }
     },
+    "Task finished.": {
+      "comment": "Private notification: a task completed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev tamamlandı."
+          }
+        }
+      }
+    },
     "Tasks": {
       "comment": "Title of the sheet of a chat's tasks",
       "localizations": {
@@ -22006,6 +22072,17 @@
         }
       }
     },
+    "The result could not be verified.": {
+      "comment": "Private notification: a task outcome was not verified",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonuç doğrulanamadı."
+          }
+        }
+      }
+    },
     "The result went to %@": {
       "comment": "Toast: Send to the chat handed the task's result; the argument is the chat's title",
       "localizations": {
@@ -22083,6 +22160,17 @@
         }
       }
     },
+    "The task could not continue.": {
+      "comment": "Private notification: a task was blocked",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev devam edemedi."
+          }
+        }
+      }
+    },
     "The task ended": {
       "comment": "Notice at the end of a run that ended another way",
       "localizations": {
@@ -22101,6 +22189,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görev başarısız oldu"
+          }
+        }
+      }
+    },
+    "The task failed.": {
+      "comment": "Private notification: a task failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev başarısız oldu."
           }
         }
       }

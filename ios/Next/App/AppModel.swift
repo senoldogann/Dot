@@ -118,6 +118,8 @@ final class AppModel {
     var homeFilter: HomeFilter = .all
     @ObservationIgnored private(set) var visiblePushThread: String?
 
+    func refreshPrivateTaskPreviews() { push?.previewSettingChanged() }
+
     func bind(push: PhonePush) {
         self.push = push
         push.bind(to: self)
