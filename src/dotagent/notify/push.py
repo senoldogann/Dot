@@ -215,6 +215,36 @@ def _told_by_its_schedule(run: RunRecord) -> bool:
     return run.source == SCHEDULE_SOURCE
 
 
+def _finished_notice(event: EventRecord, run: RunRecord) -> PushMessage | None:
+    """How a parentless, non-scheduled run ended, once notices from other event kinds are handled."""
+    needs: object = event.data.get("needs")
+    needed: str = needs.strip() if isinstance(needs, str) else ""
+    status: object = event.data.get("status")
+    if event.data.get("waiting") is True or (status == "failed" and needed != ""):
+        # Done as far as it can go, waiting on the owner (item 2070; such an end carries ``goal_blocked`` too), or
+        # failed having said what it needs from them (item 1061): "waiting for you", not "done", "failed" nor
+        # "blocked", as the web and the phone show it.
+        return task_notice(WAITING_TITLE, run.id, "waiting")
+    if event.data.get("goal_blocked") is True or status == "blocked":
+        return task_notice("A task is blocked", run.id, "waiting")
+    if status == "done" and event.data.get("quiet_background_look") is True:
+        return None
+    if status == "done" or (status == "failed" and event.data.get("end_reason") in CHECK_TROUBLE):
+        # A run the goal check's own trouble ended failed (it could not run, the provider refused it, its answer
+        # was no verdict) finished its work: the pages show it as a finished answer, and so does this (item 2981).
+        return task_notice(_FINISHED_TITLE["done"], run.id, "done")
+    if status == "failed" and event.data.get("end_reason") == PARTIAL:
+        # Its work stands, and an outcome the owner asked for (a plan's page) was not delivered (item 2581).
+        return task_notice("A task is partly done", run.id, "failed")
+    if status == "failed" and event.data.get("end_reason") in NOT_CONFIRMED:
+        # Not done and not a failure of its work (item 2096): an act of it no call was seen to hold, or its end the
+        # goal check did not accept (item 2249), as the pages say it.
+        return task_notice("A task is not verified", run.id, "failed")
+    if status == "failed":
+        return task_notice(_FINISHED_TITLE["failed"], run.id, "failed")
+    return None
+
+
 def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
     """The message an event of a run is worth, or ``None``: an approval or a question asked or left; a draft written
     for the owner to send (item 314); a successful, failed, blocked or waiting (item 2070) end of a run with no parent,
@@ -239,32 +269,7 @@ def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
             state="waiting",
         )
     if event.kind == "run_finished" and run.parent_run_id is None and not _told_by_its_schedule(run):
-        needs: object = event.data.get("needs")
-        needed: str = needs.strip() if isinstance(needs, str) else ""
-        status: object = event.data.get("status")
-        if event.data.get("waiting") is True or (status == "failed" and needed != ""):
-            # Done as far as it can go, waiting on the owner (item 2070; such an end carries ``goal_blocked`` too), or
-            # failed having said what it needs from them (item 1061): "waiting for you", not "done", "failed" nor
-            # "blocked", as the web and the phone show it.
-            return task_notice(WAITING_TITLE, run.id, "waiting")
-        if event.data.get("goal_blocked") is True or status == "blocked":
-            return task_notice("A task is blocked", run.id, "waiting")
-        if status == "done" and event.data.get("quiet_background_look") is True:
-            return None
-        if status == "done" or (status == "failed" and event.data.get("end_reason") in CHECK_TROUBLE):
-            # A run the goal check's own trouble ended failed (it could not run, the provider refused it, its answer
-            # was no verdict) finished its work: the pages show it as a finished answer, and so does this (item 2981).
-            return task_notice(_FINISHED_TITLE["done"], run.id, "done")
-        if status == "failed" and event.data.get("end_reason") == PARTIAL:
-            # Its work stands, and an outcome the owner asked for (a plan's page) was not delivered (item 2581).
-            return task_notice("A task is partly done", run.id, "failed")
-        if status == "failed" and event.data.get("end_reason") in NOT_CONFIRMED:
-            # Not done and not a failure of its work (item 2096): an act of it no call was seen to hold, or its end the
-            # goal check did not accept (item 2249), as the pages say it.
-            return task_notice("A task is not verified", run.id, "failed")
-        if status == "failed":
-            return task_notice(_FINISHED_TITLE["failed"], run.id, "failed")
-        return None
+        return _finished_notice(event, run)
     return None
 
 
