@@ -197,6 +197,9 @@ that the catalog lacks, on raw literals in SwiftUI calls, and on an English unit
 `task.open`) not marked translated, which the build would leave out of `en.lproj`. To add strings: build, run the check, copy the synced
 catalog it names over `Resources/Localizable.xcstrings`, add the Turkish to `scripts/translations_tr.py`, run
 `python3 ios/Next/scripts/apply_translations.py`.
+The explicit sync always reads extracted files in path order and sorts merged translator comments. In Xcode's
+**Settings › Editing › Localized Strings**, leave **Automatically generate string catalog comments** off: the Swift
+source already supplies the context. Keep the compiler's string extraction enabled so missing and stale keys are checked.
 
 ## Checks
 

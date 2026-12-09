@@ -3,16 +3,19 @@ the Mac's name on the tailnet, and whether it serves this daemon's port over HTT
 what it said when it failed."""
 
 import asyncio
+import json
 import os
 import stat
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
-from dotagent import tailnet
+from dotagent import __version__, tailnet
 from dotagent.core.errors import NotDotsPortError, PhoneSetupError
+from dotagent.server.guard import daemon_proof
 from dotagent.tailnet import (
     first_link,
     running_name,
@@ -140,13 +143,19 @@ def _recording(path: Path) -> Path:
 
 
 @asynccontextmanager
-async def _answering(body: bytes) -> AsyncIterator[int]:
+async def _answering(body: bytes, *, key: str | None = None) -> AsyncIterator[int]:
     """A server on this Mac that answers every request with ``body`` as JSON; yields its port."""
 
     async def answer(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-        await reader.readuntil(b"\r\n\r\n")
-        head: bytes = f"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {len(body)}\r\n"
-        writer.write(head.encode("ascii") + b"Connection: close\r\n\r\n" + body)
+        headers = await reader.readuntil(b"\r\n\r\n")
+        target = urlsplit(headers.split()[1].decode("ascii"))
+        assert b"authorization:" not in headers.lower()
+        reply: bytes = body
+        if key is not None and target.path == "/api/proof":
+            nonce = parse_qs(target.query)["nonce"][0]
+            reply = json.dumps({"proof": daemon_proof(key, nonce)}).encode()
+        head: bytes = f"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {len(reply)}\r\n"
+        writer.write(head.encode("ascii") + b"Connection: close\r\n\r\n" + reply)
         await writer.drain()
         writer.close()
 
@@ -159,7 +168,7 @@ async def test_a_port_where_nothing_answers_is_not_served(tmp_path: Path, monkey
     # The port a test's app is built with: Tailscale once pointed the owner's tailnet at it (item 2975).
     monkeypatch.setenv("DOT_TAILSCALE", str(_recording(tmp_path / "tailscale")))
     with pytest.raises(NotDotsPortError) as refused:
-        await serve_daemon(1)
+        await serve_daemon(1, "own-key")
     assert refused.value.context["port"] == 1
     assert "Dot does not answer on port 1" in refused.value.message
     assert not (tmp_path / "asked").exists()
@@ -172,6 +181,19 @@ async def test_a_port_where_another_program_answers_is_not_served(
     for body in (b'{"status": "ok"}', b'{"ok": true, "version": "0.0.0-other"}'):
         async with _answering(body) as port:
             with pytest.raises(NotDotsPortError) as refused:
-                await serve_daemon(port)
+                await serve_daemon(port, "own-key")
         assert refused.value.context["port"] == port
     assert not (tmp_path / "asked").exists()
+
+
+async def test_tailnet_setup_requires_the_daemons_own_proof(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DOT_TAILSCALE", str(_recording(tmp_path / "tailscale")))
+    health: bytes = json.dumps({"ok": True, "version": __version__}).encode()
+    for other in (None, "another-test-key"):
+        async with _answering(health, key=other) as port:
+            with pytest.raises(NotDotsPortError, match="did not prove"):
+                await serve_daemon(port, "own-key")
+        assert not (tmp_path / "asked").exists()
+    async with _answering(health, key="own-key") as port:
+        await serve_daemon(port, "own-key")
+    assert (tmp_path / "asked").read_text(encoding="utf-8") == f"serve --bg {port}\n"
