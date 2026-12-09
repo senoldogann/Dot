@@ -126,6 +126,57 @@ final class PhoneAskTests: XCTestCase {
         XCTAssertFalse(running)
     }
 
+    func testAListNoticeSplitAcrossChunksFetchesAnAskAndForegroundFetchesAgain() async throws {
+        let daemon = FakeDaemon(version: "1.0")
+        daemon.quietStreams = true
+        let folder = scratchFolder()
+        let clock = ManualClock(at: 1_800_000_000)
+        let api = daemon.api()
+        let asks = PhoneAskLoop(api: api, handler: Handler(), clock: clock)
+        let engine = Engine(api: api, folder: folder, link: LinkWatcher(initial: .up), clock: clock, jitter: { 0 }, phoneAsks: asks)
+        addTeardownBlock {
+            await engine.supervisor.stop()
+            try FileManager.default.removeItem(at: folder)
+        }
+        await engine.supervisor.start()
+        try await daemonState(daemon, "a list stream and its initial ask fetch") {
+            $0.openStreams(of: "/api/threads/stream") == 1 && $0.count("GET", "/api/phone/asks/next") == 1
+        }
+        daemon.queueAsk(#"{"id":"ask_live","kind":"location"}"#)
+        daemon.pushRaw("event: phone_ask_", thread: nil)
+        daemon.pushRaw("ready\r\ndata: {}\r", thread: nil)
+        daemon.pushRaw("\n\r\n", thread: nil)
+        try await daemonState(daemon, "the notice's answer") { $0.phoneAnswers["ask_live"] != nil }
+
+        await engine.supervisor.enterBackground()
+        try await daemonState(daemon, "the list request is cancelled") { $0.openStreams == 0 }
+        let running: Bool = await asks.running
+        XCTAssertFalse(running)
+        daemon.queueAsk(#"{"id":"ask_back","kind":"location"}"#)
+        await engine.supervisor.enterForeground()
+        try await daemonState(daemon, "the foreground fetch's answer") { $0.phoneAnswers["ask_back"] != nil }
+        let requests = daemon.requests.filter { $0.path == "/api/phone/asks/next" }
+        XCTAssertFalse(requests.isEmpty)
+        XCTAssertTrue(requests.allSatisfy { $0.query["now"] == "1" }, "the negotiated stream never starts a long poll")
+    }
+
+    func testACompatibleDaemonWithoutTheHeartbeatHeaderStillTakesAsksByLongPoll() async throws {
+        let daemon = FakeDaemon(version: "1.0")
+        let folder = scratchFolder()
+        let clock = ManualClock(at: 1_800_000_000)
+        let api = daemon.api()
+        let asks = PhoneAskLoop(api: api, handler: Handler(), clock: clock)
+        let engine = Engine(api: api, folder: folder, link: LinkWatcher(initial: .up), clock: clock, jitter: { 0 }, phoneAsks: asks)
+        addTeardownBlock {
+            await engine.supervisor.stop()
+            try FileManager.default.removeItem(at: folder)
+        }
+        daemon.queueAsk(#"{"id":"ask_legacy","kind":"location"}"#)
+        await engine.supervisor.start()
+        try await daemonState(daemon, "the old daemon received an answer") { $0.phoneAnswers["ask_legacy"] != nil }
+        XCTAssertTrue(daemon.requests.contains { $0.path == "/api/phone/asks/next" && $0.query["now"] == nil })
+    }
+
     func testAnOlderDaemonStopsTheLoop() async throws {
         let daemon: FakeDaemon = FakeDaemon(version: "1.0")
         daemon.old = true

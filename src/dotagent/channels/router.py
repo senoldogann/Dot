@@ -80,6 +80,8 @@ WATCHED_KINDS: frozenset[str] = frozenset(
 # The runs the router has looked at for their progress, at most, before those that are none of a channel's are
 # forgotten.
 _FOLLOWED_MAX: int = 512
+# A stop must release its channel even if the acknowledgement cannot be sent.
+_STOP_NOTICE_TIMEOUT_S: float = 5.0
 # The kv key of the chat of each channel (``channels.thread.imessage``).
 _THREAD_KEY: str = "channels.thread."
 # A run waits for the owner a few times in a row now and then: the owner is told of the first at once, and of the waits
@@ -355,11 +357,15 @@ class ChannelRouter:
         stopped, its own run and each of its lanes' (item 2384), as the chat's Stop of the pages stops them."""
         async with self._stopping.setdefault(channel_id, asyncio.Lock()):
             stopped: list[str] = await self._manager.stop_chat(thread.id)
-            if not stopped:
-                await self._say(channel_id, self._words().no_run, None)
-                return
-            log.info("channel_run_stopped", channel=channel_id, run_ids=stopped)
-            await self._say(channel_id, self._words().stopping, stopped[0])
+            try:
+                async with asyncio.timeout(_STOP_NOTICE_TIMEOUT_S):
+                    if not stopped:
+                        await self._say(channel_id, self._words().no_run, None)
+                    else:
+                        log.info("channel_run_stopped", channel=channel_id, run_ids=stopped)
+                        await self._say(channel_id, self._words().stopping, stopped[0])
+            except TimeoutError:
+                log.warning("channel_stop_notice_timed_out", channel=channel_id)
         await record_stopped(self._runtime.bus, stopped, channel_id)
 
     async def _thread(self, channel_id: ChannelId) -> ThreadRecord:

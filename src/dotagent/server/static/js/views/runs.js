@@ -1,5 +1,5 @@
-// The home page, the new chat: one composer in the middle of the window and nothing else before the first message is
-// sent (item 2733), but the card that leads to a model while the default one cannot answer, and the way back into the
+// The home page: one composer and a short list of drafts while a new chat is empty, the card that leads to a model
+// while the default one cannot answer, and the way back into the
 // bot's conversation once it has one. With Settings › General › Chat › Show the day in a new chat (item 640), one line of
 // now over the composer and the Today strip under it. The recent runs live in the sidebar; a run that waits for an
 // answer is listed under Waits for you, and its card stays in its own chat (item 434).
@@ -8,6 +8,7 @@ import { actorFace, DOT_ID } from "../actors.js";
 import { AGENTS_CHANGED_EVENT, api, sharedGet } from "../api.js";
 import { onAssistant } from "../assistant.js";
 import { messageText, readyToSend } from "../attachments.js";
+import { chatStarterList } from "../chatstarters.js";
 import { AUTO_MODE, MESSAGE_MODES, optionRow, runChoices } from "../choices.js";
 import { composerFrame, composerPill, modeCommands, NEW_CHAT_DRAFT } from "../composer.js";
 import { el, modelName } from "../dom.js";
@@ -154,6 +155,7 @@ function buildComposer(ctx) {
   // Goal mode has no switch for a chat.
   function modePicked(id) {
     choices.goalMode.setAvailable(id !== "chat");
+    paintConversation();
     goal.focus();
   }
   // The agent the run is for (item 86): Dot, or one the owner made, with its still face and name on the pill and the
@@ -227,7 +229,12 @@ function buildComposer(ctx) {
     toast("ok", t("fresh.yourNextMessageStartsA", { name: called }));
     goal.focus();
   }
+  const starters = chatStarterList(frame, () => {
+    const bot = agentId === "" ? DOT_ID : agentId;
+    return { bot, empty: listed && whereTo(summaries, bot).threadId === null, light: choices.value().mode === "chat" || choices.value().mode === "research" };
+  });
   function paintConversation() {
+    starters.paint();
     const actorId = agentId === "" ? DOT_ID : agentId;
     const summary = summaries.find((candidate) => candidate.record.id === actorId) ?? null;
     const home = summary?.home ?? null;
@@ -254,6 +261,7 @@ function buildComposer(ctx) {
     .then((found) => {
       agents = found.map((summary) => summary.record).filter((record) => record.id !== "dot");
       listed = true;
+      starters.paint();
       agentPill.element.hidden = agents.length === 0;
       // The agent the new chat had, while it is still one of them; its choices then keep the one shown.
       if (start.agent !== "") {
@@ -364,7 +372,7 @@ function buildComposer(ctx) {
   frame.options.append(pills.mode, agentPill.element, pills.model, pills.reasoning, pills.options);
   const stopStatus = onChange(choices.sync);
   return {
-    element: el("div", { class: "composer-stack" }, frame.element, conversationRow),
+    element: el("div", { class: "composer-stack" }, starters.element, frame.element, conversationRow),
     focus: () => goal.focus(),
     rename: (name) => {
       called = name;
@@ -377,6 +385,7 @@ function buildComposer(ctx) {
       stopStatus();
       choices.dispose();
       agentMenu.dispose();
+      starters.dispose();
       frame.dispose();
     },
   };
@@ -479,7 +488,7 @@ function keepComposerInSight(start, box) {
 export function mount(root, ctx) {
   // On a phone a new chat's bar is a chat's (item 1123): its way back a pane of glass, and no ground under it.
   setStageGlass();
-  // A new chat is the composer alone, until Settings › General asks for the day: the now line over the composer, and
+  // If Settings › General asks for the day: the now line over the composer, and
   // under it what schedules did while the owner was away (item 466) over the Today strip.
   const day = settingValue(HOME_DAY) === "shown" ? buildDay() : null;
   const composer = buildComposer(ctx);

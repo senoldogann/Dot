@@ -15,11 +15,14 @@ def phone_asks_router(ctx: ServerContext) -> APIRouter:
     router: APIRouter = APIRouter(prefix="/api")
 
     @router.get("/phone/asks/next", response_model=None)
-    async def next_ask(http: Request) -> PhoneAsk | Response:
+    async def next_ask(http: Request, now: bool = False) -> PhoneAsk | Response:
         """The next ask for this phone, or 204 after :data:`POLL_S` with none; the phone asks again at once while Dot
-        Next is on its screen. A request the phone dropped takes no ask."""
+        Next is on its screen. With ``now=1``, it takes an already waiting ask without long polling."""
         phone_id: str = asking_phone(http)
-        ask: PhoneAsk | None = await ctx.runtime.phone_link.next_ask(phone_id, POLL_S, http.is_disconnected)
+        link = ctx.runtime.phone_link
+        ask: PhoneAsk | None = (
+            link.take_next(phone_id) if now else await link.next_ask(phone_id, POLL_S, http.is_disconnected)
+        )
         return Response(status_code=204) if ask is None else ask
 
     @router.post("/phone/asks/{ask_id}", status_code=204)

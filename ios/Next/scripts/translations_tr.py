@@ -20,6 +20,15 @@ extracts them (`%@` a text argument, `%lld` a count).
 """
 
 TR: dict[str, str] = {
+    "Dot could not turn off private previews. Try again, or set Show Previews to Never in iPhone Settings.": "Dot özel önizlemeleri kapatamadı. Tekrar deneyin veya iPhone Ayarları’nda Önizlemeleri Göster’i Asla olarak ayarlayın.",
+    "Task finished.": "Görev tamamlandı.",
+    "Made an image.": "Bir görsel oluşturdu.",
+    "The task failed.": "Görev başarısız oldu.",
+    "The task could not continue.": "Görev devam edemedi.",
+    "Part of the task is done.": "Görevin bir kısmı tamamlandı.",
+    "The result could not be verified.": "Sonuç doğrulanamadı.",
+    "Private task previews": "Özel görev önizlemeleri",
+    "Show the bot and a short outcome when iPhone previews are set to When Unlocked. A notification that arrives while the phone is locked stays generic, and the Live Activity shows no names.": "Botu ve kısa sonucu, iPhone önizlemeleri Kilit Açıkken olarak ayarlandığında göster. Telefon kilitliyken gelen bildirim genel kalır ve Canlı Etkinlik ad göstermez.",
     # Item 2942: a run's action card, its button and the settings it opens.
     "Choose": "Seç",
     "Open page": "Sayfayı aç",
@@ -2903,4 +2912,23 @@ TR.update({
     "Other connected apps": "Diğer bağlı uygulamalar",
     "Use actions from this app.": "Bu uygulamanın işlemlerini kullanır.",
     "iPhone apps": "iPhone uygulamaları",
+})
+
+TR.update({
+    "What I can do for you": "Senin için neler yapabilirim?",
+    "Read today's email and tell me what needs an answer. Don't send anything.": "Bugünün e-postalarını oku ve hangilerinin yanıt beklediğini söyle. Hiçbir şey gönderme.",
+    "Check today's calendar": "Bugünün takvimine bak",
+    "Tell me what's on my calendar today and what I should prepare for.": "Bugün takvimimde neler olduğunu ve neye hazırlanmam gerektiğini söyle.",
+    "Tidy my Downloads": "İndirilenler'i düzenle",
+    "Look at my Downloads folder and suggest how to tidy it. Don't move or delete anything yet.": "İndirilenler klasörüme bak ve nasıl düzenleyebileceğimi öner. Henüz hiçbir şeyi taşıma veya silme.",
+    "Draw a little cartoon": "Küçük bir karikatür çiz",
+    "Help me make a simple cartoon as a drawing. Ask me what to draw first.": "Basit bir karikatür çizmemize yardım et. Önce ne çizmek istediğimi sor.",
+    "Plan my week": "Haftamı planla",
+    "Help me make a simple plan for the week. Start by asking what matters most.": "Haftam için basit bir plan yapmama yardım et. Önce benim için en önemli şeyleri sor.",
+    "Draft a message": "Bir mesaj taslağı yaz",
+    "Help me draft a message. Ask who it's for and what I want to say. Don't send it.": "Bir mesaj taslağı yazmama yardım et. Kime yazdığımı ve ne söylemek istediğimi sor. Mesajı gönderme.",
+    "Think through an idea": "Bir fikri birlikte düşün",
+    "Help me think through an idea. Ask me to describe it, then suggest where to start.": "Bir fikir üzerinde düşünmeme yardım et. Önce fikri anlatmamı iste, sonra nereden başlayabileceğimi öner.",
+    "Explain something simply": "Bir konuyu basitçe açıkla",
+    "Ask what I'd like to understand, then explain it in plain language with one example.": "Neyi anlamak istediğimi sor, sonra bir örnekle sade bir dille açıkla.",
 })

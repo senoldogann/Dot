@@ -81,6 +81,8 @@ EXPECTED: dict[str, tuple[bool, ...]] = {
     "terminal/session.py:_loggable": (True,),
     "server/routes_runs.py:runs_router.run_changes_view": (True,),
     # What goes to the owner's phone.
+    # Private alerts (item 2984): redact the bot label before encryption; it never gates whether an alert is sent.
+    "notify/apns_watch.py:_safe_bot_name": (True,),
     "channels/router.py:ChannelRouter._follow": (True,),
     "channels/router.py:ChannelRouter._say_progress": (True,),
     "channels/router.py:ChannelRouter._say": (True,),

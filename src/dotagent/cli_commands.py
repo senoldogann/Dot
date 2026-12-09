@@ -2,6 +2,7 @@
 parser validates into. This module stays light (pydantic and the type aliases only), so that ``dotx --help`` and the
 light commands start without the modules that carry the commands out (:mod:`dotagent.cli` loads those by name)."""
 
+from datetime import date
 from typing import Annotated, Literal, Self
 
 from pydantic import Field, TypeAdapter, model_validator
@@ -471,6 +472,18 @@ class StatsFailuresCommand(FrozenModel):
     days: int = Field(ge=1)
 
 
+class StatsPromptCommand(FrozenModel):
+    """`dotx stats prompt` (item 3006): the baseline of the prompt and tool diet over the runs created from ``since`` to
+    before ``until`` (UTC dates; the last ``days`` days up to now when neither is given), written as JSON to
+    ``json_path`` when that is set."""
+
+    name: Literal["stats-prompt"]
+    days: int | None = Field(default=None, ge=1)
+    since: date | None = None
+    until: date | None = None
+    json_path: str | None = None
+
+
 class AutonomyReportCommand(FrozenModel):
     """`dotx autonomy report` (item 2425): the autonomy scorecard of the tasks of the last ``days`` days."""
 
@@ -633,6 +646,7 @@ type Command = Annotated[
     | EvalCostsCommand
     | StatsCommand
     | StatsFailuresCommand
+    | StatsPromptCommand
     | AutonomyReportCommand
     | ReplayCheckCommand
     | PerfCommand

@@ -127,6 +127,19 @@ final class SettingsControlsUITests: XCTestCase {
         XCTAssertFalse(app.textFields["Your name"].exists)
     }
 
+    func testOpeningThisMacLoadsThePaymentPasskeys() {
+        for label in ["Access", "Devices"] {
+            let row: XCUIElement = app.scrollViews.firstMatch.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", label, label + ",")).firstMatch
+            for _ in 0..<6 where !row.isHittable { app.scrollViews.firstMatch.swipeUp() }
+            XCTAssertTrue(row.waitForExistence(timeout: 5), label)
+            row.tap()
+        }
+        XCTAssertTrue(app.navigationBars["This Mac"].waitForExistence(timeout: 5))
+        let passkey: XCUIElement = app.scrollViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "The confirmed test passkey")).firstMatch
+        for _ in 0..<6 where !passkey.exists { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(passkey.waitForExistence(timeout: 5))
+    }
+
     /// Every control of each native page.
     func testEveryControlOfTheNativePagesDoesSomething() {
         // Each row of the settings sheet (PLAN §27) and the title of its page; the pages Access holds through its rows

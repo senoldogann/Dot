@@ -35,12 +35,32 @@ extension DaemonAPI {
     /// configuration (so a test's stand-in daemon answers it too). Cancelling the reader ends the request. A status other
     /// than 2xx is thrown as `DaemonRequestError.status` with the start of its body.
     func chunks(path: String, query: [URLQueryItem], accept: String) -> AsyncThrowingStream<Data, any Error> {
+        receiveChunks(path: path, query: query, accept: accept, opened: { _ in nil }, chunk: { $0 })
+    }
+
+    func receiveChunks<Part: Sendable>(
+        path: String, query: [URLQueryItem], accept: String, heartbeat: String? = nil,
+        buffering: AsyncThrowingStream<Part, any Error>.Continuation.BufferingPolicy = .unbounded,
+        opened: @escaping @Sendable (HTTPURLResponse) -> Part?, chunk: @escaping @Sendable (Data) -> Part
+    ) -> AsyncThrowingStream<Part, any Error> {
         var built: URLRequest = request(method: "GET", path: path, query: query, body: nil)
         built.setValue(accept, forHTTPHeaderField: "Accept")
+        if let heartbeat { built.setValue(heartbeat, forHTTPHeaderField: "X-Dot-Heartbeat") }
         built.timeoutInterval = 3600
         let configuration: URLSessionConfiguration = streamSession.configuration
-        return AsyncThrowingStream(Data.self, bufferingPolicy: .unbounded) { continuation in
-            let receiver: ChunkReceiver = ChunkReceiver(path: path, continuation: continuation) { [api = self] error in
+        return AsyncThrowingStream(Part.self, bufferingPolicy: buffering) { continuation in
+            // Falling behind must end and resynchronize the stream, not silently lose a piece of a frame.
+            let deliver: @Sendable (Part) -> Void = { part in
+                if case .dropped = continuation.yield(part) {
+                    continuation.finish(throwing: DaemonRequestError.transport(
+                        path: path, underlying: URLError(.dataLengthExceedsMaximum)
+                    ))
+                }
+            }
+            let receiver: ChunkReceiver = ChunkReceiver(
+                path: path, opened: { if let part = opened($0) { deliver(part) } },
+                chunk: { deliver(chunk($0)) }, finish: { continuation.finish(throwing: $0) }
+            ) { [api = self] error in
                 await api.lost(error, path: path)
             }
             let session: URLSession = URLSession(configuration: configuration, delegate: receiver, delegateQueue: nil)
@@ -72,7 +92,9 @@ extension DaemonAPI {
 /// Hands a data task's chunks to a stream, and its end or failure. The delegate of one session, called on its queue.
 final class ChunkReceiver: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let path: String
-    private let continuation: AsyncThrowingStream<Data, any Error>.Continuation
+    private let opened: @Sendable (HTTPURLResponse) -> Void
+    private let chunk: @Sendable (Data) -> Void
+    private let finish: @Sendable ((any Error)?) -> Void
     /// What a transfer that got no answer is to the reader, once the connection's proof was dropped (`DaemonAPI.lost`).
     private let lost: @Sendable (URLError) async -> DaemonRequestError
     // Set on the session's serial delegate queue only.
@@ -80,11 +102,14 @@ final class ChunkReceiver: NSObject, URLSessionDataDelegate, @unchecked Sendable
     private var refusedBody: Data = Data()
 
     init(
-        path: String, continuation: AsyncThrowingStream<Data, any Error>.Continuation,
+        path: String, opened: @escaping @Sendable (HTTPURLResponse) -> Void,
+        chunk: @escaping @Sendable (Data) -> Void, finish: @escaping @Sendable ((any Error)?) -> Void,
         lost: @escaping @Sendable (URLError) async -> DaemonRequestError
     ) {
         self.path = path
-        self.continuation = continuation
+        self.finish = finish
+        self.opened = opened
+        self.chunk = chunk
         self.lost = lost
     }
 
@@ -92,8 +117,15 @@ final class ChunkReceiver: NSObject, URLSessionDataDelegate, @unchecked Sendable
         _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
         completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
     ) {
-        if let http: HTTPURLResponse = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+        guard let http = response as? HTTPURLResponse else {
+            finish(DaemonRequestError.transport(path: path, underlying: URLError(.badServerResponse)))
+            completionHandler(.cancel)
+            return
+        }
+        if !(200..<300).contains(http.statusCode) {
             refusedCode = http.statusCode
+        } else {
+            opened(http)
         }
         completionHandler(.allow)
     }
@@ -103,20 +135,20 @@ final class ChunkReceiver: NSObject, URLSessionDataDelegate, @unchecked Sendable
             if refusedBody.count < 2000 { refusedBody.append(data.prefix(2000 - refusedBody.count)) }
             return
         }
-        continuation.yield(data)
+        chunk(data)
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
         if let refusedCode {
-            continuation.finish(throwing: DaemonRequestError.status(path: path, code: refusedCode, body: String(decoding: refusedBody, as: UTF8.self)))
+            finish(DaemonRequestError.status(path: path, code: refusedCode, body: String(decoding: refusedBody, as: UTF8.self)))
         } else if let error = error as? URLError, error.code == .cancelled {
-            continuation.finish()
+            finish(nil)
         } else if let error {
             // The proof is dropped before the reader hears of the failure, so its next request proves the host again.
             let failure: URLError = (error as? URLError) ?? URLError(.unknown)
-            Task { [continuation, lost] in continuation.finish(throwing: await lost(failure)) }
+            Task { [finish, lost] in finish(await lost(failure)) }
         } else {
-            continuation.finish()
+            finish(nil)
         }
         session.finishTasksAndInvalidate()
     }

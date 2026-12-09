@@ -118,6 +118,8 @@ final class AppModel {
     var homeFilter: HomeFilter = .all
     @ObservationIgnored private(set) var visiblePushThread: String?
 
+    func refreshPrivateTaskPreviews() { push?.previewSettingChanged() }
+
     func bind(push: PhonePush) {
         self.push = push
         push.bind(to: self)
@@ -470,7 +472,12 @@ final class AppModel {
             return
         }
         let api: DaemonAPI = DaemonAPI(host: host, key: key, session: DaemonAPI.makeSession(), streamSession: DaemonAPI.makeStreamSession())
-        let engine: Engine = Engine(api: api, folder: folder, link: LinkWatcher.system(), clock: SystemClock(), jitter: { Double.random(in: 0...1) })
+        let asks: PhoneAskLoop = PhoneAskLoop(api: api, handler: PhoneAsks(), clock: SystemClock())
+        self.asks = asks
+        let engine: Engine = Engine(
+            api: api, folder: folder, link: LinkWatcher.system(), clock: SystemClock(),
+            jitter: { Double.random(in: 0...1) }, phoneAsks: asks
+        )
         self.engine = engine
         self.host = host
         phase = .ready
@@ -495,9 +502,6 @@ final class AppModel {
         Task { await engine.supervisor.start() }
         Task { await Self.registerPaymentFace(api) }
         adoptShares(engine)
-        let asks: PhoneAskLoop = PhoneAskLoop(api: api, handler: PhoneAsks(), clock: SystemClock())
-        self.asks = asks
-        Task { await asks.start() }
         Task { await tellAccess() }
         perf.start()
         perf.appeared()
@@ -622,7 +626,6 @@ final class AppModel {
                 if returning { await engine.api.connectionBroke() }
                 push?.foreground()
                 push?.show(list)
-                Task { await asks?.start() }
                 Task { await tellAccess() }
                 Task { await lookAtPhoneLease() }
                 await engine.supervisor.enterForeground()
@@ -634,7 +637,6 @@ final class AppModel {
             PhaseMeter.enter("background")
             perf.disappeared()
             Task { await engine.supervisor.enterBackground() }
-            Task { await asks?.stop() }
         default: break
         }
     }
@@ -951,17 +953,6 @@ extension AppModel {
     /// How many chats the `@` panel reads (item 2755), as the web reads them: it shows eight, and typing narrows them by
     /// title, so an older chat is reached by its words.
     static let mentionChatsRead: Int = 200
-
-    /// Whether Google is ready for Dot (the welcome's starters, item 2185), or nil when the connections could not be read.
-    func googleReady() async -> Bool? {
-        guard let engine else { return nil }
-        do {
-            return googleIsReady(try await engine.api.connections())
-        } catch {
-            logger.warning("the connections could not be read for the welcome error=\(String(describing: error), privacy: .public)")
-            return nil
-        }
-    }
 
     /// A side question (`/btw`): the run's answer, or why there is none.
     func aside(run: String, question: String) async -> String {

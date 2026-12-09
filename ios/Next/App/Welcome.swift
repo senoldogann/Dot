@@ -3,8 +3,7 @@ import SwiftUI
 
 // Dot's welcome on an empty Dot (item 2185, the phone's side of item 2184): in Dot's new chat while there is no chat
 // at all, the line under Dot's face is a message in Dot's own voice that streams in word by word, written by the app (no
-// model is called), once for an empty Dot and at once after that or with Reduce Motion; over the composer, up to four
-// starters drawn from what is set up, each filling the composer or opening Connect apps.
+// model is called), once for an empty Dot and at once after that or with Reduce Motion.
 
 /// The welcome's words: Dot's name in them.
 func welcomeWords(name: String) -> String {
@@ -56,62 +55,83 @@ struct WelcomeMessage: View {
     }
 }
 
-/// One starter: its glyph and its title, a row of the page's own ground with a hairline.
-struct WelcomeStarterRow: View {
-    let starter: WelcomeStarter
-    let act: () -> Void
+/// Fixed drafts are shown without animation. Choosing one only fills the composer's text.
+struct ChatStarterList: View {
+    let cards: [ChatStarter]
+    let fill: (String) -> Void
 
     var body: some View {
-        Button(action: act) {
-            HStack(spacing: Space.s) {
-                Image(systemName: glyph).foregroundStyle(Tone.secondary).frame(width: Metric.iconSlot).accessibilityHidden(true)
-                Text(title).textRole(.body).foregroundStyle(Tone.text).frame(maxWidth: .infinity, alignment: .leading)
-                if starter == .google {
-                    Image(systemName: "chevron.right").textRole(.footnote).foregroundStyle(Tone.tertiary).accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text(String(localized: "What I can do for you", comment: "Suggestions above an empty composer"))
+                .textRole(.footnote).foregroundStyle(Tone.secondary)
+                .accessibilityAddTraits(.isHeader)
+            ScrollView {
+                VStack(spacing: Space.xs) {
+                    ForEach(cards, id: \.self) { card in
+                        Button { fill(card.prompt) } label: {
+                            HStack(spacing: Space.s) {
+                                Image(systemName: card.glyph).foregroundStyle(Tone.secondary)
+                                    .frame(width: Metric.iconSlot).accessibilityHidden(true)
+                                Text(card.title).textRole(.body).foregroundStyle(Tone.text)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                            .padding(.horizontal, Space.m)
+                            .frame(minHeight: Metric.hit)
+                            .background(Tone.card, in: RoundedRectangle(cornerRadius: Radius.inner))
+                            .overlay(RoundedRectangle(cornerRadius: Radius.inner).strokeBorder(Tone.separator, lineWidth: Space.hair))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("chatStarter.\(card.rawValue)")
+                    }
                 }
             }
-            .padding(.horizontal, Space.m)
-            .frame(minHeight: Metric.hit)
-            .background(Tone.card, in: RoundedRectangle(cornerRadius: Radius.inner, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.inner, style: .continuous).strokeBorder(Tone.separator, lineWidth: Space.hair))
-            .contentShape(Rectangle())
+            .frame(maxHeight: 225)
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("welcome.starter.\(starter.rawValue)")
+        .padding(.horizontal, Space.gutter)
+        .padding(.bottom, Space.s)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("chatStarters")
     }
+}
 
-    private var glyph: String {
-        switch starter {
+private extension ChatStarter {
+    var glyph: String {
+        switch self {
         case .mail: "envelope"
         case .calendar: "calendar"
-        case .google: "powerplug"
         case .downloads: "arrow.down.circle"
-        case .abilities: "sparkles"
+        case .cartoon: "paintbrush"
+        case .week: "list.bullet"
+        case .draft: "pencil"
+        case .ideas: "lightbulb"
+        case .explain: "bubble.left"
         }
     }
 
     var title: String {
-        switch starter {
-        case .mail: String(localized: "Summarise today's email", comment: "Welcome starter: fills the composer with a look at today's email")
-        case .calendar: String(localized: "What's on my calendar today?", comment: "Welcome starter: fills the composer with a look at today's calendar")
-        case .google: String(localized: "Connect Google", comment: "Welcome starter: opens Connect apps to connect Google")
-        case .downloads: String(localized: "Tidy my Downloads folder", comment: "Welcome starter: fills the composer with a tidy-up of Downloads")
-        case .abilities: String(localized: "What can you do on my Mac?", comment: "Welcome starter: fills the composer with a question about what Dot can do")
+        switch self {
+        case .mail: String(localized: "Summarise today's email", comment: "Empty chat suggestion title")
+        case .calendar: String(localized: "Check today's calendar", comment: "Empty chat suggestion title")
+        case .downloads: String(localized: "Tidy my Downloads", comment: "Empty chat suggestion title")
+        case .cartoon: String(localized: "Draw a little cartoon", comment: "Empty chat suggestion title")
+        case .week: String(localized: "Plan my week", comment: "Empty chat suggestion title")
+        case .draft: String(localized: "Draft a message", comment: "Empty chat suggestion title")
+        case .ideas: String(localized: "Think through an idea", comment: "Empty chat suggestion title")
+        case .explain: String(localized: "Explain something simply", comment: "Empty chat suggestion title")
         }
     }
-}
 
-/// The words a starter puts in the composer; nil for Google's setup, which opens Connect apps.
-func welcomePrompt(_ starter: WelcomeStarter) -> String? {
-    switch starter {
-    case .mail:
-        String(localized: "Go through today's email and tell me what needs an answer from me and what can wait.", comment: "Welcome starter's message: today's email")
-    case .calendar:
-        String(localized: "What's on my calendar today? Point out anything I should prepare for.", comment: "Welcome starter's message: today's calendar")
-    case .google: nil
-    case .downloads:
-        String(localized: "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet.", comment: "Welcome starter's message: Downloads")
-    case .abilities:
-        String(localized: "What can you do for me on this Mac? Give me a few concrete examples I could try now.", comment: "Welcome starter's message: what Dot can do")
+    var prompt: String {
+        switch self {
+        case .mail: String(localized: "Read today's email and tell me what needs an answer. Don't send anything.", comment: "Empty chat suggestion prompt")
+        case .calendar: String(localized: "Tell me what's on my calendar today and what I should prepare for.", comment: "Empty chat suggestion prompt")
+        case .downloads: String(localized: "Look at my Downloads folder and suggest how to tidy it. Don't move or delete anything yet.", comment: "Empty chat suggestion prompt")
+        case .cartoon: String(localized: "Help me make a simple cartoon as a drawing. Ask me what to draw first.", comment: "Empty chat suggestion prompt")
+        case .week: String(localized: "Help me make a simple plan for the week. Start by asking what matters most.", comment: "Empty chat suggestion prompt")
+        case .draft: String(localized: "Help me draft a message. Ask who it's for and what I want to say. Don't send it.", comment: "Empty chat suggestion prompt")
+        case .ideas: String(localized: "Help me think through an idea. Ask me to describe it, then suggest where to start.", comment: "Empty chat suggestion prompt")
+        case .explain: String(localized: "Ask what I'd like to understand, then explain it in plain language with one example.", comment: "Empty chat suggestion prompt")
+        }
     }
 }

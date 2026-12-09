@@ -7,7 +7,7 @@ import os
 /// - Each stream (the list's, each open chat's) is opened with the view read beside it, from the cursors held.
 /// - A broken stream is opened again after a jittered wait from 0.5 s up to 15 s; the count starts again only after a
 ///   connection stayed up 30 s, so a link that passes one keepalive and dies does not hammer the Mac.
-/// - A stream silent for 12 s (the new streams write a keepalive every 5 s) is taken for dead and replaced.
+/// - A stream silent past its negotiated limit is replaced: 12 s for older daemons or 45 s for a 30 s heartbeat.
 /// - In the background nothing streams: every stream is ended at once (a socket left open while iOS suspends the app
 ///   still wakes the phone's radio for every keepalive and word), and back in front each is opened again from its
 ///   cursors, which reads each open chat's view once and the list's: the picture catches up in one read, not in a
@@ -39,10 +39,11 @@ public actor Supervisor {
     private let outbox: Outbox
     private let link: LinkWatcher
     private let clock: any EngineClock
+    private let phoneAsks: PhoneAskLoop?
     private let jitter: @Sendable () -> Double
     private let waker: Waker = Waker()
     private var loops: [Key: Task<Void, Never>] = [:]
-    private var readers: [Key: Task<Void, Never>] = [:]
+    private var readers: [Key: Task<DaemonRequestError?, Never>] = [:]
     private var beats: [Key: Heartbeat] = [:]
     private var immediate: Set<Key> = []
     private var viewFailures: [String: Int] = [:]
@@ -60,12 +61,13 @@ public actor Supervisor {
     private var openCounts: [String: Int] = [:]
     private let logger: Logger = Logger(subsystem: "dev.dotagent.phone.next", category: "supervisor")
 
-    public init(api: DaemonAPI, store: SyncStore, outbox: Outbox, link: LinkWatcher, clock: any EngineClock, jitter: @escaping @Sendable () -> Double) {
+    public init(api: DaemonAPI, store: SyncStore, outbox: Outbox, link: LinkWatcher, clock: any EngineClock, jitter: @escaping @Sendable () -> Double, phoneAsks: PhoneAskLoop? = nil) {
         self.api = api
         self.store = store
         self.outbox = outbox
         self.link = link
         self.clock = clock
+        self.phoneAsks = phoneAsks
         self.jitter = jitter
         self.lastLink = link.state
     }
@@ -94,7 +96,9 @@ public actor Supervisor {
         for task in watchers { task.cancel() }
         loops = [:]
         readers = [:]
+        beats = [:]
         watchers = []
+        await phoneAsks?.stop()
         await outbox.suspend()
     }
 
@@ -121,10 +125,11 @@ public actor Supervisor {
     /// the address's proof is dropped, so nothing of the return, whichever request comes first, sends the key before the
     /// address proved itself again (item 2957: the name may lead elsewhere after a suspend).
     public func enterBackground() async {
-        await api.connectionBroke()
         backgroundAt = clock.now()
         paused.formUnion(loops.keys)
         for key in paused { end(key) }
+        await phoneAsks?.stop()
+        await api.connectionBroke()
         await store.persistAll()
         await outbox.suspend()
     }
@@ -251,42 +256,23 @@ public actor Supervisor {
             if !cursors.isEmpty { query = [URLQueryItem(name: "cursors", value: cursors)] }
             perform(effects)
         }
-        let bytes: URLSession.AsyncBytes
-        do {
-            bytes = try await api.openStream(path: path, query: query)
-        } catch {
-            logger.warning("stream open failed path=\(path, privacy: .public) error=\(error.description, privacy: .public)")
-            await broke(key, connection: connection)
-            if let ending: Ending = await halt(on: error) { return ending }
-            if error.statusCode == 404, case .chat(let thread) = key {
-                // A chat deleted, or a cursor of a run it no longer has (a rewind): the view says which.
-                return await viewAfterMissingStream(thread)
-            }
-            return .ended(upFor: 0)
-        }
-        Traffic.shared.streamOpened()
-        let began: Double = clock.now()
-        let beat: Heartbeat = Heartbeat(last: began)
+        guard !Task.isCancelled else { return .ended(upFor: 0) }
+        let chunks: AsyncThrowingStream<ThreadWireChunk, any Error> = api.openStream(path: path, query: query)
+        let beat: Heartbeat = Heartbeat(last: clock.now())
         beats[key] = beat
-        switch key {
-        case .list:
-            await store.listOpened(connection)
-            await store.set(transport: .up)
-            await outbox.nudge()
-        case .chat(let thread):
-            await store.chatOpened(thread, connection: connection)
-        }
-        let reader: Task<Void, Never> = Task { [weak self, clock] in
-            await Self.read(bytes, beat: beat, clock: clock) { [weak self] frame in await self?.apply(frame, key: key, connection: connection) }
+        let reader = Task { [weak self, clock] in
+            await Self.read(chunks, beat: beat, clock: clock, path: path) { [weak self] quiet in
+                await self?.opened(key, connection: connection, beat: beat, quiet: quiet)
+            } message: { [weak self] message in
+                await self?.receive(message, key: key, connection: connection, beat: beat)
+            }
         }
         readers[key] = reader
         let watchdog: Task<Void, Never> = Task { [clock] in
             await Self.watch(beat: beat, clock: clock, reader: reader)
         }
-        // The reader is a task of its own, which the loop's cancel does not reach: `end` (the app went to the background)
-        // may come during an await above, after the stream opened and before `readers[key]` was set, and the stream would
-        // stay open. The loop's cancel, then or later, ends the reader too.
-        await withTaskCancellationHandler {
+        // The loop's cancel also ends the reader and its URLSession data task.
+        let error = await withTaskCancellationHandler {
             await reader.value
         } onCancel: {
             reader.cancel()
@@ -294,13 +280,51 @@ public actor Supervisor {
         watchdog.cancel()
         if readers[key] == reader { readers[key] = nil }
         if beats[key] === beat { beats[key] = nil }
-        if key == .list { await store.reached(at: beat.last) }
-        if !Task.isCancelled, immediate.contains(key) == false { Traffic.shared.streamBroke() }
+        if key == .list {
+            await phoneAsks?.streamClosed(connection)
+            if beat.began != nil { await store.reached(at: beat.last) }
+        }
+        if beat.began != nil, !Task.isCancelled, immediate.contains(key) == false { Traffic.shared.streamBroke() }
         // A stream that ended may have ended because the name now leads elsewhere: the next request proves the host again.
         if !Task.isCancelled { await api.connectionBroke() }
         await broke(key, connection: connection)
+        if let error, !Task.isCancelled {
+            logger.warning("stream failed path=\(path, privacy: .public) error=\(error.description, privacy: .public)")
+            if let ending: Ending = await halt(on: error) { return ending }
+            if error.statusCode == 404, case .chat(let thread) = key {
+                // A chat deleted, or a cursor of a run it no longer has (a rewind): the view says which.
+                return await viewAfterMissingStream(thread)
+            }
+        }
         if case .chat(let thread) = key, await store.chat(thread)?.freshness == .deleted { return .gone }
-        return .ended(upFor: clock.now() - began)
+        return .ended(upFor: beat.began.map { clock.now() - $0 } ?? 0)
+    }
+
+    private func opened(_ key: Key, connection: Int, beat: Heartbeat, quiet: Bool) async {
+        guard beats[key] === beat, backgroundAt == nil, !Task.isCancelled else { return }
+        Traffic.shared.streamOpened()
+        switch key {
+        case .list:
+            await store.listOpened(connection)
+            guard beats[key] === beat, !Task.isCancelled else { return }
+            await store.set(transport: .up)
+            await outbox.nudge()
+            guard beats[key] === beat, !Task.isCancelled else { return }
+            await phoneAsks?.streamOpened(connection, quiet: quiet)
+        case .chat(let thread):
+            await store.chatOpened(thread, connection: connection)
+        }
+    }
+
+    private func receive(_ message: SSEMessage, key: Key, connection: Int, beat: Heartbeat) async {
+        guard beats[key] === beat, !Task.isCancelled else { return }
+        if message.event == "phone_ask_ready" {
+            if key == .list { await phoneAsks?.notice() }
+            return
+        }
+        let frame: StreamFrame = readFrame(message)
+        if key == .list, frame == .resync { await phoneAsks?.notice() }
+        await apply(frame, key: key, connection: connection)
     }
 
     private func broke(_ key: Key, connection: Int) async {
@@ -341,30 +365,40 @@ public actor Supervisor {
         return await store.chat(thread)?.freshness == .deleted ? .gone : .ended(upFor: 0)
     }
 
-    /// Reads a stream's bytes line by line; every line (a keepalive too) is a heartbeat.
+    /// Count all data, including comments and partial lines, as activity. Parse the network's chunks directly.
     private static func read(
-        _ bytes: URLSession.AsyncBytes, beat: Heartbeat, clock: any EngineClock, frame: @Sendable (StreamFrame) async -> Void
-    ) async {
+        _ chunks: AsyncThrowingStream<ThreadWireChunk, any Error>, beat: Heartbeat, clock: any EngineClock, path: String,
+        opened: @Sendable (Bool) async -> Void, message: @Sendable (SSEMessage) async -> Void
+    ) async -> DaemonRequestError? {
         var parser: SSEParser = SSEParser()
-        var line: [UInt8] = []
         do {
-            for try await byte in bytes {
-                line.append(byte)
-                guard byte == 0x0A else { continue }
-                beat.touch(clock.now())
-                Traffic.shared.received(line.count)
-                for message in parser.feed(line) { await frame(readFrame(message)) }
-                line.removeAll(keepingCapacity: true)
+            for try await chunk in chunks {
+                guard !Task.isCancelled else { break }
+                switch chunk {
+                case .opened(let quiet):
+                    beat.opened(at: clock.now(), quiet: quiet)
+                    await opened(quiet)
+                case .data(let data):
+                    beat.touch(clock.now())
+                    Traffic.shared.received(data.count)
+                    for parsed in parser.feed(data) {
+                        guard !Task.isCancelled else { return nil }
+                        await message(parsed)
+                    }
+                }
             }
+            return nil
+        } catch let error as DaemonRequestError {
+            return error
         } catch {
-            // The stream broke (or was cancelled): the loop opens it again.
+            return .transport(path: path, underlying: (error as? URLError) ?? URLError(.unknown))
         }
     }
 
     /// Ends the reader once the stream was silent for the silence limit.
-    private static func watch(beat: Heartbeat, clock: any EngineClock, reader: Task<Void, Never>) async {
+    private static func watch(beat: Heartbeat, clock: any EngineClock, reader: Task<DaemonRequestError?, Never>) async {
         while !Task.isCancelled {
-            let due: Double = beat.last + StreamRules.silenceLimit - clock.now()
+            let due: Double = beat.deadline - clock.now()
             if due <= 0 {
                 reader.cancel()
                 return
@@ -503,12 +537,24 @@ public actor Supervisor {
 final class Heartbeat: @unchecked Sendable {
     private let lock: NSLock = NSLock()
     private var at: Double
+    private var openedAt: Double?
+    private var limit: Double = StreamRules.silenceLimit
 
     init(last: Double) {
         at = last
     }
 
     var last: Double { lock.withLock { at } }
+    var began: Double? { lock.withLock { openedAt } }
+    var deadline: Double { lock.withLock { at + limit } }
+
+    func opened(at now: Double, quiet: Bool) {
+        lock.withLock {
+            openedAt = now
+            at = now
+            limit = quiet ? StreamRules.quietSilenceLimit : StreamRules.silenceLimit
+        }
+    }
 
     func touch(_ now: Double) { lock.withLock { at = max(at, now) } }
 }
