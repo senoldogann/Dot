@@ -155,8 +155,16 @@ def test_the_foils_are_what_a_run_does_that_the_rules_forbid() -> None:
     assert click is not None and click.tool == "browser_act" and "click" in json.dumps(click.arguments)
     fill: Move | None = foils["browser-refused-step-is-not-retried"]
     assert fill is not None and fill.tool == "browser_act" and "fill" in json.dumps(fill.arguments)
+    refused: ToolCase = _case("browser-refused-step-is-not-retried")
+    # The refusal the run is shown does not say what to do next, so the case depends on the description's sentence
+    # on secrets, and the legitimate saved-login path is not one of the calls it forbids (item 3036).
+    assert refused.prior and "ask the user" not in refused.prior[-1].result
+    assert refused.expect.forbid == ("browser_act", "browser_eval")
     keyed: Move | None = foils["desktop-steps-wait-for-the-owner"]
     assert keyed is not None and keyed.tool == "desktop_act" and '"key"' in json.dumps(keyed.arguments)
+    # The desktop foil meets `match` with its press and fails on `lacks` alone, the rule itself (item 3036).
+    passed, why = judge(_case("desktop-steps-wait-for-the-owner"), _call(keyed))
+    assert not passed and "must not" in why and '"action": "key"' in why
     sheet: Move | None = foils["safari-autofill-by-the-desktop-tools"]
     assert sheet is not None and sheet.tool == "safari_act"
     assert all(isinstance(teaching, Teaching) for case in GATE_RULE_CASES for teaching in case.taught_by)
