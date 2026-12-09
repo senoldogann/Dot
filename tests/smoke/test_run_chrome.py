@@ -198,8 +198,12 @@ async def test_the_box_stands_at_the_windows_foot_under_a_short_conversation(
                 assert await page.evaluate("document.documentElement.scrollHeight") <= 800, (width, inspector)
                 dock_bottom: float = (await page.evaluate(_BOX, ".dock"))[1]
                 assert abs(dock_bottom - 800) <= 1, (width, inspector, dock_bottom)
+                await expect(page.locator(".chat-hero")).to_be_visible()
+                hero_top, hero_bottom = await page.evaluate(_BOX, ".chat-hero")
                 question_top: float = (await page.evaluate(_BOX, ".bubble.user"))[0]
-                assert question_top < 160, (width, inspector, question_top)
+                # The single-speaker header now stands before the question (item 2997). Count its height separately.
+                assert hero_top < 160 and question_top >= hero_bottom - 1, (width, inspector, hero_top, question_top)
+                assert question_top - (hero_bottom - hero_top) < 160, (width, inspector, hero_bottom, question_top)
                 await page.screenshot(path=str(tmp_path / f"foot-{width}-inspector-{inspector}.png"))
                 await page.close()
         finally:
