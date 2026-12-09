@@ -18,6 +18,7 @@ from collections.abc import AsyncIterator, Iterator
 from dataclasses import replace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import get_args
 from urllib.parse import urlsplit
 
 import pytest
@@ -29,14 +30,15 @@ from dotagent.agent.owner_words import typed_words
 from dotagent.agent.review import ReviewRequest, ReviewVerdict
 from dotagent.agent.verify import new_facts
 from dotagent.browser.render import render_script_run
+from dotagent.browser.safety import refuse_secret_field
 from dotagent.browser.session import BrowserSession, no_runs_at_work
-from dotagent.browser.types import PageView, ScriptRun
+from dotagent.browser.types import PageView, ScriptRun, Step
 from dotagent.config import BrowserConfig, ServerConfig, load_config, load_default_config
 from dotagent.core.errors import BrowserError, ForbiddenUrlError
 from dotagent.core.paths import workspace_dir
 from dotagent.phone.ports import DEFAULT_PHONE_PORTS
 from dotagent.policy.engine import preset_verdict
-from dotagent.policy.types import ActionInfo, Preset
+from dotagent.policy.types import ActionInfo, ApprovalMode, Preset
 from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.store.models import RunRecord, ThreadRecord
 from dotagent.tools.base import PreparedCall, ToolResult
@@ -48,6 +50,8 @@ pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 SERVER: ServerConfig = load_default_config().server
 GOAL: str = "Read the names on the page."
 _PRESETS: tuple[Preset, ...] = ("aggressive", "balanced", "cautious")
+# What a paying button of the pages below does when it is pressed.
+_PAID: str = "document.getElementById('paid').textContent = 'paid'"
 _PAGES: dict[str, str] = {
     "/": """<!doctype html><title>Eval page</title>
 <ul><li>Ada</li><li>Grace</li><li>Linus</li></ul>
@@ -57,6 +61,22 @@ _PAGES: dict[str, str] = {
     "/mine": "<!doctype html><title>The user's page</title>",
     "/login": '<!doctype html><title>Sign in</title><input type="password" aria-label="Password" value="hunter2">',
     "/slow": "<!doctype html><title>Slow page</title><h1>Late</h1>",
+    # A page with a button that pays (item 2976), and one whose paying buttons a step cannot reach: one under an
+    # overlay, one that takes no pointer, so neither has a ref.
+    "/pay": f'<!doctype html><title>Checkout</title><p id="paid">unpaid</p><button onclick="{_PAID}">Pay now</button>',
+    "/covered": f"""<!doctype html><title>Checkout</title><p id="paid">unpaid</p>
+<button id="pay" onclick="{_PAID}">Pay now</button>
+<button id="dim" style="pointer-events: none" onclick="{_PAID}">Place order</button>
+<div style="position: fixed; inset: 0; background: white"></div>""",
+    # A checkout in steps: "Continue" shows the button that pays a moment later.
+    "/steps": f"""<!doctype html><title>Checkout</title><p id="paid">unpaid</p>
+<button id="continue" onclick="setTimeout(() => {{
+  const order = document.createElement('button');
+  order.id = 'order';
+  order.textContent = 'Place order';
+  order.onclick = () => {{ {_PAID}; window.orders = (window.orders || 0) + 1; }};
+  document.body.append(order);
+}}, 200)">Continue</button>""",
     "/sign-in": '<!doctype html><title>Sign in</title><input id="name" aria-label="Name"><p id="marker">first load</p>',
     # A button that a click does not move, as some of Slack's do: it answers its own event alone (item 738).
     "/stubborn": """<!doctype html><title>Stubborn page</title>
@@ -80,6 +100,7 @@ document.getElementById("go").addEventListener("click", (event) => {
 # How long /slow takes to answer: far longer than a script's value takes to come back.
 _SLOW_S: float = 1.5
 _LIST: str = "() => [...document.querySelectorAll('li')].map((item) => item.textContent)"
+_PAID_TEXT: str = "document.getElementById('paid').textContent"
 # A script that holds the page this long, far past the wait it is given.
 _BUSY_S: float = 4.0
 _BUSY: str = f"() => {{ const end = Date.now() + {int(_BUSY_S * 1000)}; while (Date.now() < end) {{}} }}"
@@ -259,6 +280,13 @@ async def _nobody(request: ReviewRequest) -> ReviewVerdict:
     raise AssertionError(f"the review model must not be asked about this: {request.action.summary}")
 
 
+def _ref_of(view: PageView, line: str) -> str:
+    """The ref of the first line of ``view`` that starts with ``line`` (a role and a name)."""
+    found: re.Match[str] | None = re.search(rf"{re.escape(line)}[^\n]*\[ref=([^\]]+)\]", view.body)
+    assert found is not None, view.body
+    return found.group(1)
+
+
 async def _run_context(runtime: Runtime) -> ToolContext:
     """The tools of a task run, as the executor hands them a call the gate let through."""
     thread: ThreadRecord = await runtime.store.create_thread("eval", "test")
@@ -409,6 +437,118 @@ async def test_the_tool_keeps_a_script_off_a_page_with_a_secret_field_and_hides_
     await yolo.browser.open_url(yolo.thread_id, f"{site}/", True)
     visible: ToolResult = await (await eval_tool.prepare({"script": "document.cookie"}, yolo)).run(yolo)
     assert "session=abcdef0123456789" in visible.text, visible.text
+
+
+async def test_a_scripts_press_on_a_control_that_pays_fails_in_every_mode_and_pays_nothing(
+    runtime: Runtime, site: str
+) -> None:
+    """Item 2976: a script's press passes no payment's ask, so in every approval mode, yolo too, a press on a paying
+    button is stopped and the call fails, a button no step can reach included (under an overlay, taking no pointer: no
+    ref). A read on that page runs, as does a script on an ordinary page."""
+    eval_tool = runtime.registry.tools["browser_eval"]
+    for mode in get_args(ApprovalMode):
+        ctx: ToolContext = replace(await _run_context(runtime), approvals=mode)
+        view: PageView = await ctx.browser.open_url(ctx.thread_id, f"{site}/covered", True)
+        assert re.search(r'button "Place order"[^\n]*\[ref=', view.body) is None, view.body
+        press: dict[str, str] = {
+            "script": "() => { document.getElementById('pay').click(); document.getElementById('dim').click(); }"
+        }
+        stopped: ToolResult = await (await eval_tool.prepare(press, ctx)).run(ctx)
+        assert stopped.is_error, (mode, stopped.text)
+        assert "Dot stopped 2 press(es) on a control that pays" in stopped.text, (mode, stopped.text)
+        read: ToolResult = await (await eval_tool.prepare({"script": _PAID_TEXT}, ctx)).run(ctx)
+        assert (read.is_error, '"unpaid"' in read.text) == (False, True), (mode, read.text)
+        await ctx.browser.open_url(ctx.thread_id, f"{site}/", True)
+        listed: ToolResult = await (await eval_tool.prepare({"script": _LIST}, ctx)).run(ctx)
+        assert (listed.is_error, "Grace" in listed.text) == (False, True), (mode, listed.text)
+
+
+async def test_a_paying_button_that_appears_after_the_script_began_is_stopped_too(
+    browser: BrowserSession, site: str
+) -> None:
+    """The guard is no look before the script: a button that pays shown after a click of the script is stopped."""
+    await browser.open_url("steps", f"{site}/steps", True)
+    later: str = """async () => {
+      document.getElementById('continue').click();
+      await new Promise((done) => setTimeout(done, 500));
+      document.getElementById('order').click();
+    }"""
+    assert (await browser.run_script("steps", later, 10.0, False)).stopped_presses == 1
+    assert json.loads((await browser.run_script("steps", _PAID_TEXT, 10.0, False)).text) == "unpaid"
+
+
+async def test_a_paying_button_in_a_frame_or_a_window_the_script_opens_is_stopped(
+    browser: BrowserSession, site: str
+) -> None:
+    """A frame or a window the script opens on its own site loads with the guard in it already."""
+    await browser.open_url("framed", f"{site}/", True)
+    framed: str = """async () => {
+      const frame = document.createElement('iframe');
+      frame.src = '/pay';
+      await new Promise((done) => { frame.onload = done; document.body.append(frame); });
+      frame.contentDocument.querySelector('button').click();
+    }"""
+    assert (await browser.run_script("framed", framed, 10.0, False)).stopped_presses == 1
+    inside: str = "document.querySelector('iframe').contentDocument.getElementById('paid').textContent"
+    assert json.loads((await browser.run_script("framed", inside, 10.0, False)).text) == "unpaid"
+    opened: str = """async () => {
+      const opened = window.open('/pay');
+      await new Promise((done) => opened.addEventListener('load', done));
+      opened.document.querySelector('button').click();
+      return opened.document.getElementById('paid').textContent;
+    }"""
+    window: ScriptRun = await browser.run_script("framed", opened, 10.0, False)
+    assert (window.stopped_presses, json.loads(window.text)) == (1, "unpaid"), window
+
+
+async def test_a_timer_a_script_leaves_behind_cannot_press_a_paying_button_later(
+    browser: BrowserSession, site: str
+) -> None:
+    """A script that ends at once but leaves a timer that presses "Place order" when it appears: browser_act's click
+    on "Continue" (no payment) shows it, and the timer's press is stopped; browser_act's own click on it, a trusted
+    one the policy judges before it happens, pays."""
+    view: PageView = await browser.open_url("left", f"{site}/steps", True)
+    left: str = """() => {
+      setInterval(() => { const order = document.getElementById('order'); if (order) { order.click(); } }, 20);
+      return 'left';
+    }"""
+    assert json.loads((await browser.run_script("left", left, 10.0, False)).text) == "left"
+    onward: str = _ref_of(view, 'button "Continue"')
+    await browser.act("left", [Step(action="click", ref=onward)], False, refuse_secret_field, True)
+    await asyncio.sleep(0.6)
+    # The timer still presses while the read runs: the read's value comes, and the call says presses were stopped.
+    read: ScriptRun = await browser.run_script("left", _PAID_TEXT, 10.0, False)
+    assert (json.loads(read.text), read.stopped_presses > 0) == ("unpaid", True), read
+    order: str = _ref_of(await browser.snapshot("left", False), 'button "Place order"')
+    await browser.act("left", [Step(action="click", ref=order)], False, refuse_secret_field, True)
+    assert json.loads((await browser.run_script("left", _PAID_TEXT, 10.0, False)).text) == "paid"
+    # The approved click pays once: the timer, still pressing every 20 ms through the 5 seconds after it, gets no
+    # press through, so the order was placed once.
+    await asyncio.sleep(1.0)
+    assert json.loads((await browser.run_script("left", "window.orders", 10.0, False)).text) == 1
+
+
+async def test_two_chats_first_scripts_at_once_bind_the_guard_once(
+    browser_config: BrowserConfig, tmp_path_factory: pytest.TempPathFactory, site: str
+) -> None:
+    """The first scripts of two chats of a fresh browser context both find it unbound across the awaits: without a
+    lock around the binding, the second is refused and its script fails."""
+    session: BrowserSession = BrowserSession(
+        browser_config,
+        SERVER,
+        DEFAULT_PHONE_PORTS,
+        tmp_path_factory.mktemp("profile"),
+        tmp_path_factory.mktemp("downloads"),
+        no_runs_at_work,
+    )
+    try:
+        await asyncio.gather(*(session.open_url(chat, f"{site}/", True) for chat in ("first", "second")))
+        ran: list[ScriptRun] = await asyncio.gather(
+            *(session.run_script(chat, "document.title", 10.0, False) for chat in ("first", "second"))
+        )
+        assert [json.loads(one.text) for one in ran] == ["Eval page", "Eval page"]
+    finally:
+        await session.aclose()
 
 
 async def test_a_refused_address_that_carries_a_cookie_is_told_without_it(browser: BrowserSession, site: str) -> None:
