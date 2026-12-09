@@ -154,3 +154,33 @@ async def test_a_store_closed_twice_closes_quietly_the_second_time(tmp_path: Pat
     await store.close()
     await store.close()
     assert not store._db._running
+
+
+async def test_the_chat_list_and_the_token_uses_read_only_the_rows_they_keep(tmp_path: Path) -> None:
+    """Item 3045: the chat list's per-chat subqueries (unread tasks, main-chat pointer, loop) run for the page
+    its LIMIT keeps, not for every chat of the store, and the token uses read each kept run's own model calls,
+    not every model call of the store."""
+    from dotagent.store.costs import _ALL_RUNS, _USES_SQL
+    from dotagent.store.db import _thread_summaries_sql
+
+    path: Path = tmp_path / "dot.sqlite3"
+    await (await Store.open(path, tmp_path / "screenshots")).close()
+    summaries: str = _thread_summaries_sql("", "t.pinned_at IS NULL, t.pinned_at DESC, updated_at DESC LIMIT ?")
+    uses: str = _USES_SQL.format(
+        key="date(r.created_at, 'unixepoch', 'localtime')", runs=_ALL_RUNS, where="r.created_at >= ?", bucket="0"
+    )
+    with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as connection:
+        page_plan: list[str] = [
+            str(row[3])
+            for row in connection.execute(f"EXPLAIN QUERY PLAN {summaries}", (None, None, 1000, 1000, 100, 0, 0))
+        ]
+        uses_plan: list[str] = [
+            str(row[3]) for row in connection.execute(f"EXPLAIN QUERY PLAN {uses}", (0, "model_call"))
+        ]
+    assert "MATERIALIZE page" in page_plan, page_plan
+    kept: int = page_plan.index("SCAN page")
+    # The page's own per-chat subqueries follow the scan of the kept rows; the one before it is the unlisted
+    # chats' ask check inside the ranking, which no page can spare.
+    assert sum("CORRELATED SCALAR SUBQUERY" in step for step in page_plan[kept:]) >= 3, page_plan
+    assert any("(run_id=? AND kind=?)" in step for step in uses_plan), uses_plan
+    assert not any(step.startswith("SEARCH e ") and step.endswith("(kind=?)") for step in uses_plan), uses_plan

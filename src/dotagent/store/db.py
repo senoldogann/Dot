@@ -689,9 +689,9 @@ def _owns_chat(bot: str, bound_agent: str | None, actor_id: str | None) -> bool:
     return bound_agent == bot or (bound_agent is None and actor_id == bot)
 
 
-# A chat's loop (item 580): a switched-on repeating schedule of the chat ``t`` whose runs go on in it, by its own choice
-# or by ``[scheduler] same_chat`` (the one parameter) when it makes none.
-_CHAT_LOOP: str = "s.thread_id = t.id AND s.enabled = 1 AND s.cron IS NOT NULL AND COALESCE(s.same_chat, ?) = 1"
+# A chat's loop (item 580): a switched-on repeating schedule of the chat ``page`` whose runs go on in it, by its own
+# choice or by ``[scheduler] same_chat`` (the one parameter) when it makes none.
+_CHAT_LOOP: str = "s.thread_id = page.id AND s.enabled = 1 AND s.cron IS NOT NULL AND COALESCE(s.same_chat, ?) = 1"
 
 
 def _away_where(rule: AwayRule) -> tuple[str, tuple[str, ...]]:
@@ -2191,13 +2191,12 @@ _UNLISTED_SQL: str = (
 )
 
 
-# Whether the chat ``t`` with its latest run ``latest`` and team ``team`` is the bot of the pointer ``m`` (item 2608),
-# as :func:`_owns_chat` says it.
+# Whether the chat of the ``page`` row is the bot of the pointer ``m`` (item 2608), as :func:`_owns_chat` says it.
 _OWNS_SQL: str = (
     f"(CASE WHEN substr(m.key, {len(MAIN_CHAT_KEY) + 1}) = '{DOT_AGENT_ID}'"
-    " THEN t.agent_id IS NULL AND latest.agent_id IS NULL AND team.id IS NULL"
-    f" ELSE t.agent_id = substr(m.key, {len(MAIN_CHAT_KEY) + 1})"
-    f" OR (t.agent_id IS NULL AND latest.agent_id = substr(m.key, {len(MAIN_CHAT_KEY) + 1})) END)"
+    " THEN page.bound_agent IS NULL AND page.latest_agent_id IS NULL AND page.team_id IS NULL"
+    f" ELSE page.bound_agent = substr(m.key, {len(MAIN_CHAT_KEY) + 1})"
+    f" OR (page.bound_agent IS NULL AND page.latest_agent_id = substr(m.key, {len(MAIN_CHAT_KEY) + 1})) END)"
 )
 
 
@@ -2225,9 +2224,14 @@ _LANE_UNREAD_SQL: str = (
 
 
 def _thread_summaries_sql(where: str, order: str, *, only_thread: bool = False) -> str:
-    """The query of the chats' summaries (``Store.list_thread_summaries``), with ``where`` after its joins (its own
-    marks after the six of the query) and ``order`` after its ORDER BY. ``only_thread`` needs an extra first mark and
-    restricts the rows read for the window functions, before they can rank the whole store."""
+    """The query of the chats' summaries (``Store.list_thread_summaries``), with ``where`` after its joins and
+    ``order`` after its ORDER BY. Its marks are the team's (twice), the last message's length (twice), then
+    ``where``'s and ``order``'s, then ``same_chat`` (twice). ``only_thread`` needs an extra first mark and
+    restricts the rows read for the window functions, before they can rank the whole store.
+
+    The rows ``where`` and ``order`` keep are materialised as ``page`` first (item 3045): the unread tasks, the
+    main-chat pointer and the loop are a correlated subquery each, and read in the one SELECT they ran for every
+    chat of the store before its LIMIT, so a list of a hundred chats paid for thousands."""
     # The unselective parent index (most runs have no parent) can otherwise beat the thread seek in the planner.
     ranked_from: str = "runs INDEXED BY runs_chat_latest" if only_thread else "runs"
     ranked_where: str = " AND thread_id = ?" if only_thread else ""
@@ -2240,29 +2244,32 @@ def _thread_summaries_sql(where: str, order: str, *, only_thread: bool = False) 
         f"{ranked_where} AND (? IS NULL OR thread_id IN (SELECT id FROM threads WHERE team_id = ?))"
         # A lane of a chat (item 1984) is a task of that chat, not a chat of its own.
         " AND thread_id NOT IN (SELECT id FROM threads WHERE lane_of IS NOT NULL)"
-        f"{_UNLISTED_SQL})"
+        f"{_UNLISTED_SQL}),"
+        " page AS MATERIALIZED ("
         " SELECT t.id, t.title, t.source, t.created_at, MAX(t.updated_at, r.created_at) AS updated_at,"
         "  t.pinned_at, t.hidden_at, r.run_count, r.id AS latest_run_id, r.status AS latest_status,"
         "  r.mode AS latest_mode,"
         "  r.created_at AS latest_created_at, latest.end_reason AS latest_end_reason,"
         "  r.finished_at IS NOT NULL AND (t.seen_at IS NULL OR r.finished_at > t.seen_at) AS unread,"
-        # The chat's tasks (its lanes, item 2013) the owner has not seen since they ended, by the same rule: no list
-        # holds a lane, so its chat carries it (item 2756).
-        f"  (SELECT json_group_array(l.id) FROM threads AS l WHERE l.lane_of = t.id AND {_LANE_UNREAD_SQL})"
-        "  AS unread_tasks,"
         "  COALESCE(latest.agent_id, team.id) AS actor_id,"
         "  team.id AS team_id, team.name AS team_name, team.agents AS team_agents,"
-        "  t.agent_id AS bound_agent,"
+        "  t.agent_id AS bound_agent, latest.agent_id AS latest_agent_id,"
+        "  substr(latest.goal, 1, ?) AS latest_goal, substr(latest.result, 1, ?) AS latest_result"
+        " FROM threads AS t JOIN ranked AS r ON r.thread_id = t.id AND r.place = 1"
+        " JOIN runs AS latest ON latest.id = r.id LEFT JOIN teams AS team ON team.id = t.team_id"
+        f"{where} ORDER BY {order})"
+        " SELECT page.*,"
+        # The chat's tasks (its lanes, item 2013) the owner has not seen since they ended, by the same rule: no list
+        # holds a lane, so its chat carries it (item 2756).
+        f"  (SELECT json_group_array(l.id) FROM threads AS l WHERE l.lane_of = page.id AND {_LANE_UNREAD_SQL})"
+        "  AS unread_tasks,"
         # The bot whose main chat this is (item 2608), from its pointer: one row per bot, read through the key's index.
         f"  (SELECT substr(m.key, {len(MAIN_CHAT_KEY) + 1}) FROM kv AS m WHERE m.key >= '{_MAIN_CHAT_KEYS[0]}'"
-        f"   AND m.key < '{_MAIN_CHAT_KEYS[1]}' AND m.value = t.id AND {_OWNS_SQL} LIMIT 1) AS main_of,"
-        "  substr(latest.goal, 1, ?) AS latest_goal, substr(latest.result, 1, ?) AS latest_result,"
+        f"   AND m.key < '{_MAIN_CHAT_KEYS[1]}' AND m.value = page.id AND {_OWNS_SQL} LIMIT 1) AS main_of,"
         f"  (SELECT s.cron FROM schedules AS s WHERE {_CHAT_LOOP}"
         "   ORDER BY s.next_run_at IS NULL, s.next_run_at LIMIT 1) AS loop_cron,"
         f"  (SELECT MIN(s.next_run_at) FROM schedules AS s WHERE {_CHAT_LOOP}) AS loop_next_at"
-        " FROM threads AS t JOIN ranked AS r ON r.thread_id = t.id AND r.place = 1"
-        " JOIN runs AS latest ON latest.id = r.id LEFT JOIN teams AS team ON team.id = t.team_id"
-        f"{where} ORDER BY {order}"
+        " FROM page"
     )
 
 
@@ -2867,9 +2874,9 @@ class Store:
                 team_id,
                 _LAST_MESSAGE_READ_CHARS,
                 _LAST_MESSAGE_READ_CHARS,
-                int(same_chat),
-                int(same_chat),
                 limit,
+                int(same_chat),
+                int(same_chat),
             ),
         )
         return [_summary(row) for row in rows]
@@ -2913,6 +2920,15 @@ class Store:
         latest activity among those whose latest run is the agent's, that a source of ``sources`` started (the owner's:
         not a schedule's, a watcher's or the agents' work among themselves) and that is with no team, however many chats
         are newer; with ``agent_id``, that agent's alone. A chat is as ``list_thread_summaries`` makes it."""
+        homes, _own = await self.agent_home_chats_and_own(sources, same_chat, agent_id)
+        return homes
+
+    async def agent_home_chats_and_own(
+        self, sources: Sequence[str], same_chat: bool = False, agent_id: str | None = None
+    ) -> tuple[dict[str, ThreadSummary], set[str]]:
+        """Each agent's main chat as :meth:`agent_home_chats` names it, and the agents that have a chat of their
+        own by the rule of item 1233 (:meth:`agents_with_own_chat`), from the one reading of the home chats:
+        the Agents page asked for both, and each reading ranks every chat of the store (item 3045)."""
         settled: dict[str, ThreadSummary | None] = await self._pointed(
             {
                 bot: pointer
@@ -2921,15 +2937,12 @@ class Store:
             },
             same_chat,
         )
-        homes: dict[str, ThreadSummary] = {
-            bot: home
-            for bot, home in (await self._agent_home_chats(sources, same_chat, agent_id)).items()
-            if bot not in settled
-        }
+        by_rule: dict[str, ThreadSummary] = await self._agent_home_chats(sources, same_chat, agent_id)
+        homes: dict[str, ThreadSummary] = {bot: home for bot, home in by_rule.items() if bot not in settled}
         for bot, pointed in settled.items():
             if pointed is not None:
                 homes[bot] = pointed
-        return homes
+        return homes, set(by_rule)
 
     async def _agent_home_chats(
         self, sources: Sequence[str], same_chat: bool, agent_id: str | None
@@ -2948,11 +2961,11 @@ class Store:
                     None,
                     _LAST_MESSAGE_READ_CHARS,
                     _LAST_MESSAGE_READ_CHARS,
-                    int(same_chat),
-                    int(same_chat),
                     agent_id,
                     agent_id,
                     *named,
+                    int(same_chat),
+                    int(same_chat),
                 ),
             )
 
@@ -2961,12 +2974,14 @@ class Store:
             " WHERE t.agent_id IS NOT NULL AND (? IS NULL OR t.agent_id = ?) AND t.source IN"
             f" ({marks}) AND t.team_id IS NULL"
         ):
-            homes.setdefault(row["bound_agent"], _summary(row))
+            if row["bound_agent"] not in homes:
+                homes[row["bound_agent"]] = _summary(row)
         for row in await rows(
             f" WHERE t.agent_id IS NULL AND latest.agent_id IS NOT NULL AND (? IS NULL OR latest.agent_id = ?)"
             f" AND t.source IN ({marks}) AND t.team_id IS NULL"
         ):
-            homes.setdefault(row["actor_id"], _summary(row))
+            if row["actor_id"] not in homes:
+                homes[row["actor_id"]] = _summary(row)
         return homes
 
     async def dot_home_chat(self, sources: Sequence[str], same_chat: bool) -> ThreadSummary | None:
@@ -2995,7 +3010,7 @@ class Store:
                 " AND t.team_id IS NULL",
                 "updated_at DESC LIMIT 1",
             ),
-            (None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, int(same_chat), int(same_chat), *named),
+            (None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, *named, int(same_chat), int(same_chat)),
         )
         return None if row is None else _summary(row)
 
@@ -3016,9 +3031,9 @@ class Store:
                     None,
                     _LAST_MESSAGE_READ_CHARS,
                     _LAST_MESSAGE_READ_CHARS,
-                    int(same_chat),
-                    int(same_chat),
                     *named,
+                    int(same_chat),
+                    int(same_chat),
                 ),
             ):
                 rows[str(listed["id"])] = listed
@@ -3117,9 +3132,9 @@ class Store:
                     None,
                     _LAST_MESSAGE_READ_CHARS,
                     _LAST_MESSAGE_READ_CHARS,
-                    int(same_chat),
-                    int(same_chat),
                     *named,
+                    int(same_chat),
+                    int(same_chat),
                 ),
             ):
                 pointed[str(row["id"])] = _summary(row)
@@ -3145,9 +3160,10 @@ class Store:
         homes: dict[str, ThreadSummary] = {}
         for row in await self._all(
             _thread_summaries_sql(f" WHERE t.team_id IS NOT NULL AND t.source IN ({marks})", "updated_at DESC"),
-            (None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, int(same_chat), int(same_chat), *named),
+            (None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, *named, int(same_chat), int(same_chat)),
         ):
-            homes.setdefault(str(row["team_id"]), _summary(row))
+            if str(row["team_id"]) not in homes:
+                homes[str(row["team_id"])] = _summary(row)
         return homes
 
     async def seed_team_main_chats(self, sources: Sequence[str], same_chat: bool) -> dict[str, str]:
@@ -9169,9 +9185,9 @@ class Store:
             "  sum(created_at >= ? AND status = 'failed') AS failed,"
             "  sum(CASE WHEN created_at >= ? THEN steps ELSE 0 END) AS steps,"
             "  sum(created_at >= ? AND created_at < ?) AS prior_runs,"
-            "  sum(created_at >= ? AND created_at < ? AND status = 'done') AS prior_done"
+            "  sum(created_at >= ? AND created_at < ? AND status = 'done') AS prior_done,"
+            "  max(created_at) AS last_run_at"
             "  FROM counted GROUP BY aid),"
-            " newest AS (SELECT aid, max(created_at) AS last_run_at FROM counted GROUP BY aid),"
             f" open_orders AS (SELECT agent_id AS aid, count(*) AS n FROM work_orders WHERE status IN ({held})"
             "  GROUP BY agent_id),"
             " routines AS (SELECT coalesce(agent_id, ?) AS aid, sum(enabled) AS active, count(*) AS n FROM schedules"
@@ -9185,8 +9201,8 @@ class Store:
             "  ELSE coalesce(aims.n, 0) END AS objectives,"
             " coalesce(ran.runs, 0) AS runs, coalesce(ran.done, 0) AS done, coalesce(ran.failed, 0) AS failed,"
             " coalesce(ran.steps, 0) AS steps, coalesce(ran.prior_runs, 0) AS prior_runs,"
-            " coalesce(ran.prior_done, 0) AS prior_done, newest.last_run_at AS last_run_at"
-            " FROM bots LEFT JOIN ran ON ran.aid = bots.id LEFT JOIN newest ON newest.aid = bots.id"
+            " coalesce(ran.prior_done, 0) AS prior_done, ran.last_run_at AS last_run_at"
+            " FROM bots LEFT JOIN ran ON ran.aid = bots.id"
             " LEFT JOIN open_orders ON open_orders.aid = bots.id LEFT JOIN routines ON routines.aid = bots.id"
             " LEFT JOIN aims ON aims.aid = bots.id",
             (
@@ -9241,15 +9257,17 @@ class Store:
         none a rewind took out), and a chat is Dot's as that list says whose a chat is, by its latest run: not an
         agent's, not one with a team, which their own cards name. A chat no list shows is not one (item 2761: a code
         review's, or a helper's)."""
+        # Read newest first and keep the first that is its chat's latest (item 3045): ranking every chat's runs
+        # to find the one cost the whole history on every Agents page.
         row: aiosqlite.Row | None = await self._one(
-            "WITH ranked AS ("
-            " SELECT id, thread_id, agent_id, created_at,"
-            "  ROW_NUMBER() OVER (PARTITION BY thread_id ORDER BY created_at DESC, rowid DESC) AS place"
-            " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL"
-            f" AND thread_id NOT IN (SELECT id FROM threads WHERE source IN ({_UNLISTED_IN})))"
-            " SELECT runs.* FROM ranked JOIN runs ON runs.id = ranked.id JOIN threads ON threads.id = ranked.thread_id"
-            " WHERE ranked.place = 1 AND ranked.agent_id IS NULL"
-            " AND threads.team_id IS NULL ORDER BY ranked.created_at DESC, runs.rowid DESC LIMIT 1",
+            "SELECT runs.* FROM runs JOIN threads ON threads.id = runs.thread_id"
+            " WHERE runs.parent_run_id IS NULL AND runs.rewound_at IS NULL AND runs.agent_id IS NULL"
+            f" AND threads.team_id IS NULL AND threads.source NOT IN ({_UNLISTED_IN})"
+            " AND NOT EXISTS (SELECT 1 FROM runs AS newer WHERE newer.thread_id = runs.thread_id"
+            "  AND newer.parent_run_id IS NULL AND newer.rewound_at IS NULL"
+            "  AND (newer.created_at > runs.created_at"
+            "   OR (newer.created_at = runs.created_at AND newer.rowid > runs.rowid)))"
+            " ORDER BY runs.created_at DESC, runs.rowid DESC LIMIT 1",
             (),
         )
         return None if row is None else _run(row)

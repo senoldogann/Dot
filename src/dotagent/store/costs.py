@@ -21,15 +21,17 @@ _ALL_RUNS: str = (
     "(SELECT id, parent_run_id, model, input_tokens, output_tokens, created_at FROM runs"
     " UNION ALL SELECT id, NULL, model, input_tokens, output_tokens, created_at FROM run_ledger)"
 )
+# ``calls`` is materialised and read through each scoped run (item 3045): left to itself the planner scanned
+# every ``model_call`` event of the store for it, twice, however few runs ``where`` kept.
 _USES_SQL: str = """
 WITH scoped AS (SELECT r.id, r.model, r.input_tokens, r.output_tokens, {key} AS k FROM {runs} AS r WHERE {where}),
-calls AS (
+calls AS MATERIALIZED (
   SELECT s.k AS k, s.id AS run_id, json_extract(e.data, '$.model') AS model,
          COALESCE(json_extract(e.data, '$.input_tokens'), 0) AS i,
          COALESCE(json_extract(e.data, '$.output_tokens'), 0) AS o,
          COALESCE(json_extract(e.data, '$.cached_tokens'), 0) AS c,
          COALESCE(json_extract(e.data, '$.cache_write_tokens'), 0) AS w
-  FROM events AS e JOIN scoped AS s ON s.id = e.run_id WHERE e.kind = ?
+  FROM scoped AS s CROSS JOIN events AS e ON e.run_id = s.id AND e.kind = ?
 )
 SELECT k, model, {bucket} AS b, SUM(i), SUM(o), SUM(c), SUM(w) FROM calls GROUP BY k, model, b
 UNION ALL
