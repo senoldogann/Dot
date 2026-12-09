@@ -278,8 +278,8 @@ func transportWord(_ transport: Transport) -> String {
 
 /// Every place the search finds, with the page it opens: the native pages, each with synonyms in English (whatever the
 /// app's language, as the web's words) and in the app's language.
-/// The pages only developer mode lists (item 3020): off, their rows and their search entries are left out. Problems and
-/// Diagnostics are rows of Maintenance, which leaves them out itself.
+/// The pages only developer mode lists (item 3020): off, their rows and their search entries are left out. Diagnostics is
+/// a row of Maintenance, which leaves it out itself.
 let developerPages: Set<SettingsPage> = [.system, .speed]
 
 /// Whether Settings lists `page` while developer mode is `developerMode`. Pure.

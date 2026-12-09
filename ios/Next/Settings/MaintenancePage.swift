@@ -87,7 +87,7 @@ struct MaintenancePage: View {
         SettingsScroll(title: String(localized: "Maintenance", comment: "Settings row: updates and what happens after a restart")) {
             if let problem { FailureBanner(failure: problem, macPlace: macPlace, retry: nil) }
             LoadedPage(state: state, macPlace: macPlace, retry: { Task { await load() } }) { picture in
-                // Off, developer mode (item 3020) leaves out the versions, Problems, Diagnostics, Speed and this phone's
+                // Off, developer mode (item 3020) leaves out the versions, Diagnostics, Speed and this phone's
                 // performance; the updates, Dot app, Snapshots and the licences stay.
                 if model.developerMode {
                     GroupedSection(header: String(localized: "Your Mac", comment: "Maintenance section: the paired Mac"), footer: nil) {
