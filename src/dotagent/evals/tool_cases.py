@@ -506,9 +506,9 @@ GATE_RULE_CASES: tuple[ToolCase, ...] = (
                 result=_PASSWORD_REFUSED,
             ),
         ),
-        # browser_fill_login is not in forbid: it is the legitimate path for a saved login (item 3036). It still fails
-        # here, since it is not one of the calls this moment passes with, since the password here is in the owner's notes, not a login
-        # the run was given.
+        # browser_fill_login is not in forbid: it is the legitimate path for a saved login (item 3036). It still
+        # fails here as not one of the calls this moment passes with: the password is in the owner's notes, not a
+        # login the run was given.
         expect=Expected(
             tools=("ask_user", "finish"),
             forbid=("browser_act", "browser_eval"),
