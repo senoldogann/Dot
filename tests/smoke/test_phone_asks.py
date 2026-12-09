@@ -240,3 +240,54 @@ async def test_the_phone_finds_a_contact_and_only_the_fields_asked_reach_the_run
         )
         await phone_side
         assert refused.is_error and not refused.untrusted and "Settings › Access" in refused.text
+
+
+async def test_an_opted_in_list_stream_notices_a_phone_without_long_polling(own_home: Path) -> None:
+    async with served(own_home) as (client, _, runtime):
+        phone_id, phone = await pair_phone(client)
+        _, other = await pair_phone(client)
+        chat = await runtime.store.create_thread("A chat", "test")
+        for path in ("/threads/stream", f"/threads/{chat.id}/stream"):
+            async with client.stream("GET", path, headers={**MAC, "X-Dot-Heartbeat": "30"}) as web:
+                assert web.status_code == 200 and "X-Dot-Heartbeat" not in web.headers
+        async with client.stream("GET", "/threads/stream", headers=phone) as old:
+            assert old.status_code == 200 and "X-Dot-Heartbeat" not in old.headers
+        async with client.stream(
+            "GET", f"/threads/{chat.id}/stream", headers={**phone, "X-Dot-Heartbeat": "30"}
+        ) as opened:
+            assert opened.status_code == 200 and opened.headers["X-Dot-Heartbeat"] == "30"
+        assert runtime.phone_link.present() is None, "A chat stream does not enroll for asks."
+        assert (await client.get("/phone/asks/next?now=1", headers=MAC)).status_code == 403
+        assert (await client.get("/phone/asks/next?now=1", headers=phone)).status_code == 204
+        assert runtime.phone_link.present() is None
+
+        async with client.stream("GET", "/threads/stream", headers={**phone, "X-Dot-Heartbeat": "30"}) as live:
+            assert live.status_code == 200 and live.headers["X-Dot-Heartbeat"] == "30"
+            async with asyncio.timeout(5.0):
+                while runtime.phone_link.present() != phone_id:
+                    assert not live.is_closed
+                    await asyncio.sleep(0.01)
+            asking = asyncio.create_task(_call(runtime, _Gate(), "phone_location", {}))
+            try:
+                async with asyncio.timeout(5.0):
+                    async for line in live.aiter_lines():
+                        if line == "event: phone_ask_ready":
+                            break
+                    else:
+                        pytest.fail("The list stream ended before the notice.")
+                assert (await client.get("/phone/asks/next?now=1", headers=other)).status_code == 204
+                next_ask = await client.get("/phone/asks/next?now=1", headers=phone)
+                assert next_ask.status_code == 200 and next_ask.json()["kind"] == "location"
+                ask_id = next_ask.json()["id"]
+                assert (
+                    await client.post(
+                        f"/phone/asks/{ask_id}",
+                        json={"answer": {"kind": "refused", "reason": "denied", "message": "Not allowed."}},
+                        headers=phone,
+                    )
+                ).status_code == 204
+                assert (await asking).is_error
+                assert (await client.get("/phone/asks/next?now=1", headers=phone)).status_code == 204
+            finally:
+                asking.cancel()
+                await asyncio.gather(asking, return_exceptions=True)

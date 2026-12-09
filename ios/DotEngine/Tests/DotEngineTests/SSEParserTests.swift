@@ -43,6 +43,30 @@ final class SSEParserTests: XCTestCase {
         }
     }
 
+    func testAHeartbeatAndTwoMessagesCanShareChunksWithALongIncompleteLine() {
+        let words = String(repeating: "a", count: 8_000)
+        let (messages, last) = parse([
+            Data(": heartbeat\r\n\r\nid: 9\r\ndata: ".utf8),
+            Data(words.utf8), Data("\r".utf8),
+            Data("\n\r\nevent: phone_ask_ready\ndata: {}\n\n".utf8),
+        ])
+        XCTAssertEqual(messages, [
+            SSEMessage(event: nil, data: words, id: "9"),
+            SSEMessage(event: "phone_ask_ready", data: "{}", id: nil),
+        ])
+        XCTAssertEqual(last, "9")
+    }
+
+    func testOnlyAnAcknowledgedQuietStreamUsesTheLongerSilenceLimit() {
+        let beat = Heartbeat(last: 100)
+        beat.opened(at: 100, quiet: false)
+        XCTAssertEqual(beat.deadline, 112)
+        beat.opened(at: 100, quiet: true)
+        XCTAssertEqual(beat.deadline, 145)
+        beat.touch(130)
+        XCTAssertEqual(beat.deadline, 175)
+    }
+
     func testCarriageReturnLineEndings() {
         let (messages, _) = parse([Data("id: 1\r\ndata: a\r\n\r\ndata: b\r\rdata: c".utf8)])
         XCTAssertEqual(messages.map(\.data), ["a", "b"])  // "c" is not finished

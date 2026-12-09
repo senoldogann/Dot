@@ -8,7 +8,7 @@ import asyncio
 import base64
 import json
 import time
-from collections.abc import AsyncIterator, Callable, Iterable, Mapping
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterable, Mapping
 from contextlib import aclosing
 
 from starlette.responses import StreamingResponse
@@ -265,9 +265,15 @@ async def next_event(
 
 
 async def _opened(body: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
-    yield OPENING
-    async for chunk in body:
-        yield chunk
+    try:
+        yield OPENING
+        async for chunk in body:
+            yield chunk
+    finally:
+        # A client can disconnect while a chunk is being sent rather than while waiting for the next one.
+        # Close the producer then too, so its subscriptions and phone-presence registration end.
+        if isinstance(body, AsyncGenerator):
+            await body.aclose()
 
 
 def event_stream(body: AsyncIterator[bytes]) -> StreamingResponse:
