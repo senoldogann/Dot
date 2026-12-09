@@ -713,11 +713,6 @@ struct BotNewChat: View {
     @State private var choosing: Bool = false
     /// The words could not be kept in the outbox (the disk): said above the composer, the words stay.
     @State private var notKept: Bool = false
-    /// Whether Google is ready for Dot, for the welcome's starters (item 2185); nil until read, or when it cannot be.
-    @State private var google: Bool?
-    @State private var connectionsRead: Bool = false
-    @State private var showsApps: Bool = false
-
     private var bot: Bot? { model.bots.first { $0.id == botId } }
 
     /// Dot's welcome stands while Dot has no chat at all (item 2185): the list is read and empty.
@@ -763,8 +758,8 @@ struct BotNewChat: View {
             Spacer(minLength: 0)
             if let team { teamGreeting(team) } else if let bot { greeting(bot) }
             Spacer(minLength: 0)
-            if welcomes && connectionsRead && text.isEmpty && attachments.isEmpty {
-                starters
+            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && attachments.isEmpty {
+                ChatStarterList(cards: chatStarters) { text = $0 }
             }
             if notKept {
                 Notice(
@@ -795,16 +790,6 @@ struct BotNewChat: View {
         .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil, call: nil, sendResult: nil) } }
         .task { await model.loadModels() }
         .task { await model.loadPalette() }
-        .task(id: welcomes) {
-            guard welcomes else { return }
-            google = await model.googleReady()
-            connectionsRead = true
-        }
-        .sheet(isPresented: $showsApps, onDismiss: {
-            // Try on a skill (item 2865) put its example in this chat's draft: the box takes it up.
-            text = model.draft(of: draftKey)
-            Task { google = await model.googleReady() }
-        }) { ConnectAppsSheet(opensDetail: nil, draftKey: draftKey) }
         // The new chat keeps its half-written words like a chat does (and holds those a reset left unsent).
         .onAppear { text = model.draft(of: draftKey) }
         .onChange(of: text) { _, words in model.keep(draft: words, of: draftKey) }
@@ -857,24 +842,10 @@ struct BotNewChat: View {
         .accessibilityIdentifier("newChat.greeting")
     }
 
-    /// The welcome's starters over the composer, once the connections are read (none while they are on their way).
-    private var starters: some View {
-        VStack(spacing: Space.xs) {
-            ForEach(welcomeStarters(googleReady: google), id: \.self) { starter in
-                WelcomeStarterRow(starter: starter) {
-                    if let prompt = welcomePrompt(starter) {
-                        text = prompt
-                    } else {
-                        showsApps = true
-                    }
-                }
-            }
-        }
-        .padding(.horizontal, Space.gutter)
-        .padding(.bottom, Space.s)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(String(localized: "Ways to start", comment: "Welcome of an empty Dot: the group of starters over the composer"))
-        .accessibilityIdentifier("welcome.starters")
+    private var chatStarters: [ChatStarter] {
+        let deck = team == nil && model.list.freshness == .live ? model.palette?.chatStarters?[botId] : nil
+        let mode = settings.choices.mode
+        return ChatStarter.cards(deck, light: mode == "chat" || mode == "research")
     }
 
     private func send() {

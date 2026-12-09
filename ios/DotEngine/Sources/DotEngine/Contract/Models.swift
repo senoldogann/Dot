@@ -961,6 +961,12 @@ public struct PaletteView: Codable, Sendable, Hashable {
     public let skills: [PaletteSkill]
     public let accounts: [PaletteAccount]
     public let prompts: [PalettePrompt]?
+    public var chatStarters: [String: [String]]? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case skills, accounts, prompts
+        case chatStarters = "chat_starters"
+    }
 }
 
 public struct NamedRecord: Codable, Sendable, Hashable {

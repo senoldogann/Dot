@@ -2901,3 +2901,22 @@ TR.update({
     "Use actions from this app.": "Bu uygulamanın işlemlerini kullanır.",
     "iPhone apps": "iPhone uygulamaları",
 })
+
+TR.update({
+    "What I can do for you": "Senin için neler yapabilirim?",
+    "Read today's email and tell me what needs an answer. Don't send anything.": "Bugünün e-postalarını oku ve hangilerinin yanıt beklediğini söyle. Hiçbir şey gönderme.",
+    "Check today's calendar": "Bugünün takvimine bak",
+    "Tell me what's on my calendar today and what I should prepare for.": "Bugün takvimimde neler olduğunu ve neye hazırlanmam gerektiğini söyle.",
+    "Tidy my Downloads": "İndirilenler'i düzenle",
+    "Look at my Downloads folder and suggest how to tidy it. Don't move or delete anything yet.": "İndirilenler klasörüme bak ve nasıl düzenleyebileceğimi öner. Henüz hiçbir şeyi taşıma veya silme.",
+    "Draw a little cartoon": "Küçük bir karikatür çiz",
+    "Help me make a simple cartoon as a drawing. Ask me what to draw first.": "Basit bir karikatür çizmemize yardım et. Önce ne çizmek istediğimi sor.",
+    "Plan my week": "Haftamı planla",
+    "Help me make a simple plan for the week. Start by asking what matters most.": "Haftam için basit bir plan yapmama yardım et. Önce benim için en önemli şeyleri sor.",
+    "Draft a message": "Bir mesaj taslağı yaz",
+    "Help me draft a message. Ask who it's for and what I want to say. Don't send it.": "Bir mesaj taslağı yazmama yardım et. Kime yazdığımı ve ne söylemek istediğimi sor. Mesajı gönderme.",
+    "Think through an idea": "Bir fikri birlikte düşün",
+    "Help me think through an idea. Ask me to describe it, then suggest where to start.": "Bir fikir üzerinde düşünmeme yardım et. Önce fikri anlatmamı iste, sonra nereden başlayabileceğimi öner.",
+    "Explain something simply": "Bir konuyu basitçe açıkla",
+    "Ask what I'd like to understand, then explain it in plain language with one example.": "Neyi anlamak istediğimi sor, sonra bir örnekle sade bir dille açıkla.",
+})
