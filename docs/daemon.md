@@ -1131,7 +1131,7 @@ of its own (item 330, under [Dot on the phone](phone.md#dot-on-the-phone)); a co
 under it at the full width, and the bar names the page alone. The addresses are `#/settings/<page>` (`#/settings/keys`
 opens AI services); the pages that were top-level ones are rows of it now, and their old addresses lead to them with what they
 carry: Memory, Rules and System (`#/memory`, `#/rules`, `#/system`), the page that was called Customize (`#/customize/plugins`, `/skills`,
-`/connectors`, and a plugin's or a service's page under them) and `#/connect` to Plugins, Skills and Connectors,
+`/connectors`, and a plugin's or a service's page under them) to Plugins and Connectors (the Skills addresses to Plugins), `#/connect` to Connectors,
 `#/agents` (not an agent's own page, `#/agents/<id>`, which is its conversation) to Agents, `#/diagnostics` and `#/licences` to Diagnostics and Open source licences, and `#/schedules` to Scheduled
 tasks. **Snapshots** (item 405) is the window captured into
 the box by both Command keys pressed together: see below.
