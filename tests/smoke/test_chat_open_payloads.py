@@ -1,7 +1,7 @@
 """What the page reads as it opens and as a chat opens (items 1169 and 1170): the agents twice, not three times, the
-side menu and the new chat sharing one read; a run's record once, though the side menu and the run's page both ask
-for it; and a run's events without the loop's snapshots (`loop_state`), which no page draws and which weighed 100 to
-330 KB a run, while each earlier turn still draws its work. A real server on a scripted model."""
+side menu and the new chat sharing one read; a run's record once, even if the side menu needs its chat after the page
+has read it; and a run's events without the loop's snapshots (`loop_state`), which no page draws and which weighed
+100 to 330 KB a run, while each earlier turn still draws its work. A real server on a scripted model."""
 
 import asyncio
 import json
@@ -12,7 +12,7 @@ from typing import TypedDict
 
 import pytest
 import pytest_asyncio
-from playwright.async_api import Browser, Page, Request, Response, async_playwright, expect
+from playwright.async_api import Browser, Page, Request, Response, Route, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -224,6 +224,28 @@ async def test_the_side_menu_and_the_new_chat_read_the_agents_once_as_dot_opens(
                 await browser.close()
 
 
+async def _reload_with_late_list(page: Page) -> None:
+    """Let the run's page read its record before the sidebar gets the chat list."""
+    ready = asyncio.Event()
+    resume = asyncio.Event()
+
+    async def hold_chats(route: Route) -> None:
+        ready.set()
+        await resume.wait()
+        await route.continue_()
+
+    await page.route("**/api/threads?limit=*", hold_chats)
+    try:
+        await page.reload()
+        async with asyncio.timeout(15):
+            await ready.wait()
+        await expect(page.locator(".history > .turn")).to_have_count(_TURNS - 2, timeout=15000)
+    finally:
+        resume.set()
+    row = page.locator("a.side-run", has_text="A chat with snapshots")
+    await expect(row).to_have_attribute("aria-current", "page")
+
+
 async def test_a_chat_reads_its_run_once(chat: tuple[str, list[RunRecord]]) -> None:
     address, runs = chat
     async with async_playwright() as playwright:
@@ -231,18 +253,14 @@ async def test_a_chat_reads_its_run_once(chat: tuple[str, list[RunRecord]]) -> N
             browser: Browser = await engine.launch()
             try:
                 read: _Read = {"paths": [], "kinds": []}
-                # A run before the chat's newest, as a loop's chat opened from an older link: the side menu looks up
-                # its chat while the run's page reads it.
+                # An older link opens a run other than the chat's newest, so the list cannot know which chat it is
+                # just from this run's ID.
                 opened: RunRecord = runs[-2]
                 page: Page = await _opened(browser, address, opened.id, read)
                 await expect(page.locator(".history", has_text=_NOT_SHOWN)).to_have_count(0)
                 assert read["paths"].count(f"/runs/{opened.id}") == 1, (engine.name, read["paths"])
-                # Dot opened at the chat (item 2470): the side menu looks it up once the chats are listed, after the
-                # chat's box claimed the captures, a write, which left every read on its way and so the run's.
                 read["paths"].clear()
-                await page.reload()
-                await expect(page.locator(".history > .turn")).to_have_count(_TURNS - 2, timeout=15000)
-                await page.wait_for_timeout(_SETTLE_MS)
+                await _reload_with_late_list(page)
                 assert read["paths"].count(f"/runs/{opened.id}") == 1, (engine.name, "opened at", read["paths"])
                 await page.context.close()
             finally:

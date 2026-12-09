@@ -234,6 +234,7 @@ function keepRun(runId, kept) {
 function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, reload, kept }) {
   const runId = detail.run.id;
   let run = detail.run;
+  ctx.onRunThread?.(runId, run.thread_id);
   let status = run.status;
   // Dot's face on Dot's own run; a delegated run wears the face of its own hue (item 83); a run of an agent wears the
   // agent's (item 86); a chat with a team wears the faces of its agents (item 610).

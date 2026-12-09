@@ -125,9 +125,20 @@ async def test_the_line_says_how_the_link_stands_and_covers_nothing(login_env: d
                     offline: Page = await context.new_page()
                     await offline.goto(f"{working.address}/#/runs/{working.run.id}")
                     line = offline.locator(".link-line:not([hidden])")
-                    await expect(line).to_contain_text(
-                        "Offline: showing saved chats, last updated 3 min ago", timeout=20_000
-                    )
+                    try:
+                        await expect(line).to_contain_text(
+                            "Offline: showing saved chats, last updated 3 min ago", timeout=20_000
+                        )
+                    except AssertionError as error:
+                        facts = await offline.evaluate(
+                            """() => ({
+                              online: navigator.onLine,
+                              touch: matchMedia("(hover: none) and (pointer: coarse)").matches,
+                              controlled: navigator.serviceWorker.controller !== null,
+                            })"""
+                        )
+                        error.add_note(f"Offline test inputs: {facts!r}")
+                        raise
                     await offline.wait_for_timeout(600)
                     seen: dict[str, Any] = await offline.evaluate(_MEASURE)
                     _fits(seen, f"copy {where}", lines)

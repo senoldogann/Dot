@@ -18144,17 +18144,6 @@
         }
       }
     },
-    "Search plugins": {
-      "comment": "Settings: the line under Connect apps",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eklenti ara"
-          }
-        }
-      }
-    },
     "Search settings": {
       "comment": "Settings: the search field's placeholder",
       "localizations": {
