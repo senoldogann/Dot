@@ -562,12 +562,16 @@ NO_TOOL_NOTE: str = (
 )
 EMPTY_NOTE: str = "[system note] Your last reply was empty. Continue with the task using tools, or call finish."
 # How a reply ends that the model service stopped before it was complete: at its output limit, or for an abnormal
-# reason it gave (a refusal, a reason the codecs do not know).
+# reason it gave (a reason the codecs do not know).
 _CUT_SHORT: frozenset[FinishReason] = frozenset({"length", "other"})
 # The ends, in the service's own words, of a reply its content filter stopped (OpenCode Go's DeepSeek gave
 # 'content_filter' with no output on a 340k-token chat, 2026-10-20): asked again with the same conversation, the model
 # is stopped again, so the run ends at once saying so instead of being nudged.
 _FILTERED: frozenset[str] = frozenset({"content_filter"})
+# The end, in the service's own words, of a reply the model declined to give (item 3043): with no words of its own
+# there is nothing for the text-based refusal path to read, and asked again with the same conversation it declines
+# again, so the run ends at once saying the model declined instead of being nudged as cut short.
+_DECLINED: str = "refusal"
 
 
 _CUT_SHORT_NOTE: str = (
@@ -1697,6 +1701,25 @@ def _cut_short_end(reply: ModelReply) -> RunOutcome:
     return RunOutcome(
         status="failed",
         result=f"{PREFIX_CUT_SHORT} and the run did not finish (the last one ended with '{_ended_with(reply)}').",
+        needs="",
+    )
+
+
+async def _declined_end(agent: AgentRun, reply: ModelReply, model: str, past_limit: bool) -> RunOutcome | None:
+    """The end of a run whose model declined the request and gave no words (item 3043): failed at once, saying the
+    model declined, with no move to a standby model. ``None`` for any other reply: a refusal with words goes the
+    way it always has (:func:`_refusal_turn`), a reply that calls a tool acts, and past its limit a run ends with
+    its limit instead."""
+    if past_limit or reply.raw_finish != _DECLINED or reply.text.strip() or reply.tool_calls:
+        return None
+    log.warning("model_refused", run_id=agent.run.id, model=model, finish=reply.raw_finish)
+    await agent.runtime.bus.emit(agent.run.id, MODEL_REFUSED_EVENT, {"model": model, "words": ""}, True)
+    return RunOutcome(
+        status="failed",
+        result=(
+            f"{PREFIX_MODEL_REFUSED} ({model}). The model declined the request and gave no words "
+            f"(it ended with '{_ended_with(reply)}')."
+        ),
         needs="",
     )
 
@@ -4735,10 +4758,12 @@ async def run_agent(agent: AgentRun) -> RunOutcome:
                 continue
         else:
             answered: bool = bool(reply.text.strip())
+            # Words that decline go the text-based way; a decline with no words ends the run at once (item 3043).
+            # Past its limit, _declined_end returns None and the run ends with its limit below.
             said_no: str | RunOutcome | None = (
                 await _refusal_turn(agent, ref, reply.text, refusal_asked, refusal_narrowed)
                 if answered and past_limit is None
-                else None
+                else await _declined_end(agent, reply, step_ref.label, past_limit is not None)
             )
             if past_limit is not None:
                 return await _limit_end(agent, past_limit, ledger, reply.text)

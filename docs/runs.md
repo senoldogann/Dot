@@ -482,8 +482,9 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   complete answer again in fewer words. Each such reply counts as a nudge; after `finish_nudges` of them in a row the
   run fails with "The model's replies were cut short" and the reason the last one ended with. A reply in which the
   model declined (it ends with `refusal`: Anthropic's stop reason, and a refusal of an OpenAI model, on either of its
-  wires) is one of them, so a run does not end done with a refusal for its answer (item 552); the main model's refusal
-  is known for one too.
+  wires) is never taken as the answer either (item 552): with words, it goes the text-based refusal way (the one note
+  with the task's grounds, item 1889); with no words at all, the run ends at once, failed under "The model declined
+  this task", with no move to a standby model (item 3043).
 - A `finish` in the same reply as a call that did not work (an error, a refusal of the policy, a step kept for you; the
   plan's bookkeeping apart) does not end the run: its answer was written before the model saw the result. The run is
   sent back once with a note naming the call, and the timeline's data has a `finish_after_failure` event (item 552).

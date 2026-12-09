@@ -114,8 +114,10 @@ With no such model, the same model is given that note once. A model that decline
 with no lecture, which part it will not do, and to do every part it can; a third no, or the refusal of a task with no
 such grounds (one Dot began itself, a part another run handed on), ends the run: failed, with the model's own words
 under "The model declined this task" (`dotx stats` counts it as "the model declined the task", and no schedule tries it
-again). Dot does not word the model's answer for it. A run that moved to the main model has its finish checked by
-that same model, as a run on a standby model may (below). The run's page offers one action over the box,
+again). Dot does not word the model's answer for it. A reply that ends as a refusal with no words at all ends the
+run at once the same way, failed under "The model declined this task" and saying the model declined the request
+(item 3043): it is not asked again as a reply cut short, and the run does not move to a standby model. A run that
+moved to the main model has its finish checked by that same model, as a run on a standby model may (below). The run's page offers one action over the box,
 **Restart on…**: a model menu (the composer's), without the model that declined, and the model you pick starts the same
 task in the same chat (`POST /api/runs/{id}/restart`), as a message of yours, with the old run's approvals, goal mode,
 and its reasoning level and speed as near as the new model offers them; the old run records that you chose it. A
