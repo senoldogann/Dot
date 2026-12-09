@@ -9,7 +9,8 @@ import XCTest
 extension ChatUITests {
     private func launchedBig(_ extra: [String]) -> XCUIApplication {
         let app: XCUIApplication = XCUIApplication()
-        app.launchArguments = ["-DotNextScene", "n2-team", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
+        // Under Dot's own header, as the app opens a chat with Dot: the mascot's head is measured with the chat (item 3009).
+        app.launchArguments = ["-DotNextScene", "n2-team", "-DotNextBotChat", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
         app.launch()
         return app
     }

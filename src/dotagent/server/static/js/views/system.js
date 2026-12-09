@@ -6,6 +6,7 @@ import {
   AUTO_COMPUTER,
   AUTO_LINES,
   HOME_DAY,
+  MASCOT,
   READ_ALOUD,
   SEND_KEY,
   VOICE_LANGUAGE,
@@ -541,7 +542,16 @@ function buildChatCard() {
     onToggled: () => time.paint(),
   });
   time.paint();
-  return section(t("views.system.chat"), null, el("div", { class: "card-pad stack" }, lines.element, day.element, time.element));
+  // Dot's mascot in the bar of a chat with Dot (item 3009): shown until turned off.
+  const mascot = switchSetting({
+    label: t("views.system.showDotInChats"),
+    hint: t("views.system.showDotInChatsHint"),
+    read: () => settingValue(MASCOT) === "shown",
+    write: async (on) => setValue(MASCOT, on ? "shown" : "hidden"),
+    onToggled: () => mascot.paint(),
+  });
+  mascot.paint();
+  return section(t("views.system.chat"), null, el("div", { class: "card-pad stack" }, lines.element, day.element, time.element, mascot.element));
 }
 
 /** The ways to Diagnostics (item 370) and Open source licences (item 371), pages of their own. */

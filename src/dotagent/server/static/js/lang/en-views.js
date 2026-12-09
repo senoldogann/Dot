@@ -1863,6 +1863,8 @@ export const EN_VIEWS = {
   "views.system.enterOrCtrlEnterSends": "⌘Enter or Ctrl+Enter sends; Enter breaks a line.",
   "views.system.offUntilYouTurnIt": "Off until you turn it on. An answer that comes in while you watch is read with the browser's own voice; the speaker under each answer reads it again, or stops it.",
   "views.system.aLineUnderAStep": "A line under a step for each action the reviewer approved. Off, as it starts, the chat leaves them out; a refusal still shows, and a step let through without asking shows no line. Kept in this browser.",
+  "views.system.showDotInChats": "Show Dot in chats",
+  "views.system.showDotInChatsHint": "Dot in the middle of the bar of a chat with Dot, with a word of what it is doing: it thinks, works, listens while you write, waits for you and is glad when it is done. Off, the bar names the chat as before. Kept in this browser.",
   "views.system.showWorkingTime": "Show working time",
   "views.system.theLineWorkedFor2m": "The line \"Worked for 2m 14s\" under an answer, once its task is over, which also opens the steps. Off, as it starts, the answer stands alone; the steps are a press away in its foot (Show steps). Kept in this browser.",
   "views.system.overTheComposerOfA": "Over the composer of a new chat, one line of what is going on today; under it, what waits for you, what works, what is due today and what ended, and While you were away. Off, as it starts, a new chat is Dot's greeting and the composer alone; the sidebar still lists the chats that wait or work. Kept in this browser.",

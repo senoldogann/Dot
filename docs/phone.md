@@ -574,6 +574,12 @@ Hide successful keeps failed steps visible. Once a task ended, Hide all draws no
 the task keeps what it showed while it worked, its words and its answer; Show all and Hide successful fold its steps
 under that line, drawn open when one failed. If the task itself fails, its end line still says so.
 
+In the middle of Dot's header stands Dot's mascot, as on the web (item 3009, [Runs](runs.md)): a round picture
+of the plush character with the bot's name under it and, while a task works, a word of what it does ("🔎 Searching",
+"✍️ Writing"); it thinks, works, listens while you write, waits for you and is done as the task is, and a tap opens
+Dot's profile as the pill did. While Dot works, its side of the transcript ends in a bubble of typing dots. Settings ›
+Chat › **Show Dot in chats** turns the mascot off and brings the pill back.
+
 A question card's whole life is on it in Dot Next too (item 2689, as on the web's item 2683): answered by writing in
 the chat, it folds to **Answered in the chat**; asked again by its run, to **Replaced by the same question below**;
 closed by Dot, to **No longer needed** and its reason; ended any other way, to **No longer open**; a folded card has no

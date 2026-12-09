@@ -6730,6 +6730,17 @@
         }
       }
     },
+    "Dot at the top of a chat with Dot, with a word of what it is doing: it thinks, works, listens while you write, waits for you and is glad when it is done.": {
+      "comment": "Description of the Show Dot in chats switch (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot ile bir sohbetin en üstünde Dot, ne yaptığını söyleyen bir kelimeyle: düşünür, çalışır, sen yazarken dinler, seni bekler ve iş bitince sevinir."
+          }
+        }
+      }
+    },
     "Dot can look but not change anything there. To let it change things again, switch this off on your Mac: Settings › Connectors.": {
       "comment": "Connect apps detail: GitHub's read-only switch is on",
       "localizations": {
@@ -18309,17 +18320,6 @@
         }
       }
     },
-    "Search plugins": {
-      "comment": "Settings: the line under Connect apps",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eklenti ara"
-          }
-        }
-      }
-    },
     "Search settings": {
       "comment": "Settings: the search field's placeholder",
       "localizations": {
@@ -19408,6 +19408,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot’a kamerayla bir fotoğraf göster"
+          }
+        }
+      }
+    },
+    "Show Dot in chats": {
+      "comment": "Settings switch: Dot's mascot in the header of a chat with Dot (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot'u sohbetlerde göster"
           }
         }
       }
@@ -27194,6 +27205,61 @@
         }
       }
     },
+    "⚙️ Working": {
+      "comment": "Chat header under Dot's name: Dot is at work (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⚙️ Çalışıyor"
+          }
+        }
+      }
+    },
+    "✋ Stopping": {
+      "comment": "Chat header under Dot's name: Stop was pressed and the task has not ended (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✋ Duruyor"
+          }
+        }
+      }
+    },
+    "✍️ Writing": {
+      "comment": "Chat header under Dot's name: Dot writes a message or a file (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✍️ Yazıyor"
+          }
+        }
+      }
+    },
+    "🌐 Browsing": {
+      "comment": "Chat header under Dot's name: Dot works in the browser (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🌐 Web'de geziniyor"
+          }
+        }
+      }
+    },
+    "🎨 Drawing": {
+      "comment": "Chat header under Dot's name: Dot makes a picture (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🎨 Çiziyor"
+          }
+        }
+      }
+    },
     "👎 on a working task reaches it, ✋ holds it until you write, 📌 keeps a note. Which reaction does what is set on the Mac.": {
       "comment": "Chat settings: footer about reactions' meaning",
       "localizations": {
@@ -27201,6 +27267,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalışan bir göreve 👎 ona ulaşır, ✋ sen yazana kadar bekletir, 📌 bir not tutar. Hangi tepkinin ne yaptığı Mac'te ayarlanır."
+          }
+        }
+      }
+    },
+    "💭 Thinking": {
+      "comment": "Chat header under Dot's name: its model is thinking (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "💭 Düşünüyor"
+          }
+        }
+      }
+    },
+    "📅 Planning": {
+      "comment": "Chat header under Dot's name: Dot sets up a schedule (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "📅 Planlıyor"
+          }
+        }
+      }
+    },
+    "📖 Reading": {
+      "comment": "Chat header under Dot's name: Dot reads a page or a file (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "📖 Okuyor"
+          }
+        }
+      }
+    },
+    "🔎 Searching": {
+      "comment": "Chat header under Dot's name: Dot searches the web (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🔎 Arıyor"
+          }
+        }
+      }
+    },
+    "🖥️ Using the Mac": {
+      "comment": "Chat header under Dot's name: Dot works on the Mac's screen (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🖥️ Mac'i kullanıyor"
+          }
+        }
+      }
+    },
+    "🙋 Waiting for you": {
+      "comment": "Chat header under Dot's name: Dot waits on the owner (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🙋 Seni bekliyor"
+          }
+        }
+      }
+    },
+    "🤝 With a helper": {
+      "comment": "Chat header under Dot's name: work handed to a helper (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🤝 Yardımcıyla"
+          }
+        }
+      }
+    },
+    "🧠 Remembering": {
+      "comment": "Chat header under Dot's name: Dot works on its notes (item 3009)",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "🧠 Hatırlıyor"
           }
         }
       }

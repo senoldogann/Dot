@@ -1864,6 +1864,8 @@ export const TR_VIEWS = {
   "views.system.enterOrCtrlEnterSends": "⌘Enter ya da Ctrl+Enter gönderir; Enter satır atlar.",
   "views.system.offUntilYouTurnIt": "Siz açana kadar kapalı. Siz izlerken gelen bir yanıt tarayıcının kendi sesiyle okunur; her yanıtın altındaki hoparlör onu yeniden okur ya da durdurur.",
   "views.system.aLineUnderAStep": "İnceleyicinin onayladığı her eylem için bir adımın altında bir satır. Kapalıyken, başlangıçta olduğu gibi, sohbet onları dışarıda bırakır; bir ret yine görünür ve sormadan geçirilen bir adım satır göstermez. Bu tarayıcıda saklanır.",
+  "views.system.showDotInChats": "Dot'u sohbetlerde göster",
+  "views.system.showDotInChatsHint": "Dot ile bir sohbetin üst çubuğunun ortasında Dot, ne yaptığını söyleyen bir kelimeyle: düşünür, çalışır, sen yazarken dinler, seni bekler ve iş bitince sevinir. Kapalıyken çubuk sohbeti eskisi gibi adlandırır. Bu tarayıcıda saklanır.",
   "views.system.showWorkingTime": "Çalışma süresini göster",
   "views.system.theLineWorkedFor2m": "Bir yanıtın altında, çalışması bittikten sonra \"2 dk 14 sn çalıştı\" satırı; adımları da açar. Kapalıyken, başlangıçta olduğu gibi, yanıt tek başına durur; adımlar yanıtın altındaki Adımları göster ile bir dokunuş uzaktadır. Bu tarayıcıda saklanır.",
   "views.system.overTheComposerOfA": "Yeni bir sohbetin yazma alanının üstünde bugün neler olduğunu anlatan bir satır; altında sizi bekleyenler, çalışanlar, bugün vadesi gelenler ve bitenler ile Siz yokken. Kapalıyken, başlangıçta olduğu gibi, yeni bir sohbet yalnızca Dot'un karşılaması ve yazma alanıdır; kenar çubuğu yine de bekleyen ya da çalışan sohbetleri listeler. Bu tarayıcıda saklanır.",
