@@ -13,6 +13,7 @@ that cannot see, as the main model's description.
 
 import asyncio
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -103,6 +104,7 @@ class StoredAttachment(FrozenModel):
     size: int
     chars: int
     path: str
+    sha256: str | None = None
 
 
 class UserInput(FrozenModel):
@@ -344,7 +346,14 @@ def _read_kind(name: str, media_type: str, data: bytes) -> tuple[AttachmentKind,
 
 
 def _write_meta(
-    folder: int, path: Path, attachment_id: str, kind: AttachmentKind, declared: str, size: int, text: str
+    folder: int,
+    path: Path,
+    attachment_id: str,
+    kind: AttachmentKind,
+    declared: str,
+    size: int,
+    text: str,
+    sha256: str | None = None,
 ) -> StoredAttachment:
     """Write what is kept beside an upload's file (its text, its record) and answer the record."""
     if kind not in ("image", "video", "audio"):
@@ -357,6 +366,7 @@ def _write_meta(
         size=size,
         chars=len(text),
         path=str(path),
+        sha256=sha256,
     )
     write_new(folder, _META, stored.model_dump_json().encode("utf-8"))
     return stored
@@ -382,7 +392,8 @@ def store_attachment(workspace: Path, name: str, media_type: str, data: bytes) -
     folder: int = workspace_folder(workspace, (ATTACHMENTS_DIR, attachment_id), make=True)
     try:
         write_new(folder, path.name, data)
-        return _write_meta(folder, path, attachment_id, kind, declared, len(data), text)
+        digest: str | None = hashlib.sha256(data).hexdigest() if kind == "image" else None
+        return _write_meta(folder, path, attachment_id, kind, declared, len(data), text, digest)
     finally:
         os.close(folder)
 
@@ -407,8 +418,8 @@ async def store_attachment_stream(
     folder: int = await asyncio.to_thread(workspace_folder, workspace, (ATTACHMENTS_DIR, attachment_id), True)
     try:
         try:
-            size, head = await _write_chunks(folder, path.name, chunks, limit, name)
-            return await asyncio.to_thread(_keep_streamed, folder, path, attachment_id, media_type, size, head)
+            size, head, digest = await _write_chunks(folder, path.name, chunks, limit, name)
+            return await asyncio.to_thread(_keep_streamed, folder, path, attachment_id, media_type, size, head, digest)
         except BaseException:
             # Not awaited: a task that was cancelled still removes its file.
             _remove_upload(workspace, attachment_id, path.name, folder)
@@ -419,11 +430,17 @@ async def store_attachment_stream(
 
 async def _write_chunks(
     folder: int, file_name: str, chunks: AsyncIterator[bytes], limit: int, name: str
-) -> tuple[int, bytes]:
-    """Write ``chunks`` to ``file_name`` in ``folder``: how many bytes, and the first :data:`_SNIFF_BYTES` of them."""
+) -> tuple[int, bytes, str]:
+    """The length, first bytes and digest of the upload as the sender gave them."""
     size: int = 0
     head: bytearray = bytearray()
+    digest = hashlib.sha256()
     handle: BufferedWriter = await asyncio.to_thread(open_new, folder, file_name)
+
+    def write(chunk: bytes) -> None:
+        digest.update(chunk)
+        handle.write(chunk)
+
     with handle:
         async for chunk in chunks:
             size += len(chunk)
@@ -431,14 +448,14 @@ async def _write_chunks(
                 raise InvalidValueError("the file is too large to attach", {"name": name, "limit": limit})
             if len(head) < _SNIFF_BYTES:
                 head.extend(chunk[: _SNIFF_BYTES - len(head)])
-            await asyncio.to_thread(handle.write, chunk)
+            await asyncio.to_thread(write, chunk)
     if size == 0:
         raise InvalidValueError("the file is empty", {"name": name})
-    return size, bytes(head)
+    return size, bytes(head), digest.hexdigest()
 
 
 def _keep_streamed(
-    folder: int, path: Path, attachment_id: str, media_type: str, size: int, head: bytes
+    folder: int, path: Path, attachment_id: str, media_type: str, size: int, head: bytes, digest: str
 ) -> StoredAttachment:
     """The record of an upload written to ``path``. A video or a sound is kept as it came; any other file is held to
     :data:`MAX_ATTACHMENT_BYTES`, read back and read as :func:`store_attachment` reads one."""
@@ -453,7 +470,7 @@ def _keep_streamed(
     with os.fdopen(descriptor, "rb") as handle:
         data: bytes = handle.read()
     kind, declared, text = _read_kind(path.name, media_type, data)
-    return _write_meta(folder, path, attachment_id, kind, declared, size, text)
+    return _write_meta(folder, path, attachment_id, kind, declared, size, text, digest if kind == "image" else None)
 
 
 def _remove_upload(workspace: Path, attachment_id: str, file_name: str, folder: int) -> None:
@@ -579,11 +596,21 @@ class AttachedFile(FrozenModel):
     name: str
     kind: AttachmentKind
     size: int
+    sha256: str | None = None
 
 
 def attachment_summary(files: Sequence[StoredAttachment]) -> list[JsonValue]:
     """What the timeline shows of the attachments of a message."""
-    return [{"id": file.id, "name": file.name, "kind": file.kind, "size": file.size} for file in files]
+    return [
+        {
+            "id": file.id,
+            "name": file.name,
+            "kind": file.kind,
+            "size": file.size,
+            **({"sha256": file.sha256} if file.sha256 is not None else {}),
+        }
+        for file in files
+    ]
 
 
 # The event that says a run read a message of the owner's that reached it while it worked (item 2945), with the reaction

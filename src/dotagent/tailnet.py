@@ -4,8 +4,10 @@ runs on the Mac signed in, ``tailscale serve`` presents this daemon's port to th
 """
 
 import asyncio
+import hmac
 import os
 import re
+import secrets
 import shutil
 from pathlib import Path
 
@@ -16,6 +18,7 @@ from dotagent import __version__
 from dotagent.core.errors import NotDotsPortError, PhoneSetupError
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import FrozenModel
+from dotagent.server.guard import PROOF_PATH, daemon_proof
 
 # The command line Tailscale's app for the Mac carries, used before a tailscale on the PATH. Run by a process with no
 # terminal, as the daemon is, the app's program tries to start its window and says it could not, unless
@@ -78,6 +81,10 @@ class _Host(BaseModel):
 class _Serve(BaseModel):
     model_config = ConfigDict(extra="ignore")
     Web: dict[str, _Host] = {}
+
+
+class _Proof(FrozenModel):
+    proof: str
 
 
 class _Health(BaseModel):
@@ -292,14 +299,38 @@ async def answers_as_dot(port: int) -> None:
         )
 
 
-async def serve_daemon(port: int) -> None:
+async def _prove_daemon(port: int, token: str) -> None:
+    """Verify a fresh challenge without sending the daemon's bearer key."""
+    url: str = f"http://127.0.0.1:{port}{PROOF_PATH}"
+    nonce: str = secrets.token_hex(32)
+    try:
+        async with httpx.AsyncClient(timeout=_HEALTH_TIMEOUT_S, trust_env=False) as client:
+            response: httpx.Response = await client.get(url, params={"nonce": nonce})
+            response.raise_for_status()
+        proof: _Proof = _Proof.model_validate(response.json())
+        if hmac.compare_digest(proof.proof.encode(), daemon_proof(token, nonce).encode("ascii")):
+            return
+    except (httpx.HTTPError, ValueError) as error:
+        raise _unproved_port(port) from error
+    raise _unproved_port(port)
+
+
+def _unproved_port(port: int) -> NotDotsPortError:
+    return NotDotsPortError(
+        f"the server on port {port} did not prove it is this Dot, so Tailscale was not asked to present it",
+        {"port": port},
+    )
+
+
+async def serve_daemon(port: int, token: str) -> None:
     """Have Tailscale present the daemon's ``port`` to the tailnet at ``https://<mac>.<tailnet>.ts.net``, in the
-    background as Tailscale keeps it (``tailscale serve --bg``), once this Dot answers on it
-    (:func:`answers_as_dot`)."""
+    background as Tailscale keeps it (``tailscale serve --bg``), once it answers a health check and proves it
+    holds this Dot's daemon key."""
     program: str | None = tailscale_program()
     if program is None:
         raise PhoneSetupError("Tailscale is not on this Mac: install it from tailscale.com and sign in", {})
     await answers_as_dot(port)
+    await _prove_daemon(port, token)
     try:
         await _tailscale(program, ("serve", "--bg", str(port)), _SERVE_TIMEOUT_S)
     except PhoneSetupError as error:

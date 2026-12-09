@@ -94,7 +94,7 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
             if not state.running or state.name is None:
                 raise PhoneSetupError("Tailscale is not running signed in: open it on this Mac and sign in", {})
             if not state.served:
-                await serve_daemon(ctx.port)
+                await serve_daemon(ctx.port, ctx.token)
                 log.info("phone_tailnet_served", port=ctx.port)
             if not state.written:
                 reach: list[str] = [*await written_reach(), state.name]
