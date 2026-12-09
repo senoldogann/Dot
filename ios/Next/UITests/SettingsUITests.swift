@@ -133,10 +133,10 @@ final class SettingsUITests: XCTestCase {
             seen.formUnion(app.scrollViews.firstMatch.buttons.allElementsBoundByIndex.map { $0.label })
             app.scrollViews.firstMatch.swipeUp()
         }
-        for gone in ["Permissions", "Dot's computer", "Memory", "Vault", "Installed plugins"] {
+        for gone in ["Permissions", "Dot's computer", "Memory", "Vault", "Installed plugins", "Skills"] {
             XCTAssertFalse(seen.contains { $0 == gone || $0.hasPrefix(gone + ",") }, "\(gone) has a row of its own: \(seen.sorted())")
         }
-        XCTAssertTrue(seen.contains { $0.hasPrefix("Skills") }, "the rows were read: \(seen.sorted())")
+        XCTAssertTrue(seen.contains { $0.hasPrefix("From other AI apps") }, "the rows were read: \(seen.sorted())")
     }
 
     func testSystemShowsHealthChecksAndConfirmsARestart() {
@@ -166,20 +166,6 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(restarted.waitForExistence(timeout: 5), "a confirmed restart says it reconnects, then that Dot is back")
     }
 
-    func testProblemsShowsTheBookAndLooksNow() {
-        let app: XCUIApplication = launch("settings-maintenance")
-        let problems: XCUIElement = app.buttons["Problems"].firstMatch
-        XCTAssertTrue(problems.waitForExistence(timeout: 10))
-        problems.tap()
-        let problem: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "A browser stopped responding")).firstMatch
-        XCTAssertTrue(problem.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["Looks each night at 05:30"].exists)
-        XCTAssertTrue(app.staticTexts["Not looked yet"].exists, "the fixture's record has not been looked at")
-        app.buttons["Look now"].tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Last looked")).firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(app.staticTexts["Not looked yet"].exists)
-    }
-
     func testInstalledPluginRevertAsksFirst() {
         let app: XCUIApplication = launch("settings-access")
         let plugins: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Plugins,")).firstMatch
@@ -191,25 +177,6 @@ final class SettingsUITests: XCTestCase {
         revert.tap()
         let trash: XCUIElement = app.staticTexts["The updated version goes to the Trash."]
         XCTAssertTrue(trash.waitForExistence(timeout: 5))
-    }
-
-    func testDeletingALearnedSkillExplainsThatItsVersionsAreDeleted() {
-        let app: XCUIApplication = launch("settings-home")
-        let skills: XCUIElement = app.buttons["Skills"]
-        XCTAssertTrue(skills.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !skills.isHittable { app.scrollViews.firstMatch.swipeUp() }
-        skills.tap()
-        let skill: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "weekly-review")).firstMatch
-        XCTAssertTrue(skill.waitForExistence(timeout: 5))
-        skill.tap()
-        let delete: XCUIElement = app.buttons["Delete"].firstMatch
-        XCTAssertTrue(delete.waitForExistence(timeout: 5))
-        delete.tap()
-        let warning: XCUIElement = app.staticTexts["This permanently deletes the skill and its versions."]
-        XCTAssertTrue(warning.waitForExistence(timeout: 5))
-        dismissConfirmation(app)
-        XCTAssertTrue(warning.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(app.navigationBars["weekly-review"].exists)
     }
 
     func testMaintenanceOpensAndFiltersAMaskedMacLog() {

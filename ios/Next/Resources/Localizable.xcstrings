@@ -4311,17 +4311,6 @@
         }
       }
     },
-    "Change this skill?": {
-      "comment": "Skills: asks before restoring or removing a learned skill",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beceri değiştirilsin mi?"
-          }
-        }
-      }
-    },
     "Changed": {
       "comment": "File preview row: when the file last changed",
       "localizations": {
@@ -5562,17 +5551,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oluştur"
-          }
-        }
-      }
-    },
-    "Current": {
-      "comment": "Skills: the version in use",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geçerli"
           }
         }
       }
@@ -6852,17 +6830,6 @@
         }
       }
     },
-    "Dot has found nothing going wrong again and again.": {
-      "comment": "Problems: empty list",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot tekrar tekrar ters giden bir şey bulmadı."
-          }
-        }
-      }
-    },
     "Dot has not confirmed the restart yet. Check your Mac if it stays unreachable.": {
       "comment": "System: the restart could not be confirmed",
       "localizations": {
@@ -7015,35 +6982,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot grubun sohbetlerinde onları yönetir ve her birine rolüne uyan parçayı verir."
-          }
-        }
-      }
-    },
-    "Dot lists a problem once it has gone wrong %lld times.": {
-      "comment": "Problems: how often something must go wrong to be listed; the argument is the number of times",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Dot lists a problem once it has gone wrong %lld time."
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Dot lists a problem once it has gone wrong %lld times."
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot, bir sorunu %lld kez ters gittikten sonra listeler."
           }
         }
       }
@@ -7750,17 +7688,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Bağlayıcılar) ve yalnızca onlar değiştiyse çalıştırır."
-          }
-        }
-      }
-    },
-    "Earlier": {
-      "comment": "Problems: the section of the problems no longer open",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önceki"
           }
         }
       }
@@ -11437,17 +11364,6 @@
         }
       }
     },
-    "Look now": {
-      "comment": "Problems: looks at the record now",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şimdi bak"
-          }
-        }
-      }
-    },
     "Look things up and report back. Changes nothing": {
       "comment": "Chat mode Research, its hint",
       "localizations": {
@@ -11510,17 +11426,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bakıyorum…"
-          }
-        }
-      }
-    },
-    "Looks each night at %@": {
-      "comment": "Problems: when Dot looks at its record; the argument is the time",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Her gece saat %@ bakar"
           }
         }
       }
@@ -13174,17 +13079,6 @@
         }
       }
     },
-    "No learned skills yet": {
-      "comment": "Skills: the list is empty",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz öğrenilmiş beceri yok"
-          }
-        }
-      }
-    },
     "No line holds these words.": {
       "comment": "Diagnostics: the search found nothing",
       "localizations": {
@@ -13625,17 +13519,6 @@
         }
       }
     },
-    "Not looked yet": {
-      "comment": "Problems: Dot has not looked at its record yet",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz bakılmadı"
-          }
-        }
-      }
-    },
     "Not measured": {
       "comment": "Maintenance: Dot keeps no measure of this version",
       "localizations": {
@@ -14039,17 +13922,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gizli bir şey yok"
-          }
-        }
-      }
-    },
-    "Nothing in line": {
-      "comment": "Problems: no problem is open",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sırada bir şey yok"
           }
         }
       }
@@ -15386,17 +15258,6 @@
         }
       }
     },
-    "Overview": {
-      "comment": "Problems: when Dot looks at its record and what it found",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Genel bakış"
-          }
-        }
-      }
-    },
     "Own Chrome": {
       "comment": "Browser: Dot's own Chrome",
       "localizations": {
@@ -16273,17 +16134,6 @@
         }
       }
     },
-    "Problems": {
-      "comment": "Settings: the problems Dot found going wrong again and again",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sorunlar"
-          }
-        }
-      }
-    },
     "Processes": {
       "comment": "Diagnostics: processes on the Mac",
       "localizations": {
@@ -16545,17 +16395,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ eklentisinin eski sürümü geri yüklensin mi?"
-          }
-        }
-      }
-    },
-    "Put to rest": {
-      "comment": "Skills: stop offering this skill until it is woken",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dinlendir"
           }
         }
       }
@@ -19163,17 +19002,6 @@
         }
       }
     },
-    "Settings › Problems": {
-      "comment": "Where on the Mac: the Problems page",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar › Sorunlar"
-          }
-        }
-      }
-    },
     "Settings › Rules": {
       "comment": "Where on the Mac: the Rules page",
       "localizations": {
@@ -19192,17 +19020,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ayarlar › Zamanlanmış görevler"
-          }
-        }
-      }
-    },
-    "Settings › Skills": {
-      "comment": "Where on the Mac: learned skills",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar › Beceriler"
           }
         }
       }
@@ -19313,17 +19130,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modelin önceki okumasından yeniden kullandığı pay"
-          }
-        }
-      }
-    },
-    "Share with all bots": {
-      "comment": "Skills: make this bot's skill available to all",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm botlarla paylaş"
           }
         }
       }
@@ -19794,23 +19600,12 @@
       }
     },
     "Skills": {
-      "comment": "Composer picker header: the skills a run can use\nPlugin proposal: the skills it brings\nSettings: learned skills",
+      "comment": "Composer picker header: the skills a run can use\nPlugin proposal: the skills it brings\nSkills elsewhere: skills section",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Beceriler"
-          }
-        }
-      }
-    },
-    "Skills of Claude Code, Codex and other AI apps on your Mac": {
-      "comment": "Skills: the line under From other agents",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac'indeki Claude Code, Codex ve diğer yapay zekâ uygulamalarının becerileri"
           }
         }
       }
@@ -21698,17 +21493,6 @@
         }
       }
     },
-    "The earlier steps become a new version.": {
-      "comment": "Skills: restoring keeps both versions",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önceki adımlar yeni bir sürüm olarak kaydedilir."
-          }
-        }
-      }
-    },
     "The email address does not look right.": {
       "comment": "Vault form: a wrong email",
       "localizations": {
@@ -22391,17 +22175,6 @@
         }
       }
     },
-    "These steps may come from outside content.": {
-      "comment": "Skills: the version may include third-party content",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu adımlar dışarıdan gelen içerikten alınmış olabilir."
-          }
-        }
-      }
-    },
     "Think through an idea": {
       "comment": "Empty chat suggestion title",
       "localizations": {
@@ -22706,17 +22479,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu sayfa kaydedildi"
-          }
-        }
-      }
-    },
-    "This permanently deletes the skill and its versions.": {
-      "comment": "Skills: deletion is permanent and includes all versions",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beceri ve tüm sürümleri kalıcı olarak silinir."
           }
         }
       }
@@ -23838,28 +23600,6 @@
         }
       }
     },
-    "Version %lld": {
-      "comment": "Skills: the number of a version",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sürüm %lld"
-          }
-        }
-      }
-    },
-    "Versions": {
-      "comment": "Skills: past versions of a learned skill",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sürümler"
-          }
-        }
-      }
-    },
     "Very fast": {
       "comment": "Call settings: the voice speaks much faster than usual",
       "localizations": {
@@ -24204,17 +23944,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Onayını bekliyor"
-          }
-        }
-      }
-    },
-    "Wake": {
-      "comment": "Skills: bring a resting skill back",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uyandır"
           }
         }
       }
@@ -26693,17 +26422,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "sayfa"
-          }
-        }
-      }
-    },
-    "skills learned versions": {
-      "comment": "Settings search synonyms of Skills (space separated)",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "beceriler öğrenilmiş sürümler"
           }
         }
       }

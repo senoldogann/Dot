@@ -335,11 +335,11 @@ async def test_connectors_shows_where_each_service_stands_and_takes_its_step(
                 # The sections the search leaves empty are not drawn, not even as a word.
                 await expect(page.locator(".plugin-section-title")).to_have_text(["Communication"])
                 await expect(page.locator(".settings-pane")).not_to_contain_text("null")
-                # The search finds the skills too, as the phone's does (item 2473), each leading to its page.
+                # The search finds the skills too, as the phone's does (item 2473), without linking to the retired page.
                 await search.fill("site-report")
                 found: Locator = page.locator(".plugin-section[data-section='skills'] .plugin-name")
                 await expect(found).to_have_text(["site-report"])
-                await expect(found).to_have_attribute("href", "#/settings/skills")
+                await expect(found).not_to_have_attribute("href", re.compile(r".+"))
                 await search.fill("")
                 await page.get_by_role("button", name=re.compile(r"^Connected \d+$")).click()
                 await expect(tiles).to_have_count(3)

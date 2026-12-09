@@ -820,7 +820,7 @@ def mcp_router(ctx: ServerContext) -> APIRouter:
     async def remove_server(name: str) -> McpServersView:
         """Remove a server added on the Connectors page, or let go of a try: its tools leave the runs that start after,
         and Dot forgets its address and its sign-in. One added from another agent of this Mac is taken back as
-        Settings › Skills › Found on this Mac takes it back, and stopped now (item 497). A server of Dot's config is
+        the existing removal route takes it back, and stopped now (item 497). A server of Dot's config is
         the owner's to take out of ``config.toml``, and one of a plugin goes with its plugin
         (``DELETE /api/installed-plugins/{name}``)."""
         servers: dict[str, tuple[McpServerConfig, McpOrigin]] = await everything()

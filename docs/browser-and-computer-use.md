@@ -831,7 +831,7 @@ filled.
 **Stop** ends it, and **Write the skill** has the main model write what the owner showed: the kind of work, one line
 of what it does, when it fits, the steps and their parameters, and the lines the owner's own steps made. The owner reads
 it and saves it or throws it away; a saved one is a skill under the playbooks with the header of a taught skill, offered
-by the `skill` tool to later runs like a learned one and listed under Skills, and **Run it now** starts the run it is for
+by the `skill` tool to later runs like a learned one and listed by `dotx skills list`, and **Run it now** starts the run it is for
 in the chat, with the skill picked. No run stands behind it, so no failure retires it: whether it still fits is the
 owner's to say.
 

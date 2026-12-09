@@ -1,20 +1,14 @@
-"""Import from other apps (item 219): a button at the head of Settings › Skills opens a checklist of what the Mac's
-other agents set up and Dot can add, the skills chosen at first and the MCP servers not; one request adds what the
-owner chose, each as the one scan before them found it, and says what it could not add and why. A home folder of the
-test's own with skills of Claude Code and Codex and a server of Claude Desktop, served by a real server, wide and on
-a phone, light and dark."""
+"""Batch skill and server imports still preserve selections and report conflicts after the web screen is removed."""
 
 import asyncio
 import json
 import time
 from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Literal
 
 import httpx
 import pytest
 import pytest_asyncio
-from playwright.async_api import Browser, Locator, Page, async_playwright, expect
 
 from dotagent.agent.manager import RunManager
 from dotagent.config import load_config
@@ -24,13 +18,10 @@ from dotagent.runtime import Runtime, build_runtime, close_runtime
 from dotagent.server.app import create_app
 from dotagent.server.context import ServerContext
 from dotagent.server.daemon import DotServer, bind_listener, serving_config
-from dotagent.server.links import ui_url
 
-pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
+pytestmark = pytest.mark.asyncio(loop_scope="module")
 
 TOKEN: str = "import-elsewhere-token"
-_SHOTS: tuple[tuple[int, Literal["light", "dark"]], ...] = ((1280, "light"), (1280, "dark"), (390, "light"))
-_DIALOG: str = "dialog.import-dialog"
 
 
 @pytest_asyncio.fixture(scope="module", loop_scope="module")
@@ -103,59 +94,25 @@ def _other_agents(home: Path) -> None:
 
 
 async def test_import_adds_what_the_owner_chose_and_says_what_it_could_not(
-    runtime: Runtime, served: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    served: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     await asyncio.to_thread(_other_agents, tmp_path)
-    host, port = "127.0.0.1", int(served.rpartition(":")[2])
-    async with async_playwright() as playwright:
-        browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
-        monkeypatch.setenv("HOME", str(tmp_path))
-        try:
-            for index, (width, scheme) in enumerate(_SHOTS):
-                page: Page = await browser.new_page(
-                    viewport={"width": width, "height": 800}, color_scheme=scheme, reduced_motion="reduce"
-                )
-                await page.goto(ui_url(host, port, TOKEN))
-                await page.goto(f"{served}/#/customize/skills")
-                button: Locator = page.get_by_role("button", name="Import from other apps")
-                await expect(button).to_be_enabled()
-                await button.click()
-                dialog: Locator = page.locator(_DIALOG)
-                await expect(dialog.get_by_role("heading")).to_have_text("Import from other apps")
-                # The skills by agent, chosen; the server not, as it starts a program.
-                await expect(dialog.locator(".import-group-head")).to_have_count(3)
-                rows: Locator = dialog.locator(".import-row")
-                await expect(rows).to_have_count(4)
-                await expect(dialog.locator(".import-row input:checked")).to_have_count(3)
-                server: Locator = rows.filter(has_text="notion")
-                await expect(server.locator("input")).not_to_be_checked()
-                await expect(server).to_contain_text("Claude Desktop · Starts npx")
-                await expect(dialog.get_by_role("button", name="Import 3")).to_be_focused()
-                await page.screenshot(path=str(tmp_path / f"import-{width}-{scheme}.png"), animations="disabled")
-                if index < len(_SHOTS) - 1:
-                    # Choose all, then nothing: the button counts, and is off at none; Cancel changes nothing.
-                    choose_all: Locator = dialog.get_by_label("Choose all")
-                    await choose_all.check()
-                    await expect(dialog.get_by_role("button", name="Import 4")).to_be_visible()
-                    await choose_all.uncheck()
-                    await expect(dialog.get_by_role("button", name="Import", exact=True)).to_be_disabled()
-                    await dialog.get_by_role("button", name="Cancel").click()
-                    await expect(dialog).to_have_count(0)
-                    await page.close()
-                    continue
-                # The server too, and Codex's skill of a name Claude Code's takes first.
-                await server.locator("input").check()
-                await dialog.get_by_role("button", name="Import 4").click()
-                await expect(page.locator(".toast.ok", has_text="Imported 3 items.")).to_be_visible()
-                await expect(page.locator(".toast.error")).to_contain_text(
-                    "pdf-tools was not imported: Dot's skills folder already holds pdf-tools"
-                )
-                await expect(dialog).to_have_count(0)
-                # What is left cannot be added: the button says so.
-                await expect(button).to_be_disabled()
-                await page.close()
-        finally:
-            await browser.close()
+    monkeypatch.setenv("HOME", str(tmp_path))
+    items = [
+        {"kind": "skill", "agent": "Claude Code", "name": "pdf-tools"},
+        {"kind": "skill", "agent": "Claude Code", "name": "csv-clean"},
+        {"kind": "skill", "agent": "Codex", "name": "pdf-tools"},
+        {"kind": "server", "agent": "Claude Desktop", "name": "notion"},
+    ]
+    async with httpx.AsyncClient(base_url=served, headers={"Authorization": f"Bearer {TOKEN}"}) as client:
+        response = await client.post("/api/skills/elsewhere/import", json={"items": items})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["added"] == [items[0], items[1], items[3]]
+    assert result["refused"] == [
+        {"item": items[2], "reason": "Dot's skills folder already holds pdf-tools"},
+    ]
+    # The products of the import are persisted, not just reported in the response.
     copied: list[str] = sorted(path.name for path in skills_dir().iterdir() if not path.name.startswith("."))
     assert copied == ["csv-clean", "pdf-tools"]
     added: object = json.loads(added_servers_path().read_text(encoding="utf-8"))

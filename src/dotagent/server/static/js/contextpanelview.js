@@ -132,11 +132,11 @@ function skillsSection() {
     body.replaceChildren(
       ...usages.map((usage) =>
         el(
-          "a",
+          usage.kind === "skill" ? "div" : "a",
           {
             class: "context-row",
-            href: usage.kind === "skill" ? "#/settings/skills" : "#/settings/connectors",
-            title: usage.kind === "skill" ? t("contextpanelview.openSkillsInSettings", { name: usage.name }) : t("contextpanelview.openConnectorsInSettings", { name: usage.name }),
+            href: usage.kind === "skill" ? null : "#/settings/connectors",
+            title: usage.kind === "skill" ? usage.name : t("contextpanelview.openConnectorsInSettings", { name: usage.name }),
           },
           row(
             usage.kind === "skill" ? "hammer" : "plug",

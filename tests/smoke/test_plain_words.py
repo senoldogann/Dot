@@ -241,7 +241,7 @@ def _scripts(notes: Path) -> dict[str, list[tuple[str, str, list[tuple[str, dict
 
 def _other_apps(home: Path) -> None:
     """What other apps of this Mac set up, in the home of this test: a Claude Code skill and a server of Claude Desktop,
-    which Settings › Skills offers to import."""
+    which Dot can import."""
     skill: Path = home / ".claude" / "skills" / "tidy-desk"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text(
@@ -700,17 +700,12 @@ async def test_the_settings_say_what_they_change_in_words(browser: Browser, serv
         await page.context.close()
 
 
-async def test_customize_says_what_a_plugin_a_skill_and_a_connector_are_in_words(
-    browser: Browser, served: Served
-) -> None:
-    """Plugins, Skills and Connectors, with the forms that open from them, and a service's own page."""
+async def test_customize_says_what_a_plugin_and_a_connector_are_in_words(browser: Browser, served: Served) -> None:
+    """Plugins and Connectors, with the forms that open from them, and a service's own page."""
     for width in _SIZES:
         page: Page = await _signed_in(browser, served, width)
         reader: _Reader = _Reader(page, width)
         await reader.go("/settings/plugins", "Settings › Plugins", ".settings-pane")
-        await reader.go("/settings/skills", "Settings › Skills", ".settings-pane")
-        await reader.opens("The skills of other apps", page.get_by_role("button", name="Import from other apps").first)
-        await reader.opens("The skill saved from a chat", page.get_by_role("button", name="Save from a chat").first)
         await reader.go("/settings/connectors", "Settings › Connectors", ".settings-pane")
         await reader.opens("The form that adds a connected app", page.get_by_role("button", name="Add connected app"))
         await reader.go("/settings/connectors/github", "A connector's page", ".settings-pane")

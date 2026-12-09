@@ -56,7 +56,6 @@ _PAGES: tuple[tuple[str, str], ...] = (
     ("settings-rules", "#/settings/rules"),
     ("customize-plugins", "#/customize/plugins"),
     ("customize-plugin", "#/customize/plugins/superpowers"),
-    ("customize-skills", "#/customize/skills"),
     ("customize-connectors", "#/customize/connectors"),
     ("customize-connector", "#/customize/connectors/notion"),
     ("memory", "#/memory"),
@@ -380,7 +379,7 @@ async def test_every_page_in_both_schemes_at_both_widths(
     await asyncio.to_thread(out.mkdir)
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
-        # The Skills page reads what other agents set up from the home folder: an empty one of the test's own, so the
+        # The daemon reads what other agents set up from the home folder: an empty one of the test's own, so the
         # tour shows none of the Mac's (item 219).
         await asyncio.to_thread((tmp_path / "home").mkdir)
         monkeypatch.setenv("HOME", str(tmp_path / "home"))

@@ -575,13 +575,13 @@ export function mount(root, ctx) {
     });
   }
 
-  /** A skill or a plugin a search found: its name, which leads to its page, and what it does. */
+  /** A skill or a plugin a search found: its name and what it does; plugins still open their page. */
   function foundTile(name, does, href) {
     return el(
       "div",
       { class: "plugin-tile plugin-found" },
       el("span", { class: "plugin-mark", "aria-hidden": "true" }, icon("puzzle")),
-      el("div", { class: "plugin-main" }, el("a", { class: "plugin-name", href }, name), el("div", { class: "plugin-does" }, does)),
+      el("div", { class: "plugin-main" }, el(href ? "a" : "span", { class: "plugin-name", href }, name), el("div", { class: "plugin-does" }, does)),
     );
   }
 
@@ -620,7 +620,7 @@ export function mount(root, ctx) {
     // A search lists the skills and installed plugins it finds under the services (item 2473).
     if (words !== "") {
       parts.push(
-        foundSection("skills", t("views.connectors.skills"), skills.filter((skill) => foldSearch(`${skill.name} ${skill.description}`).includes(words)).map((skill) => foundTile(skill.name, skill.description, "#/settings/skills"))),
+        foundSection("skills", t("views.connectors.skills"), skills.filter((skill) => foldSearch(`${skill.name} ${skill.description}`).includes(words)).map((skill) => foundTile(skill.name, skill.description, null))),
         foundSection("plugins", t("views.connectors.plugins"), installed.filter(matches).map((plugin) => foundTile(plugin.name, plugin.does, `#/settings/plugins/${plugin.id}`))),
       );
     }

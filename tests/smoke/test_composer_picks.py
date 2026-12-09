@@ -852,12 +852,6 @@ async def test_the_chips_wear_the_marks_the_customize_page_wears_and_the_panels_
                     await expect(fixture_tile).to_have_attribute("data-icon", "dot")
                     await expect(fixture_tile).not_to_have_attribute("data-tint", "")
                     await page.route("**/api/palette", lambda route: route.fulfill(json=menus))
-                    await page.goto(f"{address}/#/customize/skills")
-                    cards: dict[str, str] = {
-                        name: await _mark_of(page.locator(f".skill-card[data-skill='{name}'] .skill-mark"))
-                        for name in (COPIED_SKILL, SKILL_NAME)
-                    }
-                    assert cards == {COPIED_SKILL: "icon:download", SKILL_NAME: "icon:mail"}, cards
                     # The composer reads the palette as it is made: the page is loaded again, through the route.
                     await page.goto(f"{address}/#/runs")
                     await page.reload()

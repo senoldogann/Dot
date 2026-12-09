@@ -1,7 +1,7 @@
 // The pages of the settings and the groups they stand in (items 562, 995, 999 and 1336). The settings page draws the open
 // one; the settings nav in the sidebar (settingsnav.js) and the phone's sheet (views/settings.js) list the groups, and the
 // nav's search reads each page's `words`. A page is one address, `#/settings/<id>`: the pages that were top-level ones
-// of their own (Scheduled tasks, Plugins, Skills, Connectors, Agents, Diagnostics, Open source licences) stand
+// of their own (Scheduled tasks, Plugins, Connectors, Agents, Diagnostics, Open source licences) stand
 // here too, and their old addresses lead here (main.js MOVED).
 
 import { el } from "./dom.js";
@@ -28,7 +28,6 @@ export const TABS = [
     words: [t("settingstabs.connectAppsServicesMcpAccounts"), t("settingstabs.galleryInstallExtensions"), t("views.connectors.managePlugins")].join(" "),
   },
   { id: "plugins", label: t("settingstabs.plugins"), icon: "puzzle", words: t("settingstabs.galleryInstallExtensions") },
-  { id: "skills", label: t("settingstabs.skills"), icon: "sparkle", words: t("settingstabs.learnedBuiltInVersionsTeach") },
   { id: "keys", label: t("settingstabs.aiServices"), icon: "key", words: t("settingstabs.keysApiProvidersOpenaiAnthropic") },
   { id: "phone", label: t("settingstabs.phone"), icon: "smartphone", words: t("settingstabs.tailscalePairDevicesIphone") },
   { id: "channels", label: t("settingstabs.channels"), icon: "message", words: t("settingstabs.imessageTelegramWhatsappMessaging") },
@@ -66,7 +65,6 @@ export const SETTINGS_GROUPS = [
     title: t("settingstabs.connections"),
     rows: [
       { tab: "connectors", line: t("settingstabs.theAppsAndServicesDot") },
-      { tab: "skills", line: t("settingstabs.whatDotKnowsHowTo") },
       { tab: "keys", line: t("settingstabs.theKeysOfTheAi") },
       { tab: "channels", line: t("settingstabs.imessageAndTheOtherWays") },
       { tab: "hooks", line: t("settingstabs.signedCallsFromServicesThat") },

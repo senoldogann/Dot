@@ -34,7 +34,7 @@ import { aboutToggle, chatLoading, errorPanel, field, loadingPanel, pageHead, se
 import { APPROVAL_OPTIONS, heldChoice, KEPT_GOAL_MODE } from "../runmodes.js";
 import { messageKeys } from "../sending.js";
 import { setStageGlass, setStageTitle, setStageTools } from "../stage.js";
-import { skillRow } from "./skills.js";
+import { skillRow } from "../skillrow.js";
 import { getSnapshot, loadModels, onChange, onLifecycle, onLiveRead } from "../state.js";
 import { teamForm } from "../teamform.js";
 import { attempt, formDialog, toast } from "../ui.js";

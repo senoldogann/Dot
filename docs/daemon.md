@@ -608,7 +608,7 @@ open to the agent's later runs in it (the runs' picks events say which; a server
 before, a pick for an agent whose tools named no MCP tool was refused as if the server were not connected. A run that
 goes on from another (Resume, or an answer that came after its run ended) starts without the picks: the first message,
 with their lines and skills, stays in the chat, and with grouped tools `use_tools` turns a picked server's group on.
-**Save from a chat**, on the Skills page (`POST /api/runs/{id}/skill`), has the main model write the skill of a chat's
+The API `POST /api/runs/{id}/skill` has the main model write the skill of a chat's
 last run as a learned skill; it is refused for a run that did not end done or took no acting
 step, a delegated run, an eval's, one of OpenCode's agent, a chat-mode run and a run that changed Dot itself (item
 585; the main model is not asked whether the steps will recur: you chose). The box of a run held it as **Save
@@ -836,7 +836,7 @@ is not a check that the work holds. Under the recap stand the run's sources and 
 only when it has a row (item 539): **Sources** (the pages it fetched and the searches it made, a page opening in a new
 tab; a fetch that failed is not a page it read), **Changed files** (the files the chat wrote with their added and
 removed lines, each opening the Changes section where the diff is), **Skills & connected apps** (the skills and MCP servers
-the run used, with how many times it used each, opening Settings › Skills or Settings › Connectors; a skill is the `skill` tool's name, a server the one
+the run used, with how many times it used each, with connected apps opening Settings › Connectors; a skill is the `skill` tool's name, a server the one
 in `mcp__server__tool`; the section stays out of sight until the run uses one, item 546) and **Memory updated** (the
 notes it saved, corrected or forgot, each opening its note in Settings › Memory). These sections are the chat's,
 from its start (item 650): a new message opens a new run, whose page shows what the chat's earlier turns used, read and
@@ -1094,7 +1094,7 @@ behind a filter; see [Models and providers](models.md#models-and-providers)), **
 search; see [Runs](runs.md)), **Browser** (which Chrome Dot browses with
 and what Chrome has to allow first; see [Browser
 use](browser-and-computer-use.md#browser-use)), **Vault** (the logins, cards and contact details you give Dot; below),
-**Rules**, **Memory**, **Skills**, **Phone** (the addresses a phone reaches Dot at and a sign-in code for its home-screen app; see
+**Rules**, **Memory**, **Phone** (the addresses a phone reaches Dot at and a sign-in code for its home-screen app; see
 [Dot on the phone](phone.md#dot-on-the-phone)) and
 **System** (item 564: three tiles say how Dot, the permissions and the health checks stand; its "What it works with"
 lists **Phone notifications**: watching while the daemon's watches of web push and Apple push run, down when one of
@@ -1114,7 +1114,7 @@ first match; it reads each page's name, its line and its words), then the settin
 sheet), and at its foot **Back to chats**, to the chat last open (item 852). Every page that configures Dot is a row:
 **Access** (item 2623, [what Dot can reach](phone.md#access-what-dot-can-reach-items-2622-and-2623)), **General**,
 **Appearance** and **Snapshots**; under **Agents**
-Bots, Web search and **Scheduled tasks** (item 1337: what was the Schedules page); under **Connections** Connectors, Skills, AI services, Channels and Hooks; under
+Bots, Web search and **Scheduled tasks** (item 1337: what was the Schedules page); under **Connections** Connectors, AI services, Channels and Hooks; under
 **Maintenance** System, Problems, Diagnostics and Speed; under **About** Open source licences. The pages Access holds
 (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649: one place per job) have no row of their own: Access's rows
 open them, the search shows each as a row under Access while it matches, and on one of them Access is the marked row and
@@ -1131,7 +1131,7 @@ of its own (item 330, under [Dot on the phone](phone.md#dot-on-the-phone)); a co
 under it at the full width, and the bar names the page alone. The addresses are `#/settings/<page>` (`#/settings/keys`
 opens AI services); the pages that were top-level ones are rows of it now, and their old addresses lead to them with what they
 carry: Memory, Rules and System (`#/memory`, `#/rules`, `#/system`), the page that was called Customize (`#/customize/plugins`, `/skills`,
-`/connectors`, and a plugin's or a service's page under them) and `#/connect` to Plugins, Skills and Connectors,
+`/connectors`, and a plugin's or a service's page under them) to Plugins and Connectors (the Skills addresses to Plugins), `#/connect` to Connectors,
 `#/agents` (not an agent's own page, `#/agents/<id>`, which is its conversation) to Agents, `#/diagnostics` and `#/licences` to Diagnostics and Open source licences, and `#/schedules` to Scheduled
 tasks. **Snapshots** (item 405) is the window captured into
 the box by both Command keys pressed together: see below.
