@@ -99,6 +99,12 @@ def _fits(seen: dict[str, Any], where: str, lines: int, floating: bool = False) 
         assert seen["button"]["height"] >= 43.99, where
 
 
+async def _set_phone_offline(context: BrowserContext, page: Page, *, offline: bool) -> None:
+    """Switch the context transport once this fresh page has a target, then wait for its link state."""
+    await context.set_offline(offline)
+    await page.wait_for_function("(online) => navigator.onLine === online", arg=not offline)
+
+
 async def test_the_line_says_how_the_link_stands_and_covers_nothing(login_env: dict[str, str], tmp_path: Path) -> None:
     async with scene(login_env, "work") as working, async_playwright() as playwright:
         chromium: Browser = await playwright.chromium.launch(
@@ -121,13 +127,25 @@ async def test_the_line_says_how_the_link_stands_and_covers_nothing(login_env: d
                     await page.close()
 
                     # No link: the chat is drawn from the copy, and the line says so and how old it is.
-                    await context.set_offline(True)
                     offline: Page = await context.new_page()
+                    await _set_phone_offline(context, offline, offline=True)
                     await offline.goto(f"{working.address}/#/runs/{working.run.id}")
+                    assert not await offline.evaluate("navigator.onLine"), where
                     line = offline.locator(".link-line:not([hidden])")
-                    await expect(line).to_contain_text(
-                        "Offline: showing saved chats, last updated 3 min ago", timeout=20_000
-                    )
+                    try:
+                        await expect(line).to_contain_text(
+                            "Offline: showing saved chats, last updated 3 min ago", timeout=20_000
+                        )
+                    except AssertionError as error:
+                        facts = await offline.evaluate(
+                            """() => ({
+                              online: navigator.onLine,
+                              touch: matchMedia("(hover: none) and (pointer: coarse)").matches,
+                              controlled: navigator.serviceWorker.controller !== null,
+                            })"""
+                        )
+                        error.add_note(f"Offline test inputs: {facts!r}")
+                        raise
                     await offline.wait_for_timeout(600)
                     seen: dict[str, Any] = await offline.evaluate(_MEASURE)
                     _fits(seen, f"copy {where}", lines)
@@ -158,7 +176,7 @@ async def test_the_line_says_how_the_link_stands_and_covers_nothing(login_env: d
                     )
 
                     # The link is back: the line goes and the message was sent.
-                    await context.set_offline(False)
+                    await _set_phone_offline(context, offline, offline=False)
                     await expect(offline.locator(".link-line:not([hidden])")).to_have_count(0, timeout=30_000)
                     await expect(offline.locator(".outbox-row")).to_have_count(0, timeout=30_000)
                     await context.close()

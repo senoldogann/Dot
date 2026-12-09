@@ -22,8 +22,8 @@ import pytest_asyncio
 from playwright.async_api import Page
 
 from dotagent.browser import session as browser_session
-from dotagent.browser.driver import StepResult
-from dotagent.browser.pages import Tab
+from dotagent.browser.driver import Pulse, StepResult
+from dotagent.browser.pages import Tab, ThreadTabs
 from dotagent.browser.safety import refuse_secret_field
 from dotagent.browser.session import BrowserSession, _Sights, no_runs_at_work
 from dotagent.browser.types import ActOutcome, PageView, SecretField, SecretFieldCheck, Step, StepReport
@@ -67,7 +67,9 @@ Bounce</label>
 <button aria-label="Post">Post</button>
 <button aria-label="Quiet" onclick="this.dataset.pressed = 1; return false">Quiet</button>
 <button aria-label="Checked"
-  onclick="this.dataset.pressed = 1; setTimeout(() => send('/submit'), 200); return false">Checked</button></form>
+  onclick="this.dataset.pressed = 1;
+    window.addEventListener('order-checked', () => send('/submit'), {{ once: true }});
+    return false">Checked</button></form>
 <button type="button" aria-label="Pulse">Pulse</button>
 <button type="button" aria-label="Poll">Poll</button>
 <form action="/slow" method="post" target="_blank"><input type="hidden" name="name" value="Elsa">
@@ -636,15 +638,43 @@ async def test_what_was_sent_and_is_not_answered_stops_the_batch_and_is_not_sent
 
 
 async def test_a_form_its_script_sends_a_moment_later_is_not_said_to_have_sent_nothing(
-    browser: BrowserSession, site: _Site
+    browser: BrowserSession, site: _Site, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The independent reader of item 1158: a form whose script checks it first changes the page at once and sends
-    later, and a line that said it sent nothing would have been read as a press to make again. The step waits as
-    long as a page that did not change is watched, and names what went out."""
+    """A form changes the page first, then its check finishes and sends the order during the step's watch."""
+    looked = asyncio.get_running_loop().create_future()
+    effect = browser._effect
+
+    async def saw_press(
+        thread: ThreadTabs,
+        tab: Tab,
+        before: browser_session._Watch,
+        pulse: Pulse,
+        requests: int,
+        ref: str | None,
+        at_point: bool,
+        busy: bool,
+    ) -> browser_session._Effect:
+        observed = await effect(thread, tab, before, pulse, requests, ref, at_point, busy)
+        looked.set_result(tab.page)
+        return observed
+
+    async def finish_check() -> None:
+        # A browser timer can fire after the whole bounded watch on a loaded runner. Release the real site
+        # validation only after Dot's first look at the changed page, without advancing the observation clock.
+        async with asyncio.timeout(5):
+            page: Page = await looked
+            await page.evaluate("() => window.dispatchEvent(new Event('order-checked'))")
+
+    monkeypatch.setattr(browser, "_effect", saw_press)
     view: PageView = await browser.open_url("checked", f"{_address(site)}/", True)
-    outcome: ActOutcome = await browser.act(
-        "checked", [Step(action="click", ref=_ref(view, "Checked", "button"))], False, refuse_secret_field, True
-    )
+    async with asyncio.TaskGroup() as work:
+        work.create_task(finish_check())
+        pressed = work.create_task(
+            browser.act(
+                "checked", [Step(action="click", ref=_ref(view, "Checked", "button"))], False, refuse_secret_field, True
+            )
+        )
+    outcome: ActOutcome = pressed.result()
     assert outcome.steps[0].detail == f"its page sent POST {_address(site)}/submit → 200"
     assert len(site.orders) == 1
 
