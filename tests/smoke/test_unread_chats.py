@@ -273,10 +273,13 @@ async def test_the_unread_count_beside_the_way_back_lists_the_unread_chats_and_a
 ) -> None:
     manager, address = served
     host, port = "127.0.0.1", int(address.rpartition(":")[2])
+    # The module also leaves examples unread. This scenario starts with only its three chats to count.
+    for previous in await runtime.store.list_thread_summaries(_RUNS):
+        await runtime.store.see_thread(previous.id, True)
     boxes_run: RunRecord = await _ended(manager, "Pack the boxes.", None)
     await _ended(manager, "Tape the lids.", None)
     # Two unread besides the one opened: one alone opens in place (item 2756), and the tap is to open the list.
-    await _ended(manager, "Seal the crates.", None)
+    crates: RunRecord = await _ended(manager, "Seal the crates.", None)
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
         try:
@@ -291,9 +294,9 @@ async def test_the_unread_count_beside_the_way_back_lists_the_unread_chats_and_a
             await page.evaluate(f"location.hash = '#/runs/{boxes_run.id}'")
             await expect(page.locator("main")).to_have_attribute("data-layout", "run")
 
-            # Opened, the first chat is read, and the second stays unread: a number beside the way back says so.
+            # Opened, the first chat is read, and the two others stay unread.
             count: Locator = page.locator(".side-opener-count")
-            await expect(count).to_have_text(re.compile(r"^[1-9]\d*$"))
+            await expect(count).to_have_text("2")
             await expect(count).to_have_attribute("aria-label", re.compile(r"^[1-9]\d* unread chats: show them$"))
             await page.screenshot(path=str(tmp_path / "unread-count-390.png"), animations="disabled")
 
@@ -304,6 +307,20 @@ async def test_the_unread_count_beside_the_way_back_lists_the_unread_chats_and_a
             tape: Locator = _row(page, "Tape the lids.")
             await expect(tape).to_have_count(1)
             await expect(_row(page, "Pack the boxes.")).to_have_count(0)
+
+            # The longer selected label wraps with the other filters, without losing a finger's target at 320 or 390.
+            filters = page.get_by_role("group", name="Chat filters")
+            for width in (320, 390):
+                await page.set_viewport_size({"width": width, "height": 800})
+                await expect(filters).to_be_in_viewport()
+                assert await filters.evaluate(
+                    """bar => bar.scrollWidth <= bar.clientWidth &&
+                      [...bar.querySelectorAll('button')].every(button => {
+                        const {width, height} = button.getBoundingClientRect();
+                        return width >= 32 && height >= 32;
+                      })"""
+                ), width
+
             # Its work ended and the owner has not read it: the dot says so, and no word beside it (item 2872).
             await expect(tape.locator(".side-done")).to_have_count(0)
             await expect(tape.locator(".side-unread")).to_have_count(1)
@@ -313,6 +330,13 @@ async def test_the_unread_count_beside_the_way_back_lists_the_unread_chats_and_a
             await chip.click()
             await expect(chip).to_have_attribute("aria-pressed", "false")
             await expect(_row(page, "Pack the boxes.")).to_have_count(1)
+
+            # Opening and reading Tape leaves only Crates unread; the explicit Back-bar shortcut still jumps to it.
+            await tape.locator("a.side-run").click()
+            await expect(count).to_be_visible()
+            await expect(count).to_have_text("1")
+            await count.click()
+            await expect(page).to_have_url(re.compile(f"#/runs/{crates.id}$"))
             assert errors == []
         finally:
             await browser.close()

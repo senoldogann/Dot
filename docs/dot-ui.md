@@ -111,8 +111,8 @@ If the chat is still loading when the opening screen lifts, the sidebar stays wh
   "Unread chats (N) · Show all" and brings every chat back; what waits for the owner stays in sight. A chat unread
   because its work ended says **Done** in the accent before its last words, beside a dot of 10 px, so that it is not missed.
   A chat one of whose tasks (lanes, which no list holds) ended unseen wears the dot too, its Tasks mark that task, and
-  opening the task clears both (item 2756). With exactly one unread chat the chip, and the stage bar's number, open it
-  instead of narrowing the list (item 2756).
+  opening the task clears both (item 2756). The chip always filters; when only one chat is unread, the separate number
+  beside Back opens it directly.
 - **The stage bar** (`shell.js`, `stage.js`, `shell.css`): 52 px, sticky, a hairline under it only once the page has scrolled
   under it (`layout.js`, `data-scrolled`). At the left the sidebar's button (a phone's Back or menu: the edge swipe and the
   rules of Back are those of items 338, 1079 and 1321) and, while the list is closed and a chat is unread, the number of

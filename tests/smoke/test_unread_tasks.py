@@ -169,10 +169,17 @@ async def test_an_unread_task_marks_its_chat_until_it_is_opened(
             await expect(row).to_have_count(1)
             await page.screenshot(path=str(tmp_path / "unread-task-row.png"), animations="disabled")
 
-            # One chat unread: the chip opens it, not a list of one.
+            # With exactly one unread chat, the chip still filters. Only activating that row opens the chat.
+            opening_url = page.url
             await chip.click()
             link: Locator = row.locator("a.side-run")
+            await expect(chip).to_have_attribute("aria-pressed", "true")
+            await expect(link).to_have_attribute("href", f"#/runs/{garden.id}")
+            await expect(page).to_have_url(opening_url)
+            await link.click()
+            await expect(page).to_have_url(re.compile(f"#/runs/{garden.id}$"))
             await expect(link).to_have_attribute("aria-current", "page")
+            await all_chats.click()
             await expect(chip).to_have_attribute("aria-pressed", "false")
             # Its Tasks mark the task that ended unseen.
             task: Locator = page.locator(f".chat-tasks .task-row[data-thread='{lane.id}']")

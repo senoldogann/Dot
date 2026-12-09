@@ -1263,8 +1263,7 @@ a.stage-name-link {
   background: var(--accent);
 }
 
-/* The chip under the search that narrows the list to the unread chats (item 2731), and the count beside the way back that
-   opens the list so narrowed. */
+/* Chat filters under the search. They wrap on narrow phones; the count beside Back is a separate shortcut. */
 .side-unread-bar {
   display: flex;
   flex-wrap: wrap;
@@ -1295,8 +1294,15 @@ a.stage-name-link {
   cursor: pointer;
 }
 
-.side-filter-chip {
+.side-filter-chip,
+.side-unread-chip {
   min-width: 32px;
+  max-width: 100%;
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.side-filter-chip {
   padding: 0 var(--space-2);
   background: transparent;
   color: var(--text);
