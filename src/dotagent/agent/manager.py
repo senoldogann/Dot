@@ -1681,6 +1681,7 @@ class RunManager:
                 "run_queued",
                 {
                     "goal": goal,
+                    "thread_id": run.thread_id,
                     "mode": "chat",
                     "model": model,
                     "effort": runtime.config.models.effort,
@@ -1746,6 +1747,7 @@ class RunManager:
                 "run_queued",
                 {
                     "goal": words,
+                    "thread_id": run.thread_id,
                     "mode": "chat",
                     "model": model,
                     "effort": runtime.config.models.effort,
@@ -1761,7 +1763,9 @@ class RunManager:
             )
             if not await runtime.store.set_run_status(run.id, "running"):
                 raise RunAlreadyEnded("the run ended before it started", {"run_id": run.id})
-            await runtime.bus.emit(run.id, "run_started", {"model": model, "parent_run_id": None}, True)
+            await runtime.bus.emit(
+                run.id, "run_started", {"model": model, "parent_run_id": None, "thread_id": run.thread_id}, True
+            )
             opened = True
         finally:
             if not opened:
@@ -5786,6 +5790,7 @@ class RunManager:
                 "run_queued",
                 {
                     "goal": goal,
+                    "thread_id": run.thread_id,
                     "mode": mode,
                     **({} if opening.mode_audit is None else opening.mode_audit.event_data()),
                     "model": model_ref,
@@ -6160,7 +6165,10 @@ class RunManager:
                     # Ended while it was queued: it does none of its work, and the end it has stands (item 1045).
                     raise RunAlreadyEnded("the run ended before it started", {"run_id": run.id})
                 await runtime.bus.emit(
-                    run.id, "run_started", {"model": run.model, "parent_run_id": run.parent_run_id}, True
+                    run.id,
+                    "run_started",
+                    {"model": run.model, "parent_run_id": run.parent_run_id, "thread_id": run.thread_id},
+                    True,
                 )
                 # What the owner's request owes, and what the run it goes on from did not deliver (item 2581), before
                 # any harness takes its first step: each reads it at its end.
