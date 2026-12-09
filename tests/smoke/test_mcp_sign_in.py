@@ -880,7 +880,7 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
             await expect(page.locator(".plugin-tile[data-plugin='deepwiki'] .chip")).to_have_text("Open to all")
             # Added by its address, from the dialog of Add server (item 615): it asks for a sign-in, which happens on
             # the page that opens, and comes back here.
-            await page.locator(".plugin-own").get_by_role("button", name="Add connected app").click()
+            await page.locator(".customize-hero").get_by_role("button", name="Add connected app").click()
             adding: Locator = page.get_by_role("dialog", name="Add your own connected app")
             await adding.get_by_label("Name of the connected app").fill("signed")
             await adding.get_by_label("Address or command").fill(f"{world.signed}/mcp")
@@ -890,7 +890,7 @@ async def test_plugins_lists_adds_signs_in_to_and_removes_mcp_servers(
             await expect(signed.locator(".badge:not([data-experimental])")).to_have_text("Waiting for your sign-in")
             # The page asks every 2 s how the server stands; a dialog opened meanwhile keeps its field, its focus and
             # its words (review A3: each asking drew the page anew and took the focus from a field in it).
-            await page.locator(".plugin-own").get_by_role("button", name="Add connected app").click()
+            await page.locator(".customize-hero").get_by_role("button", name="Add connected app").click()
             typing: Locator = adding.get_by_label("Name of the connected app")
             await typing.fill("typing")
             await page.wait_for_timeout(2600)
