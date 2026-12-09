@@ -946,7 +946,9 @@ foreground. Allow notifications in iOS Settings › Notifications › Dot Next. 
 controls which task alerts the Mac sends to this phone. A task that ends waiting on you or blocked uses
 **Dot needs you**, and a regular success or failure uses **Done, failed or blocked**. An alert naming the current chat's
 latest run shows only its badge while that chat is open. A bot profile's Notifications switch controls counts on the
-phone's home.
+phone's home. When Dot checks for useful work on its own and finds nothing to add to its list, the check
+still appears in its chat but doesn't send a Done notification on the web or the phone. Checks you
+steer, checks that ask a helper for work, new work, questions and failures keep their usual notifications.
 
 If the daemon logs `400 DeviceTokenNotForTopic`, check that `[apns].topic` is `dev.dotagent.phone.next`. APNs refused
 the push for that topic, so Dot drops the rejected token. Open Dot Next after correcting the topic so it can register
@@ -1462,7 +1464,8 @@ revision, deleted}`, id 0) says the chat's revision moved: read the view again. 
 Cursors are per run because event ids are one order for all runs but not told in that order: a run of a `dotx` command
 reaches the daemon half a second late, and two runs stored at once may be told the other way round. A stream that falls
 behind, and a stream opened again from the cursors, read each run a little behind its cursor (64 ids), so an event may
-come again: keep one per id. Nothing stored is lost.
+come again: keep one per id. Traffic in unrelated chats does not fill this stream’s queue (item 2987). The private
+snapshots a run needs to resume are kept in the store, not sent to clients.
 
 **`GET /api/threads/stream`** is the list's: the kinds of `/api/stream` (a run queued, started or ended, an approval
 asked or decided, a queue changed...) and `thread_changed` of every chat, a deleted one with `deleted: true`; never a

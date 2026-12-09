@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
+import pywebpush
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
@@ -31,6 +32,7 @@ from dotagent.notify.apns import (
     APPROVAL_CATEGORY,
     ATTRIBUTES_TYPE,
     DISMISS_AFTER_S,
+    DOT_NEXT_TOPIC,
     FLEET_ID,
     START_TITLE,
     ApnsError,
@@ -46,6 +48,7 @@ from dotagent.notify.apns import (
     live_start_payload,
     live_update_payload,
     load_key,
+    localized_alert_payload,
     provider_token,
     short_title,
 )
@@ -66,13 +69,14 @@ from dotagent.notify.live_now import LiveNow, tool_now
 from dotagent.notify.live_start import keep_live_start_token, live_start_token_of
 from dotagent.notify.owner import OWNER_TOLD_EVENT
 from dotagent.notify.private_preview import PreviewKeys
+from dotagent.notify.push import push_event, read_or_create_keys
 from dotagent.notify.settings import PushSettings, keep_push_settings
-from dotagent.proactive import UNWATCHED_SOURCES
+from dotagent.proactive import INITIATIVE_LOOK_GOAL, INITIATIVE_SOURCE, UNWATCHED_SOURCES
 from dotagent.runtime import _guarded_files
 from dotagent.scheduler import SCHEDULE_MISSED_EVENT, SCHEDULE_RUN_ENDED_EVENT, SCHEDULE_STOPPED_EVENT
 from dotagent.scheduler.notices import tells
 from dotagent.store.db import Store
-from dotagent.store.models import DraftRecord, EventRecord, RunRecord
+from dotagent.store.models import DraftRecord, EventRecord, RunMode, RunRecord, RunStatus
 
 _NOW: float = 1_700_000_000.0
 _DEVICE: str = "ab" * 32
@@ -1198,5 +1202,110 @@ async def test_dotnext_sends_the_generic_task_alert_when_its_preview_receipt_rea
             ]
             * 2
         )
+    finally:
+        await store.close()
+
+
+@pytest.mark.parametrize(
+    ("case", "title"),
+    [
+        ("empty", None),
+        ("withdrawn", None),
+        ("new_work", "A task is done"),
+        ("not_this_run", None),
+        ("owner_work", "A task is done"),
+        ("direct_request", "A task is done"),
+        ("other_research", "A task is done"),
+        ("uncertain", "A task is done"),
+        ("helper_result", "A task is done"),
+        ("helper_pending", "A task is done"),
+        ("helper_deleted", "A task is done"),
+        ("owner_steered", "A task is done"),
+        ("needs_owner", "Dot is waiting for you"),
+        ("marked_failure", "A task failed"),
+        ("blocked", "A task is blocked"),
+    ],
+)
+async def test_only_a_routine_look_without_new_work_ends_without_telling_the_owner(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: str, title: str | None
+) -> None:
+    web_alerts: list[JsonObject] = []
+
+    def webpush(subscription_info: dict[str, str], data: str, **signing: object) -> None:
+        web_alerts.append(json.loads(data))
+
+    monkeypatch.setattr(pywebpush, "webpush", webpush)
+    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        keys = read_or_create_keys(tmp_path / "test-vapid.pem")
+        auth: str = base64.urlsafe_b64encode(b"0123456789abcdef").decode("ascii")
+        await store.add_push_subscription("https://push.example/phone", keys.public_key, auth)
+        apple = _Apple({})
+        config = _CONFIG.model_copy(update={"topic": DOT_NEXT_TOPIC})
+        watch = ApnsWatch(store, ApnsSender(config, ec.generate_private_key(ec.SECP256R1()), apple))
+        await store.set_apns_device("p1", _DEVICE, "", "sandbox", _NOW)
+
+        source: str = "chat" if case == "direct_request" else INITIATIVE_SOURCE
+        thread = await store.create_thread("Own work", source)
+        mode: RunMode = "task" if case == "owner_work" else "research"
+        goal: str = "Find the owner's missing document" if case == "other_research" else INITIATIVE_LOOK_GOAL
+        run = await store.create_run(
+            thread.id, goal, mode, "scripted", None, source, None, "standard", None, "ask", False, None, None
+        )
+        if case == "owner_steered":
+            await store.add_event(run.id, "steer", {"text": "Find the missing receipt for me.", "files": []})
+        child = (
+            await _run(store, "delegate", run.id)
+            if case in {"helper_result", "helper_pending", "helper_deleted"}
+            else None
+        )
+        if case in {"new_work", "withdrawn", "not_this_run", "uncertain", "helper_result", "helper_deleted"}:
+            source_run = await _run(store, "chat", None) if case == "not_this_run" else child or run
+            source_id: str | None = None if case == "uncertain" else source_run.id
+            todo = await store.add_todo("File receipts", "file receipts", "The owner asked", "run", source_id, False)
+            if case == "withdrawn":
+                await store.set_todo(todo.id, "open", "dropped", 0, None, "Taken back: already filed")
+        if case in {"helper_result", "helper_deleted"}:
+            assert child is not None
+            assert await store.finish_run(child.id, "done", "Found new work.")
+            if case == "helper_deleted":
+                assert await store.delete_threads([child.thread_id]) == [child.thread_id]
+                assert (await store.get_todo(todo.id)).source_run_id == child.id
+
+        if case == "needs_owner":
+            ask = _event(run.id, QUESTION_LEFT_EVENT, {"severity": "question"})
+            assert (await push_event(store, keys, ask, ["push.example"])).sent == 1
+            await watch.on_event(ask, _NOW)
+            assert web_alerts[0]["title"] == "Dot has a question"
+            assert len(apple.posted) == 1
+            assert apple.posted[0][2]["route"] == f"#/runs/{run.id}"
+            web_alerts.clear()
+            apple.posted.clear()
+
+        status: RunStatus = "failed" if case == "marked_failure" else "done"
+        # Deliberately identical prose, including when there IS new work. The stored facts, not prose, decide.
+        result: str = "No useful follow-up found."
+        data: JsonObject = {"status": status, "result": result}
+        if case == "needs_owner":
+            data.update({"waiting": True, "goal_blocked": True, "needs": "What date?"})
+        if case == "blocked":
+            data["goal_blocked"] = True
+        if case == "direct_request":
+            data["quiet_background_look"] = True  # only the store may set this classification
+        ended = await store.end_run(run.id, status, result, data)
+        assert ended is not None
+        assert ended == await store.last_event(run.id, "run_finished")
+        assert ended.data.get("quiet_background_look") is (True if title is None else None)
+        kept = await store.get_run(run.id)
+        assert (kept.status, kept.result) == (status, result)
+
+        await watch.on_event(ended, _NOW + 1)
+        totals = await push_event(store, keys, ended, ["push.example"])
+        if title is None:
+            assert web_alerts == [] and apple.posted == [] and totals.sent == 0
+        else:
+            assert totals.sent == 1 and len(web_alerts) == len(apple.posted) == 1
+            assert web_alerts[0]["title"] == title
+            assert apple.posted[0][2] == localized_alert_payload(title, f"#/runs/{run.id}")
     finally:
         await store.close()

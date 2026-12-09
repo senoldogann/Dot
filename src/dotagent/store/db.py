@@ -47,6 +47,7 @@ from dotagent.notify.tells import (
     TellSent,
 )
 from dotagent.policy.types import ApprovalMode, PaceClass
+from dotagent.proactive import INITIATIVE_LOOK_GOAL, INITIATIVE_SOURCE
 from dotagent.store.backup import PARTIAL_DIR, Backup, list_backups, make_backup
 from dotagent.store.branching import KEY_PREFIX, ORIGIN_PREFIX, branch
 from dotagent.store.costs import uses_by_day, uses_of_runs, uses_of_schedules
@@ -4355,9 +4356,40 @@ class Store:
             if not await self._set_end(run_id, status, result, now, reason):
                 return None
             await self._score_memory_uses(run_id, status)
-            return await self._insert_event(run_id, now, "run_finished", data)
+            ended: JsonObject = {key: value for key, value in data.items() if key != "quiet_background_look"}
+            needs: object = ended.get("needs")
+            if (
+                status == "done"
+                and reason == "finished"
+                and ended.get("waiting") is not True
+                and ended.get("goal_blocked") is not True
+                and (needs is None or (isinstance(needs, str) and not needs.strip()))
+                and await self._empty_initiative_look(run_id)
+            ):
+                ended["quiet_background_look"] = True
+            return await self._insert_event(run_id, now, "run_finished", ended)
 
         return await self._unit(statements)
+
+    async def _empty_initiative_look(self, run_id: str) -> bool:
+        """Check the routine look's result inside the transaction that keeps its end for all notification routes.
+
+        If anyone steered it or it started a helper (even a detached one), its own list is not the whole result.
+        Otherwise it stays quiet only if it left nothing on the list, ignoring work it took back. An entry made
+        by a run during the look whose source is missing (unlinked or deleted) is also uncertain, not empty.
+        """
+        row = await self._one(
+            "SELECT 1 FROM runs WHERE id = ? AND source = ? AND mode = 'research' AND goal = ?"
+            " AND parent_run_id IS NULL"
+            " AND NOT EXISTS (SELECT 1 FROM runs AS child WHERE child.parent_run_id = runs.id)"
+            " AND NOT EXISTS (SELECT 1 FROM events WHERE run_id = runs.id AND kind = 'steer')"
+            " AND NOT EXISTS ("
+            " SELECT 1 FROM todos WHERE status <> 'dropped' AND (source_run_id = runs.id"
+            " OR (source = ? AND created_at >= runs.created_at"
+            " AND NOT EXISTS (SELECT 1 FROM runs AS origin WHERE origin.id = todos.source_run_id))))",
+            (run_id, INITIATIVE_SOURCE, INITIATIVE_LOOK_GOAL, RUN_SOURCE),
+        )
+        return row is not None
 
     async def _set_end(self, run_id: str, status: RunStatus, result: str, now: float, reason: Ending) -> bool:
         """Write the end of a run that has not ended, including one already marked ``ending``; whether it was written.
