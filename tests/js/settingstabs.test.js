@@ -25,3 +25,13 @@ test("plugin installation searches land on the Connect apps row and preserve the
   assert.equal(tabAt(settingsHref("plugins")), "plugins");
   assert.equal(listedAs("plugins"), "connectors");
 });
+
+test("Devices is a primary Settings row and search reaches the same bookmarked page", () => {
+  const primary = SETTINGS_GROUPS[0].rows;
+  assert.ok(primary.some((row) => row.tab === "phone"), "Devices is listed without searching");
+  const searchable = [...SETTINGS_GROUPS.flatMap((group) => group.rows), ...ACCESS_ROWS];
+  assert.deepEqual(searchable.filter((row) => row.tab === "phone").map((row) => row.tab), ["phone"]);
+  assert.equal(tabOf("phone")?.label, "Devices");
+  assert.equal(settingsHref("phone"), "#/settings/phone");
+  assert.equal(listedAs("phone"), "phone");
+});

@@ -27,12 +27,13 @@ from dotagent.server.links import ui_url
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "settings-nav-test-token"
-# The pages Access holds (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649) have no row until the search
+# The pages Access holds (Rules, Memory, Vault and Browser, item 2649) have no row until the search
 # matches them.
 _ROWS: list[str] = [
     "Access",
     "General",
     "Appearance",
+    "Devices",
     "Snapshots",
     "Bots",
     "Web search",
@@ -255,6 +256,28 @@ async def test_a_phone_finds_a_page_access_holds_and_goes_back_to_access(
     await back.click()
     await expect(page).to_have_url(f"{base}/#/settings/access")
     await page.close()
+
+
+async def test_devices_is_a_top_level_setting_on_wide_and_phone_views(
+    browser: Browser, client: httpx.AsyncClient
+) -> None:
+    for width in (1280, 390):
+        page, base = await _opened(browser, client, width, "general")
+        await page.goto(f"{base}/#/settings")
+        nav = page.get_by_role("navigation", name="Settings")
+        devices = nav.get_by_role("link", name="Devices", exact=width == 1280)
+        await expect(devices).to_have_count(1)
+        await expect(devices).to_be_in_viewport()
+        await devices.click()
+        await expect(page).to_have_url(f"{base}/#/settings/phone")
+        await expect(page.locator("nav.crumbs")).to_have_text("Settings/Devices")
+        if width == 1280:
+            await expect(devices).to_have_attribute("aria-current", "page")
+        else:
+            await page.get_by_role("button", name="Back").click()
+            await expect(page).to_have_url(f"{base}/#/settings")
+            await expect(devices).to_be_visible()
+        await page.close()
 
 
 async def test_a_phone_keeps_its_sidebar_and_its_sheet(browser: Browser, client: httpx.AsyncClient) -> None:

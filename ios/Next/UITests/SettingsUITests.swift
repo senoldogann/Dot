@@ -140,6 +140,18 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(seen.contains { $0.hasPrefix("From other AI apps") }, "the rows were read: \(seen.sorted())")
     }
 
+    func testDevicesOpensStraightFromSettings() {
+        let app: XCUIApplication = launch("settings-home")
+        let devices: XCUIElement = app.buttons["settings.devices"]
+        XCTAssertTrue(devices.waitForExistence(timeout: 10))
+        XCTAssertTrue(devices.isHittable, "Devices is in the first part of Settings")
+        devices.tap()
+        let bar: XCUIElement = app.navigationBars["Devices"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        bar.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+    }
+
     func testSystemShowsHealthChecksAndConfirmsARestart() {
         let app: XCUIApplication = launch("settings-system")
         let checks: XCUIElement = app.buttons["Health checks"].firstMatch

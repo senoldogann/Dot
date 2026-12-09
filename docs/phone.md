@@ -726,7 +726,8 @@ well (below), and what it may have changed looked over (schedules, agents, Setti
 › Devices says so and has no Show code, and Settings › Channels says where to pair a number. The paired phones' file is one of Dot's own files, which a run's commands and file
 tools can neither read nor change in every mode but `yolo` ([Safety](safety.md)).
 
-On the Mac, **Settings › Devices** shows this Mac and the paired phones. A phone that signed in with a code shows
+On the Mac, **Settings › Devices** shows this Mac and the paired phones. It is listed directly in Settings;
+Access still shows the connection's state and links to the same page. A phone that signed in with a code shows
 when it paired and last used Dot; a last-used time does not mean that phone is online. **Remove** asks for confirmation
 and signs it out at once (`DELETE
 /api/phone/phones/{id}`): its key is refused from its next request, the streams it has open end, and it is back at the
@@ -738,12 +739,12 @@ daemon makes a new token, every browser and phone signs in or pairs again (`dotx
 the desktop app reads the new one from the file. `tailscale serve reset` stops presenting Dot on the tailnet, and taking
 the name out of `[server] reach`, then restarting the daemon, stops it answering to that name.
 
-In Dot Next, open **Settings › Access › Devices** to see this iPhone, the Mac's connection and the number of paired
+In Dot Next, open **Settings › Devices** to see this iPhone, the Mac's connection and the number of paired
 phones when the count is available. The list of other phones and revoking their access remain Mac-only.
 **Disconnect this iPhone** asks first, then forgets the pairing on that iPhone; to revoke its key on the server, use
 **Remove** on the Mac. The old web Phone address opens the same Devices page.
 
-In Dot Next, every banner that says the Mac refused the phone's key (the home, Settings, Settings › Access › Devices) has **Pair
+In Dot Next, every banner that says the Mac refused the phone's key (the home, Settings, Settings › Devices) has **Pair
 again**, which forgets the key, the address and the saved chats and opens the pairing screen at once, whether or not the
 Mac answers. A pairing QR code scanned while the key is refused opens the pairing screen with its code, with no question
 first; with a key that works, Dot Next asks before it forgets it (item 2187).
@@ -1303,7 +1304,7 @@ call was on its way (nothing is kept).
 
 Dot Next sends the token it holds at startup and again when ActivityKit changes it. The
 device's registration still carries `start_token: null`. The app sends the `DELETE` when the phone's key is forgotten
-(Settings › Access › Devices › Disconnect this iPhone, or a changed address), with the key it held, and when Live Activities are switched off
+(Settings › Devices › Disconnect this iPhone, or a changed address), with the key it held, and when Live Activities are switched off
 for Dot in the iPhone's settings (switched on again, the token goes again); a `DELETE` that does not get through (no link)
 leaves the token with the daemon until the phone is removed there, which forgets it too. The activity's own token, which
 ActivityKit gives once the activity started, goes as it did (`POST /api/phone/apns/activity`).

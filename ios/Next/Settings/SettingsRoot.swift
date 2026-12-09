@@ -72,7 +72,7 @@ struct SettingsSheet: View {
 
     // MARK: The root list
 
-    /// The one settings sheet of the owner's initials (PLAN §27): the owner and what the work uses, Connect apps, the
+    /// The one settings sheet of the owner's initials (PLAN §27): the owner and what the work uses, Connect apps, Devices, the
     /// bot's own settings, the phone's preferences, the system, and a footnote that the rest is on the Mac.
     private var root: some View {
         SettingsScroll(title: String(localized: "Settings", comment: "Title of the settings tab")) {
@@ -99,6 +99,9 @@ struct SettingsSheet: View {
                         description: String(localized: "Accounts, apps and permissions", comment: "Settings: the line under Connect apps"), accessory: .chevron)
                 }
                 .buttonStyle(RowPressStyle())
+                PageRow(page: .mac, systemImage: "iphone", title: String(localized: "Devices", comment: "Access row: the phones paired with Dot"),
+                        description: String(localized: "Phones paired with Dot", comment: "Access: the line under Devices"), detail: nil)
+                    .accessibilityIdentifier("settings.devices")
             }
             GroupedSection(header: String(localized: "Bot", comment: "Settings section: how Dot and the bots work"), footer: nil) {
                 PageRow(page: .standingOrders, systemImage: "list.bullet.clipboard", title: String(localized: "Standing orders", comment: "Settings row and page: everything Dot does later or when something happens"), description: nil, detail: nil)
@@ -307,7 +310,7 @@ func settingsIndex(developerMode: Bool) -> [(SettingsEntry, SettingsPage)] {
     ].joined(separator: " ")
     var all: [(SettingsEntry, SettingsPage)] = [
         entry(
-            "mac", String(localized: "Devices", comment: "Access row: the phones paired with Dot"), access, "devices phone this mac connection tailscale address key pair diagnose network status proof",
+            "mac", String(localized: "Devices", comment: "Access row: the phones paired with Dot"), "", "devices phone this mac connection tailscale address key pair diagnose network status proof",
             String(localized: "connection tailscale address key pair diagnose network", comment: "Settings search synonyms of This Mac (space separated)"), .mac),
         entry(
             "notifications", String(localized: "Notifications", comment: "Settings row"), "", "push alerts banner needs you done ready",
