@@ -323,7 +323,6 @@ async def test_every_page_on_a_phone_reads_at_a_phones_size_and_takes_a_finger(
             ("schedules", "#/schedules"),
             ("plugins", "#/customize/plugins"),
             ("plugin", "#/customize/plugins/superpowers"),
-            ("skills", "#/customize/skills"),
             ("connectors", "#/customize/connectors"),
             ("connector", "#/customize/connectors/notion"),
             ("settings", "#/settings"),

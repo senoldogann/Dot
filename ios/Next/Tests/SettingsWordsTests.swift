@@ -107,9 +107,9 @@ final class SettingsWordsTests: XCTestCase {
         XCTAssertEqual(ids("licences"), ["licences"])
         XCTAssertEqual(Set(index.map(\.0.id)).count, index.count, "every entry has its own id")
         XCTAssertEqual(ids("passwords").first, "vault", "item 2118")
-        // Item 2651: Skills is found, a page of the stack.
-        XCTAssertEqual(ids("skills").first, "skills")
-        XCTAssertEqual(index.first { $0.0.id == "skills" }?.1, .skills)
+        // The retired page stays out of search, but importing remains discoverable.
+        XCTAssertEqual(ids("skills"), ["skills-elsewhere"])
+        XCTAssertEqual(index.first { $0.0.id == "skills-elsewhere" }?.1, .skillsElsewhere)
     }
 
     func testPluginSearchOpensOneConnectAppsResult() {

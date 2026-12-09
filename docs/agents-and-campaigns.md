@@ -409,7 +409,7 @@ bot's, or which model's, work holds. The page's fold of it is gone (item 1266). 
 A bot keeps its own skills. A skill saved from a bot's run is the bot's own (`agent_id` in `playbook.json`); Dot's
 skills are everyone's. A bot's run is handed Dot's notes and any note that is its own (the note carries its `agent_id`), never another bot's, at its start and through
 `memory_search` alike; it is offered its own learned skills and Dot's, and another bot's only once you mark that skill
-shared (Settings › Skills or the bot's page, `PUT /api/skills/learned/{name}` with `shared`). A skill a run is not
+shared (the bot's web page, `PUT /api/skills/learned/{name}` with `shared`). A skill a run is not
 offered stays out of its reach: the `skill` tool reads only one the run is offered, and asked for another by its name,
 it says that no skill offered to the run is called so and names only those that are. The scores the bot ranks its
 notes by, and the ones its page shows, count its own runs alone. A bot's page lists what it learned ("What it

@@ -47,7 +47,7 @@ const MOVED = new Map([
   ["/memory", "/settings/memory"],
   ["/rules", "/settings/rules"],
   ["/system", "/settings/system"],
-  // Connect apps and Customize are the settings' Connectors, Plugins and Skills (items 316, 317, 542 and 1336).
+  // Connect apps and Customize are the settings' Connectors and Plugins (items 316, 317, 542 and 1336).
   ["/connect", "/settings/connectors"],
   ["/customize", "/settings/plugins"],
   // The agents' list, Diagnostics and the open source licences are pages of the settings too; an agent's own address,
@@ -61,7 +61,8 @@ const MOVED = new Map([
 // The moved pages that carry an id after them: a schedule's editor, a plugin's or a service's own page.
 const MOVED_PATTERNS = [
   { pattern: /^\/(schedules)(\/[A-Za-z0-9_-]+)?$/, to: (found) => `/settings/${found[1]}${found[2] ?? ""}` },
-  { pattern: /^\/customize\/(plugins|skills|connectors)(\/[a-z0-9-]+)?$/, to: (found) => `/settings/${found[1]}${found[2] ?? ""}` },
+  { pattern: /^\/(?:customize|settings)\/skills(?:\/[^/]+)?$/, to: () => "/settings/plugins" },
+  { pattern: /^\/customize\/(plugins|connectors)(\/[a-z0-9-]+)?$/, to: (found) => `/settings/${found[1]}${found[2] ?? ""}` },
 ];
 
 /** Where the old address `path` leads now, or undefined for an address that did not move. */

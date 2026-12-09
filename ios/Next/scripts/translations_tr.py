@@ -202,21 +202,14 @@ TR: dict[str, str] = {
     "Unread chats": "Okunmamış sohbetler",
     "No unread chats": "Okunmamış sohbet yok",
     # Item 2727: Settings › Problems, Dot's book of what goes wrong again and again (it only detects; it no longer repairs).
-    "Settings › Problems": "Ayarlar › Sorunlar",
-    "Earlier": "Önceki",
-    "Look now": "Şimdi bak",
-    "Looks each night at %@": "Her gece saat %@ bakar",
     "Last looked %@": "Son bakış: %@",
-    "Not looked yet": "Henüz bakılmadı",
     "Seen": "Görüldü",
     "Seen %lld times · last %@": "%1$lld kez görüldü · son: %2$@",
     "First seen %@": "İlk görülme: %@",
-    "Dot lists a problem once it has gone wrong %lld times.": "Dot, bir sorunu %lld kez ters gittikten sonra listeler.",
     # Item 2649: the pages Access holds, found by the settings search.
     "browser chrome profile sign in": "tarayıcı chrome profil oturum aç",
     "plugins installed versions revert": "eklentiler yüklü sürümler geri al",
     # Item 2651: Skills found by the settings search.
-    "skills learned versions": "beceriler öğrenilmiş sürümler",
     # Item 2623: Access, what Dot can reach.
     "%@ · %lld to check": "%1$@ · %2$lld kontrol edilecek",
     "%lld accounts": "%lld hesap",
@@ -457,7 +450,6 @@ TR: dict[str, str] = {
     "Up to 300 characters.": "En fazla 300 karakter.",
     "notes remember proposals pin trash restore forget about me": "notlar hatırla öneriler sabitle çöp geri yükle unut hakkımda",
     "From other AI apps": "Diğer yapay zekâ uygulamalarından",
-    "Skills of Claude Code, Codex and other AI apps on your Mac": "Mac'indeki Claude Code, Codex ve diğer yapay zekâ uygulamalarının becerileri",
     "skills other ai apps import": "beceriler diğer yapay zekâ uygulamaları içe aktar",
     "No other AI app on your Mac has a skill Dot does not.": "Mac'indeki başka hiçbir yapay zekâ uygulamasının Dot'ta olmayan bir becerisi yok.",
     "An added skill is copied into Dot's skills and offered to its tasks from their next look.": "Eklenen beceri Dot'un becerilerine kopyalanır ve görevlerine bir sonraki bakışlarından itibaren sunulur.",
@@ -504,7 +496,6 @@ TR: dict[str, str] = {
     "Settings › Speed": "Ayarlar › Hız",
     "Settings › Open source licences": "Ayarlar › Açık kaynak lisansları",
     "Settings › Phone": "Ayarlar › Telefon",
-    "Settings › Skills": "Ayarlar › Beceriler",
     # Items 2205-2207: the safety switches and Dot.app's own settings on the phone.
     "Safety": "Güvenlik",
     "Switch these on here. Switching one off is done on your Mac, so a lost phone cannot loosen them.": "Bunları buradan açabilirsin. Kapatmak yalnızca Mac'inde yapılır; böylece kaybolan bir telefon onları gevşetemez.",
@@ -2292,22 +2283,6 @@ TR.update(
         "Restart now?": "Şimdi yeniden başlatılsın mı?",
         "Dot is back": "Dot yeniden bağlandı",
         "Dot has not confirmed the restart yet. Check your Mac if it stays unreachable.": "Dot yeniden başladığını henüz doğrulamadı. Ulaşılamamaya devam ederse Mac'inizi kontrol edin.",
-        "Overview": "Genel bakış",
-        "Problems": "Sorunlar",
-        "Nothing in line": "Sırada bir şey yok",
-        "Dot has found nothing going wrong again and again.": "Dot tekrar tekrar ters giden bir şey bulmadı.",
-        "Settings › Skills": "Ayarlar › Beceriler",
-        "No learned skills yet": "Henüz öğrenilmiş beceri yok",
-        "Resting": "Dinleniyor",
-        "Versions": "Sürümler",
-        "Version %lld": "Sürüm %lld",
-        "Current": "Geçerli",
-        "Change this skill?": "Beceri değiştirilsin mi?",
-        "The earlier steps become a new version.": "Önceki adımlar yeni bir sürüm olarak kaydedilir.",
-        "Share with all bots": "Tüm botlarla paylaş",
-        "Wake": "Uyandır",
-        "Put to rest": "Dinlendir",
-        "These steps may come from outside content.": "Bu adımlar dışarıdan gelen içerikten alınmış olabilir.",
         "Installed plugins": "Kurulu eklentiler",
         "Settings › Plugins": "Ayarlar › Eklentiler",
         "No installed plugins": "Kurulu eklenti yok",
@@ -2323,7 +2298,6 @@ TR.update(
 
 TR.update(
     {
-        "This permanently deletes the skill and its versions.": "Beceri ve tüm sürümleri kalıcı olarak silinir.",
         "Wait for the current change to finish.": "Değişikliğin tamamlanmasını bekleyin.",
         "Diagnostics": "Tanılama",
         "Advanced": "Gelişmiş",
@@ -2817,7 +2791,6 @@ EN_PLURALS.update(
 EN_PLURALS.update(
     {
         "Seen %lld times · last %@": ("Seen %lld time · last %@", "Seen %lld times · last %@"),
-        "Dot lists a problem once it has gone wrong %lld times.": (
             "Dot lists a problem once it has gone wrong %lld time.",
             "Dot lists a problem once it has gone wrong %lld times.",
         ),

@@ -1,25 +1,20 @@
 import DotEngine
 import SwiftUI
 
-/// Settings › Skills › From other agents (item 2212), the phone's side of the web's Skills › Found elsewhere: the skills
-/// and connected apps of the Mac's other agents (Claude Code, Codex and the like). A skill is added here (Dot copies it
-/// into its own skills folder) or taken back; a connected app is added on the Mac alone, as Dot starts it with its
-/// command outside the sandbox (the daemon refuses a phone's add, item 678), so the phone lists them and takes back one
-/// added. Read once when the page opens and on pull to refresh.
 struct SkillsElsewherePage: View {
     @Environment(AppModel.self) private var model: AppModel
     @State private var state: Loadable<FoundElsewhere> = .loading
     @State private var problem: SettingsFailure?
     @State private var busy: Bool = false
 
-    private let macPlace: String = String(localized: "Settings › Skills", comment: "Where on the Mac: learned skills")
+    private let macPlace: String = "dotx skills list"
 
     var body: some View {
         SettingsScroll(title: String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)")) {
             if let problem { FailureBanner(failure: problem, macPlace: macPlace, retry: nil) }
             LoadedPage(state: state, macPlace: macPlace, retry: { Task { await load() } }) { found in
                 GroupedSection(
-                    header: String(localized: "Skills", comment: "Settings: learned skills"),
+                    header: String(localized: "Skills", comment: "Skills elsewhere: skills section"),
                     footer: found.skills.isEmpty
                         ? String(localized: "No other AI app on your Mac has a skill Dot does not.", comment: "Skills elsewhere: none found")
                         : String(localized: "An added skill is copied into Dot's skills and offered to its tasks from their next look.", comment: "Skills elsewhere: what adding a skill does")

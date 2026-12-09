@@ -38,7 +38,6 @@ _ROWS: list[str] = [
     "Web search",
     "Scheduled tasks",
     "Connect apps",
-    "Skills",
     "AI services",
     "Channels",
     "Hooks",
@@ -202,9 +201,11 @@ async def test_the_sidebar_holds_the_settings_in_groups_of_rows_and_follows_the_
     await page.goto(f"{base}/#/diagnostics")
     await expect(page).to_have_url(f"{base}/#/settings/diagnostics")
     await expect(open_tab.locator(".snav-label")).to_have_text("Diagnostics")
-    await page.goto(f"{base}/#/customize/skills")
-    await expect(page).to_have_url(f"{base}/#/settings/skills")
-    await expect(open_tab.locator(".snav-label")).to_have_text("Skills")
+    await expect(nav.get_by_role("link", name="Skills", exact=True)).to_have_count(0)
+    for old_skills in ("customize/skills", "settings/skills"):
+        await page.goto(f"{base}/#/{old_skills}")
+        await expect(page).to_have_url(f"{base}/#/settings/plugins")
+        await expect(page.locator("nav.crumbs")).to_contain_text("Plugins")
     await page.goto(f"{base}/#/schedules?schedule=abc")
     await expect(page).to_have_url(f"{base}/#/settings/schedules?schedule=abc")
 

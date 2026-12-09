@@ -126,7 +126,6 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 | Rules | `rules.js` | What Dot may do on its own, what it asks first, and what it leaves to the owner. |
 | Settings | `settings.js` | The settings shell: the breadcrumb in the bar, the page of the open tab (the nav is in the sidebar, `settingsnav.js`), and on a phone the sheet of the pages. Every setting with a route is on these pages; the iPhone app Dot Next has each of them too, or shows it read only where the daemon refuses a phone's key (owner's decision 2026-11-29; the table is [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)). |
 | Appearance | `appearance.js` | Colour schemes as miniatures of Dot's window. |
-| Skills | `skills.js` | Saved and built-in skills, their versions and the owner's changes. |
 | Plugins | `plugins.js` | The gallery of plugins Dot can install. |
 | Connectors | `connectors.js` | The services Dot works with and where to connect them. |
 | Memory | `memory.js` | What Dot knows about you (your lines, Dot's, and the notes about you to say are right), notes, and semantic and word search. |

@@ -104,7 +104,7 @@ struct SettingsSheet: View {
                 PageRow(page: .routineAgenda, systemImage: "calendar", title: String(localized: "Next 7 days", comment: "Settings row and page: the coming week's runs of the schedules"), description: nil, detail: nil)
                 PageRow(page: .schedules, systemImage: "clock", title: String(localized: "Scheduled tasks", comment: "Settings row"), description: nil, detail: nil)
                 PageRow(page: .unscheduled, systemImage: "tray", title: String(localized: "Unscheduled", comment: "Settings row and page: what Dot keeps for the owner that no time or event starts"), description: nil, detail: nil)
-                PageRow(page: .skills, systemImage: "book", title: String(localized: "Skills", comment: "Settings: learned skills"), description: nil, detail: nil)
+                PageRow(page: .skillsElsewhere, systemImage: "book", title: String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), description: nil, detail: nil)
                 PageRow(page: .agents, systemImage: "person.2", title: String(localized: "Agents", comment: "Title of the agents list"), description: nil, detail: nil)
                 PageRow(page: .channels, systemImage: "message", title: String(localized: "Channels", comment: "Settings row: the owner's messaging apps as ways to reach Dot"), description: String(localized: "iMessage and progress messages", comment: "Settings: the line under Channels"), detail: nil)
             }
@@ -228,7 +228,6 @@ struct SettingsDestination: View {
         case .key(let name): KeyPage(name: name)
         case .channels: ChannelsPage()
         case .webSearch: WebSearchPage()
-        case .skills: LearnedSkillsPage()
         case .skillsElsewhere: SkillsElsewherePage()
         case .snapshots: SnapshotsPage()
         case .speed: SpeedPage()
@@ -347,9 +346,6 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "web-search", String(localized: "Web search", comment: "Settings row: the engines Dot searches the web with"), "",
             "web search engine google duckduckgo brave tavily exa serper searxng order key",
             String(localized: "web search engine order key", comment: "Settings search synonyms of Web search (space separated)"), .webSearch),
-        entry(
-            "skills", String(localized: "Skills", comment: "Settings: learned skills"), agents, "skills learned versions how to",
-            String(localized: "skills learned versions", comment: "Settings search synonyms of Skills (space separated)"), .skills),
         entry(
             "skills-elsewhere", String(localized: "From other AI apps", comment: "Skills: the skills and connected apps of the Mac's other agents (item 2212)"), agents,
             "skills other agents claude code codex import found elsewhere",

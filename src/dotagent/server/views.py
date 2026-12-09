@@ -2261,7 +2261,7 @@ class McpLeftOut(FrozenModel):
 
 class McpServerView(FrozenModel):
     """One MCP server Dot has, as Settings › Connectors shows it (item 279). ``origin`` is where it is set up: Dot's
-    config, a plugin (``plugin`` names it), another agent of the Mac (Settings › Skills › Found on this Mac), the
+    config, a plugin (``plugin`` names it), another agent of the Mac, the
     Connectors page itself, or Dot (``builtin``, item 583: it comes with Dot, and ``[builtin_mcp]`` switches it, on
     the page too, listed switched off as well). Remove takes out one added on the page or from another agent (item
     497); one of a plugin goes with its plugin, and one of the config is the owner's to take out of it. ``address`` is

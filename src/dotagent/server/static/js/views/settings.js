@@ -53,7 +53,6 @@ const LOADED = {
   schedules: { load: () => import("./schedules.js") },
   connectors: { load: () => import("./connectors.js") },
   plugins: { load: () => import("./plugins.js") },
-  skills: { load: () => import("./skills.js") },
   agents: { load: () => import("./agents.js"), params: ([, id]) => [id] },
   diagnostics: { load: () => import("./diagnostics.js") },
   speed: { load: () => import("./speed.js") },

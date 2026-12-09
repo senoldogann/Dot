@@ -19,18 +19,17 @@ API access for the selected provider or owner permission for the browser workflo
 
 [kiwi-mcp]: https://github.com/alpic-ai/kiwi-mcp-server-public
 
-## Settings › Plugins, Skills and Connectors
+## Settings › Plugins and Connectors
 
-**Plugins**, **Skills** and **Connectors** (items 278, 289, 316, 401, 542, 545 and 1336; before item 1336 the three tabs of
+**Plugins** and **Connectors** (items 278, 289, 316, 401, 542, 545 and 1336; before item 1336 the three tabs of
 a page called **Customize**) are pages of the settings, under **Connections** in their nav: **Plugins**, the gallery of the
-plugins Dot installs ([Settings › Plugins](#settings--plugins)); **Skills**, the skills it reads ([Skills and
-plugins](#skills-and-plugins)); and **Connectors**, the services Dot works with ([Settings ›
+plugins Dot installs ([Settings › Plugins](#settings--plugins)); and **Connectors**, the services Dot works with ([Settings ›
 Connectors](#settings--connectors)), which [Connect apps](#connect-apps) in the sidebar's foot opens. Each opens with the
 same head (items 545, 946 and 1336): a line on what the page holds, then its search with its controls beside it on one row;
-its name is the breadcrumb in the bar. The addresses are `#/settings/plugins`, `#/settings/skills` and
+its name is the breadcrumb in the bar. The addresses are `#/settings/plugins` and
 `#/settings/connectors`, and a plugin's or a service's own page is under them (`#/settings/plugins/<id>`,
 `#/settings/connectors/<id>`). The old addresses lead there: `#/customize` and `#/customize/plugins` to Plugins, `#/connect`
-to Connectors, and a service's page at the address it had before item 542, `#/customize/plugins/<service>`, to
+to Connectors, old Skills bookmarks to Plugins, and a service's page at the address it had before item 542, `#/customize/plugins/<service>`, to
 Connectors too, since the gallery's plugins took that name; but for the four services whose gallery plugin has the same
 name (Cloudflare, Supabase, MongoDB and Hugging Face), where that address opens the plugin's page.
 
@@ -209,7 +208,7 @@ its head, the accounts under it, and the sections as chips (item 545), one showi
 managers (item 493), Code, Design, Data, Research, Communication, Productivity, Business, Support and This Mac (item
 492), each titled with its count. The page opens on the Popular chip (item 1000: every section at once ran to 43,000
 px on a phone), with a line under it that counts the rest; the chip All, another chip, a search (which looks in every
-section, and lists under the services the skills and the installed plugins it finds, each leading to its page, item
+section, and lists under the services the skills and the installed plugins it finds, with links to the plugins, item
 2473) or Connected lists them. Popular stands up as Plugins' New & noteworthy does, four cards a row (two on a
 narrower window); on a phone its cards are rows as the other sections' are, the mark beside the words (item 604), and
 since item 1266 the services stand as one list in one frame, a hairline between the rows, as Grok Bot's apps sheet: a
@@ -525,7 +524,7 @@ record is not read or shown by either.
 The dialog also asks for a name and keeps what you typed if Dot refuses it. On iPhone, **Add an app on your Mac** tells you
 where to finish on your Mac; it does not ask for the address or change what the phone can connect.
 Connected lists, besides the services, every server Dot
-has from its config, a plugin or another agent (Settings › Skills › Found on this Mac), with **Ready** and its tools,
+has from its config, a plugin or another agent, with **Ready** and its tools,
 **Left out** and why, or **Off**.
 
 ## Accounts: Google's and Microsoft's own sign-in
@@ -889,20 +888,7 @@ as a read, with no flag; any other counts as one that may change things (`destru
 
 ## Skills and plugins
 
-**Settings › Skills** (items 317 and 545) lists the skills Dot reads as one list, a row each (item 946), each with its
-icon in the theme's ink on the quiet tile every mark stands on, what it is for on one line and that Dot has it, under
-the head of Skills with Personal and System, **Save from a chat** and **Import from other apps**, with a search and,
-past a section's first six cards, See N more. **Personal** holds yours (Dot's skills folder and the `[skills] dirs`
-folders), those imported from the Mac's other agents (with Remove) and the learned ones (below, with Share and Drop);
-**System** holds those that come with Dot and those of its plugins. **Save from a chat** writes the skill of a chat that
-ended done (`POST /api/runs/{id}/skill`). Under Personal, Found on this Mac and Import from other apps (below). A skill
-Dot could not offer to a task (a `SKILL.md` that does not parse, a name another skill has) is listed under **Left out**
-at the foot of the tab it belongs on (Personal for your folders, System for a plugin's), a closed fold with the skill's
-file and the reason (`GET /api/skills/left-out`, item 1405). The old address `#/settings/skills` leads here.
-
-A skill whose `SKILL.md` gives an `example` has **Try** on its card (Personal and System). Try puts the example in the
-box of a new chat as a draft and opens that chat: nothing is sent, the words are yours to read, change and send, and what
-you had already typed there stays above it (item 2863). A skill with no example, or whose `example` is not text, has no Try.
+Use `dotx skills list` on your Mac to see the skills Dot reads and why a skill was left out.
 
 A skill is a folder of instructions for one kind of work, in the Agent Skills layout: `<name>/SKILL.md` with a YAML
 frontmatter (`name`, `description`, and Dot's own `icon`, the name of one of the interface's icons, item 408: a skill
@@ -942,7 +928,7 @@ heading, else its folder's name) (a Twilio plugin's `twilio-agent-connect` opens
 learned and taught skills still need their frontmatter.
 A skill left out is logged once while its file stays as it is (`skill_skipped`, item 1305), not at every run, with what
 to do (`fix`: correct the SKILL.md as the reason says, or remove its folder or plugin; item 1723); Doctor's
-`skills` row, `dotx skills list` and Settings › Skills (Left out, item 1405) keep saying so, each with the file and the
+`skills` row, `dotx skills list` and `GET /api/skills/left-out` keep saying so, each with the file and the
 reason. To use your own, put `dirs =
 ["~/.claude/skills"]` under `[skills]` in your `config.toml`; Dot reads nothing there until you do. An entry may also be
 one skill folder (`~/.claude/skills/<name>`), to take some skills only: `~/.claude/skills` can hold skills written for
@@ -997,13 +983,12 @@ with why: a file, a skill whose `SKILL.md` Dot cannot use, a skill named as one 
 second copy reached through a link is not counted), a plugin named as one of another marketplace before it, a server
 that names no command or URL to use, whose command does not start with the name of a program (a URL, or a variable set
 before it), whose URL names no host, or whose entry holds values of the wrong kind (told by their keys).
-`dotx skills list` shows them after Dot's own, with `?` for any character a terminal would act on; Settings › Skills
-shows them under "Found on this Mac", read apart from the learned skills; and `GET /api/skills/elsewhere` returns them.
+`dotx skills list` shows them after Dot's own, with `?` for any character a terminal would act on, and `GET /api/skills/elsewhere` returns them.
 Runs do not see them: Dot uses one only once you add it (below), or name its folder in `[skills] dirs` or
 `[plugins] dirs`.
 
-**Adding what is found.** Under Found on this Mac, Add to Dot asks first, then adds a skill or an MCP server to Dot;
-Remove asks, then takes it back (`PUT /api/skills/elsewhere` with `kind`, `agent`, `name` and `added`;
+**Adding what is found.** On iPhone, Settings › **From other AI apps** keeps the controls for adding or taking back a skill.
+The daemon API for skills and servers remains `PUT /api/skills/elsewhere` (`kind`, `agent`, `name` and `added`;
 `dotx skills list` marks what you added). A skill is copied into `<home>/skills/<name>`, without its hidden files and
 with a hidden marker of where it came from, and every run is offered it at once. The copy is what you said yes to: it
 does not follow the agent's later changes (remove it and add it again to take them), and a run outside `yolo` may read
@@ -1014,26 +999,18 @@ nothing it is started with; a run outside `yolo` may read that record but never 
 entry from that agent's file each time it starts and starts the server as the agent does, with its command, arguments
 and environment, or its URL and headers, under the name Dot gives it (lower case, `-` for `_` and spaces); its tools are
 offered and approved as those of an `[[mcp]]` server. An
-entry that changed after you added it is not started, and the page says so until you remove the server and add it again:
+entry that changed after you added it is not started, until you remove the server and add it again:
 a change made in the agent's file, by a run or by anyone else, never starts on your earlier yes. One that is gone from
 its agent's file, or that Dot cannot start as it is written by then, is left out and logged too. What you added that its
-agent no longer has is listed apart, under Added, no longer set up, with Remove; Dot keeps such a skill's copy until you
-remove it. What cannot be added says why instead of offering the button: a skill whose name Dot has already, or that
+agent no longer has is reported separately by the API; Dot keeps such a skill's copy until you
+remove it. The API says why an item cannot be added: a skill whose name Dot has already, or that
 Dot's skills folder holds; a skill folder that holds a link, something that is neither a file nor a folder, or more than
 2000 files or 50 MB; a server of a plugin, which comes with its plugin (name the plugin's folder in `[plugins] dirs`); a
 server whose name does not fit Dot's rule for server names (a lower-case letter, then lower-case letters, digits and
 hyphens, at most 24 characters) or is taken, or that uses a variable its agent fills in: any `${...}` in its command,
 arguments or URL, or one in its environment or headers other than `${NAME}`, which Dot looks up like an API key.
 
-**Importing several at once.** Import from other apps, at the head of Settings › Skills, opens a checklist of what is
-found that Dot can add: the skills by agent, each with its description, ticked at first, then the MCP servers, each
-with its agent and what it starts or reaches, not ticked, as a server starts a program of this Mac; Choose all ticks
-or clears every one, and a line says how many others Dot has already or cannot add (Found on this Mac says why). The
-button is off until what the other agents set up is read and something of it can be added. Import N adds what is
-ticked in one request (`POST /api/skills/elsewhere/import` with `items`, each `kind`, `agent` and `name`, at most 500
-and each once), each as Add to Dot would, from one look at the other agents' files: what is added is said in a toast,
-and what is not, with its reason, in one toast each, as when two agents have a skill of the same name and the first
-is copied. Cancel adds nothing.
+The batch import API remains available at `POST /api/skills/elsewhere/import`.
 
 **Import from Claude Code, OpenClaw or Hermes** (item 2501). `dotx import claude-code`, `dotx import openclaw` or
 `dotx import hermes` reads that app's own files and prints what it would copy into Dot. Nothing is written until
@@ -1109,8 +1086,7 @@ searches the skills and MCP servers found on this Mac that you can add, each tol
 never adds one itself. When the embedding service fails, it says so and lists what the words found. With nothing found,
 it says what to try next. It changes nothing.
 
-**Learned skills.** Dot keeps no skill by itself: one is written at your word. **Save from a chat**, on the Skills
-page (`POST /api/runs/{id}/skill`), has the main model write the skill of a chat's last run, a task run of its own
+**Learned skills.** Dot keeps no skill by itself: one is written at your word. The API `POST /api/runs/{id}/skill` has the main model write the skill of a chat's last run, a task run of its own
 that ended done after at least one acting step (every tool call but the ones that plan, ask, remember, consult, read a
 skill, find help or finish). From the acting steps (each tool call with its arguments and the start of its result;
 failed calls marked, the newest of them when a run took many) the model names the kind of work in a few words, writes
@@ -1145,7 +1121,7 @@ this; a run on the Claude plan or on OpenCode's agent reads a skill when its mod
 A skill whose name starts with `taught-` is one the owner showed Dot once (item 423, Teach a task in the composer):
 they did the task in a tab, the main model wrote its steps from what they did and from their words, and they read
 the draft and saved it or threw it away. It stands behind no run, so its record says `taught` and no failure retires
-it: whether it still fits is the owner's to say, and Save from a chat of a run of its kind writes a `learned-` skill
+it: whether it still fits is the owner's to say, and saving a run of its kind through the API writes a `learned-` skill
 of its own rather than rewriting theirs. One can be said instead of shown (item 893, after a guide to Grok's bots the owner sent: "tell
 your bots to create skills for itself as you give it instructions"): told in a chat how a kind of work is done, a run
 saves it with `skill_save` (in the tool group `skills`): its kind, a sentence of what it is for, the owner's steps in
@@ -1154,8 +1130,7 @@ record `said`; it is the agent's whose run saved it, or Dot's. Told otherwise la
 skill saved so, of its own agent): a new version, the one before kept, its note `revised` with what the owner wrote in
 the run. A run in a chat where any run has read content third parties can author saves none, nor a run in a chat Dot
 opened on its own initiative (a skill is the owner's instruction to every later run), and the secrets Dot holds are
-masked in it. The owner sees it under Settings › Skills with the others they taught, and changes, pins or drops it
-there. Its trust is the owner's words in a chat none of whose runs has read anything others can write (the owner's "go
+masked in it. On the Mac, the owner can list it with `dotx playbooks list`. Its trust is the owner's words in a chat none of whose runs has read anything others can write (the owner's "go
 on" after a page clears a run's taint, not the page's words, which the chat's history keeps). A skill shown in the
 browser trusts the owner's reading of its draft and nothing else: the steps a page put in front
 of them (a link's text, a label, a page's own call of the recorder's binding) are in the draft they approved, so a page
@@ -1172,9 +1147,7 @@ one-time code, an e-mail address or a home path in a skill, but only secrets are
 values Dot holds, the value of a key that names a secret and the keys and tokens of known forms are masked before the
 skill is written, and an e-mail address or a home path the model writes anyway is kept as written (a skill from a clean
 run is offered whole; one from a run that read outside content has such lines withheld, found by the one gate for
-learned texts, [Safety](safety.md#safety)). Settings › Skills lists the learned skills
-under Learned (kind, where, the runs, Retired on a retired one, an agent's with its name and Share)
-with Drop; `dotx playbooks list` shows them with
+learned texts, [Safety](safety.md#safety)). A bot’s web profile still shows the skills it learned, with its existing controls. `dotx playbooks list` shows saved skills with
 the uses and failures an older Dot counted (no run's end counts them since item 2726), `dotx playbooks show NAME` prints one and `dotx playbooks drop NAME` removes one, active or retired. A run is
 offered a skill learned from third-party content, or of unknown origin, with its lines that name an address (a step
 that names a host bare too; the description of a skill may name a site), hold a character that does not print, run a
@@ -1203,31 +1176,27 @@ did. A command, or another step that acts, which the guard flagged for reaching 
 for the same reason; a read, which only looks, does not. What none of these reads is not seen: a command that builds a
 path as it runs, in a way the guard does not flag, and an MCP server that takes a path relative to a folder of its own;
 the sandbox holds the commands outside `yolo`, and in every mode those of a run nobody started (item 2016), and no
-sandbox of Dot's holds an MCP server (see [Safety](safety.md)). Save from a chat refuses a chat-mode run and a run that
+sandbox of Dot's holds an MCP server (see [Safety](safety.md)). The save-from-run API refuses a chat-mode run and a run that
 changed Dot itself, with why.
 
-A rewrite (Save from a chat of a run of the same kind, or a `skill_save` with `replace`) and a restore keep the file they replace, whole, as a version
+A rewrite (saving a run of the same kind through the API, or a `skill_save` with `replace`) and a restore keep the file they replace, whole, as a version
 (`.versions/<n>.md` in the skill's folder, a hidden one, so a run is not told it comes with the skill), write the
 record before the file (a disk that fills between the two leaves the older steps under the newer mark, never new
 steps under a record that says they carry less of outside content than they do), and the record notes how each
 version came to be, the run that made it and whether its steps carry the mark of outside
-content, as that version had it: a restore brings back the mark of the version it puts back. Settings › Skills shows **Versions (N)** on a skill that has more than one:
-a dialog, the newest first, with how each was made, its mark and the steps it changed from the version before it,
-and **Restore**, which asks first and makes the version a new version of its own, so that it too can be taken
-back. `GET /api/skills/learned/{name}/versions`, `POST /api/skills/learned/{name}/restore` (`{"version": 2}`),
-`dotx skills versions NAME` and `dotx skills restore NAME N` do the same. A skill written before the versions has
+content, as that version had it: a restore brings back the mark of the version it puts back. `GET /api/skills/learned/{name}/versions`, `POST /api/skills/learned/{name}/restore` (`{"version": 2}`),
+`dotx skills versions NAME` and `dotx skills restore NAME N` list and restore versions. A skill written before the versions has
 one, with no note of how it came to be, and its first rewrite keeps the file as it was.
 
 A learned or taught skill that no run read for `[agent] skill_rest_days` (60) days rests: no run is offered it (its
-prompt, the `skill` tool, `find_help` and the composer's picks leave it out), the page shows it as **Resting**, last in
-its section, and nothing of it is deleted nor does it retire for that; the read is dated where it happens: when a run
+prompt, the `skill` tool, `find_help` and the composer's picks leave it out), nothing of it is deleted nor does it retire for that; the read is dated where it happens: when a run
 reads the skill with the `skill` tool, or starts with it picked in the composer, the skill's `last_read_at` is written
 then, whatever the run is (a chat, a helper's run, a run that is stopped afterwards) and however it ends, at most once
 an hour for a skill, under the lock of the playbooks, and a date that cannot be written is logged and never fails the
 read. **Wake** (`POST /api/skills/learned/{name}/wake`, `dotx skills wake NAME`) offers it again; **Pin**
 (`PUT /api/skills/learned/{name}/pin`, `dotx skills pin NAME`) keeps it from resting, and a skill can be put to rest by
 hand (`POST /api/skills/learned/{name}/rest`, `dotx skills rest NAME`). Only you delete a skill: **Drop** stays yours,
-on the page and with `dotx playbooks drop`. `dotx playbooks list` says which skills rest, which are pinned and which
+on the bot’s web profile for its skills, or with `dotx playbooks drop`. `dotx playbooks list` says which skills rest, which are pinned and which
 were rewritten.
 
 A run that reads, with the `skill` tool, a learned skill that may carry outside content (its record says so, or is

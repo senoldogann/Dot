@@ -1,4 +1,4 @@
-"""The skills Dot could not offer to a run, as Settings › Skills lists them (item 1405). A skill file that fails to
+"""The skills Dot could not offer to a run, as the API lists them (item 1405). A skill file that fails to
 parse was a line in the log and a row of ``dotx doctor`` only; the page that lists skills now lists these too, with
 the file and the reason the catalog gives."""
 

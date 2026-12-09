@@ -193,9 +193,6 @@
 
         private let storedRule: String = #"{"id":"rule_example","enabled":true,"behavior":"ask","tool_glob":"shell","match_regex":"rm","description":"Ask before deleting a file.","never_decided_by":null}"#
 
-        private func repair(lookedAt: Double?) -> String {
-            #"{"time":"05:30","least_seen":2,"looked_at":\#(lookedAt.map { String($0) } ?? "null"),"problems":[{"id":"p1","kind":"stall","title":"A browser stopped responding","evidence":["Browser did not answer."],"count":2,"first_at":1795800000.0,"last_at":1795990000.0,"open":true,"note":""}]}"#
-        }
         /// The body the request sent: a `URLProtocol` is handed it as a stream.
         private func sentBody() -> Data? {
             if let body: Data = request.httpBody { return body }
@@ -237,8 +234,6 @@
                 return (200, #"{"needs_you":true,"ready":true,"done":false}"#)
             case ("GET", "/api/models"): return (200, models)
             case ("POST", "/api/models/main"): return (200, modelsConfig)
-            case ("GET", "/api/repair"): return (200, repair(lookedAt: nil))
-            case ("POST", "/api/repair/look"): return (200, repair(lookedAt: now))
             case ("GET", "/api/policy/free"): return (200, #"{"free":false}"#)
             case ("GET", "/api/shell/sandbox"): return (200, #"{"sandbox":false}"#)
             case ("PUT", "/api/shell/sandbox"): return (200, #"{"sandbox":true}"#)
@@ -283,10 +278,6 @@
                 )
             case ("GET", "/api/desktop-app"): return (200, #"{"start_at_login":true,"language":"en"}"#)
             case ("PUT", "/api/desktop-app"): return (200, #"{"start_at_login":false,"language":"en"}"#)
-            case ("GET", "/api/skills/learned"):
-                return (200, #"{"items":[{"name":"weekly-review","description":"Read the week's notes","pinned":false,"resting":false,"retired":false,"shared":false,"agent_id":null}]}"#)
-            case ("GET", "/api/skills/learned/weekly-review/versions"):
-                return (200, #"{"items":[{"note":{"n":1,"at":1,"tainted":false},"current":false,"text":{"description":"Read the week's notes","when":"On Friday","steps":["Read notes"]}}]}"#)
             case ("GET", "/api/plugin-gallery"):
                 return (200, #"{"plugins":[{"id":"reports","name":"Reports","does":"Writes reports","state":"updated","revertible":true}],"others":[]}"#)
             case ("GET", "/api/rules"): return (200, "[\(storedRule)]")

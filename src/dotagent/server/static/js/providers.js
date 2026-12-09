@@ -26,10 +26,6 @@ const MARKED = new Set(["anthropic", "openai", "ollama", "opencode_go", "openrou
 // Gemini models the Gemini mark.
 const FILES = { opencode: "opencode_go", claude_code: "anthropic", antigravity: "google" };
 
-// The providers whose models answer only as an agent program of their own, to which a run goes whole (items 283 and
-// 1013, `WHOLE_RUN_AGENTS` in llm/types.py): the program keeps its own window, and none can be a fallback model.
-export const WHOLE_RUN = new Set(["opencode", "claude_code"]);
-
 /**
  * The mark of a provider: the provider's SVG (`static/icons/providers/`) drawn inline in the colour of the text around
  * it (item 959, `inked.js`); `data-provider` names the mark. An unknown provider wears the generic mark.

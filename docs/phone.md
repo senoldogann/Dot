@@ -104,7 +104,7 @@ the night rewrites, read only, and your own lines, added (**Tell Dot something a
 kept as you write them; then **Notes about you** (item 2297, as on the Mac): a note a task saved from a page asks
 "Saved from a page Dot read — is it right?", and **Right** vouches for it in one tap, **Edit** opens its editor and
 **Forget** sends it to the trash. Settings › Access's row and its Memory row say how many wait ("1 to check").
-**Skills › From other AI apps** (item 2212, `PUT /api/skills/elsewhere`) adds or takes back a skill of the Mac's other
+**From other AI apps** (item 2212, `PUT /api/skills/elsewhere`) adds or takes back a skill of the Mac's other
 agents; their connected apps are listed, and one is added on the Mac alone (Dot runs its command outside the sandbox,
 item 678), though one added can be taken back here. **Maintenance › Snapshots** switches
 the Mac's window captures and their capture and feedback settings (`POST /api/snapshots/settings`). **Maintenance ›
@@ -113,11 +113,8 @@ what Dot uses, read only; Speed's **Day by day** (item 2305) shows each day's nu
 does (`GET /api/diagnostics/daily`): a section a group, a row a number with today's value, its change since yesterday
 and a bar a day.
 **Health and version** shows the Mac's **Health checks** and offers **Restart Dot** when Dot runs as a Mac service. The app asks you to confirm and shows its connection status while Dot starts again.
-**Maintenance › Problems** shows the problems Dot recorded (the open ones first, each with its newest lines of evidence, the ones an earlier night fixed or let go under *Earlier*), when its daily look is and when it last looked, and lets you **Look now**.
-In Settings, **Skills** lists saved skills and their
-versions. Pin, rest, wake or share a skill from its page. Restoring creates a new version. Deleting permanently
-removes the skill and its versions. **Access › Plugins** (Installed plugins) shows the plugins Dot reads. It moves a removed plugin or
-the version replaced by a revert to the Mac's Trash. Restore, Delete, Remove and Revert ask first.
+The problem book is still available in the web app. **Access › Plugins** (Installed plugins) shows the plugins Dot reads. It moves a removed plugin or
+the version replaced by a revert to the Mac's Trash. Remove and Revert ask first.
 **Maintenance › Diagnostics** shows Dot's processes, disk use,
 pauses and the last 300 lines of a selected log with secrets masked on the Mac. Filter or copy the shown lines.
 **Access › Browser** chooses the Chrome and profile Dot uses, the window and page settings, and whether tasks can
@@ -1393,9 +1390,7 @@ again every 30 seconds while it is on screen and when it is pulled down.
   list.
 - **Plugins** (item 2062): the plugins the scout proposes (`GET /api/plugin-scout`), each with what it
   does, why it fits, what it needs, its publisher and its review's risk; Install (asking first when its review rates it
-  medium or high risk) and Skip (`POST /api/plugin-scout/{id}/install|skip?kind=`). Settings › Skills and
-  Installed plugins (item 2082) list the saved skills with their versions and the installed plugins, and pin, rest, wake,
-  share, restore, delete, revert or remove from the phone.
+  medium or high risk) and Skip (`POST /api/plugin-scout/{id}/install|skip?kind=`). Settings › Access › Plugins lists installed plugins and offers Revert or Remove.
 - **Needs you, Working, Later today, Earlier today**: the sections of `GET /api/activity`; a row of a run
   opens its chat (a delegated run the chat at the top of its chain), where an ask is answered with its whole card.
   A notification's tap, a `dotnext://run/<run id>` link and a row of Activity open a run through one resolver (item 2845):
