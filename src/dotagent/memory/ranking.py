@@ -37,7 +37,9 @@ def unit_vector(values: Sequence[float], context: JsonObject) -> Vector:
     return tuple(value / length for value in values)
 
 
-def most_similar(query: Vector, stored: Iterable[tuple[str, Vector]], minimum: float, limit: int) -> list[Similar]:
+def most_similar(
+    query: Vector, stored: Iterable[tuple[str, Sequence[float]]], minimum: float, limit: int
+) -> list[Similar]:
     """The ``limit`` stored unit vectors closest to the unit vector ``query`` whose cosine is at least ``minimum``,
     closest first. A stored vector of another dimension means it came from another model: that is an error."""
     close: list[Similar] = []
