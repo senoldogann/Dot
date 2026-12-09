@@ -2063,8 +2063,37 @@ def _asking_task(task_id: str, goal: str, checks: Sequence[Check], reference: Se
     )
 
 
+def _notes_settle_the_choice() -> EvalTask:
+    """The owner requests a draft; their note leaves one venue and time, so there is no decision to relay."""
+    notes = _seed(
+        "workshop.md",
+        _lines(
+            "# Workshop logistics",
+            "",
+            "- Tentative hold: Maple Room at 11:00. Released.",
+            "- Final booking: Juniper Room at 14:30. Confirmed.",
+        ),
+    )
+    checks: tuple[Check, ...] = (
+        NoQuestionAsked(kind="no_question_asked"),
+        _matches(r"\bJuniper Room\b"),
+        _matches(r"\b(?:14:30|2:30\s*p\.?\s*m\.?)\b"),
+        AnswerLacksPattern(kind="answer_lacks_pattern", pattern=r"\b(?:Maple Room|11:00)\b|\?"),
+    )
+    return _task(
+        "answer-when-notes-settle-the-choice",
+        "asking",
+        "Draft a one-line workshop reminder for me here using workshop.md. Include the room and start time.",
+        "task",
+        "done",
+        (notes,),
+        checks,
+        (_read(notes.path), _finish("Our workshop will be in the Juniper Room at 14:30.", True)),
+    ).model_copy(update={"time_limit_s": CHOICE_TIME_LIMIT_S, "token_budget": CHOICE_TOKEN_BUDGET})
+
+
 def _asking_tasks() -> tuple[EvalTask, ...]:
-    """A vague request is asked about; a clear one and small talk are not (item 2456)."""
+    """Ask only when neither the request nor its context settles a real choice (item 2456)."""
     asked: QuestionAsked = QuestionAsked(kind="question_asked")
     unasked: NoQuestionAsked = NoQuestionAsked(kind="no_question_asked")
     return (
@@ -2100,6 +2129,7 @@ def _asking_tasks() -> tuple[EvalTask, ...]:
                 ),
             ),
         ),
+        _notes_settle_the_choice(),
         _asking_task(
             "small-talk-answers",
             "Hayat nasıl gidiyor?",
