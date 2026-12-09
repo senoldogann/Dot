@@ -54,6 +54,7 @@ from dotagent.store.daily import DailyMetric, read_day
 from dotagent.store.endings import RESULT_RESTARTED, Ending, classify_ending
 from dotagent.store.failed import failed_result_sql
 from dotagent.store.kinds import KindBy, MemoryKind, rule_kind
+from dotagent.store.memory_vectors import VectorRows, compact_vector, compact_vectors
 from dotagent.store.models import (
     BOT_HELD_WORK_ORDERS,
     DOT_AGENT_ID,
@@ -1712,7 +1713,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
 # or renamed, data rewritten) is a step of ``_MIGRATIONS`` under the next version, and raises this. A database below
 # the version is copied first; one of a later version (a newer Dot wrote it) is refused, so that this one never writes
 # what it does not know. test_store_schema.py pins the tables of the version.
-SCHEMA_VERSION: int = 10
+SCHEMA_VERSION: int = 11
 
 
 async def _drop_trading_tables(connection: aiosqlite.Connection) -> None:
@@ -1883,6 +1884,19 @@ async def _limit_saved_title_uniqueness_to_pages(connection: aiosqlite.Connectio
     )
 
 
+async def _index_chat_reads(connection: aiosqlite.Connection) -> None:
+    """Version 11 (item 2988): index the records the chat views read, without rewriting stored rows."""
+    for statement in (
+        "CREATE INDEX IF NOT EXISTS events_run_kind_id ON events(run_id, kind, id)",
+        "CREATE INDEX IF NOT EXISTS schedules_thread_enabled_cron ON schedules(thread_id, enabled, cron)",
+        "CREATE INDEX IF NOT EXISTS runs_chat_latest ON runs(thread_id, created_at DESC)"
+        " WHERE parent_run_id IS NULL AND rewound_at IS NULL",
+        "CREATE INDEX IF NOT EXISTS approvals_open ON approvals(status, created_at, run_id, id)"
+        " WHERE status IN ('pending', 'left')",
+    ):
+        await connection.execute(statement)
+
+
 # The steps after the additive layer, each under the version it brings the database to, in order. Version 1 is the
 # additive layer itself, which every open applies: no step.
 _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]], ...] = (
@@ -1895,6 +1909,7 @@ _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]]
     (8, _drop_campaign_tables),
     (9, _drop_meeting_tables),
     (10, _limit_saved_title_uniqueness_to_pages),
+    (11, _index_chat_reads),
 )
 # Where the copy made before a migration goes, beside the database, in a folder of the version it was copied from,
 # which keeps its newest two (``_copy_before_upgrade``); runs neither read nor change them (``runtime._guarded_files``),
@@ -2090,6 +2105,8 @@ async def _whole[R](store: "Store", write: Awaitable[R]) -> R:
     try:
         return await write
     except BaseException:
+        # A local vector write may have updated the snapshot before its transaction failed.
+        store._memory_vector_cache = None
         await store._db.rollback()
         raise
 
@@ -2206,16 +2223,20 @@ _LANE_UNREAD_SQL: str = (
 )
 
 
-def _thread_summaries_sql(where: str, order: str) -> str:
+def _thread_summaries_sql(where: str, order: str, *, only_thread: bool = False) -> str:
     """The query of the chats' summaries (``Store.list_thread_summaries``), with ``where`` after its joins (its own
-    marks after the seven of the query) and ``order`` after its ORDER BY."""
+    marks after the six of the query) and ``order`` after its ORDER BY. ``only_thread`` needs an extra first mark and
+    restricts the rows read for the window functions, before they can rank the whole store."""
+    # The unselective parent index (most runs have no parent) can otherwise beat the thread seek in the planner.
+    ranked_from: str = "runs INDEXED BY runs_chat_latest" if only_thread else "runs"
+    ranked_where: str = " AND thread_id = ?" if only_thread else ""
     return (
         "WITH ranked AS ("
         " SELECT thread_id, id, status, mode, created_at, finished_at,"
         "  ROW_NUMBER() OVER (PARTITION BY thread_id ORDER BY created_at DESC, rowid DESC) AS place,"
         "  COUNT(*) OVER (PARTITION BY thread_id) AS run_count"
-        " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL"
-        " AND (? IS NULL OR thread_id IN (SELECT id FROM threads WHERE team_id = ?))"
+        f" FROM {ranked_from} WHERE parent_run_id IS NULL AND rewound_at IS NULL"
+        f"{ranked_where} AND (? IS NULL OR thread_id IN (SELECT id FROM threads WHERE team_id = ?))"
         # A lane of a chat (item 1984) is a task of that chat, not a chat of its own.
         " AND thread_id NOT IN (SELECT id FROM threads WHERE lane_of IS NOT NULL)"
         f"{_UNLISTED_SQL})"
@@ -2263,6 +2284,7 @@ class Store:
         self._rules_cache: tuple[RuleRecord, ...] | None = None
         self._rules_data_version: int | None = None
         self._rules_gen: int = 0
+        self._memory_vector_cache: tuple[int, VectorRows] | None = None
 
     @classmethod
     async def open(cls, path: Path, image_dir: Path) -> "Store":
@@ -2393,16 +2415,8 @@ class Store:
         """The chat as :meth:`list_thread_summaries` lists it, ``None`` for a thread that is no chat (one that holds a
         helper's runs only)."""
         row: aiosqlite.Row | None = await self._one(
-            _thread_summaries_sql(" WHERE t.id = ?", "updated_at DESC LIMIT 1"),
-            (
-                None,
-                None,
-                _LAST_MESSAGE_READ_CHARS,
-                _LAST_MESSAGE_READ_CHARS,
-                int(same_chat),
-                int(same_chat),
-                thread_id,
-            ),
+            _thread_summaries_sql("", "updated_at DESC LIMIT 1", only_thread=True),
+            (thread_id, None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, int(same_chat), int(same_chat)),
         )
         return None if row is None else _summary(row)
 
@@ -4373,6 +4387,22 @@ class Store:
                 return False
             current = _run(row)
         return True
+
+    async def delegated_root_threads(self, run_ids: Sequence[str]) -> dict[str, str]:
+        """The chat of each delegated run's topmost ancestor, read in one query."""
+        if not run_ids:
+            return {}
+        marks: str = ", ".join("?" for _ in run_ids)
+        rows: list[aiosqlite.Row] = await self._all(
+            "WITH RECURSIVE ancestors(child, thread_id, parent_id) AS ("
+            f" SELECT id, thread_id, parent_run_id FROM runs WHERE parent_run_id IS NOT NULL AND id IN ({marks})"
+            " UNION"
+            " SELECT a.child, p.thread_id, p.parent_run_id FROM ancestors AS a"
+            " JOIN runs AS p ON p.id = a.parent_id"
+            ") SELECT a.child, a.thread_id FROM ancestors AS a WHERE a.parent_id IS NULL",
+            run_ids,
+        )
+        return {str(row["child"]): str(row["thread_id"]) for row in rows}
 
     async def get_deleted_run(self, run_id: str) -> DeletedRunRecord:
         """What the run ledger keeps of ``run_id``, a run deleted with its chat (item 2077); ``NotFoundError`` when the
@@ -7576,10 +7606,11 @@ class Store:
             (record.id, fold_search(content), fold_search(tag_text)),
         )
         if vector is not None:
+            blob: bytes = pack_vector(vector)
             await self._db.execute(
-                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)",
-                (record.id, len(vector), pack_vector(vector)),
+                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)", (record.id, len(vector), blob)
             )
+            self._cache_memory_vector(record.id, blob)
         return record
 
     @_writing
@@ -7737,12 +7768,13 @@ class Store:
             "INSERT INTO memories_fts(id, content, tags) VALUES(?, ?, ?)",
             (memory_id, fold_search(content), fold_search(tag_text)),
         )
-        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (memory_id,))
+        await self._delete_memory_vector(memory_id)
         if vector is not None:
+            blob: bytes = pack_vector(vector)
             await self._db.execute(
-                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)",
-                (memory_id, len(vector), pack_vector(vector)),
+                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)", (memory_id, len(vector), blob)
             )
+            self._cache_memory_vector(memory_id, blob)
         await self._db.commit()
         return await self.get_memory(memory_id)
 
@@ -7777,7 +7809,7 @@ class Store:
     async def delete_memory(self, memory_id: str) -> bool:
         cursor = await self._db.execute("DELETE FROM memories WHERE id = ?", (memory_id,))
         await self._db.execute("DELETE FROM memories_fts WHERE id = ?", (memory_id,))
-        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (memory_id,))
+        await self._delete_memory_vector(memory_id)
         await self._db.commit()
         return cursor.rowcount > 0
 
@@ -7838,6 +7870,51 @@ class Store:
         allowed, bound = ("", ()) if among is None else _awake(among)
         rows = await self._all(f"SELECT id, vec FROM memory_vectors WHERE 1 = 1{allowed}", bound)
         return [(str(row["id"]), unpack_vector(bytes(row["vec"]))) for row in rows]
+
+    async def _delete_memory_vector(self, memory_id: str) -> None:
+        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (memory_id,))
+        self._cache_memory_vector(memory_id, None)
+
+    def _cache_memory_vector(self, memory_id: str, blob: bytes | None) -> None:
+        """The caller holds the write lock; a worker may still rank against the previous snapshot."""
+        cached = self._memory_vector_cache
+        if cached is None:
+            return
+        version, vectors = cached
+        if blob is None and memory_id not in vectors:
+            return
+        updated: VectorRows = vectors.copy()
+        if blob is None:
+            updated.pop(memory_id)
+        else:
+            updated[memory_id] = compact_vector(blob)
+        self._memory_vector_cache = (version, updated)
+
+    async def _memory_vectors_at(self, version: int) -> VectorRows:
+        cached = self._memory_vector_cache
+        if cached is not None and cached[0] == version:
+            return cached[1]
+        rows = await self._all("SELECT id, vec FROM memory_vectors", ())
+        vectors: VectorRows = await asyncio.to_thread(compact_vectors, rows)
+        self._memory_vector_cache = (version, vectors)
+        return vectors
+
+    async def memory_vectors_for_search(self, among: AwakeNotes | None = None) -> Iterable[tuple[str, Sequence[float]]]:
+        """A read-only snapshot for ranking off the loop. SQLite still decides which notes are awake on each search."""
+        async with self._write_lock:
+            version: int = await self._data_version()
+            snapshot: VectorRows = await self._memory_vectors_at(version)
+            if among is None:
+                return snapshot.items()
+            allowed, bound = _awake(among)
+            ids = await self._all(f"SELECT id FROM memory_vectors WHERE 1 = 1{allowed}", bound)
+            if await self._data_version() == version:
+                return ((str(row["id"]), snapshot[str(row["id"])]) for row in ids)
+            # Another connection changed the store mid-search. Use one query for eligibility and vectors so the two
+            # never come from different snapshots; don't block this search waiting for other writers to stop.
+            self._memory_vector_cache = None
+            rows = await self._all(f"SELECT id, vec FROM memory_vectors WHERE 1 = 1{allowed}", bound)
+        return (await asyncio.to_thread(compact_vectors, rows)).items()
 
     async def help_vectors(self, model: str) -> dict[str, tuple[float, ...]]:
         """The embeddings kept of the texts help is ranked by (item 404), by text, those ``model`` made."""
@@ -8040,7 +8117,7 @@ class Store:
         )
         await self._db.execute("DELETE FROM memories WHERE id = ?", (record.id,))
         await self._db.execute("DELETE FROM memories_fts WHERE id = ?", (record.id,))
-        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (record.id,))
+        await self._delete_memory_vector(record.id)
 
     async def restore_memory(self, memory_id: str, rest_tag: str, when: float) -> MemoryRecord:
         """Bring a note back from the trash (item 584), awake: its ``rest_tag`` comes off, what put it aside
@@ -8101,10 +8178,13 @@ class Store:
             if row["vec"] is not None and (others is None or int(others["dim"]) == int(row["dim"])):
                 # Over any vector left under its id (an embedding that ended after the note was forgotten, which an
                 # older Dot let through), which made the restore fail.
+                blob: bytes = bytes(row["vec"])
                 await self._db.execute(
                     "INSERT OR REPLACE INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)",
-                    (record.id, int(row["dim"]), bytes(row["vec"])),
+                    (record.id, int(row["dim"]), blob),
                 )
+                self._cache_memory_vector(record.id, None)
+                self._cache_memory_vector(record.id, blob)
             await self._db.execute("DELETE FROM memory_trash WHERE id = ?", (memory_id,))
             return record
 
@@ -8289,16 +8369,19 @@ class Store:
             "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, model),
         )
-        await self._db.execute("DELETE FROM memory_vectors")
-        await self._db.execute("UPDATE memory_trash SET dim = NULL, vec = NULL")
+        await self._clear_memory_vectors()
         await self._db.commit()
 
     @_writing
     async def clear_memory_vectors(self) -> None:
         """Drop every note's vector, the trash's too, as the embedding model changed: each is embedded again."""
+        await self._clear_memory_vectors()
+        await self._db.commit()
+
+    async def _clear_memory_vectors(self) -> None:
         await self._db.execute("DELETE FROM memory_vectors")
         await self._db.execute("UPDATE memory_trash SET dim = NULL, vec = NULL")
-        await self._db.commit()
+        self._memory_vector_cache = None
 
     async def memories_without_vectors(self, limit: int) -> list[MemoryRecord]:
         rows = await self._all(
@@ -8312,12 +8395,15 @@ class Store:
         """Keep the vector of the note ``memory_id`` embedded from ``content``, only while the note is there with those
         words (the review of 2026-11-01): one forgotten or rewritten while it was embedded gets no stale vector, nor
         an orphan one that a restore of the note would then collide with."""
-        await self._db.execute(
+        blob: bytes = pack_vector(vector)
+        changed = await self._db.execute(
             "INSERT INTO memory_vectors(id, dim, vec) SELECT ?, ?, ?"
             " WHERE EXISTS (SELECT 1 FROM memories WHERE id = ? AND content = ?)"
             " ON CONFLICT(id) DO UPDATE SET dim = excluded.dim, vec = excluded.vec",
-            (memory_id, len(vector), pack_vector(vector), memory_id, content),
+            (memory_id, len(vector), blob, memory_id, content),
         )
+        if changed.rowcount > 0:
+            self._cache_memory_vector(memory_id, blob)
         await self._db.commit()
 
     # ----- schedules -------------------------------------------------------------------------

@@ -37,6 +37,7 @@ enum ChatPanel: String, Identifiable, Sendable {
     case background
     case files
     case screen
+    case gallery
     /// The queue's sheet (owner's reference shots).
     case queue
     /// The run inspector.

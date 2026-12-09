@@ -38,6 +38,17 @@ final class RoutineAgendaTests: XCTestCase {
         XCTAssertEqual(agendaDayWords("not a date", locale: english), "not a date")
     }
 
+    func testChangingLocaleNeverReusesThePreviousLanguage() {
+        let turkish = Locale(identifier: "tr_TR")
+        let names = ["Backup", "Report"]
+        let day = agendaDayWords("2027-01-15", locale: english)
+        let list = agendaNames(names, locale: english)
+        XCTAssertNotEqual(agendaDayWords("2027-01-15", locale: turkish), day)
+        XCTAssertNotEqual(agendaNames(names, locale: turkish), list)
+        XCTAssertEqual(agendaDayWords("2027-01-15", locale: english), day)
+        XCTAssertEqual(agendaNames(names, locale: english), list)
+    }
+
     func testTheWindowReadsInHoursAndMinutes() {
         XCTAssertTrue(agendaWindowWords(seconds: 21_600, locale: english).hasPrefix("6"))
         XCTAssertTrue(agendaWindowWords(seconds: 21_600, locale: english).contains("hour"))

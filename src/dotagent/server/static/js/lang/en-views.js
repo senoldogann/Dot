@@ -407,7 +407,11 @@ export const EN_VIEWS = {
   "views.connectors.yourOwnConnectedApp": "Your own connected app",
   "views.connectors.addConnectedApp": "Add connected app",
   "views.connectors.aConnectedAppGivesDot": "A connected app gives Dot more things it can do. Dot tries one before it keeps it, signs in to it in this browser when it asks, and offers what it can do to the tasks that start after.",
-  "views.connectors.connectors": "Connectors",
+  "views.connectors.mailAndCalendar": "Mail & calendar",
+  "views.connectors.phoneApps": "iPhone apps",
+  "views.connectors.managePlugins": "Manage plugins",
+  "views.connectors.customActions": "Use actions from this app.",
+  "views.connectors.connectors": "Connect apps",
   // views/controls.js
   "views.controls.blue": "Blue",
   "views.controls.green": "Green",

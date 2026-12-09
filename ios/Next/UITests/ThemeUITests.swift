@@ -5,9 +5,10 @@ import XCTest
 /// relaunch, and stays for the chats; the page of a chat is the theme's ground in light and in dark. Dot's messages
 /// plain (item 2283) stand with no bubble. Each look is kept as a screenshot.
 final class ThemeUITests: XCTestCase {
-    /// The page's colour of the themes shot here, as `ThemePalettes.swift` (and `Palette.light`) hold them.
+    /// The colour of a chat's page in the themes shot here, as `ThemePalettes.swift` (and `Palette.light`) hold them: Graphite's is
+    /// the chat look's white (item 2997), the others' their own ground. (Appearance's page is `sepia-light`'s ground.)
     private let grounds: [String: (Int, Int, Int)] = [
-        "graphite-light": (0xF2, 0xF2, 0xF2), "ocean-light": (0xE9, 0xEB, 0xEC), "nord-dark": (0x2E, 0x34, 0x40),
+        "graphite-light": (0xFF, 0xFF, 0xFF), "ocean-light": (0xE9, 0xEB, 0xEC), "nord-dark": (0x2E, 0x34, 0x40),
         "sepia-light": (0xF0, 0xE8, 0xD4),
     ]
 
@@ -109,18 +110,18 @@ final class ThemeUITests: XCTestCase {
         return pixels.pixel(Int((words.frame.minX - 5) * pixels.scale), Int(words.frame.midY * pixels.scale))
     }
 
-    /// Dot's messages plain (item 2283): its words stand on the page's ground with no bubble, where in a bubble they stand
-    /// on the card. Graphite light: the ground F2F2F2, the card FFFFFF.
+    /// Dot's messages plain (item 2283): its words stand on the chat's ground with no bubble, where in a bubble they stand
+    /// on the chat's grey (item 2997). Graphite light: the chat's ground FFFFFF, its bubble F2F2F2.
     func testPlainDrawsDotsWordsWithNoBubble() {
         let near: ((Int, Int, Int), (Int, Int, Int)) -> Bool = { a, b in abs(a.0 - b.0) + abs(a.1 - b.1) + abs(a.2 - b.2) <= 6 }
         let bubbled: XCUIApplication = chat(["-theme", "graphite", "-colorScheme", "light", "-dotMessageStyle", "bubble"])
         let inBubble: (Int, Int, Int) = besideDotsWords(bubbled)
-        XCTAssertTrue(near(inBubble, (0xFF, 0xFF, 0xFF)), "in a bubble, Dot's words stand on the card: \(inBubble)")
+        XCTAssertTrue(near(inBubble, (0xF2, 0xF2, 0xF2)), "in a bubble, Dot's words stand on the chat's grey: \(inBubble)")
         shoot(bubbled, "chat-graphite-light-bubble")
         bubbled.terminate()
         let app: XCUIApplication = chat(["-theme", "graphite", "-colorScheme", "light", "-dotMessageStyle", "plain"])
         let plain: (Int, Int, Int) = besideDotsWords(app)
-        XCTAssertTrue(near(plain, (0xF2, 0xF2, 0xF2)), "plain, Dot's words stand on the ground: \(plain)")
+        XCTAssertTrue(near(plain, (0xFF, 0xFF, 0xFF)), "plain, Dot's words stand on the chat's ground: \(plain)")
         shoot(app, "chat-graphite-light-plain")
         app.terminate()
     }

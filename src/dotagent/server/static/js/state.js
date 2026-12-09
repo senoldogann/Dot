@@ -1,10 +1,11 @@
 // What every page shares: the daemon status, the approvals that wait for an answer, and the live event stream.
 
 import { api, eventNotShown, follow, FRESH_EVENT, QUIET_BREAK_MS, tellOutOfDate, unreachable } from "./api.js";
-import { debounce, rememberModelLabels } from "./dom.js";
+import { debounce, rememberModelLabels, visibleTicker } from "./dom.js";
 import { t } from "./i18n.js";
 
-const REFRESH_EVERY_MS = 15000;
+const REFRESH_EVERY_MS = 15_000;
+const LIVE_REFRESH_EVERY_MS = 60_000;
 // After a break of the stream, or once the page is back in view, the network may not answer every request at once (a
 // phone that wakes): for this long a read that got no answer is read again a moment later, quietly, and told only if it
 // fails after that (item 286).
@@ -209,12 +210,8 @@ export function readFailed(what, error) {
 
 /** Follow the lifecycle stream of the daemon until `signal` aborts; also refreshes on a timer as a safety net. */
 export async function runLifecycle(signal, onAuthRejected) {
-  const timer = setInterval(() => {
-    if (document.visibilityState === "visible") {
-      refreshSoon();
-    }
-  }, REFRESH_EVERY_MS);
-  signal.addEventListener("abort", () => clearInterval(timer), { once: true });
+  const timer = visibleTicker(refreshSoon, REFRESH_EVERY_MS);
+  signal.addEventListener("abort", () => timer.dispose(), { once: true });
   const onFocus = () => refreshSoon();
   window.addEventListener("focus", onFocus);
   signal.addEventListener("abort", () => window.removeEventListener("focus", onFocus), { once: true });
@@ -260,6 +257,7 @@ export async function runLifecycle(signal, onAuthRejected) {
           settle();
         }
         snapshot.stream = state;
+        timer.setEvery(state === "live" ? LIVE_REFRESH_EVERY_MS : REFRESH_EVERY_MS);
         announce();
         if (state === "live") {
           refreshSoon();

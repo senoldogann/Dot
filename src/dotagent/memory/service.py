@@ -20,6 +20,7 @@ is checked against the kept model before it is used, and fails with
 search covers every note by its words, and by meaning the notes that already have a vector plus that one batch.
 """
 
+import asyncio
 import re
 import time
 from collections.abc import Callable, Sequence
@@ -235,8 +236,12 @@ async def reindex(index: MemoryIndex) -> int:
 
 
 async def _similar_notes(index: MemoryIndex, vector: Vector) -> tuple[MemoryHit, ...]:
-    close: list[Similar] = most_similar(
-        vector, await index.store.all_memory_vectors(), index.config.similar_threshold, _SIMILAR_SHOWN
+    close: list[Similar] = await asyncio.to_thread(
+        most_similar,
+        vector,
+        await index.store.memory_vectors_for_search(),
+        index.config.similar_threshold,
+        _SIMILAR_SHOWN,
     )
     scores: dict[str, float] = {item.id: item.similarity for item in close}
     records: list[MemoryRecord] = await index.store.get_memories([item.id for item in close])
@@ -419,8 +424,12 @@ async def _recall(
         try:
             await backfill(index, batches=_REQUEST_BATCHES)
             query_vector: Vector = (await _embed(index.store, index.embedder, [text]))[0]
-            close: list[Similar] = most_similar(
-                query_vector, await index.store.all_memory_vectors(among), config.min_similarity, config.candidate_pool
+            close: list[Similar] = await asyncio.to_thread(
+                most_similar,
+                query_vector,
+                await index.store.memory_vectors_for_search(among),
+                config.min_similarity,
+                config.candidate_pool,
             )
             rankings.append([item.id for item in close])
             similarities = {item.id: item.similarity for item in close}

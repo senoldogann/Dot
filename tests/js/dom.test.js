@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { clip, compact, duration, elapsed, joined, modelName, nextNight, plural, repeatsAnswer, showFrom } from "../../src/dotagent/server/static/js/dom.js";
+import { visibleTicker, clip, compact, duration, elapsed, joined, modelName, nextNight, plural, repeatsAnswer, showFrom } from "../../src/dotagent/server/static/js/dom.js";
 
 test("plural", () => {
   assert.equal(plural(1, "file", "files"), "1 file");
@@ -150,4 +150,35 @@ test("showFrom asks its time again when it comes: a later one, as a return's gra
   assert.equal(node.hidden, false);
   show(false);
   assert.equal(node.hidden, true);
+});
+
+test("a visible ticker allocates no hidden timer, resumes immediately, and detaches", ({ mock }) => {
+  mock.timers.enable({ apis: ["setInterval"] });
+  const intervals = mock.method(globalThis, "setInterval");
+  const page = Object.assign(new EventTarget(), { visibilityState: "hidden" });
+  let calls = 0;
+  const ticker = visibleTicker(() => calls++, 15, { page, onReturn: true });
+  const setVisibility = (state) => {
+    page.visibilityState = state;
+    page.dispatchEvent(new Event("visibilitychange"));
+  };
+  mock.timers.tick(100);
+  assert.equal(calls, 0);
+  assert.equal(intervals.mock.callCount(), 0);
+  setVisibility("visible");
+  assert.equal(calls, 1);
+  ticker.setEvery(60);
+  mock.timers.tick(59);
+  assert.equal(calls, 1);
+  mock.timers.tick(1);
+  assert.equal(calls, 2);
+  setVisibility("hidden");
+  mock.timers.tick(120);
+  assert.equal(calls, 2);
+  ticker.dispose();
+  setVisibility("visible");
+  ticker.setEvery(15);
+  mock.timers.tick(120);
+  assert.equal(calls, 2);
+  assert.equal(intervals.mock.callCount(), 2);
 });

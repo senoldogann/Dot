@@ -6,6 +6,7 @@ import SwiftUI
 /// reads its picture once it shows.
 struct MadeImagesStrip: View {
     let names: [String]
+    let run: String
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -13,6 +14,7 @@ struct MadeImagesStrip: View {
                 ForEach(names, id: \.self) { name in
                     DaemonImageThumb(
                         name: name, label: String(localized: "A picture Dot made", comment: "VoiceOver: a picture the run made, in the strip under its answer"))
+                        .modifier(GalleryBubbleMenu(source: .path, ref: name, run: run))
                 }
             }
         }

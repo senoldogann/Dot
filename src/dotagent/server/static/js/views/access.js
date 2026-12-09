@@ -15,7 +15,7 @@ import { attempt } from "../ui.js";
 // iPhone's own, which only Dot Next connects).
 const GROUPS = [
   [
-    { id: "plugins", mark: "puzzle", name: t("access.plugins"), line: t("access.pluginsLine"), page: "plugins" },
+    { id: "plugins", mark: "puzzle", name: t("access.plugins"), line: t("access.pluginsLine"), page: "connectors" },
     { id: "memory", mark: "brain", name: t("access.memory"), line: t("access.memoryLine"), page: "memory" },
     { id: "asks", mark: "hand", name: t("access.asks"), line: t("access.asksLine"), page: "rules" },
   ],
@@ -104,6 +104,19 @@ function toldLine(view) {
   const words =
     view.phone === null ? t("access.neverTold") : view.phone.stale ? t("access.toldLongAgo", { when: ago(view.phone.at) }) : t("access.told", { when: ago(view.phone.at) });
   return el("p", { class: "access-told" }, words);
+}
+
+/** The phone reports its own permissions. The web can display, but not grant or revoke, these permissions. */
+export function phoneAppsSection(view) {
+  const reported = new Map(view.rows.map((row) => [row.id, row]));
+  const specs = GROUPS.flat().filter(({ id }) => IPHONE.has(id));
+  return el(
+    "section",
+    { class: "settings-group", "aria-label": t("views.connectors.phoneApps") },
+    el("h2", { class: "section-label" }, t("views.connectors.phoneApps")),
+    el("div", { class: "card", role: "list" }, specs.map((spec) => rowOf(spec, reported.get(spec.id), 0))),
+    toldLine(view),
+  );
 }
 
 function paint(root, view) {

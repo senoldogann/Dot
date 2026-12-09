@@ -149,6 +149,7 @@ struct ChatScreen: View {
     @State private var attachments: [ComposerAttachment] = []
     @State private var keepingMessage: Bool = false
     @State private var panel: ChatPanel?
+    @State private var galleryFocus: GalleryItem?
     @State private var dockFolded: Bool = false
     @State private var shownAsks: [DockEntry] = []
     @State private var dismissedAsks: Set<String> = []
@@ -157,7 +158,6 @@ struct ChatScreen: View {
     @State private var pinned: Bool = true
     /// The owner's finger moves the transcript, or it glides on after it.
     @State private var ownerScrolls: Bool = false
-    @State private var showsJump: Bool = false
     /// Whether the transcript is at its end now, as the scroll last said.
     @State private var atEnd: Bool = true
     /// Reading the page of runs before those the chat holds ("Load earlier activity").
@@ -306,7 +306,7 @@ struct ChatScreen: View {
         if OpenMeter.shared.measuring { OpenMeter.shared.rendered(rows: (finding == nil ? window : .all).drawn(drawn.blocks).count) }
         return content(drawn)
             .textArea(.chat)
-            .background(Tone.ground)
+            .background(Tone.chatGround)
             .navigationTitle(view?.thread.title ?? model.list.rows.first { $0.summary.id == thread }?.summary.title ?? model.firstWords(of: thread) ?? model.startingChats[thread] ?? "")
             .navigationSubtitle(botChat == nil ? subtitle : "")
             .navigationBarTitleDisplayMode(.inline)
@@ -337,7 +337,11 @@ struct ChatScreen: View {
                 asks: LiveAsks(
                     entries: dockWithChoices, actor: botChat?.record.name ?? String(localized: "Dot", comment: "The assistant's name in a chat's subtitle"),
                     actions: askActions))
+            .environment(\.galleryBubbleSave, { source, ref, run in
+                Task { toast = await saveGalleryBubble(model, thread: thread, source: source, ref: ref, run: run) }
+            })
             .sheet(item: $panel) { panel in sheet(panel) }
+            .task(id: galleryFocus) { if let item = galleryFocus { await focusGallery(item) } }
             .toastHost($toast, seconds: 4) { _ in }
             .modifier(RouteToastHost(thread: thread, routeToast: $routeToast, moving: $moving, open: { openTask($0) }, tell: { toast = $0 }))
             .onAppear {
@@ -449,6 +453,13 @@ struct ChatScreen: View {
                     // that was first stays where it stood.
                     LoadEarlierPill(state: hidden ? .idle : earlierLoad) { showEarlier(keeping: first) }
                         .onAppear { if ownerScrolls, hidden || earlierLoad == .idle { showEarlier(keeping: first) } }
+                }
+                // The face of whom the chat is with, centred, its name under it (item 2997): at the very top, once the earliest
+                // block is the first one drawn; a group chat's faces stand beside its messages.
+                if !hidden, chat?.hasEarlier != true, botChat?.team == nil {
+                    ChatHero(
+                        id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look,
+                        name: botChat?.record.name ?? String(localized: "Dot", comment: "The assistant's name in a chat's subtitle"))
                 }
                 // A chat started from an answer says where from, at its very top (item 2864).
                 if !hidden, chat?.hasEarlier != true, let origin = view?.branchedFrom {
@@ -585,15 +596,6 @@ struct ChatScreen: View {
         .task(id: ChatEnd(last: items.last, starting: startingSince != nil, run: activeRun?.id)) {
             await showEnd()
         }
-        .task(id: pinned) {
-            // The jump button comes after a short pause, so it does not flicker while words stream (debounced).
-            if pinned {
-                showsJump = false
-                return
-            }
-            do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
-            showsJump = !pinned
-        }
         .task(id: thread) {
             try? await Task.sleep(for: .milliseconds(80))
             await showEnd()
@@ -674,6 +676,31 @@ struct ChatScreen: View {
         }
     }
 
+    /// Bring the originating turn into the transcript, reading older pages through the existing history path.
+    private func focusGallery(_ item: GalleryItem) async {
+        defer { if galleryFocus == item { galleryFocus = nil } }
+        if let engine = model.engine {
+            while !Task.isCancelled, let held = await engine.store.chat(thread), held.hasEarlier,
+                !held.heldRuns.contains(where: { $0.id == item.runId })
+            {
+                guard await model.loadEarlier(thread), (await engine.store.chat(thread))?.oldestHeld != held.oldestHeld else { break }
+            }
+        }
+        guard !Task.isCancelled else { return }
+        pinned = false
+        window = .all
+        // Give the transcript its older blocks before asking the scroll view for a row in them.
+        do { try await Task.sleep(for: .milliseconds(32)) } catch { return }
+        let ids = Set(built.blocks.map(\.id))
+        if let anchor = item.transcriptAnchors.first(where: { ids.contains($0) }) {
+            position.scrollTo(id: anchor, anchor: .center)
+        } else {
+            toast = ToastMessage(
+                id: UUID(), text: String(localized: "That message is no longer available.", comment: "Gallery: the original message could not be opened"),
+                systemImage: "exclamationmark.triangle", actionTitle: nil)
+        }
+    }
+
     @ViewBuilder private func row(_ item: TranscriptItem) -> some View {
         switch item {
         case .owner(let id, let text, let delivery, let files):
@@ -733,8 +760,8 @@ struct ChatScreen: View {
             ShownChartCard(chart: chart)
         case .scopeAdded(_, let scope):
             ScopeAddedRow(scope: scope)
-        case .images(_, let names):
-            MadeImagesStrip(names: names)
+        case .images(let id, let names):
+            MadeImagesStrip(names: names, run: String(id.dropFirst("img:".count)))
         case .products(_, let products):
             VStack(alignment: .leading, spacing: Space.xs) {
                 ExperimentalBadge()
@@ -813,27 +840,29 @@ struct ChatScreen: View {
     @ViewBuilder private func bottom(_ items: [TranscriptItem]) -> some View {
         let entries: [DockEntry] = dock
         VStack(alignment: .leading, spacing: Space.xs) {
-            FloatingWorkingControl(
-                summary: WorkingSummary(
-                    // A run that simply works or starts has no segment (item 2105): the live line says it.
-                    status: model.visibleLink == nil && capsuleStatus == .waitingOnYou ? .waitingOnYou : nil,
-                    activity: model.visibleLink == nil ? activityWords : nil,
-                    since: activityWords == nil ? activeRun.map { Date(timeIntervalSince1970: $0.createdAt) } ?? startingSince : nil,
-                    // The chat's queue on the Mac, which the segment's sheet lists; the phone's own messages still to go
-                    // say so under their bubbles ("Pending", "Waiting for the link"), item 1931.
-                    queued: view?.queue.messages.count ?? 0,
-                    helpersDone: newestRunHelpers.filter { !helperState($0.status).isLive }.count, helpersTotal: newestRunHelpers.count,
-                    plan: newestPlan(items).map(PlanProgress.init(steps:)),
-                    link: model.visibleLink, tasks: capsuleTaskCount(view?.tasks), unreadTasks: unreadTaskCount(view?.tasks), chats: chatsAttention),
-                showsScrollToBottom: showsJump, openStatus: { panel = .inspector },
-                openPlan: { panel = .plan }, openQueue: { panel = .queue }, openHelpers: { panel = .agents }, openTasks: { panel = .tasks },
-                openChats: { panel = .chats },
-                scrollToBottom: {
-                    pinned = true
-                    withAnimation { position.scrollTo(edge: .bottom) }
-                }
-            )
-            .frame(maxWidth: .infinity, alignment: .center)
+            ScrollJumpFollow(pinned: $pinned) { showsJump in
+                FloatingWorkingControl(
+                    summary: WorkingSummary(
+                        // A run that simply works or starts has no segment (item 2105): the live line says it.
+                        status: model.visibleLink == nil && capsuleStatus == .waitingOnYou ? .waitingOnYou : nil,
+                        activity: model.visibleLink == nil ? activityWords : nil,
+                        since: activityWords == nil ? activeRun.map { Date(timeIntervalSince1970: $0.createdAt) } ?? startingSince : nil,
+                        // The chat's queue on the Mac, which the segment's sheet lists; the phone's own messages still to go
+                        // say so under their bubbles ("Pending", "Waiting for the link"), item 1931.
+                        queued: view?.queue.messages.count ?? 0,
+                        helpersDone: newestRunHelpers.filter { !helperState($0.status).isLive }.count, helpersTotal: newestRunHelpers.count,
+                        plan: newestPlan(items).map(PlanProgress.init(steps:)),
+                        link: model.visibleLink, tasks: capsuleTaskCount(view?.tasks), unreadTasks: unreadTaskCount(view?.tasks), chats: chatsAttention),
+                    showsScrollToBottom: showsJump, openStatus: { panel = .inspector },
+                    openPlan: { panel = .plan }, openQueue: { panel = .queue }, openHelpers: { panel = .agents }, openTasks: { panel = .tasks },
+                    openChats: { panel = .chats },
+                    scrollToBottom: {
+                        pinned = true
+                        withAnimation { position.scrollTo(edge: .bottom) }
+                    }
+                )
+                .frame(maxWidth: .infinity, alignment: .center)
+            }
             if !entries.isEmpty {
                 AskDock(
                     entries: entries,
@@ -1119,7 +1148,7 @@ struct ChatScreen: View {
                 find: {
                     findIndex = 0
                     finding = ""
-                }, library: { panel = .files }, call: call, sendResult: sendResult)
+                }, library: { panel = .files }, gallery: { panel = .gallery }, call: call, sendResult: sendResult)
         } else {
             header
         }
@@ -1157,21 +1186,20 @@ struct ChatScreen: View {
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button(String(localized: "Changes and files", comment: "Chat header quick panel: what the run changed"), systemImage: "folder") { panel = .inspector }
             Button(String(localized: "Agents", comment: "Chat header quick panel: the chat's helpers"), systemImage: "person.2") { panel = .agents }
-            if call != nil || sendResult != nil {
-                Menu {
-                    if let call {
-                        Button(String(localized: "Call Dot", comment: "Chat menu: starts a spoken conversation with Dot on a call screen"), systemImage: "phone", action: call)
-                            .accessibilityIdentifier("chat.call")
-                    }
-                    if let sendResult {
-                        Button(String(localized: "Send to the chat", comment: "Chat menu of a task: sends the task's result to the chat it is a task of"), systemImage: "arrowshape.turn.up.left", action: sendResult)
-                            .accessibilityIdentifier("chat.sendResult")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
+            Menu {
+                Button(String(localized: "Gallery", comment: "Chat menu and sheet: photos and files from this chat"), systemImage: "photo.on.rectangle") { panel = .gallery }
+                if let call {
+                    Button(String(localized: "Call Dot", comment: "Chat menu: starts a spoken conversation with Dot on a call screen"), systemImage: "phone", action: call)
+                        .accessibilityIdentifier("chat.call")
                 }
-                .accessibilityLabel(String(localized: "More", comment: "VoiceOver: the ⋯ menu of a bot's chat"))
+                if let sendResult {
+                    Button(String(localized: "Send to the chat", comment: "Chat menu of a task: sends the task's result to the chat it is a task of"), systemImage: "arrowshape.turn.up.left", action: sendResult)
+                        .accessibilityIdentifier("chat.sendResult")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
             }
+            .accessibilityLabel(String(localized: "More", comment: "VoiceOver: the ⋯ menu of a bot's chat"))
         }
     }
 
@@ -1231,6 +1259,11 @@ struct ChatScreen: View {
 
     @ViewBuilder private func sheet(_ panel: ChatPanel) -> some View {
         switch panel {
+        case .gallery:
+            ChatGallery(thread: thread, close: { self.panel = nil }, show: { item in
+                self.panel = nil
+                galleryFocus = item
+            })
         case .plan:
             // The plan as its run left it: a step in progress when the run failed or was stopped says so.
             let end: PlanEnd = PlanEnd(runStatus: ownRuns.last?.status)
@@ -1307,6 +1340,26 @@ struct SideAnswer: Identifiable, Equatable {
     let question: String
     let answer: String
     var id: String { question + answer }
+}
+
+/// The jump button's debounce follows the transcript without redrawing the chat. The scroll may leave its end,
+/// wait long enough to show the button, then return to the end; only the floating control needs these changes.
+private struct ScrollJumpFollow<Content: View>: View {
+    @Binding var pinned: Bool
+    @ViewBuilder let content: (Bool) -> Content
+    @State private var showsJump: Bool = false
+
+    var body: some View {
+        content(showsJump)
+            .task(id: pinned) {
+                if pinned {
+                    showsJump = false
+                    return
+                }
+                do { try await Task.sleep(for: .milliseconds(350)) } catch { return }
+                showsJump = !pinned
+            }
+    }
 }
 
 /// The follow of `EndHold`: a move of the transcript's height the hold is armed for restarts a short wait, and once the
