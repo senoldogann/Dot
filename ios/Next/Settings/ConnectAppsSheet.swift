@@ -16,6 +16,7 @@ import UIKit
 struct ConnectAppsSheet: View {
     /// The service whose detail opens at once (screenshot fixtures); `nil` opens the list.
     let opensDetail: String?
+    var opensPhoneApps: Bool = false
     /// The draft Try on a skill puts its example in (item 2865): the new chat's, or the one of the chat the sheet opened from.
     var draftKey: String = AppModel.newChatDraft
     @Environment(AppModel.self) private var model: AppModel
@@ -24,6 +25,7 @@ struct ConnectAppsSheet: View {
     @State private var sources: Loadable<ConnectSources> = .loading
     /// The plugins installed on the Mac, which the search lists too (item 2460); empty until read.
     @State private var plugins: [GalleryPlugin] = []
+    @State private var hasPhoneSection: Bool = false
     /// The services whose sign-in this phone is starting or showing now (item 2459).
     @State private var signingIn: Set<String> = []
     /// The sign-in page of a service whose sheet was closed before it came back, to open it again while Dot waits.
@@ -48,12 +50,13 @@ struct ConnectAppsSheet: View {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), systemImage: "xmark", role: .close) { dismiss() }
                     }
-                    if let apps = sources.value.map(connectApps) {
+                    if let apps = sources.value.map(directory) {
                         ToolbarItem(placement: .primaryAction) { connectedPill(apps.filter(\.isConnected).count) }
                     }
                 }
                 .navigationDestination(for: SettingsPage.self) { page in
                     if page == .mac { MacPage() }
+                    if page == .plugins { InstalledPluginsPage() }
                 }
         }
         .presentationDragIndicator(.visible)
@@ -66,6 +69,7 @@ struct ConnectAppsSheet: View {
             ConnectAppDetail(
                 app: current(app), finishing: finishing.contains(app.id), signingIn: signingIn.contains(app.id),
                 signInLink: signInLinks[app.id], problem: stepProblem,
+                customAddress: customAddress(app),
                 continueSignIn: { link in await openSignIn(current(app), link: link) },
                 connect: { await connect(current(app)) },
                 disconnect: { await disconnect(current(app)) },
@@ -78,22 +82,27 @@ struct ConnectAppsSheet: View {
     @ViewBuilder private var content: some View {
         switch sources {
         case .loading:
-            LoadingState(message: String(localized: "Reading your Mac…", comment: "Settings: a page waits for its first read"))
-        case .failed(let failure):
-            if failure == .unreachable {
-                EmptyState(
-                    title: String(localized: "Can't reach your Mac", comment: "Connect apps: no answer from the Mac and nothing to show"),
-                    systemImage: "wifi.slash",
-                    detail: String(localized: "The apps Dot works with are listed on your Mac. Check the connection and try again.", comment: "Connect apps: the offline state's line"),
-                    actionTitle: String(localized: "Try again", comment: "Settings: repeats a read or write that failed")
-                ) { Task { await load() } }
+            if opensPhoneApps {
+                ScrollView { PhoneAppAccess().padding(Space.gutter) }
             } else {
-                ScrollView {
+                LoadingState(message: String(localized: "Reading your Mac…", comment: "Settings: a page waits for its first read"))
+            }
+        case .failed(let failure):
+            ScrollView {
+                if failure == .unreachable {
+                    EmptyState(
+                        title: String(localized: "Can't reach your Mac", comment: "Connect apps: no answer from the Mac and nothing to show"),
+                        systemImage: "wifi.slash",
+                        detail: String(localized: "The apps Dot works with are listed on your Mac. Check the connection and try again.", comment: "Connect apps: the offline state's line"),
+                        actionTitle: String(localized: "Try again", comment: "Settings: repeats a read or write that failed")
+                    ) { Task { await load() } }
+                } else {
                     FailureBanner(failure: failure, macPlace: macPlace, retry: { Task { await load() } }).padding(Space.gutter)
                 }
+                PhoneAppAccess().padding(.horizontal, Space.gutter)
             }
         case .loaded(let loaded):
-            list(connectApps(loaded), servers: loaded.servers.servers)
+            list(directory(loaded), servers: loaded.servers.servers)
         }
     }
 
@@ -110,9 +119,19 @@ struct ConnectAppsSheet: View {
                     FailureBanner(failure: refreshProblem, macPlace: macPlace, retry: { Task { await load() } })
                         .padding(.horizontal, Space.gutter).padding(.bottom, 8)
                 }
-                if !words.isEmpty || onlyConnected || section != nil {
+                if words.isEmpty && !onlyConnected && (section == nil || section == phoneAppsSection) {
+                    PhoneAppAccess().padding(.horizontal, Space.gutter)
+                }
+                if !words.isEmpty || onlyConnected || (section != nil && section != phoneAppsSection) {
                     filtered(filterConnectApps(apps, section: section, onlyConnected: onlyConnected, query: words), skills: skills, plugins: found, words: words)
-                } else {
+                } else if section != phoneAppsSection {
+                    NavigationLink(value: SettingsPage.plugins) {
+                        ListRow(systemImage: "puzzlepiece", title: String(localized: "Manage plugins", comment: "Connect apps: opens plugin management"),
+                                description: nil, accessory: .chevron)
+                    }
+                    .buttonStyle(RowPressStyle())
+                    .accessibilityIdentifier("connect.managePlugins")
+                    .padding(.horizontal, Space.gutter)
                     whole(apps)
                     mcpCatalogues(servers)
                 }
@@ -248,7 +267,7 @@ struct ConnectAppsSheet: View {
                     section = nil
                     onlyConnected = false
                 }
-                ForEach(sections, id: \.self) { one in
+                ForEach([phoneAppsSection] + sections, id: \.self) { one in
                     Chip(title: sectionTitle(one), systemImage: nil, isSelected: section == one) {
                         section = section == one ? nil : one
                         onlyConnected = false
@@ -363,10 +382,36 @@ struct ConnectAppsSheet: View {
 
     /// The service `app` as the latest read has it (a step or a Disconnect changes where it stands).
     private func current(_ app: ConnectApp) -> ConnectApp {
-        sources.value.flatMap { loaded in connectApps(loaded).first { $0.id == app.id } } ?? app
+        sources.value.flatMap { loaded in directory(loaded).first { $0.id == app.id } } ?? app
+    }
+
+    private func customAddress(_ app: ConnectApp) -> String? {
+        guard app.section == "other-apps" else { return nil }
+        return sources.value?.servers.servers.first { $0.name == app.name && $0.service == nil }?.address
+    }
+
+    private func directory(_ sources: ConnectSources) -> [ConnectApp] {
+        let custom = sources.servers.servers.filter { $0.service == nil }.map { server in
+            let action: ConnectAction = switch server.state {
+            case "ready": .connected
+            case "trying", "signing_in": .waiting
+            default: .nothing
+            }
+            let canRemove = server.origin == "connected" || server.origin == "elsewhere"
+            return ConnectApp(
+                id: "server:\(server.name)", name: server.name, section: "other-apps",
+                does: String(localized: "Use actions from this app.", comment: "Connect apps: the line under a custom connection"),
+                logo: nil, glyph: "puzzlepiece.extension", ways: [], action: action, accounts: [],
+                removals: canRemove ? [.server(server.name)] : [], readOnly: nil)
+        }
+        return connectApps(sources) + custom
     }
 
     private func load() async {
+        if opensPhoneApps && !hasPhoneSection {
+            section = phoneAppsSection
+            hasPhoneSection = true
+        }
         await model.loadPalette()
         // The plugins are what the search lists beside apps and skills; a read that fails leaves them out of it, as the
         // palette's skills are, and the apps are shown all the same.
@@ -493,6 +538,7 @@ struct ConnectAppsSheet: View {
         }
         finishing.remove(app.id)
         await load()
+        if app.section == "other-apps", let loaded = sources.value, !directory(loaded).contains(where: { $0.id == app.id }) { shown = nil }
         return DisconnectOutcome(failure: nil, notices: notices)
     }
 
@@ -513,7 +559,7 @@ struct ConnectAppsSheet: View {
     /// so that "Finish on your Mac" turns into Connected without a pull to refresh. The web asks again then too.
     private var waitsOnTheMac: Bool {
         guard let loaded = sources.value else { return false }
-        return !signingIn.isEmpty || connectApps(loaded).contains { $0.action == .waiting || (finishing.contains($0.id) && !$0.isConnected) }
+        return !signingIn.isEmpty || directory(loaded).contains { $0.action == .waiting || (finishing.contains($0.id) && !$0.isConnected) }
     }
 
     /// Reads again every five seconds while a service waits on the Mac; the task ends with the sheet.
@@ -532,6 +578,7 @@ struct ConnectAppsSheet: View {
 /// How many times, a second apart, the sheet reads a server Dot is still trying before it gives up looking for its
 /// sign-in page (item 2459); the daemon gives up on the sign-in itself after ten minutes.
 private let signInReads: Int = 20
+private let phoneAppsSection: String = "phone-apps"
 
 /// What a Disconnect came to: the refusal that stopped it, and the providers' notices of a grant they kept.
 struct DisconnectOutcome: Sendable {
@@ -553,6 +600,8 @@ func sectionTitle(_ id: String) -> String {
     case "productivity": String(localized: "Productivity", comment: "Connect apps: a section of services")
     case "business": String(localized: "Business", comment: "Connect apps: a section of services")
     case "support": String(localized: "Support", comment: "Connect apps: a section of services")
+    case phoneAppsSection: String(localized: "iPhone apps", comment: "Connect apps: permissions the iPhone manages")
+    case "other-apps": String(localized: "Other connected apps", comment: "Connect apps: connections outside the catalogue")
     case "mac": String(localized: "This Mac", comment: "Settings row: the paired Mac")
     default: id.capitalized
     }
@@ -757,6 +806,7 @@ private struct ConnectAppDetail: View {
     /// The sign-in page this phone opened and closed before it came back (item 2459).
     let signInLink: URL?
     let problem: SettingsFailure?
+    let customAddress: String?
     let continueSignIn: (URL) async -> Void
     let connect: () async -> Void
     let disconnect: () async -> DisconnectOutcome
@@ -789,9 +839,16 @@ private struct ConnectAppDetail: View {
                 if let readOnly = app.readOnly {
                     readOnlySection(readOnly)
                 }
-                GroupedSection(header: String(localized: "What it can do", comment: "Connect apps detail: the ways Dot reaches the service"), footer: nil) {
-                    ForEach(app.ways, id: \.self) { way in
-                        ListRow(systemImage: wayGlyph(way.kind), title: wayName(way.kind), description: way.does == app.does ? way.how : "\(way.does) \(way.how)", accessory: .none)
+                if !app.ways.isEmpty {
+                    GroupedSection(header: String(localized: "What it can do", comment: "Connect apps detail: the ways Dot reaches the service"), footer: nil) {
+                        ForEach(app.ways, id: \.self) { way in
+                            ListRow(systemImage: wayGlyph(way.kind), title: wayName(way.kind), description: way.does == app.does ? way.how : "\(way.does) \(way.how)", accessory: .none)
+                        }
+                    }
+                }
+                if let customAddress {
+                    DisclosureGroup(String(localized: "Details", comment: "Connect apps: shows the connection's address or command")) {
+                        Text(customAddress).textRole(.footnote).foregroundStyle(Tone.secondary).textSelection(.enabled)
                     }
                 }
                 actions

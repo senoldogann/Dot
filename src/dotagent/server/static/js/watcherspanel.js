@@ -6,7 +6,7 @@
 // why. Everything is `GET`, `POST`, `PATCH` and `DELETE /api/watchers`, and `POST /api/watchers/<id>/try` (Check now).
 // New watcher and a watcher's Edit open the form in a dialog (item 615).
 
-import { ago, clip, el, joined, } from "./dom.js";
+import { ago, clip, el, joined, visibleTicker } from "./dom.js";
 import { api } from "./api.js";
 import { icon } from "./icons.js";
 import { field, inlineError, loadingPanel, markOpener, segmented } from "./panels.js";
@@ -486,11 +486,7 @@ export function mountWatchers() {
   // The watchers are read again each time the stream is live: a look that ended while the page was connecting sent no
   // event this page saw, and the timer below would be the only thing to repair it, up to half a minute later.
   const stopLive = onLiveRead(() => attempt(reload));
-  const timer = setInterval(() => {
-    if (!disposed) {
-      attempt(reload);
-    }
-  }, REFRESH_MS);
+  const timer = visibleTicker(() => attempt(reload), REFRESH_MS, { onReturn: true });
   attempt(reload);
 
   return {
@@ -498,7 +494,7 @@ export function mountWatchers() {
     reload,
     dispose() {
       disposed = true;
-      clearInterval(timer);
+      timer.dispose();
       stopLifecycle();
       stopLive();
     },

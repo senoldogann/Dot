@@ -141,7 +141,7 @@ async def _page(browser: Browser, address: str, width: int, scheme: Literal["lig
 
 
 async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_sidebar(
-    runtime: Runtime, address: str, tmp_path: Path
+    runtime: Runtime, address: str, tmp_path: Path, mac_at_rest: None
 ) -> None:
     views = plugin_views()
     members: Counter[str] = Counter(view.section for view in views)
@@ -186,16 +186,23 @@ async def test_connect_apps_leads_to_the_connectors_page_from_the_foot_of_the_si
             await button.click()
             await expect(page).to_have_url(f"{address}/#/settings/connectors")
             await expect(page.get_by_role("dialog")).to_have_count(0)
-            await expect(page.locator("nav.crumbs .crumb-here")).to_have_text("Connectors")
+            await expect(page.locator("nav.crumbs .crumb-here")).to_have_text("Connect apps")
             # The sidebar is the settings' nav while the page is open: Connectors is its marked row.
             await expect(page.locator("#sidebar .snav-link[aria-current='page'] .snav-label")).to_have_text(
-                "Connectors"
+                "Connect apps"
             )
             # Connect apps stands for the page while it is open; the nav shows the settings, so its attributes are read.
             held: Locator = page.locator("#sidebar .side-connect")
             await expect(held).to_have_attribute("data-current", "")
             await expect(held).to_have_attribute("aria-current", "page")
             await expect(page.locator(".customize-hero-line")).to_contain_text("Dot works in the apps")
+            await expect(page.get_by_text("Mail & calendar", exact=True)).to_be_visible()
+            phone_apps = page.get_by_role("region", name="iPhone apps")
+            await expect(phone_apps.locator(".access-row")).to_have_count(3)
+            await expect(phone_apps.locator("[data-row='contacts']")).to_contain_text("Contacts")
+            await expect(page.get_by_role("link", name="Manage plugins")).to_have_attribute(
+                "href", "#/settings/plugins"
+            )
             titles: Locator = page.locator(".plugin-section-title")
             # The page opens on Popular alone, a line saying how to see the rest (item 1000); All lists every section.
             await expect(titles).to_have_text(["Popular"])

@@ -2351,6 +2351,17 @@
         }
       }
     },
+    "Accounts, apps and permissions": {
+      "comment": "Settings: the line under Connect apps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplar, uygulamalar ve izinler"
+          }
+        }
+      }
+    },
     "Action": {
       "comment": "Rules detail: the action’s tool name",
       "localizations": {
@@ -11660,6 +11671,17 @@
         }
       }
     },
+    "Manage plugins": {
+      "comment": "Connect apps: opens plugin management",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklentileri yönet"
+          }
+        }
+      }
+    },
     "Managed on your Mac": {
       "comment": "Plugins: set up in the Mac's configuration",
       "localizations": {
@@ -15107,6 +15129,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diğer Bluetooth"
+          }
+        }
+      }
+    },
+    "Other connected apps": {
+      "comment": "Connect apps: connections outside the catalogue",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer bağlı uygulamalar"
           }
         }
       }
@@ -23299,6 +23332,17 @@
         }
       }
     },
+    "Use actions from this app.": {
+      "comment": "Connect apps: the line under a custom connection",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu uygulamanın işlemlerini kullanır."
+          }
+        }
+      }
+    },
     "Use at least %lld characters so Dot can hide the secret if a command prints it. A short code (an SMS code, a PIN) can go as a message, which Dot sees.": {
       "comment": "Ask dock: a secret that is too short; the argument is the least length",
       "localizations": {
@@ -25820,6 +25864,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "iMessage ve ilerleme mesajları"
+          }
+        }
+      }
+    },
+    "iPhone apps": {
+      "comment": "Connect apps: permissions the iPhone manages",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone uygulamaları"
           }
         }
       }

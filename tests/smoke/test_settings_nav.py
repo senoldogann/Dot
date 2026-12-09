@@ -37,7 +37,7 @@ _ROWS: list[str] = [
     "Bots",
     "Web search",
     "Scheduled tasks",
-    "Connectors",
+    "Connect apps",
     "Skills",
     "AI services",
     "Channels",

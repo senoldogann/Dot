@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 // What Dot asks of this phone and what the phone answers (item 2051, `docs/phone.md` "Dot's asks to the phone"):
 // `GET /api/phone/asks/next` gives the next ask, `POST /api/phone/asks/{id}` takes its answer. The daemon's models are
@@ -193,21 +194,32 @@ public enum PhoneAskRules {
 /// The times of an ask and of an answer as the daemon writes them: a moment is ISO 8601 with its offset, a day is
 /// `yyyy-MM-dd` in the phone's own calendar. Pure.
 public enum PhoneTimes {
+    private struct Formatters {
+        let whole: ISO8601DateFormatter = ISO8601DateFormatter()
+        let fractional: ISO8601DateFormatter = ISO8601DateFormatter()
+        let output: ISO8601DateFormatter = ISO8601DateFormatter()
+
+        init() {
+            whole.formatOptions = [.withInternetDateTime]
+            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            output.formatOptions = [.withInternetDateTime]
+        }
+    }
+
+    // All reads and the change to the output formatter's time zone go through the same lock.
+    private static let formatters: Mutex<Formatters> = Mutex(Formatters())
+
     /// The moment `text` names, or `nil` when it is not one (a day is not).
     public static func moment(_ text: String) -> Date? {
-        let formatter: ISO8601DateFormatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        if let found: Date = formatter.date(from: text) { return found }
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.date(from: text)
+        formatters.withLock { $0.whole.date(from: text) ?? $0.fractional.date(from: text) }
     }
 
     /// `date` as a moment with the offset of `zone`.
     public static func wire(_ date: Date, zone: TimeZone) -> String {
-        let formatter: ISO8601DateFormatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        formatter.timeZone = zone
-        return formatter.string(from: date)
+        formatters.withLock { cached in
+            if cached.output.timeZone != zone { cached.output.timeZone = zone }
+            return cached.output.string(from: date)
+        }
     }
 
     /// The day `date` falls on in `calendar`, as `yyyy-MM-dd`.

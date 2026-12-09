@@ -75,6 +75,25 @@ final class SettingsUITests: XCTestCase {
         add(shot)
     }
 
+    func testConnectAppsIncludesPhoneAppsAndPluginManagement() {
+        let app: XCUIApplication = launch("settings-connect-apps")
+        XCTAssertTrue(app.navigationBars["Connect apps"].waitForExistence(timeout: 10))
+        let phone: XCUIElement = app.buttons["iPhone apps"].firstMatch
+        for _ in 0..<4 where !phone.isHittable { app.scrollViews.firstMatch.swipeLeft() }
+        XCTAssertTrue(phone.exists)
+        phone.tap()
+        XCTAssertTrue(app.buttons["access.contacts"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["access.calendars"].exists)
+        XCTAssertTrue(app.buttons["access.location"].exists)
+
+        app.buttons["All"].firstMatch.tap()
+        let plugins: XCUIElement = app.buttons["connect.managePlugins"]
+        for _ in 0..<10 where !plugins.isHittable { app.swipeUp() }
+        XCTAssertTrue(plugins.isHittable)
+        plugins.tap()
+        XCTAssertTrue(app.navigationBars["Installed plugins"].waitForExistence(timeout: 5))
+    }
+
     func testSearchingApprovalsFindsPermissionsAndOpensIt() {
         let app: XCUIApplication = launch("settings-search")
         let rules: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Permissions")).firstMatch

@@ -114,8 +114,7 @@ with Pair again, refused to a phone with the Mac's place, Dot too old). Pairing 
 Settings › Phone shows on the Mac (`dotnext://pair?host=…&code=…`, one tap pairs; the address code fills the address),
 or enter the code; a pair link opened from elsewhere waits for the same tap; a failure says which hop failed.
 
-Connect apps (`Settings/ConnectAppsSheet.swift`, items 1861 and 1862, PLAN §27) is a sheet over the Mac's Connectors
-catalogue (`GET /api/plugins`, `/connections`, `/mcp/servers`, `/vault`, `/accounts`, read together): an "N connected"
+Connect apps (`Settings/ConnectAppsSheet.swift`, items 1861 and 1862, PLAN §27) is one sheet over the Mac's service catalogue (`GET /api/plugins`, `/connections`, `/mcp/servers`, `/vault`, `/accounts`, read together): an "N connected"
 pill that lists the connected services alone, the catalogue's sections as chips, Featured (the web's Popular, at most
 eight), then each section; a row per service with its logo (the web's own files, `Resources/PluginLogos.xcassets`, made
 by `scripts/sync_plugin_logos.py`, drawn in the theme's ink; else its glyph or its initial), its line and a Connect or
@@ -132,6 +131,9 @@ your Mac" on the row and names the Mac's page in the detail. A Disconnect of a s
 the daemon's notice of where to end it. While the daemon says a service waits, or a step started from the phone is not finished on the Mac yet, the sheet
 reads again every five seconds, so "Finish on your Mac" turns into Connected with no pull to refresh; it stops with the
 sheet.
+Custom connections also appear in **Other connected apps**, and their redacted address or command is in **Details**.
+**Manage plugins** opens the existing installed plugin controls. **iPhone apps** has the iOS permissions that used to
+be managed from Access; Access still shows where they stand, and its rows open Connect apps.
 No "For you" section: the daemon gives no suggestion for services.
 The Activity tab (`Activity/`, item 1826) reads what Dot did on its own: "while you were away" with Mark as read for
 every device, the drafts that wait (Send and Discard, each asked first), the plugins the scout proposes (Install, Skip), what

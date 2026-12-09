@@ -512,3 +512,58 @@ export function modelName(ref) {
 export async function copyText(text) {
   await navigator.clipboard.writeText(text);
 }
+
+/**
+ * A periodical update that holds no timer while its page is hidden. The owner can change the interval without
+ * running a tick; views that show ages can also catch up as soon as the page is visible again.
+ * @param {() => void} tick
+ * @param {number} every
+ * @param {{ page?: Pick<Document, "visibilityState" | "addEventListener" | "removeEventListener">, onReturn?: boolean }} options
+ */
+export function visibleTicker(tick, every, { page = document, onReturn = false } = {}) {
+  let timer = null;
+  let delay = every;
+  let disposed = false;
+  const clear = () => {
+    clearInterval(timer);
+    timer = null;
+  };
+  const visible = () => page.visibilityState === "visible";
+  const start = () => {
+    timer = setInterval(() => {
+      if (visible()) {
+        tick();
+      }
+    }, delay);
+  };
+  const change = () => {
+    if (!visible()) {
+      clear();
+    } else if (timer === null) {
+      start();
+      if (onReturn) {
+        tick();
+      }
+    }
+  };
+  if (visible()) {
+    start();
+  }
+  page.addEventListener("visibilitychange", change);
+  return {
+    setEvery(next) {
+      if (!disposed && next !== delay) {
+        delay = next;
+        clear();
+        if (visible()) {
+          start();
+        }
+      }
+    },
+    dispose() {
+      disposed = true;
+      page.removeEventListener("visibilitychange", change);
+      clear();
+    },
+  };
+}

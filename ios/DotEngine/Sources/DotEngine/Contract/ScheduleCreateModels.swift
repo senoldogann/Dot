@@ -29,10 +29,7 @@ public enum ScheduleRhythm: Sendable, Hashable {
     /// whatever the Mac's zone (the daemon reads a time without an offset in the Mac's zone); `nil` for a repeat (pure).
     public func at(in zone: TimeZone) -> String? {
         guard case .once(let date) = self else { return nil }
-        let formatter: ISO8601DateFormatter = ISO8601DateFormatter()
-        formatter.timeZone = zone
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.string(from: date)
+        return PhoneTimes.wire(date, zone: zone)
     }
 }
 
