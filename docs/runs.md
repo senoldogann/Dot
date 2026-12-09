@@ -478,28 +478,40 @@ reminder, a resumed run) and, in goal mode, to the goal check.
   is not the declining model's (item 2201; this move is not the other-family check that item 2725 removed); a
   model that still declines does the parts it will, and a third no ends the run with the model's words and its page
   offers **Restart on…** (see the same page).
-- A run whose end the goal check did not accept, or could not check, is stored failed and shown as not verified, and
-  the cause is kept apart on the `run_finished` event's `end_reason` (the same ending the store keeps) so that the
-  run's end line, the web, the phone and the API do not collapse them (item 2502):
+- A run whose end the goal check did not accept, or could not check, is stored failed, and the cause is kept apart on
+  the `run_finished` event's `end_reason` (the same ending the store keeps) so that the run's end line, the web, the
+  phone and the API do not collapse them (item 2502):
   - `unmet_evidence` — the check ran, and the evidence does not show the goal reached (a continue, or a blocked verdict
     that is not a real wait on you, once the rounds of further work are spent or the run is at its limit). The note
     starts with "the evidence is not sufficient".
   - `provider_refusal` — the model refused the check (it declined, or a filter stopped the reply). The note starts with
     "the model provider refused the check".
-  - `malformed_verdict` — the reviewer returned output that is not a verdict, after its own retry. The note starts with
-    "the reviewer returned malformed output".
+  - `malformed_verdict` — the reviewer returned output that is not a verdict. The check asks once more, without
+    saying so, before it gives up (`_ATTEMPTS` in `agent/review.py`, with the standby models after it when the
+    first one cannot answer). The note starts with "the reviewer returned malformed output".
   - `unavailable` — no model could answer the check (a quota, a rate, a key, a server, a connection, or a reply the
     provider's wire broke, which is not the reviewer's answer). The note starts with "the check could not run". A run
     stored before this as `goal_check_unavailable` is the same cause; a stored `goal_check_refused` whose note is the
     check's own older wording stays that ending.
-  None of these is stored done, a schedule does not try them again, and **Continue** still tells the next run what is
-  missing. The web and the phone say **Not verified** with that cause's words ("Not verified: the evidence is not
-  enough", "…: the model refused to check this task", "…: the check came back in a form Dot could not read", "…: the
-  check could not run"; any other end the check did not accept, "…: Dot could not confirm all of it"), not "The task
-  failed" and not that it stopped before it was done, which only a run that was cut off says (item 2249). The push
-  says "A task is not verified". A helper's final check that finds its goal not reached hands the part back to the run
-  that asked, as its own finish without success does (below); a check of a helper that the provider refused, that
-  returned no verdict, or that could not run fails the helper with the same cause.
+  None of these is stored done, and a schedule does not try them again. What the owner reads of them differs by who
+  failed (item 2981, the owner's decision of 2026-12-09). The check's **own trouble** (`provider_refusal`,
+  `malformed_verdict`, `unavailable` and `goal_check_unavailable`) says nothing the owner can act on, and the run's
+  work stands: the web UI and Dot Next show such a run as a plain finished answer, with no "Not verified" card, none of
+  the reviewer's words and no **Continue** (the chat list marks it done, and the push says "A task is done"). The
+  stored status and `end_reason`, the `goal_check` event with its `error` decision and reason, the note under the
+  mark (the run's page under More, "Goal check"), the log and `dotx stats` keep the fact. The check's trouble never
+  changes how the **agent** ended: a run whose finish said it failed (`success: false`) and whose check then faulted
+  stays that failure, stored `failed` with the agent's own words and no note of the check, and is shown as one. A
+  check-trouble run that says what it needs from the owner waits on them ("Waiting for you"), on the web and the
+  phone alike. The Tasks page and Home's "while you were away" rows, and the face at a live run's end, read the same
+  `end_reason` (`ChatTaskView` and `AwayRun` carry it). A check that **found the
+  goal not reached** is an outcome the owner can act on and is still told: `unmet_evidence` says "Not verified: the
+  evidence is not enough", any other end the check did not accept (`goal_check_refused`), "…: Dot could not confirm all
+  of it", not "The task failed" and not that it stopped before it was done, which only a run that was cut off says
+  (item 2249); both keep **Continue**, which tells the next run what is missing, and the push says "A task is not
+  verified". A helper's final check that finds its goal not reached hands the part back to the run that asked, as its
+  own finish without success does (below); a check of a helper that the provider refused, that returned no verdict, or
+  that could not run fails the helper with the same cause.
 - What one of your bots answered for its part reaches the run that handed it the part; the chat draws no row of it
   (item 2677: until then a folded "Message from <bot>" stood there, items 668 and 2250), but for a run that failed or
   was stopped, which has no answer to show: one line, "Scout failed" or "Scout was stopped" (item 2719). Its own chat, a

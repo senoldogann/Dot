@@ -375,12 +375,18 @@ _NOT_VERIFIED_ASKS: str = """async ([reason, needs]) => {
     words: block.querySelector(".attention-words")?.textContent ?? null,
     inAnswer: block.parentElement.classList.contains("answer"),
   }));
+  const shown = (root) => ({
+    alerts: root.querySelectorAll(".answer-alert").length,
+    answers: [...root.querySelectorAll("article.answer")].map((answer) => answer.textContent),
+    page: root.textContent,
+  });
   const finished = { status: "failed", result: "Forms filled.", needs, end_reason: reason };
   const timeline = createTimeline({
     rootRunId: "run_a", actorId: "dot", startedAt: 1, revealing: () => false, actor: { name: "Dot" }, ...callbacks });
   document.body.append(timeline.element);
   timeline.push({ id: 1, run_id: "run_a", ts: 2, kind: "run_finished", data: finished });
   const live = blocks(timeline.element);
+  const liveShown = shown(timeline.element);
   timeline.element.remove();
   const past = {
     id: "run_a", thread_id: "thr_1", goal: "Fill the forms", mode: "task", model: "m", status: "failed",
@@ -394,8 +400,9 @@ _NOT_VERIFIED_ASKS: str = """async ([reason, needs]) => {
   document.body.append(history);
   await new Promise((resolve) => setTimeout(resolve, 300));
   const reopened = blocks(history);
+  const reopenedShown = shown(history);
   history.remove();
-  return { live, reopened };
+  return { live, reopened, liveShown, reopenedShown };
 }"""
 
 
@@ -432,6 +439,42 @@ async def test_a_turn_not_verified_that_asks_the_owner_has_one_attention_block_l
                 alone = await page.evaluate(_NOT_VERIFIED_ASKS, [reason, ""])
                 for way in ("live", "reopened"):
                     assert [(b["words"], b["inAnswer"]) for b in alone[way]] == [(None, True)], (reason, way, alone)
+            assert errors == []
+            await page.context.close()
+        finally:
+            await browser.close()
+
+
+async def test_a_run_the_goal_checks_own_trouble_ended_reads_as_a_plain_finished_answer_live_and_reopened(
+    thread: tuple[str, list[RunRecord], list[RunRecord]],
+) -> None:
+    """The check's own trouble is no card (item 2981): a run stored failed with a malformed verdict, a refusal of the
+    provider or a check that could not run draws its answer as a finished one, as the run ends and in a chat opened
+    afterwards, with no attention block, no failure line and no "Not verified"; a check that found the evidence not
+    enough still says so."""
+    address, _, _ = thread
+    host, port = "127.0.0.1", int(address.rpartition(":")[2])
+    async with async_playwright() as playwright:
+        browser: Browser = await playwright.chromium.launch()
+        try:
+            page: Page = await browser.new_page(viewport={"width": 1280, "height": 900}, reduced_motion="reduce")
+            errors: list[str] = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
+            await page.goto(ui_url(host, port, TOKEN))
+            await page.wait_for_selector(".run-main, .home", timeout=15000)
+            for reason in ("malformed_verdict", "provider_refusal", "unavailable", "goal_check_unavailable"):
+                drawn = await page.evaluate(_NOT_VERIFIED_ASKS, [reason, ""])
+                for way in ("liveShown", "reopenedShown"):
+                    shape = drawn[way]
+                    assert shape["alerts"] == 0, (reason, way, shape)
+                    assert shape["page"].count("Forms filled.") == 1, (reason, way, shape)
+                    assert "Not verified" not in shape["page"], (reason, way, shape)
+                    assert "The task failed" not in shape["page"], (reason, way, shape)
+                for way in ("live", "reopened"):
+                    assert drawn[way] == [], (reason, way, drawn[way])
+            unmet = await page.evaluate(_NOT_VERIFIED_ASKS, ["unmet_evidence", ""])
+            assert "Not verified" in unmet["liveShown"]["page"], unmet
             assert errors == []
             await page.context.close()
         finally:

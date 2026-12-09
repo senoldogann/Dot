@@ -21,7 +21,7 @@ from dotagent.llm.calls import ModelCall
 from dotagent.llm.router import ModelRouter
 from dotagent.llm.types import ToolCall
 from dotagent.store.db import Store
-from dotagent.store.endings import GOAL_CHECK_MARK, Ending, classify_ending
+from dotagent.store.endings import CHECK_TROUBLE, GOAL_CHECK_MARK, Ending, classify_ending
 from dotagent.store.models import RunRecord, ThreadRecord
 from dotagent.tools.base import ok
 from dotagent.tools.meta import FINISH_TOOL
@@ -196,17 +196,14 @@ _WEB_WORDS: dict[str, Path] = {
 _PHONE_MODELS: Path = ROOT / "ios" / "DotEngine" / "Sources" / "DotEngine" / "Contract" / "Models.swift"
 _PHONE_CARD: Path = ROOT / "ios" / "Next" / "Components" / "RunEndCards.swift"
 _PHONE_WORDS: Path = ROOT / "ios" / "Next" / "Resources" / "Localizable.xcstrings"
-# The goal check's causes, and the name a check that could not run was stored under before them.
-_CAUSES: frozenset[str] = frozenset(
-    {"unmet_evidence", "provider_refusal", "malformed_verdict", "unavailable", "goal_check_unavailable"}
+# The one cause of an end the goal check did not accept that is still told (item 2502), and the failed ends its own
+# trouble made, which are not (item 2981): the name a check that could not run was stored under before is among them.
+_CAUSES: frozenset[str] = frozenset({"unmet_evidence"})
+_CHECK_TROUBLE: frozenset[str] = frozenset(
+    {"unavailable", "goal_check_unavailable", "provider_refusal", "malformed_verdict"}
 )
-# The web's line of each cause (``runoutcome.js``) and the phone's case of it (``Models.swift``).
-_PHONE_CASE: dict[str, str] = {
-    "unmet": "unmetEvidence",
-    "refused": "providerRefusal",
-    "malformed": "malformedVerdict",
-    "unavailable": "unavailable",
-}
+# The web's line of each cause (``runoutcome.js``).
+_PHONE_CASE: dict[str, str] = {"unmet": "unmetEvidence"}
 
 
 def _table(text: str, start: str) -> dict[str, str]:
@@ -227,26 +224,32 @@ def _word(path: Path, key: str) -> str:
 
 
 def test_the_web_and_the_phone_tell_the_same_causes_in_the_same_words() -> None:
-    """Every cause the daemon stores has its own line on the web and on the phone, and the phone's title of each is
-    the web's line in English and Turkish: the phone said "Dot could not confirm all of it" for every cause while the
-    web named it (item 2502's review)."""
-    assert set(get_args(Ending.__value__)) >= _CAUSES
-    lines: dict[str, str] = _table(_WEB_OUTCOME.read_text(encoding="utf-8"), "const CAUSE_LINE = {")
+    """The cause of an end the goal check did not accept that is told has its own line on the web and on the phone, and
+    the phone's title of it is the web's line in English and Turkish; the check's own trouble is told by neither, and
+    the daemon, the web and the phone name the same endings for it (item 2981)."""
+    assert set(get_args(Ending.__value__)) >= _CAUSES | _CHECK_TROUBLE
+    assert _CHECK_TROUBLE == CHECK_TROUBLE
+    outcome: str = _WEB_OUTCOME.read_text(encoding="utf-8")
+    web_trouble: re.Match[str] | None = re.search(r"const CHECK_TROUBLE = new Set\(\[([^\]]*)\]\)", outcome)
+    assert web_trouble is not None
+    assert set(re.findall(r'"(\w+)"', web_trouble.group(1))) == _CHECK_TROUBLE
+    lines: dict[str, str] = _table(outcome, "const CAUSE_LINE = {")
     assert set(lines) == _CAUSES
     models: str = _PHONE_MODELS.read_text(encoding="utf-8")
-    swift: str = models[models.index("func unverifiedCause(") :].split("\n}\n", 1)[0]
-    cases: dict[str, str] = {}
-    for names, case in re.findall(r'case ("[^:]+"): \.(\w+)', swift):
-        for name in re.findall(r'"(\w+)"', names):
-            cases[name] = case
-    assert cases == {name: _PHONE_CASE[line] for name, line in lines.items()}
+    phone_trouble: re.Match[str] | None = re.search(r"let checkTroubleReasons: Set<String> = \[([^\]]*)\]", models)
+    assert phone_trouble is not None
+    assert set(re.findall(r'"(\w+)"', phone_trouble.group(1))) == _CHECK_TROUBLE
+    assert 'public let unmetEvidence: String = "unmet_evidence"' in models
     alerts: dict[str, str] = _table(_WEB_MESSAGES.read_text(encoding="utf-8"), "const UNVERIFIED_ALERTS = {")
+    assert not {"refused", "malformed", "unavailable"} & set(alerts)
     card: str = _PHONE_CARD.read_text(encoding="utf-8")
     phone_words: dict[str, dict[str, object]] = json.loads(_PHONE_WORDS.read_text(encoding="utf-8"))["strings"]
-    for line, case in _PHONE_CASE.items():
+    for line in _PHONE_CASE:
         web: dict[str, str] = {language: _word(path, alerts[line]) for language, path in _WEB_WORDS.items()}
-        found: re.Match[str] | None = re.search(rf'case \.{case}:\s*String\(\s*localized: "([^"]+)"', card)
-        assert found is not None, case
+        found: re.Match[str] | None = re.search(
+            r"if run\?\.endReason == unmetEvidence \{\s*return String\(localized: \"([^\"]+)\"", card
+        )
+        assert found is not None, line
         assert found.group(1) == web["en"]
         translated: object = phone_words[web["en"]]
         assert isinstance(translated, dict)

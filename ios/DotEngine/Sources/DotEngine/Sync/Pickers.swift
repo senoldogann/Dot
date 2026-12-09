@@ -104,10 +104,14 @@ public enum PickerTrigger: Sendable, Equatable {
     case hash(String)
 }
 
+func pickerWord(in text: String) -> Substring {
+    let start = text.lastIndex(where: { $0 == " " || $0.isNewline }).map { text.index(after: $0) } ?? text.startIndex
+    return text[start...]
+}
+
 public func pickerTrigger(in text: String) -> PickerTrigger? {
-    guard let last: Substring = text.split(separator: " ", omittingEmptySubsequences: false).last,
-        let word: Substring = last.split(separator: "\n", omittingEmptySubsequences: false).last, let mark: Character = word.first
-    else { return nil }
+    let word: Substring = pickerWord(in: text)
+    guard let mark: Character = word.first else { return nil }
     // An account's token holds a second "@": the word stays open while it is typed.
     let typed: String = String(word.dropFirst())
     switch mark {
@@ -162,7 +166,7 @@ public func messagePicks(_ text: String, catalog: ComposerCatalog) -> (text: Str
     // The words and the white space between them, each a part of its own, so that a line break stays where it was.
     var parts: [String] = text.matches(of: /\s+|\S+/).map { String($0.output) }
     var planFirst: Bool = false
-    if let first = parts.firstIndex(where: { !$0.allSatisfy(\.isWhitespace) }), parts[first].lowercased() == "/plan" {
+    if let first = parts.firstIndex(where: { !$0.allSatisfy(\.isWhitespace) }), parts[first].lowercased() == ComposerWord.plan.token {
         planFirst = true
         let next: Int = first + 1
         parts.removeSubrange(first..<(next < parts.count && parts[next].allSatisfy(\.isWhitespace) ? next + 1 : next))
@@ -196,6 +200,13 @@ public func messagePicks(_ text: String, catalog: ComposerCatalog) -> (text: Str
     return (words, MessagePicks(skills: pickedSkills, accounts: pickedAccounts, planFirst: planFirst, once: nil))
 }
 
+/// The recognized words of the composer, in their picker order. The app supplies their local descriptions.
+public enum ComposerWord: String, CaseIterable, Sendable {
+    case btw, side, loop, plan, model, stop
+
+    public var token: String { "/" + rawValue }
+}
+
 /// A command the composer does itself rather than send as words.
 public enum ComposerCommand: Sendable, Equatable {
     /// `/btw` or `/side <question>`: a side question the run answers without seeing it.
@@ -214,15 +225,16 @@ public enum ComposerCommand: Sendable, Equatable {
 public func composerCommand(_ text: String) -> ComposerCommand {
     let trimmed: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
     let lower: String = trimmed.lowercased()
-    for prefix in ["/btw", "/side"] where lower == prefix || lower.hasPrefix(prefix + " ") || lower.hasPrefix(prefix + "\n") {
+    for prefix in [ComposerWord.btw.token, ComposerWord.side.token] where lower == prefix || lower.hasPrefix(prefix + " ") || lower.hasPrefix(prefix + "\n") {
         let question: String = String(trimmed.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
         return question.isEmpty ? .message : .aside(question)
     }
-    if lower == "/loop" || lower.hasPrefix("/loop ") {
-        guard let match = trimmed.firstMatch(of: /^\/loop\s+(\d+\s*[mhMH])\s+([\s\S]+)$/) else { return .loopHow }
+    let loop: String = ComposerWord.loop.token
+    if lower == loop || lower.hasPrefix(loop + " ") {
+        guard let match = trimmed.dropFirst(loop.count).firstMatch(of: /^\s+(\d+\s*[mhMH])\s+([\s\S]+)$/) else { return .loopHow }
         return .loop(every: String(match.1).replacingOccurrences(of: " ", with: "").lowercased(), text: String(match.2).trimmingCharacters(in: .whitespacesAndNewlines))
     }
-    if lower == "/stop" { return .stop }
-    if lower == "/model" { return .model }
+    if lower == ComposerWord.stop.token { return .stop }
+    if lower == ComposerWord.model.token { return .model }
     return .message
 }

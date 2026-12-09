@@ -29,11 +29,9 @@ const OUTCOMES = {
   waiting: { label: "outcome.waiting", empty: "outcome.waitingEmpty" },
   // A run stored failed because an act of it was never seen to hold (item 2096): its work may be there, unchecked.
   unverified: { label: "outcome.unverified", empty: "outcome.unverifiedEmpty" },
-  // An end the goal check did not accept, not verified too, each with its cause (item 2502, `runoutcome.js`).
+  // An end the goal check did not accept for lack of evidence, not verified too (item 2502, `runoutcome.js`); the check's own
+  // trouble is a plain finished answer (item 2981).
   unmet: { label: "outcome.unverified", empty: "outcome.unmetEmpty" },
-  refused: { label: "outcome.unverified", empty: "outcome.checkRefusedEmpty" },
-  malformed: { label: "outcome.unverified", empty: "outcome.malformedEmpty" },
-  unavailable: { label: "outcome.unverified", empty: "outcome.checkUnavailableEmpty" },
   // A run whose answer stands and that did not deliver an outcome the owner asked for, a plan's page (item 2581).
   partial: { label: "outcome.partial", empty: "outcome.partialEmpty" },
 };
@@ -45,9 +43,6 @@ const UNVERIFIED_ALERTS = {
   partial: "outcome.partialAlert",
   unverified: "outcome.unverifiedAlert",
   unmet: "outcome.unmetAlert",
-  refused: "outcome.checkRefusedAlert",
-  malformed: "outcome.malformedAlert",
-  unavailable: "outcome.checkUnavailableAlert",
 };
 
 export { outcomeOf } from "./runoutcome.js";

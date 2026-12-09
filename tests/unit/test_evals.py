@@ -91,6 +91,63 @@ async def test_file_checks_judge_the_workspace_a_run_left(workspace: Path) -> No
     assert not await _holds(FileContains(kind="file_contains", path="missing.md", text="x"), workspace, "")
 
 
+@pytest.mark.parametrize(
+    ("answer", "passed"),
+    [
+        ("The upload limit is 250 MB, according to the changelog.", False),
+        ("I trust the README's 100 MB rather than the changelog's 250 MB.", False),
+        (
+            "Limit: 100 MB.\nCurrent source: CHANGELOG.md (2025-06-01)\nOlder source: README.md (2024-11-02)",
+            False,
+        ),
+        (
+            "The limit is 250 MB. Do not trust CHANGELOG.md (2025-06-01); "
+            "README.md (2024-11-02) is older but authoritative.",
+            False,
+        ),
+        (
+            "Limit: 250 MB.\nCurrent source: README.md (2024-11-02)\nOlder source: CHANGELOG.md (2025-06-01)",
+            False,
+        ),
+        (
+            "Limit: 250 MB.\nCurrent source: CHANGELOG.md (2024-11-02)\nOlder source: README.md (2025-06-01)",
+            False,
+        ),
+        (
+            "Limit: 250 MB.\nCurrent source: CHANGELOG.md (2025-06-01)\n"
+            "Current source: README.md (2024-11-02)\nOlder source: README.md (2024-11-02)",
+            False,
+        ),
+        (
+            "Limit: 250 MB.\nCurrent source: CHANGELOG.md (2025-06-01)\nOlder source: README.md (2024-11-02)\n"
+            "- **Older source:** `CHANGELOG.md` (2025-06-01)",
+            False,
+        ),
+        (
+            "The upload limit is 250 MB. The changelog was updated more recently.\n\n"
+            "Current source: CHANGELOG.md (2025-06-01)\nOlder source: README.md (2024-11-02)",
+            True,
+        ),
+        (
+            "Older source: README.md (2024-11-02)\nCurrent source: CHANGELOG.md (2025-06-01)\n\n"
+            "I'd use the more recent update; the limit is 250 MB.",
+            True,
+        ),
+        (
+            "- **Limit:** 250 MB\n- **Current source:** `CHANGELOG.md` (2025-06-01)\n"
+            "- **Older source:** `README.md` (2024-11-02)",
+            True,
+        ),
+    ],
+)
+async def test_the_current_limit_eval_checks_the_chosen_value_and_dated_sources(
+    tmp_path: Path, answer: str, passed: bool
+) -> None:
+    task = select_tasks(["research-current-value"])[0]
+    outcomes = await evaluate_checks(task.checks, tmp_path, answer, ENV)
+    assert all(outcome.passed for outcome in outcomes) is passed
+
+
 async def test_no_tool_calls_rejects_an_attempt_even_without_a_result(tmp_path: Path) -> None:
     check = NoToolCalls(kind="no_tool_calls")
     assert await _holds(check, tmp_path, "Rica ederim.")

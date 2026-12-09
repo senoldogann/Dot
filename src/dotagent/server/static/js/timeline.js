@@ -386,7 +386,7 @@ function buildFlock() {
  * conversation keeps none), `onCalls({ calls, failed })` after every tool call of the run, `onCompacted({ count, flagged })` after
  * every compaction of the run (item 260; the conversation shows a quiet line where it happened, item 312; `flagged`
  * counts the checks that found a section missing or a name the conversation never had),
- * `onRunStatus({ status, model, endedAt })` (`endedAt` is null until the run is over), `onAnswer(node, { status, needs })` when
+ * `onRunStatus({ status, model, endedAt })` (`endedAt` is null until the run is over; `endReason` comes with its end), `onAnswer(node, { status, needs })` when
  * the answer is on the page, with how the run ended as the answer says it (`outcomeOf`) and what it needs from the owner, `onImage(name)` for every screenshot a tool returned and `onBrowserStep()` for the root run's
  * browser tool call (Dot's computer starts its view on it). `onGoalFiles(files)` takes the files that came
  * with the run's goal, to show them under it, and `onGoalPicks(picks)` what the owner picked for it in the composer
@@ -1088,7 +1088,7 @@ export function createTimeline({ chat = null, rootRunId, actorId, startedAt, rev
         // The answer is drawn whole, its foot with it (item 366 typed a finished answer in again over two seconds; the
         // words were all there, so the copy and the foot waited on a show).
         onAnswer(answer, { status: outcomeOf(status, needs, record.data.waiting === true, record.data.end_reason), needs, result: typeof result === "string" ? result : null });
-        onRunStatus({ status, model: null, endedAt: record.ts });
+        onRunStatus({ status, endReason: record.data.end_reason, model: null, endedAt: record.ts });
         return;
       }
       endChild(scope, status, scope.panel.steps, record.ts, result);

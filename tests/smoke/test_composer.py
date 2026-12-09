@@ -975,6 +975,11 @@ async def test_slash_at_and_hash_open_the_phones_pickers_in_a_chat_and_the_send_
             page: Page = await browser.new_page(viewport={"width": width, "height": height})
             await page.route(f"**/api/runs/{run['id']}/changes", lambda route: route.fulfill(json=_CHANGES))
             sent: list[dict[str, object]] = []
+            mention_reads: list[str] = []
+            page.on(
+                "request",
+                lambda request: mention_reads.append(request.url) if "/api/threads/mentions?" in request.url else None,
+            )
             page.on(
                 "request",
                 lambda request: (
@@ -1007,14 +1012,25 @@ async def test_slash_at_and_hash_open_the_phones_pickers_in_a_chat_and_the_send_
             await expect(menu.locator(".slash-header")).to_have_text(["Agents", "Teams", "Chats"])
             agent_row: Locator = menu.get_by_role("option").filter(has_text=f"Lead Researcher {width}")
             await expect(agent_row.locator(".slash-hint")).to_have_text("Finds sources")
+            team_row: Locator = menu.get_by_role("option").filter(has_text=f"Launch {width}")
+            await expect(team_row.locator(".slash-hint")).to_have_text("Ship it")
+            # A normal click or a tap's activation picks the row, not just a mouse press.
+            await team_row.click()
+            await expect(box).to_have_value(f"@Launch-{width} ")
+            assert sent == []
+            await box.fill("")
+            await box.type("@")
             chats: Locator = menu.locator("[role=group][aria-label='Chats'] .slash-label")
             await expect(chats.filter(has_text=f"Dentist visit {width}")).to_have_count(1)
             await expect(chats.filter(has_text=f"Taxes {width}")).to_have_count(0)
             await page.screenshot(path=str(tmp_path / f"at-{width}.png"))
             await box.press("ArrowDown")
             await expect(menu.locator("[role=option][aria-selected=true]")).to_have_count(1)
+            reads_before_filter: list[str] = mention_reads.copy()
+            assert reads_before_filter
             await box.type(f"lead-researcher-{width}")
             await expect(menu.get_by_role("option")).to_have_count(1)
+            assert mention_reads == reads_before_filter, "typing filters the cached mention list"
             await box.press("Tab")
             await expect(box).to_have_value(f"@Lead-Researcher-{width} ")
             # `#`: the files this chat's runs changed, with the lines added and removed.

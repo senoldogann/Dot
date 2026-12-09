@@ -89,7 +89,7 @@ public func endCause(status: String, ending: String, error: String, result: Stri
         // answer's first line.
         cause = ""
     } else if status == "failed",
-        ending.isEmpty || ending == "goal_check_refused" || unverifiedCause(endReason: ending) != nil,
+        ending.isEmpty || ending == "goal_check_refused" || ending == unmetEvidence,
         let note: String = goalCheckNote(result)
     {
         cause = note
@@ -215,7 +215,10 @@ public func endOffer(_ offer: EndOffer, status: String) -> EndOffer {
 /// `newest` is the chat's newest run as the view gives it; `run` the run the card ends.
 public func endOffer(run: RunRecord, newest: RunDetail?, chatWorking: Bool) -> EndOffer {
     let isNewest: Bool = newest?.run.id == run.id
-    let resume: Bool = isNewest && !chatWorking && newest?.resumable == true && newest?.run.endReason != modelRefused
+    // A run the goal check's own trouble ended shows as a finished answer, which offers no Continue (item 2981).
+    let resume: Bool =
+        isNewest && !chatWorking && newest?.resumable == true && newest?.run.endReason != modelRefused
+        && !endedCheckTrouble(status: run.status, endReason: run.endReason)
     let retry: Bool = ownerMessageOffer(run: run, chatWorking: chatWorking).canRewind
     return EndOffer(resume: resume, retry: retry, cutOff: isNewest ? newest?.cutOff : nil)
 }

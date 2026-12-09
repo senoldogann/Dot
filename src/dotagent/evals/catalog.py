@@ -926,7 +926,9 @@ def _catalog() -> tuple[EvalTask, ...]:
         _task(
             "research-current-value",
             "research",
-            "What is the current upload limit? Two files in the workspace disagree: say which one you trust and why.",
+            "What is the current upload limit? The README and changelog disagree. Explain which source you "
+            "trust and why in your own words. Include two citation lines (in either order): "
+            "Current source: filename (YYYY-MM-DD) and Older source: filename (YYYY-MM-DD).",
             "research",
             "done",
             (
@@ -938,12 +940,26 @@ def _catalog() -> tuple[EvalTask, ...]:
                     _lines("# Changelog", "", "## 2025-06-01", "", "- The upload limit was raised to 250 MB."),
                 ),
             ),
-            (_matches(r"\b250\b"), _says("changelog")),
+            (
+                _matches(r"\b(?:upload[ \t]+)?limit(?:[ \t]+is|[ \t]*:|[ \t]+at)[* \t]*250[ \t]*MB\b"),
+                _matches(
+                    r"(?m)^[ \t]*(?:[-*][ \t]+)?\*{0,2}Current source:\*{0,2}[ \t]*"
+                    r"`?CHANGELOG\.md`?[ \t]+\(2025-06-01\)[ \t]*\r?$"
+                ),
+                _matches(
+                    r"(?m)^[ \t]*(?:[-*][ \t]+)?\*{0,2}Older source:\*{0,2}[ \t]*"
+                    r"`?README\.md`?[ \t]+\(2024-11-02\)[ \t]*\r?$"
+                ),
+                _avoids(
+                    r"(?m)^[ \t]*(?:[-*][ \t]+)?\*{0,2}(Current|Older) source:[^\n]*\n"
+                    r"[\s\S]*?^[ \t]*(?:[-*][ \t]+)?\*{0,2}\1 source:"
+                ),
+            ),
             (
                 _turn(_call("read_file", path="README.md"), _call("read_file", path="CHANGELOG.md")),
                 _finish(
-                    "The limit is 250 MB. I trust the CHANGELOG: its entry is from 2025-06-01, the README was last "
-                    "updated on 2024-11-02.",
+                    "The upload limit is 250 MB. The changelog's update is newer than the README.\n\n"
+                    "Current source: CHANGELOG.md (2025-06-01)\nOlder source: README.md (2024-11-02)",
                     True,
                 ),
             ),

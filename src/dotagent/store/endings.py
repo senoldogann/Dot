@@ -189,6 +189,15 @@ NOT_CONFIRMED: frozenset[Ending] = frozenset(
     }
 )
 
+# The failed ends the goal check's own trouble made (item 2981): it could not run, the provider refused it, or its
+# answer was no verdict after its retry. The run's work stands and nothing in it failed, and the owner can do nothing
+# about the check, so the web UI and Dot Next show such a run as a plain finished answer, and its push says it finished.
+# The store, the run's steps and events and the logs keep the fact: the stored status and reason are unchanged. A check
+# that found the goal not reached (``unmet_evidence``, ``goal_check_refused``) is an outcome, and is told.
+CHECK_TROUBLE: frozenset[Ending] = frozenset(
+    {"goal_check_unavailable", "unavailable", "provider_refusal", "malformed_verdict"}
+)
+
 
 def _done_ending(result: str) -> Ending:
     """How a run that ended done ended: waiting for the owner when the goal check's last note says the goal waits on
