@@ -39,6 +39,10 @@ class PreviewKeys:
     def enrolled(self) -> bool:
         return bool(self._keys)
 
+    def enrolled_phone(self, phone: str) -> bool:
+        """Whether ``phone`` turned private previews on, whatever token it now has."""
+        return phone in self._keys
+
     def set(self, phone: str, device: str, encoded: str | None) -> None:
         self.forget(phone)
         if encoded is None or len(encoded) != 44:

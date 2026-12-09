@@ -981,14 +981,110 @@ async def test_dotnext_sends_only_task_alerts_and_ends_its_card_with_the_last_ru
             for _, headers, body in apple.posted
             if headers["apns-topic"] == f"{config.topic}.push-type.liveactivity"
         ]
-        assert "Running a command" not in json.dumps(activity_pushes)
-        assert "Find ten leads" not in json.dumps(activity_pushes)
+        # No phone here turned Private task previews on, so its card keeps the text it always had.
+        assert "Running a command" in json.dumps(activity_pushes)
         rows = _state(_starts(apple)[0])["rows"]
         assert isinstance(rows, list) and isinstance(rows[0], dict)
-        assert rows[0]["title"] == "Dot" and rows[0]["line"] == "Working"
+        assert rows[0]["title"] == "Find ten leads for the launch"
         ended: object = activity_pushes[-1]["aps"]
         assert isinstance(ended, dict) and ended["event"] == "end" and ended["dismissal-date"] == int(_NOW + 7)
         assert await store.live_activities_of(FLEET_ID) == []
+    finally:
+        await store.close()
+
+
+async def _agent_run(store: Store, source: str, name: str) -> RunRecord:
+    agent = await store.create_agent(name, "Drafter", "instructions", None, None, (), None, None)
+    thread = await store.create_thread("Find ten leads for the launch", source)
+    return await store.create_run(
+        thread.id, "goal", "task", "m:m", None, source, "medium", "standard", None, "ask", False, agent.id, None
+    )
+
+
+_ACTIVITY_P2: str = "9a" * 40
+_START_P2: str = "7b" * 40
+
+
+def _live_pushes_to(apple: _Apple, token: str) -> list[JsonObject]:
+    return [
+        body
+        for url, headers, body in apple.posted
+        if headers["apns-push-type"] == "liveactivity" and url.endswith(token)
+    ]
+
+
+@pytest.mark.parametrize("opted_in", [False, True])
+async def test_dotnext_live_activity_text_is_generic_only_for_a_phone_with_private_previews_on(
+    tmp_path: Path, opted_in: bool
+) -> None:
+    """Item 2984: a Dot Next phone that did not opt in keeps its Live Activity text (chat title, bot name, step); one
+    that turned Private task previews on is sent generic rows, as its card shows on a locked phone. The other phone's
+    text is not changed by it."""
+    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        apple = _Apple({})
+        config: ApnsConfig = _CONFIG.model_copy(update={"topic": "dev.dotagent.phone.next"})
+        keys = PreviewKeys()
+        if opted_in:
+            keys.set("p2", _OTHER_DEVICE, base64.b64encode(b"\xe7" * 32).decode())
+        watch = ApnsWatch(store, ApnsSender(config, ec.generate_private_key(ec.SECP256R1()), apple), preview_keys=keys)
+        for phone, device, start in (("p1", _DEVICE, _START), ("p2", _OTHER_DEVICE, _START_P2)):
+            await store.set_apns_device(phone, device, None, "sandbox", _NOW)
+            await keep_live_start_token(store, phone, start)
+        run: RunRecord = await _agent_run(store, BACKGROUND_SOURCE, "Vesper")
+        await watch.on_event(_event(run.id, "run_started", {}), _NOW)
+        await store.set_live_activity(FLEET_ID, "p1", _ACTIVITY, _NOW)
+        await store.set_live_activity(FLEET_ID, "p2", _ACTIVITY_P2, _NOW)
+        await watch.on_event(_registered(), _NOW)
+        await watch.on_event(_event(run.id, "tool_call", {"tool": "shell"}), _NOW + PROGRESS_EVERY_S)
+
+        starts = {url.rsplit("/", 1)[1]: _state((url, headers, body)) for url, headers, body in _starts(apple)}
+        updates = {token: _live_pushes_to(apple, token) for token in (_ACTIVITY, _ACTIVITY_P2)}
+        plain: str = json.dumps([starts[_START], updates[_ACTIVITY]])
+        assert "Find ten leads for the launch" in plain and "Vesper" in plain and "Running a command" in plain
+        other: str = json.dumps([starts[_START_P2], updates[_ACTIVITY_P2]])
+        if opted_in:
+            for hidden in ("Find ten leads", "Vesper", "Running a command"):
+                assert hidden not in other
+            assert '"title": "Dot"' in other and '"line": "Working"' in other
+        else:
+            assert "Find ten leads for the launch" in other and "Vesper" in other and "Running a command" in other
+    finally:
+        await store.close()
+
+
+@pytest.mark.parametrize("kind", ["done", "failed"])
+async def test_dotnext_alert_to_an_opted_in_phone_keeps_the_badge_and_clears_it(tmp_path: Path, kind: str) -> None:
+    """Item 2984: the sealed preview is added to the badged payload, so a phone that opted in is told the count as
+    any other is: set while something waits, cleared at zero."""
+    store: Store = await Store.open(tmp_path / "dot.db", tmp_path / "images")
+    try:
+        waiting: list[int] = [3]
+
+        async def count() -> int:
+            return waiting[0]
+
+        apple = _Apple({})
+        config: ApnsConfig = _CONFIG.model_copy(update={"topic": "dev.dotagent.phone.next"})
+        keys = PreviewKeys()
+        key = b"\xe7" * 32
+        keys.set("p1", _DEVICE, base64.b64encode(key).decode())
+        watch = ApnsWatch(
+            store, ApnsSender(config, ec.generate_private_key(ec.SECP256R1()), apple), count, preview_keys=keys
+        )
+        await store.set_apns_device("p1", _DEVICE, None, "sandbox", _NOW)
+        await store.set_apns_device("p2", _OTHER_DEVICE, None, "sandbox", _NOW)
+        run: RunRecord = await _agent_run(store, "web", "Vesper")
+        for number in (3, 0):
+            waiting[0] = number
+            await watch.on_event(_event(run.id, "run_finished", {"status": kind}), _NOW)
+            for device in (_DEVICE, _OTHER_DEVICE):
+                aps = _alerts_to(apple, device)[-1]["aps"]
+                assert isinstance(aps, dict) and aps["badge"] == number
+            opted = _alerts_to(apple, _DEVICE)[-1]
+            assert opted["aps"]["mutable-content"] == 1  # type: ignore[index]  # a JSON payload read back
+            assert _open_preview(key, "p1", opted)["bot"] == "Vesper"
+            assert "preview" not in _alerts_to(apple, _OTHER_DEVICE)[-1]
     finally:
         await store.close()
 

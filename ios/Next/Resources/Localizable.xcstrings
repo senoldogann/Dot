@@ -19386,13 +19386,13 @@
         }
       }
     },
-    "Show the bot and a short outcome only when iPhone previews are set to When Unlocked.": {
+    "Show the bot and a short outcome when iPhone previews are set to When Unlocked. A notification that arrives while the phone is locked stays generic, and the Live Activity shows no names.": {
       "comment": "Notifications: requirement for private previews",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Botu ve kısa sonucu yalnızca iPhone önizlemeleri Kilit Açıkken olarak ayarlandığında göster."
+            "value": "Botu ve kısa sonucu, iPhone önizlemeleri Kilit Açıkken olarak ayarlandığında göster. Telefon kilitliyken gelen bildirim genel kalır ve Canlı Etkinlik ad göstermez."
           }
         }
       }

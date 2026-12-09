@@ -310,7 +310,7 @@ struct NotificationsPage: View {
                     ToggleRow(
                         systemImage: "lock.shield",
                         title: String(localized: "Private task previews", comment: "Notifications: display a private preview"),
-                        description: String(localized: "Show the bot and a short outcome only when iPhone previews are set to When Unlocked.", comment: "Notifications: requirement for private previews"),
+                        description: String(localized: "Show the bot and a short outcome when iPhone previews are set to When Unlocked. A notification that arrives while the phone is locked stays generic, and the Live Activity shows no names.", comment: "Notifications: requirement for private previews"),
                         isOn: privatePreviewBinding)
                     if previewRevocationPending {
                         Notice(

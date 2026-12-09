@@ -338,8 +338,9 @@ final class PhonePush {
             let rows: [DotFleetAttributes.Row] = running.prefix(4).map { row in
                 let summary: ThreadSummary = row.summary
                 let waiting: Bool = summary.latestStatus == "blocked"
+                // The lock screen shows this card. A phone that turned Private task previews on keeps the chat's title off it.
                 return DotFleetAttributes.Row(
-                    runId: summary.latestRunId, title: "Dot", agent: "", status: waiting ? "waiting" : "working",
+                    runId: summary.latestRunId, title: PreviewKeyStore.wantsEnrollment ? "Dot" : summary.title, agent: "", status: waiting ? "waiting" : "working",
                     kind: waiting ? "waiting" : "working", line: waiting ? "Waiting for you" : "Working", startedAt: summary.latestCreatedAt)
             }
             let activity: Activity<DotFleetAttributes> = try Activity.request(

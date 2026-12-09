@@ -28,7 +28,7 @@ TR: dict[str, str] = {
     "Part of the task is done.": "Görevin bir kısmı tamamlandı.",
     "The result could not be verified.": "Sonuç doğrulanamadı.",
     "Private task previews": "Özel görev önizlemeleri",
-    "Show the bot and a short outcome only when iPhone previews are set to When Unlocked.": "Botu ve kısa sonucu yalnızca iPhone önizlemeleri Kilit Açıkken olarak ayarlandığında göster.",
+    "Show the bot and a short outcome when iPhone previews are set to When Unlocked. A notification that arrives while the phone is locked stays generic, and the Live Activity shows no names.": "Botu ve kısa sonucu, iPhone önizlemeleri Kilit Açıkken olarak ayarlandığında göster. Telefon kilitliyken gelen bildirim genel kalır ve Canlı Etkinlik ad göstermez.",
     # Item 2942: a run's action card, its button and the settings it opens.
     "Choose": "Seç",
     "Open page": "Sayfayı aç",

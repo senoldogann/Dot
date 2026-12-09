@@ -200,7 +200,8 @@ def _made_image(event: EventRecord) -> bool:
 
 
 def _generic_fleet(state: FleetState) -> FleetState:
-    # Dot Next has no proven unlocked widget decryption yet. No chat name, bot name or step goes over APNs.
+    # A Live Activity shows on a locked phone, and the key that opens a private preview is readable only when unlocked.
+    # A phone that turned Private task previews on is told this: no chat name, bot name or step goes over APNs to it.
     rows: tuple[LiveState, ...] = tuple(
         row.model_copy(update={"title": "Dot", "agent": "", "kind": row.status, "line": _GENERIC_LINE[row.status]})
         for row in state.rows
@@ -265,7 +266,7 @@ class ApnsWatch:
     async def alert(self, message: PushMessage, kind: str, *, run: RunRecord | None = None) -> None:
         group: PushGroup | None = message_group(kind, message)
         if self._sender.topic != DOT_NEXT_TOPIC:
-            await self._alert(alert_payload(message.title, message.route), group)
+            await self._alert(alert_payload(message.title, message.route), group, None)
         elif message.title_tr is not None:
             preview: TaskPreview | None = None
             try:
@@ -297,13 +298,20 @@ class ApnsWatch:
             return "image" if any(_made_image(event) for event in results) else "done"
         return _PREVIEW_OUTCOMES.get(message.title, "waiting" if message.state == "waiting" else "failed")
 
-    def _device_alert(
-        self, device: ApnsDevice, payload: JsonObject, generic: JsonObject, preview: TaskPreview | None
-    ) -> JsonObject:
+    def _device_alert(self, device: ApnsDevice, payload: JsonObject, preview: TaskPreview | None) -> JsonObject:
+        """``payload`` for ``device``: with the sealed preview where the phone opted in. The badge stays in the visible
+        payload, so a locked or opted-in phone counts what waits as every other does."""
         key: bytes | None = self._preview_keys.key_for(device.phone_id, device.device_token)
         if key is None or preview is None:
             return payload
-        return private_alert(generic, preview, key, device.phone_id, int(time.time()))
+        return private_alert(payload, preview, key, device.phone_id, int(time.time()))
+
+    def _fleet_for(self, device: ApnsDevice, state: FleetState) -> FleetState:
+        """``state`` as ``device`` may be told it: Dot Next's phone that turned Private task previews on gets only the
+        generic rows; any other phone gets the chat title, the bot's name and the step, as before (item 2984)."""
+        if self._sender.topic == DOT_NEXT_TOPIC and self._preview_keys.enrolled_phone(device.phone_id):
+            return _generic_fleet(state)
+        return state
 
     async def _badged(self, payload: JsonObject) -> JsonObject:
         """``payload`` with the badge of what waits on the owner (item 1422); as it was when that cannot be counted: an
@@ -320,11 +328,10 @@ class ApnsWatch:
             log.warning("apns_badge_not_counted", error=str(error))
             return payload
 
-    async def _alert(self, payload: JsonObject, group: PushGroup | None, preview: TaskPreview | None = None) -> None:
+    async def _alert(self, payload: JsonObject, group: PushGroup | None, preview: TaskPreview | None) -> None:
         """Send ``payload``, an alert told as the kind of push ``group``
         (:func:`dotagent.notify.push.message_group`), to every phone that is told pushes of that kind (item 1421: each
         phone switches the three kinds of :data:`dotagent.notify.push.PUSH_GROUPS` for itself)."""
-        generic: JsonObject = payload
         payload = await self._badged(payload)
         for device in await self._store.list_apns_devices():
             if group is not None and not (await push_settings_of(self._store, device.phone_id)).wants(group):
@@ -336,7 +343,7 @@ class ApnsWatch:
                     device.device_token,
                     "alert",
                     _AT_ONCE,
-                    self._device_alert(device, payload, generic, preview),
+                    self._device_alert(device, payload, preview),
                 )
             except DotError as error:
                 log.warning("apns_alert_failed", phone=device.phone_id, error=error.message)
@@ -363,9 +370,7 @@ class ApnsWatch:
         """Tell every phone's activity the rows as they stand: an update where the app gave the activity's token, and
         the end once no row is left, but to one opened less than :data:`OPEN_WAIT_S` ago, which :meth:`flush` ends then
         if no row came. A phone whose app opened none is told nothing (item 1096)."""
-        state: FleetState = fleet_state(self._rows)
-        if self._sender.topic == DOT_NEXT_TOPIC:
-            state = _generic_fleet(state)
+        fleet: FleetState = fleet_state(self._rows)
         self._told_at = now
         self._due = False
         activities: dict[str, LiveActivity] = {
@@ -373,6 +378,7 @@ class ApnsWatch:
         }
         for device in await self._store.list_apns_devices():
             activity: LiveActivity | None = activities.get(device.phone_id)
+            state: FleetState = self._fleet_for(device, fleet)
             # Its age counts from its first token (a token that turns keeps it, ``Store.set_live_activity``): a new
             # activity is told only once the row of the one before is gone (its end, its age, the app's forget).
             if activity is not None and now - activity.created_at >= ACTIVITY_LIFE_S:
@@ -414,12 +420,7 @@ class ApnsWatch:
         if not worth:
             return
         showing: set[str] = {activity.phone_id for activity in await self._store.live_activities_of(FLEET_ID)}
-        state: FleetState = fleet_state(self._rows)
-        start_payload: JsonObject = (
-            localized_live_start_payload(_generic_fleet(state), now)
-            if self._sender.topic == DOT_NEXT_TOPIC
-            else live_start_payload(state, now)
-        )
+        fleet: FleetState = fleet_state(self._rows)
         for device in await self._store.list_apns_devices():
             if device.phone_id in showing:
                 continue
@@ -429,6 +430,12 @@ class ApnsWatch:
             token: str | None = await live_start_token_of(self._store, device.phone_id)
             if token is None:
                 continue
+            state: FleetState = self._fleet_for(device, fleet)
+            start_payload: JsonObject = (
+                localized_live_start_payload(state, now)
+                if self._sender.topic == DOT_NEXT_TOPIC
+                else live_start_payload(state, now)
+            )
             # The attempt counts for the time, sent or not: a push service that fails is not asked again every few
             # seconds. The runs count only once a start went out for them, so that one that failed is tried again for
             # them when :data:`START_EVERY_S` is over.
@@ -476,6 +483,7 @@ class ApnsWatch:
             await self._alert(
                 approval_payload(message.title, message.route, answerable),
                 message_group(event.kind, message),
+                None,
             )
         elif message is not None:
             await self.alert(message, event.kind, run=run)
