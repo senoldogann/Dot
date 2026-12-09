@@ -71,6 +71,7 @@ from dotagent.browser.driver import (
     no_dialog_open,
     page_pulse,
     page_title,
+    put_in_every_frame,
     run_script,
     run_step,
     screenshot_jpeg,
@@ -127,6 +128,7 @@ from dotagent.browser.pages import (
     watch_births,
     watch_downloads,
 )
+from dotagent.browser.payment_guard import PAYMENT_GUARD_BINDING, PAYMENT_GUARD_SCRIPT
 from dotagent.browser.profile_lock import (
     ask_handover,
     handover_asked,
@@ -1296,6 +1298,15 @@ class BrowserSession:
         # whose recorder's binding and script are already there (a page keeps them across the documents it loads).
         self._teaching: Recording | None = None
         self._teach_armed: set[Page] = set()
+        # The browser contexts the payment guard of page scripts reports through and is an init script of (item
+        # 2976), each marked once done, and how many presses on a control that pays it stopped in each page: a
+        # script's call fails when its pages stopped one while it ran.
+        # One chat's first script binds and adds the guard at a time: two chats' first scripts would both find the
+        # context unbound across the awaits, and the second binding is refused.
+        self._guard_lock: asyncio.Lock = asyncio.Lock()
+        self._guard_bound: BrowserContext | None = None
+        self._guarded_context: BrowserContext | None = None
+        self._stopped_presses: dict[Page, int] = {}
         self._teach_lock: asyncio.Lock = asyncio.Lock()
         # Chrome's ids of the tabs this session has open in the Chrome of the user, kept in the ledger (item 703) so
         # that a Dot that did not end cleanly has them closed by the next; the writes go one at a time.
@@ -2473,6 +2484,7 @@ class BrowserSession:
         # What was kept out of addresses for this tab goes with it: another tab at the same origin is held to nothing.
         self._kept_out.pop(tab.page, None)
         self._teach_armed.discard(tab.page)
+        self._stopped_presses.pop(tab.page, None)
         if self._teaching is not None and self._teaching.page is tab.page:
             # The tab the owner showed the task in is gone: there is nothing more to record.
             self._teaching = None
@@ -4931,6 +4943,41 @@ class BrowserSession:
         mask_error(error, self._vault_values.get(thread_id, ()))
         mask_error(error, self._cookie_values.get(thread_id, ()), HIDDEN_VALUE)
 
+    async def _guard_payments(self, thread: ThreadTabs) -> None:
+        """Put the payment guard (:mod:`dotagent.browser.payment_guard`, item 2976) into every document of the chat's
+        tabs, before a script runs there, in every approval mode, yolo and free mode too: a script's press passes no
+        payment's ask. The first script of a browser context also puts it among the context's init scripts, so every
+        document loaded after (a frame, a window a script opens, the next page) has it from its start, and each keeps
+        it for its life, against a timer or a listener a script leaves behind."""
+        context: BrowserContext = await self._ensure_context()
+        # Each is marked once it is in: a second binding would be refused, and an init script that failed to go in is
+        # tried again by the next call, which fails until it is in.
+        async with self._guard_lock:
+            if self._guard_bound is not context:
+                await context.expose_binding(PAYMENT_GUARD_BINDING, self._press_stopped)
+                self._guard_bound = context
+            if self._guarded_context is not context:
+                await context.add_init_script(PAYMENT_GUARD_SCRIPT)
+                self._guarded_context = context
+        await put_in_every_frame([tab.page for tab in thread.tabs], PAYMENT_GUARD_SCRIPT, self._config.action_timeout_s)
+
+    def _press_stopped(self, source: dict[str, object], payload: str) -> None:
+        """What the guard in a page tells: it stopped a press a page script made on a control that pays."""
+        page: object | None = source.get("page")
+        if not isinstance(page, Page):
+            _log.warning("browser_payment_press_stopped_unplaced", told_chars=len(payload))
+            return
+        stopped: int = self._stopped_presses.get(page, 0) + 1
+        self._stopped_presses[page] = stopped
+        # The page's words are not logged, only that presses were stopped and where; a timer a script left behind may
+        # press every few milliseconds, so the log says the 1st, 2nd, 4th, 8th… of a page.
+        if stopped & (stopped - 1) == 0:
+            _log.warning("browser_payment_press_stopped", url=page.url, stopped=stopped)
+
+    def _stopped_in(self, thread: ThreadTabs) -> int:
+        """How many presses on a control that pays the guard has stopped in the pages of the chat's tabs."""
+        return sum(self._stopped_presses.get(tab.page, 0) for tab in thread.tabs)
+
     async def run_script(
         self, thread_id: str, script: str, timeout_s: float, hide_secrets: bool, refs: Sequence[str] = ()
     ) -> ScriptRun:
@@ -4970,6 +5017,8 @@ class BrowserSession:
                     "values, or ask the user to take over the browser",
                     {"url": tab.page.url},
                 )
+            await self._guard_payments(thread)
+            stopped_before: int = self._stopped_in(thread)
             thread.scripted = True
             address: str = tab.page.url
             # What the page sends while the script runs and the page settles (item 741): the run's record and the
@@ -5033,6 +5082,7 @@ class BrowserSession:
                 surprise=None if told is None else self.held_back(thread_id, told),
                 seconds=seconds,
                 sent=lines,
+                stopped_presses=self._stopped_in(thread) - stopped_before,
             )
 
     async def back(self, thread_id: str, hide_secrets: bool) -> PageView:

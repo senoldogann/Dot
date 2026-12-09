@@ -205,6 +205,14 @@ def render_script_run(run: ScriptRun, waited_s: float, nonce: str, body_budget: 
         body = f"{body}\n[then: {_clip(run.surprise, _NOTE_CHARS)}]"
     if run.sent:
         body = f"{body}\n[the page sent, while it ran: {'; '.join(run.sent)}]"
+    if run.stopped_presses:
+        # Dot's own words, outside the page's fence: what the guard of item 2976 did.
+        header = (
+            f"{header}\nDot stopped {run.stopped_presses} press(es) on a control that pays while the script ran (by "
+            "this script, or by a timer or listener an earlier one left in the page), so nothing was paid by them; "
+            "what else the script did stands. Press that button with browser_act, where the payment is asked of the "
+            "owner."
+        )
     return "\n".join((header, fence_untrusted(run.url, body, nonce)))
 
 
