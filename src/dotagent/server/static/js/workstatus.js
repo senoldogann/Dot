@@ -34,7 +34,7 @@ import { icon } from "./icons.js";
 import { clip, el, setText } from "./dom.js";
 import { t } from "./i18n.js";
 import { shortTitle } from "./routinewords.js";
-import { callKind, describeArguments, endWaitButton, narrates, stepKind } from "./tools.js";
+import { callKind, describeArguments, endWaitButton, GENERATED_PICTURE_TOOL, narrates, stepKind } from "./tools.js";
 
 // The words for each kind of work (tools.js callKind): one phrase each, which stays while the same work goes on.
 /** @type {Record<string, import("./i18n.js").WordKey>} */
@@ -157,6 +157,20 @@ function hostOf(address) {
   }
 }
 
+/** What a run does now, in one word (Dot's mascot follows it, item 3009): "over" once it is not at work; else a state
+ * that is not its own work ("stopping", "queued", "waiting" for the owner, "away" until the owner leaves the Mac), or
+ * "writing" while its words stream in sight, or the kind of its work (`PHRASES`: "typing" while it waits for its model,
+ * "thinking", "command", "read", ...). Pure. */
+export function lineActivity(working, state, writing, kind) {
+  if (!working) {
+    return "over";
+  }
+  if (state !== "") {
+    return state;
+  }
+  return writing ? "writing" : kind;
+}
+
 /** Whether the chat shows the messages alone ("Messages only", item 1976, or a chat's own Show steps off): no step of
  * any kind then (item 2128). Read from the page, which holds the chat's choice while it is open. */
 function messagesOnly() {
@@ -174,8 +188,10 @@ function messagesOnly() {
  * when the reader presses the waiting line's Details (the run's own details, as the phone's WaitingLine opens them).
  * `showTime()` says whether a finished run keeps its line, "Worked for 2m 14s" (Settings › General › Chat › Show working
  * time); without it the line is gone once the run is over, and the steps stay in the answer's foot.
+ * `onActivity(activity)` is told what the run does now, in one word, each time that changes (`lineActivity`): Dot's
+ * mascot follows it (item 3009); a line with no mascot leaves it out.
  */
-export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, onDetails = () => undefined, onStop = null, showTime = () => false, face, startedAt }) {
+export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, onDetails = () => undefined, onStop = null, showTime = () => false, onActivity = /** @type {(activity: string) => void} */ (() => undefined), face, startedAt }) {
   let words = el("span", { class: "work-status-words" });
   const more = el("span", { class: "work-status-more" });
   // How long the run has worked, beside its words: run.css shows it with "Messages only" (item 1976), as a chat with a
@@ -254,6 +270,8 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
   let summary = "";
   // The state last said to a screen reader, so that each is said once.
   let said = "";
+  // What the run does now, in the one word last told to `onActivity`.
+  let toldActivity = "";
 
   /** The state the run is in, of those a reader is told of: "" while it is at work, whose words are the line's. */
   function state() {
@@ -442,6 +460,11 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
     put("title", toggleWords);
     paintWaiting();
     announce();
+    const activity = lineActivity(working, now, writing, kind);
+    if (activity !== toldActivity) {
+      toldActivity = activity;
+      onActivity(activity);
+    }
   }
 
   function become(next, agent, about) {
@@ -522,7 +545,9 @@ export function createWorkStatus({ rootRunId, active, queued, onToggle, onOpen, 
         become("helper", agent, "");
         return;
       }
-      const next = callKind(data.tool);
+      // A picture made is drawing (item 3009: the mascot's status word). `PHRASES` has no `draw` on purpose: the line
+      // says it as any other call, through `PHRASES.other`.
+      const next = data.tool === GENERATED_PICTURE_TOOL ? "draw" : callKind(data.tool);
       const about = describeArguments(data.args).trim();
       become(next, "", Object.hasOwn(DETAILED, next) && about !== "" ? DETAILED[next](about) : "");
     } else if (record.kind === "work_words") {

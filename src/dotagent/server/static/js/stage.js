@@ -72,6 +72,12 @@ export function setStageGlass() {
   title.closest(".stagebar")?.setAttribute("data-glass", "");
 }
 
+/** Centre the bar's middle on the bar, a contact's avatar, name and status in a column (item 3009: Dot's chat with its
+ * mascot), the bar as tall as they need; the router takes the mark away with the rest. */
+export function setStageCentred() {
+  title.closest(".stagebar")?.setAttribute("data-centred", "");
+}
+
 /** Empty the bar's middle and tools (the router, before a page mounts). */
 export function clearStage() {
   faceWatch?.disconnect();
@@ -79,4 +85,5 @@ export function clearStage() {
   title.replaceChildren();
   tools.replaceChildren();
   title.closest(".stagebar")?.removeAttribute("data-glass");
+  title.closest(".stagebar")?.removeAttribute("data-centred");
 }
