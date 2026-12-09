@@ -129,12 +129,17 @@ def test_the_repository_s_own_shards_cover_every_chat_test() -> None:
     assert shards.check(_ROOT) == []
 
 
-def test_a_pull_request_runs_no_ios_job_and_main_s_push_runs_only_the_engine_and_the_build() -> None:
-    """The owner's decision of 2026-12-06 (evening, item 2723): the iPhone app's tests run only at night and when asked
-    (`gh workflow run ios.yml --ref <branch>`); main's push builds, and the night's run tests."""
+def test_ios_workflow_compiles_on_pulls_and_only_runs_app_tests_at_night_or_by_hand() -> None:
+    """Only the compile runs on affected review-ready pulls; main's push and the whole run keep their earlier jobs."""
     loaded = yaml.safe_load((_ROOT / ".github" / "workflows" / "ios.yml").read_text(encoding="utf-8"))
     triggers = loaded[True]
-    assert set(triggers) == {"push", "schedule", "workflow_dispatch"}
+    assert set(triggers) == {"pull_request", "push", "schedule", "workflow_dispatch"}
     jobs = loaded["jobs"]
-    assert "if" not in jobs["engine"] and "if" not in jobs["build"]
-    assert jobs["tests"]["if"] == "${{ github.event_name != 'push' }}"
+    assert " ".join(jobs["build"]["if"].split()) == (
+        "${{ github.event_name != 'pull_request' "
+        "|| (!github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository) }}"
+    )
+    assert jobs["engine"]["if"] == "${{ github.event_name != 'pull_request' }}"
+    assert jobs["tests"]["if"] == "${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}"
+    assert "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'" in jobs["e2e"]["if"]
+    assert jobs["ios"]["if"] == "${{ always() && github.event_name != 'pull_request' }}"

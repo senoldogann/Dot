@@ -30,8 +30,12 @@ A guard that fails says what to do; its message is the rule. What no check holds
   runs every test, so a test the selection missed is caught there. `uv run python scripts/test_impact.py plan --map
   <map> --base origin/main` prints what a branch would run. Main's run waits six minutes on Linux before it
   asks for a macOS runner, so a newer push replaces it (item 2714), and it runs the Linux smoke shards on the merged
-  tip, the unit tests and the smoke tests that need macOS. Main's `ios.yml` run builds only (the engine's tests and the
-  app's build). The night runs the rest on macOS: `browser.yml` every browser test, `ios.yml` the iPhone app's unit
+  tip, the unit tests and the smoke tests that need macOS. Separate from the gate, `ios.yml` compiles the iPhone app
+  and its test bundles on a review-ready pull request from this repository that changes native files, the workflow
+  itself or the chat shard checker. It checks the String Catalog but does not run the app tests, upload the build
+  or become a merge requirement. Drafts and forks do not get a Mac runner here; a newer push or a change back to
+  draft cancels an older compile. Main's `ios.yml` push runs the engine's tests and the app build as before. The
+  night runs the rest on macOS: `browser.yml` every browser test, `ios.yml` the iPhone app's unit
   and UI tests and its end to end. The `chat-detail` and `settings-detail` iOS shards run the fixture-based UI tests
   for those screens. The end-to-end settings job also runs the daemon walk against its throwaway local daemon and
   scripted model. `smoke-macos.yml` runs all the offline smoke tests (where a break only macOS shows in a

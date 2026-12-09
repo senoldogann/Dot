@@ -727,10 +727,10 @@ jobs:
       && (needs.changes.result != 'success' || needs.changes.outputs.desktop == 'true') }}
     uses: $/.github/workflows/desktop.yml
 
-  # The iPhone engine's `swift test` for a pull request that changes what it reads (item 2971): ios.yml runs no part of
-  # a pull request (the owner's decision of 2026-12-06, item 2723), so an engine test that failed from its first commit
-  # went into main and kept ios.yml red all day (AnswerOnceTests, 2026-12-08). Only the engine's own tests, about five
-  # minutes on one macOS runner; DotNext's build and UI tests stay at night. A decision that failed runs it.
+  # The iPhone engine's `swift test` for a pull request that changes what it reads (item 2971): an engine test that
+  # failed from its first commit went into main and kept ios.yml red all day (AnswerOnceTests, 2026-12-08). This gate job
+  # runs only the engine's tests. The separate ios.yml gives affected, review-ready native changes early compile
+  # feedback; the full iPhone UI tests run only at night or by hand. A decision that failed runs the engine job.
   engine:
     needs: [changes, prose]
     if: >-
