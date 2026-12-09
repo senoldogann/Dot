@@ -97,8 +97,8 @@ from dotagent.agent.playbooks import (
 )
 from dotagent.agent.progress import can_ask_user
 from dotagent.agent.proof import limit_refused, proof_refused, run_checks
-from dotagent.agent.question_cards import HOP_CARD_KEY as HOP_CARD_KEY
 from dotagent.agent.question_cards import (
+    CHAT_DECIDER,
     answerable_in_chat,
     answered_in_chat,
     answers_on_delivery,
@@ -106,6 +106,7 @@ from dotagent.agent.question_cards import (
     close_answered_cards,
     goes_on_from,
 )
+from dotagent.agent.question_cards import HOP_CARD_KEY as HOP_CARD_KEY
 from dotagent.agent.questions import OwnerAnswer, owner_answer, stored_options
 from dotagent.agent.reaction_words import ANSWER as ANSWER_MESSAGE
 from dotagent.agent.reaction_words import RELEASE_NOTE, follow_up_goal, queued_reaction_note
@@ -4253,18 +4254,30 @@ class RunManager:
 
     async def answered_in_chat(self, thread_id: str, text: str, sent_at: float) -> None:
         """Close as answered the choice cards of the chat ``thread_id`` that the owner answered by writing ``text`` in
-        it instead of pressing them (item 2683): the questions its runs asked while they worked and went on without
-        (``mid_run``), which say "Or answer in the chat below" and whose run was told their answer comes as their
-        message. Only the cards asked by ``sent_at``, when the message came in: one its run asked after reading it is
-        a new question. The message itself goes where it was sent; the card keeps it as its note. A question a
-        ``finish`` left has an answer of its own in the panel, and one a run waits on is not left. It takes the lock a
-        press on a card takes, which hands the answer over before storing it, so that one card is never answered both
-        ways. A sending calls it through :func:`dotagent.agent.question_cards.close_answered_cards`, after the send:
-        a failure here is logged there and never fails the send (item 2697)."""
+        it instead of pressing them (item 2683): the questions its runs asked while they worked (``mid_run``), which
+        say "Or answer in the chat below", whether the run went on without them or waits on one (``pending``, item
+        3048: resolving it wakes the run with the typed words, instead of the approval timeout). Only the cards
+        asked by ``sent_at``, when the message came in: one its run asked after reading it is a new question. The
+        message itself goes where it was sent; the card keeps it as its note. A question a ``finish`` left has an
+        answer of its own in the panel. It takes the lock a press on a card takes, which hands the answer over
+        before storing it, so that one card is never answered both ways; a card decided meanwhile keeps its
+        decision. A sending calls it through :func:`dotagent.agent.question_cards.close_answered_cards`, after the
+        send: a failure here is logged there and never fails the send (item 2697)."""
+        if not text.strip():
+            return
         async with self._answering:
-            for card in await self._runtime.store.left_questions(thread_id):
-                if answerable_in_chat(card) and asked_before(card, sent_at):
-                    await self._runtime.approvals.end_card(card, answered_in_chat(text))
+            for card in await self._runtime.store.chat_questions(thread_id):
+                if not (answerable_in_chat(card) and asked_before(card, sent_at)):
+                    continue
+                try:
+                    if card.status == "pending":
+                        await self._runtime.approvals.resolve(
+                            card.id, True, CHAT_DECIDER, answered_in_chat(text).note, None
+                        )
+                    else:
+                        await self._runtime.approvals.end_card(card, answered_in_chat(text))
+                except RunConflict:
+                    continue
 
     async def resumable(self, run: RunRecord) -> bool:
         """Whether ``run`` can be resumed: see :func:`dotagent.agent.resume.can_resume`."""
