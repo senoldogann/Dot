@@ -74,6 +74,7 @@ from dotagent.server.changes import ChangesView, chat_changes, chat_runs
 from dotagent.server.chatcontext import ChatContext, chat_context
 from dotagent.server.context import ServerContext
 from dotagent.server.guard import local_hosts
+from dotagent.server.result_card_reply import reply_opening
 from dotagent.server.routine_results import routine_results, usage_results
 from dotagent.server.sending import send_once
 from dotagent.server.stop_events import stop_channel
@@ -335,6 +336,7 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                     mode_audit=mode_audit,
                 )
             else:
+                model_text = await reply_opening(store, request.thread_id, request.goal, request.card_reply)
                 run = await ctx.manager.start_picked(
                     request.goal,
                     mode,
@@ -350,8 +352,11 @@ def runs_router(ctx: ServerContext) -> APIRouter:
                     files,
                     picks,
                     owner_words=message_words(request.goal, request.source),
+                    model_text=model_text,
                     proof=proof,
                     mode_audit=mode_audit,
+                    tainted=request.card_reply is not None,
+                    card_reply=request.card_reply,
                 )
             placed = True
             if request.mode == "auto":

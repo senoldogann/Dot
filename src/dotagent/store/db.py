@@ -4120,6 +4120,8 @@ class Store:
         follows_reaction: ReactionName | None = None,
         hops: int = 0,
         owner_words: tuple[OwnerWord, ...] = (),
+        *,
+        reply_event_id: int | None = None,
     ) -> RunRecord:
         """A new queued run; ``owner`` is the process that drives it (:mod:`dotagent.agent.owners`),
         ``follows_reaction`` the reaction it follows up (item 844), ``hops`` how many hand-offs between agents it is
@@ -4181,11 +4183,21 @@ class Store:
             f" AND status IN ({','.join('?' * len(working))}) AND owner IS NOT ?)"
             " AND NOT EXISTS (SELECT 1 FROM queue_claims WHERE thread_id = ? AND owner IS NOT ?)"
         )
+        if reply_event_id is not None and parent_run_id is not None:
+            raise InvalidValueError("a result reply starts in its own chat", {"thread_id": thread_id})
+        # A result reply is not queued. Do not jump the chat's queue or race with a rewind of its source.
+        result_match = (
+            ""
+            if reply_event_id is None
+            else " AND EXISTS (SELECT 1 FROM events AS e JOIN runs AS r ON r.id = e.run_id"
+            " WHERE e.id = ? AND e.kind = 'cards_shown' AND r.thread_id = ? AND r.rewound_at IS NULL)"
+            " AND NOT EXISTS (SELECT 1 FROM queued_messages WHERE thread_id = ?)"
+        )
         async with self._db.execute(
             "INSERT INTO runs(id, thread_id, goal, mode, model, status, created_at, finished_at, result, steps,"
             " input_tokens, output_tokens, parent_run_id, source, effort, speed, once, approvals, goal_mode,"
             " agent_id, owner, follows_reaction, hops, owner_words, history_version, history_seq) SELECT ?, ?, ?, ?,"
-            f" ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {place}{refusal} RETURNING id",
+            f" ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, {place}{refusal}{result_match} RETURNING id",
             (
                 record.id,
                 record.thread_id,
@@ -4219,6 +4231,7 @@ class Store:
                     if parent_run_id is not None
                     else (thread_id, *working, owner, thread_id, owner)
                 ),
+                *(() if reply_event_id is None else (reply_event_id, thread_id, thread_id)),
             ),
         ) as cursor:
             inserted: aiosqlite.Row | None = await cursor.fetchone()
@@ -4247,6 +4260,11 @@ class Store:
             )
         await self._db.commit()
         if inserted is None:
+            if reply_event_id is not None:
+                raise RunConflict(
+                    "The chat is busy, has waiting messages, or the result is no longer available.",
+                    {"thread_id": thread_id},
+                )
             rows = await self._all(
                 f"SELECT id FROM runs WHERE thread_id = ?{'' if shared else ' AND parent_run_id IS NULL'}"
                 f" AND status IN ({','.join('?' * len(working))}) AND owner IS NOT ? ORDER BY created_at",
@@ -5094,6 +5112,15 @@ class Store:
         """The newest event of ``kind`` of a run, or ``None`` when it has none."""
         row = await self._one(
             "SELECT * FROM events WHERE run_id = ? AND kind = ? ORDER BY id DESC LIMIT 1", (run_id, kind)
+        )
+        return None if row is None else _event(row)
+
+    async def event_in_chat(self, thread_id: str, event_id: int, kind: str) -> EventRecord | None:
+        """A matching event from the chat's current history, never from a rewound run."""
+        row = await self._one(
+            "SELECT e.* FROM events AS e JOIN runs AS r ON r.id = e.run_id"
+            " WHERE e.id = ? AND e.kind = ? AND r.thread_id = ? AND r.rewound_at IS NULL",
+            (event_id, kind, thread_id),
         )
         return None if row is None else _event(row)
 

@@ -362,6 +362,7 @@ from dotagent.store.models import (
     NO_PICKS,
     AgentRecord,
     ApprovalRecord,
+    CardReply,
     EventRecord,
     MemoryRecord,
     ModeAudit,
@@ -624,6 +625,7 @@ class RunOpening(FrozenModel):
     owner_words: tuple[OwnerWord, ...]
     # Telemetry only; mode and the gate never read it.
     mode_audit: ModeAudit | None = None
+    card_reply: CardReply | None = None
     tainted: bool = False
     follows: ReactionName | None = None
     hops: int = 0

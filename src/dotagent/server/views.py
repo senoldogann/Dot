@@ -66,6 +66,7 @@ from dotagent.store.models import (
     ApprovalStatus,
     Behavior,
     BrowserMode,
+    CardReply,
     ChatChoices,
     ChatMode,
     ChatTeam,
@@ -501,6 +502,7 @@ class StartRunRequest(FrozenModel):
     # The run the owner's Retry sent this message again for (item 2303): kept as the new run's ``retried`` event, so
     # that the daily numbers count retries. None for any other message.
     retry_of: str | None = Field(default=None, min_length=1, max_length=64)
+    card_reply: CardReply | None = None
     key: MessageKey | None = None
     # Who sent it: Dot's pages and phones (``ui``), or ``dotx run``, which hands its run to the daemon (``cli``) and
     # keeps the source a run of its own process has. The two weigh the same for the policy
@@ -520,6 +522,14 @@ class StartRunRequest(FrozenModel):
                 "a team's chat begins with team_id alone: not with an agent or a thread; a chat that has begun goes "
                 "on in its thread, which knows its team"
             )
+        if self.card_reply is not None and (
+            self.thread_id is None
+            or self.agent_id is not None
+            or self.source != "ui"
+            or self.loop is not None
+            or self.retry_of is not None
+        ):
+            raise ValueError("reply to a result with a new message in its own chat")
         if self.proof and (self.agent_id is not None or self.team_id is not None or self.loop is not None):
             raise ValueError("proof checks hold a run of Dot's: not an agent's, a team's or a loop")
         return self
@@ -2494,6 +2504,7 @@ class RestartPending(FrozenModel):
 
 class StatusView(FrozenModel):
     version: str
+    card_replies: bool = False
     # The id of the daemon's database (:meth:`dotagent.store.db.Store.store_id`): the same across restarts and updates,
     # another after a reset; a phone drops its copy of the chats when it changes.
     store_id: str

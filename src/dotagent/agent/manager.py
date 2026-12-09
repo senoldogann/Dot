@@ -234,6 +234,7 @@ from dotagent.store.models import (
     WORKING_STATUSES,
     AgentRecord,
     ApprovalRecord,
+    CardReply,
     ChatChoices,
     EventRecord,
     FollowUpOf,
@@ -1215,6 +1216,7 @@ class RunManager:
         proof: tuple[ProofCheck, ...] = (),
         mode_audit: ModeAudit | None = None,
         tainted: bool = False,
+        card_reply: CardReply | None = None,
     ) -> RunRecord:
         """Queue a run as :meth:`start` does, with what the owner picked in the composer for its message (item 318),
         which are refused unless the run can start with them (:meth:`_check_picks`). ``owner_words`` are what its start
@@ -1257,6 +1259,7 @@ class RunManager:
                 owner_words=owner_words,
                 proof=proof,
                 mode_audit=mode_audit,
+                card_reply=card_reply,
                 tainted=tainted,
             ),
             None,
@@ -5753,6 +5756,7 @@ class RunManager:
                 opening.hops,
                 # Recorded in the statement that stores the run: no run is ever stored without them (item 2611).
                 owner_words=own,
+                reply_event_id=None if opening.card_reply is None else opening.card_reply.event_id,
             )
 
         run: RunRecord = await self._stored_run(stored)
@@ -5803,6 +5807,9 @@ class RunManager:
                     "agent_name": agent_name,
                     "tainted": starts_tainted,
                     "opening_from_outside": opening.tainted,
+                    **(
+                        {} if opening.card_reply is None else {"card_reply": opening.card_reply.model_dump(mode="json")}
+                    ),
                     "models": {"steps": model_ref},
                 },
                 True,

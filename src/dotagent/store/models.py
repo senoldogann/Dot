@@ -853,6 +853,13 @@ class RuleRecord(FrozenModel):
     created_at: float
 
 
+class CardReply(FrozenModel):
+    """The exact index of a chart in a saved conversation event."""
+
+    event_id: int = Field(strict=True, gt=0, le=9_223_372_036_854_775_807)
+    card_index: int = Field(strict=True, ge=0)
+
+
 class FollowUpOf(FrozenModel):
     """What the follow-up run that a reaction started or queued follows up (item 586): the reaction ``reaction`` of the
     owner on the message ``message`` of the run ``run_id``, and ``context``, what the run reads under the owner's
