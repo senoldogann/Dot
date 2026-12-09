@@ -321,16 +321,36 @@ func accountItems(_ accounts: [PaletteAccount]) -> [PickerItem] {
     }
 }
 
-/// Dot's own commands in the `/` panel (PLAN §22), each with what it does.
-func composerCommands() -> [PickerItem] {
-    [
-        PickerItem(kind: .command, token: "/btw", name: "/btw", detail: String(localized: "Ask a side question the task at work does not see", comment: "Composer command: what /btw does")),
-        PickerItem(kind: .command, token: "/side", name: "/side", detail: String(localized: "Same as /btw", comment: "Composer command: what /side does")),
-        PickerItem(kind: .command, token: "/loop", name: "/loop", detail: String(localized: "Ask again every so often: /loop 30m <message>", comment: "Composer command: what /loop does")),
-        PickerItem(kind: .command, token: "/plan", name: "/plan", detail: String(localized: "Make a plan first, then do it", comment: "Composer command: what /plan does")),
-        PickerItem(kind: .command, token: "/model", name: "/model", detail: String(localized: "Switch the model of this chat", comment: "Composer command: what /model does")),
-        PickerItem(kind: .command, token: "/stop", name: "/stop", detail: String(localized: "Stop the task at work", comment: "Composer command: what /stop does")),
-    ]
+/// Dot's own commands in the `/` panel. The engine's recognized words determine the rows and their order.
+func composerCommands(_ words: [ComposerWord] = ComposerWord.allCases) -> [PickerItem] {
+    words.map { word in
+        let detail: String
+        switch word {
+        case .btw: detail = String(localized: "Ask a side question the task at work does not see", comment: "Composer command: what /btw does")
+        case .side: detail = String(localized: "Same as /btw", comment: "Composer command: what /side does")
+        case .loop: detail = String(localized: "Ask again every so often: /loop 30m <message>", comment: "Composer command: what /loop does")
+        case .plan: detail = String(localized: "Make a plan first, then do it", comment: "Composer command: what /plan does")
+        case .model: detail = String(localized: "Switch the model of this chat", comment: "Composer command: what /model does")
+        case .stop: detail = String(localized: "Stop the task at work", comment: "Composer command: what /stop does")
+        }
+        return PickerItem(kind: .command, token: word.token, name: word.token, detail: detail)
+    }
+}
+
+func botPickerItems(_ agents: [AgentSummary]) -> [PickerItem] {
+    agents.map { bot in
+        PickerItem(kind: .agent, token: mentionToken(bot.record.name), name: bot.record.name, detail: shownRole(bot.record))
+    }
+}
+
+func groupPickerItems(_ teams: [TeamSummary]) -> [PickerItem] {
+    teams.map { team in
+        PickerItem(kind: .team, token: mentionToken(team.record.name), name: team.record.name, detail: team.record.purpose ?? "")
+    }
+}
+
+private func mentionToken(_ name: String) -> String {
+    "@" + name.replacingOccurrences(of: " ", with: "-")
 }
 
 /// A stretch of tool calls that ended well, said as one line in plain words (item 1909, after another coding agent's work

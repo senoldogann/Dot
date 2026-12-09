@@ -361,10 +361,12 @@ check from the simulator with no Google key. The same by hand:
    tap taking one back. A drag of the chat to the left (item 2450) slides
    its rows and shows when each message was written in a column at the right, springing back as the finger lifts; the
    scroll, the swipe to the right that quotes and the edge swipe back stay theirs. Live Activity taps and task
-   notifications open the linked run's chat. The composer's `/` panel offers Dot's skills, each installed plugin's among
-   them, and its `@` panel the accounts signed in, in a new chat as in an existing one; a skill or an account picked in
-   a new chat's first message goes with it (`skills` and `accounts` of `POST /api/runs`), and the lists are read again
-   each time a composer opens, so that a plugin installed since shows (item 2431).
+   notifications open the linked run's chat. Type `/` to see the commands and skills you can use. Type `@` to find bots, groups and signed-in accounts; in an existing chat,
+   it also finds other chats. Bots and groups show what they do when a role or purpose is available.
+   Type more letters to filter the list. Tap a row, or use the arrow keys and Return on a hardware keyboard. Escape closes
+   the list. Picking a command or mention puts its words in the message box without sending it. Where a new chat has no
+   task to stop or ask aside, `/` offers `/plan` and the skills and starters already available there. The lists are read
+   when a composer opens, not on each letter (item 2999).
 
    **New chat suggestions (item 3003).** In an empty chat, **What I can do for you** shows four to six examples.
    Dot and each bot suggest what their available tools and signed-in accounts support. If the Mac's list is unavailable,
