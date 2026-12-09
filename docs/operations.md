@@ -414,7 +414,8 @@ them short, and ask whether a run takes it: a skill that states the house style 
 pass), a skill whose one command totals a quarter's paid orders, and a tool of a small MCP server the evals ship
 (`python -m dotagent.evals.tool_server`) that counts working days; the last two can also be done the hard way, by
 reading the files and working it out. Five choice tasks follow (item 659, below): what a run picks when nobody picks for
-it.
+it. The `research-current-value` task checks the selected limit and the dates of both conflicting sources;
+mentioning the right number without choosing the newer source does not pass.
 
 Each eval invocation writes to its own JSON file. After each attempt Dot replaces that file atomically, so an
 interrupted update leaves the last completed report readable.
