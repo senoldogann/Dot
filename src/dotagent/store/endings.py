@@ -30,9 +30,10 @@ RESULT_EMPTY_REPLIES: str = "The model returned empty replies and did not finish
 # reason it gave; a content filter's stop moves the run to a standby model or ends it with its own words,
 # agent.loop.filtered_stop), followed by the reason the last one ended with.
 PREFIX_CUT_SHORT: str = "The model's replies were cut short"
-# A run whose model declined its task and held to it after the one note with the task's grounds (item 1889), or whose
-# message the Claude plan's safeguards flagged (item 1761): the model's own words follow. Its page offers a restart on
-# a model the owner picks; no schedule tries it again on the same model.
+# A run whose model declined its task and held to it after the one note with the task's grounds (item 1889), whose
+# message the Claude plan's safeguards flagged (item 1761), or whose reply ended as a refusal with no words at all
+# (item 3043): the model's own words follow where it gave any. Its page offers a restart on a model the owner
+# picks; no schedule tries it again on the same model.
 PREFIX_MODEL_REFUSED: str = "The model declined this task"
 PREFIX_EMERGENCY_STOP: str = "Emergency stop: "
 # The result of a run the emergency stop of the web UI or the API ended (``RunManager.emergency_stop``).

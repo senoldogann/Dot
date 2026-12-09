@@ -1,6 +1,7 @@
 """A reply the model service cut short is not the answer of a run (item 137): the model is told how the reply ended and
-asked again, and a run whose replies keep being cut short fails saying so. The scripted model plays the runs and marks
-the replies it is told to as cut short; no network and no model service is used.
+asked again, and a run whose replies keep being cut short fails saying so. A reply that ends as a refusal with no
+words is no cut-short reply (item 3043): the run ends at once as declined, asked no second time. The scripted model
+plays the runs and marks the replies it is told to as cut short; no network and no model service is used.
 """
 
 import asyncio
@@ -19,7 +20,7 @@ from dotagent.llm.router import parse_model_ref
 from dotagent.llm.types import ChatRequest, DeltaSink, FinishReason, Message, ModelReply
 from dotagent.runtime import Runtime, close_runtime, open_runtime
 from dotagent.server import UI_SOURCE
-from dotagent.store.endings import PREFIX_CUT_SHORT, classify_ending
+from dotagent.store.endings import PREFIX_CUT_SHORT, PREFIX_MODEL_REFUSED, classify_ending
 from dotagent.store.models import RunMode, RunRecord
 from dotagent.tools.shell import read_login_env
 
@@ -39,6 +40,11 @@ class _CutShort(ScriptedProvider):
         super().__init__(_PROVIDER, turns)
         self._cut: dict[int, tuple[FinishReason, str]] = dict(cut)
         self._replies: int = 0
+
+    @property
+    def replies(self) -> int:
+        """How many replies the scripted model has given: how many times the run asked it."""
+        return self._replies
 
     async def complete(self, request: ChatRequest, sink: DeltaSink) -> ModelReply:
         reply: ModelReply = await super().complete(request, sink)
@@ -116,3 +122,36 @@ async def test_a_run_whose_replies_keep_being_cut_short_fails_saying_so(login_en
         assert "'error'" in ended.result
         assert classify_ending(ended.status, ended.result) == "cut_short"
         assert len(await _notes(runtime, ended)) == nudges
+
+
+async def test_a_refusal_stop_with_no_words_ends_the_run_as_declined_asked_once(login_env: dict[str, str]) -> None:
+    # The Messages wire's refusal stop as the codec hands it on: finish "other", the service's own word "refusal",
+    # and no text for the text-based refusal path to read (item 3043).
+    model: _CutShort = _CutShort([ScriptedTurn(text="", calls=())], {0: ("other", "refusal")})
+    async with _manager(login_env, model) as (runtime, manager):
+        ended: RunRecord = await _ended(manager, "task")
+        assert ended.status == "failed"
+        assert ended.result.startswith(PREFIX_MODEL_REFUSED)
+        assert "declined the request" in ended.result
+        assert "cut short" not in ended.result
+        assert "content filter" not in ended.result
+        assert classify_ending(ended.status, ended.result) == "model_refused"
+        assert model.replies == 1
+        assert await _notes(runtime, ended) == []
+
+
+async def test_a_refusal_stop_with_words_still_goes_the_text_based_way(login_env: dict[str, str]) -> None:
+    # Words that decline are read as they always have been (item 1889): the task's grounds are given once and the
+    # model is asked again, instead of the run ending at once as a wordless refusal does (item 3043).
+    model: _CutShort = _CutShort(
+        [
+            ScriptedTurn(text="I can't help with that.", calls=()),
+            ScriptedTurn(text="The answer is 42.", calls=()),
+        ],
+        {0: ("other", "refusal")},
+    )
+    async with _manager(login_env, model) as (runtime, manager):
+        ended: RunRecord = await _ended(manager, "chat")
+        assert (ended.status, ended.result) == ("done", "The answer is 42.")
+        assert model.replies == 2
+        assert await _notes(runtime, ended) == []
