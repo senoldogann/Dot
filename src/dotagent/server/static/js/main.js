@@ -256,13 +256,13 @@ function onThisMac() {
 }
 
 /**
- * The sign-in screen (item 625): on a phone, one thing to do, type the code that Settings › Phone shows; on the Mac
+ * The sign-in screen (item 625): on a phone, one thing to do, type the code that Settings › Devices shows; on the Mac
  * Dot runs on, the Dot app or Terminal's `dotx open` signs the page in, and the code is said to be a phone's. The access
  * key and the commands of Terminal are the other ways in, in a fold that is shut unless the key is what failed
  * (`keyFailed`).
  */
 function renderSignIn(message, keyFailed = false, refused = false) {
-  // A sign-in code from Settings › Phone (item 267): the way in for an app on a phone's home screen, whose storage is
+  // A sign-in code from Settings › Devices (item 267): the way in for an app on a phone's home screen, whose storage is
   // its own, so that it has none of the key Safari was given.
   const code = el("input", {
     class: "input mono",

@@ -2,9 +2,10 @@
 (item 1671), so that idle sleep never freezes a run or a schedule's run in the middle of a step.
 
 For the phone, the daemon holds macOS's ``caffeinate -s``, which keeps the system from sleeping while it runs on power,
-for as long as Settings › Phone asks it to. While Dot works (``[daemon] keep_awake``), it holds ``caffeinate -i``, which
-keeps the system from idle sleep on power and on battery alike, from the first work on until ``keep_awake_after_s``
-after it is last needed. It also holds shortly before a routine or watcher is due; the display still sleeps.
+for as long as Settings › Devices asks it to. While Dot works (``[daemon] keep_awake``), it holds ``caffeinate -i``,
+which keeps the system from idle sleep on power and on battery alike, from the first work on until
+``keep_awake_after_s`` after it is last needed. It also holds shortly before a routine or watcher is due; the display
+still sleeps.
 Each hold uses a child ``caffeinate`` with ``-w`` and the daemon's pid: ``-w`` lets the
 assertion go when the daemon ends however it ends (a crash too), ``pmset -g assertions`` names it, and a test points
 ``DOT_CAFFEINATE`` at a stand-in that keeps nothing awake. Closing a MacBook's lid still puts it to sleep, as macOS

@@ -639,7 +639,7 @@ function canBePairingCode(text) {
 }
 
 /**
- * Trade a pairing code from Settings › Phone for the access token (item 267), for an app on a phone's home screen,
+ * Trade a pairing code from Settings › Devices for the access token (item 267), for an app on a phone's home screen,
  * whose storage is its own. Only the code is sent; the token brought back is proven as any other before it is used.
  * The daemon is not proven before the code goes, so what cannot be a code is not sent at all: a token pasted into the
  * code's field would go to whatever answers on the port.
@@ -647,7 +647,7 @@ function canBePairingCode(text) {
 export async function pairWithCode(code) {
   const path = "/phone/pair";
   if (!canBePairingCode(code)) {
-    throw new Error("That does not look like a sign-in code. A code has 8 letters and digits, as Settings › Phone shows it.");
+    throw new Error("That does not look like a sign-in code. A code has 8 letters and digits, as Settings › Devices shows it.");
   }
   let response;
   try {

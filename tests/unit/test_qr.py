@@ -1,5 +1,5 @@
-"""The QR codes of Settings › Phone (item 421): macOS's own generator makes them, and its detector reads back what they
-open."""
+"""The QR codes of Settings › Devices (item 421): macOS's own generator makes them, and its detector reads back
+what they open."""
 
 import subprocess
 import sys
@@ -51,8 +51,8 @@ print(failures)
 
 
 def test_two_codes_made_at_once_on_worker_threads_do_not_fail() -> None:
-    """Settings › Phone asks for two codes together: PyObjC's lazy binding of a Core Graphics function raised a KeyError
-    for the second thread that read it unbound. A fresh interpreter, so no name is bound yet."""
+    """Settings › Devices asks for two codes together: PyObjC's lazy binding of a Core Graphics function raised a
+    KeyError for the second thread that read it unbound. A fresh interpreter, so no name is bound yet."""
     done = subprocess.run(
         [sys.executable, "-I", "-c", _CONCURRENT_CODES], capture_output=True, text=True, timeout=120, check=False
     )

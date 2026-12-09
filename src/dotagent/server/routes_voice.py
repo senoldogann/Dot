@@ -4,7 +4,7 @@ it is said (items 626, 969); in Dot.app (item 636) System Settings, shown where 
 The page records the voice itself and streams it here while the owner speaks: it opens a stream as the microphone is
 pressed, sends the sound in numbered pieces, and ends the stream with the tick, which answers with the words a moment
 later; the cross drops it. The Mac writes it down with macOS's own dictation model, on the device
-(:mod:`dotagent.voice`). The routes are behind the API token like every other: a phone paired with Settings › Phone
+(:mod:`dotagent.voice`). The routes are behind the API token like every other: a phone paired with Settings › Devices
 reaches them as it reaches the composer. The sound and the words are never logged and never kept.
 
 macOS refuses the microphone to a Dot.app, and the page there asks the Mac to show System Settings at the pane where

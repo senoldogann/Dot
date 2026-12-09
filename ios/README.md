@@ -5,7 +5,7 @@ Dot Next (`DotNext` in Xcode) is Dot's native SwiftUI app for iOS and iPadOS 26 
 [Dot Next developer guide](Next/README.md) for the source layout, tests and CI.
 
 **Experimental (Deneysel).** Dot Next is being rewritten and has not yet passed its parity list on the owner's iPhone
-([Maturity](../docs/maturity.md)); Settings › Phone on the web wears an Experimental badge beside its QR code.
+([Maturity](../docs/maturity.md)); Settings › Devices on the web wears an Experimental badge beside its QR code.
 
 ## Install from Xcode
 
@@ -16,5 +16,5 @@ Dot Next (`DotNext` in Xcode) is Dot's native SwiftUI app for iOS and iPadOS 26 
    for the app and widget identifiers and profiles.
 3. Trust the Mac from the connected device and enable Developer Mode in Settings › Privacy & Security.
    Choose Run in Xcode.
-4. Turn on Tailscale on the device. On the Mac, open Dot's Settings › Phone and scan the pairing QR code
+4. Turn on Tailscale on the device. On the Mac, open Dot's Settings › Devices and scan the pairing QR code
    from Dot Next, or type the Mac's tailnet address and pairing code in the app.

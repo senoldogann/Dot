@@ -571,7 +571,7 @@ def system_router(ctx: ServerContext, pages: str, phones: PairedPhones) -> APIRo
                 f"Your {phone.name} asked to switch it on: from the next step tasks ask you nothing but a payment, "
                 "which still waits for your own yes; a task you started by voice "
                 "still waits for your tap before it sends, posts, puts live or deletes. If this was not you, switch it "
-                "off in Settings › Rules and remove the phone in Settings › Phone.",
+                "off in Settings › Rules and remove the phone in Settings › Devices.",
             )
             # The phone may have been removed while the notification was shown.
             phone = asking_phone(http)

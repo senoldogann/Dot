@@ -1,4 +1,4 @@
-"""What Tailscale's command line says of the Mac (item 271), as Settings › Phone reads it: whether it runs signed in,
+"""What Tailscale's command line says of the Mac (item 271), as Settings › Devices reads it: whether it runs signed in,
 the Mac's name on the tailnet, and whether it serves this daemon's port over HTTPS; which command line that is, and
 what it said when it failed."""
 
@@ -129,7 +129,7 @@ def test_the_page_tailscale_names_to_turn_a_feature_on_is_read_from_what_it_said
 
 
 def test_the_tailscale_of_a_test_is_one_that_does_not_exist() -> None:
-    # tests/conftest.py: a test that presses Set up of Settings › Phone never reaches the owner's Tailscale (item 2975).
+    # tests/conftest.py: a test that presses Set up of Settings › Devices never reaches the owner's Tailscale (2975).
     named: str = os.environ["DOT_TAILSCALE"]
     assert named != "" and not Path(named).exists()
     assert tailscale_program() is None

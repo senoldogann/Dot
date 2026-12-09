@@ -5,7 +5,7 @@ Every ``check_every_s`` seconds the loop looks at the phone. When no address of 
 the phone as available, it launches the runner app again (opening it starts the server) and looks once more. A phone
 that stays out of reach, or answers without saying whether it is locked, for ``notify_after_s`` is told to the owner
 once until it is up again; the owner is the one who brings it back. A locked phone is not told: locking it is how the
-owner uses it, and a notice after every lock is noise (item 1197). Settings › Phone and ``phone_status`` still say it.
+owner uses it, and a notice after every lock is noise (item 1197). Settings › Devices and ``phone_status`` still say it.
 """
 
 import asyncio
