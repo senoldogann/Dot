@@ -126,7 +126,7 @@ struct MacPage: View {
             ) {
                 ListRow(systemImage: "dot.radiowaves.left.and.right", title: String(localized: "Status", comment: "This Mac: the link's state"), description: nil, accessory: .detail(transportWord(model.transport)))
                     .accessibilityIdentifier("devices.macStatus")
-                if let at = model.visibleLink?.lastContact {
+                if let at = model.lastContact {
                     ListRow(systemImage: "clock", title: String(localized: "Last connected", comment: "Devices: last successful connection to the Mac"), description: nil, accessory: .detail(Date(timeIntervalSince1970: at).formatted()))
                 }
                 ListRow(systemImage: "network", title: String(localized: "Address", comment: "This Mac: the Mac's tailnet address"), description: nil, accessory: .detail(host))

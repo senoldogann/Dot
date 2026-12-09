@@ -89,7 +89,7 @@ export const TR_APP = {
   "agentpanel.openItsPage": "Sayfasını aç",
   // api.js
   "api.whatYouEnteredIsNot": "Girdiğiniz değer geçerli değil ({describeValidation})",
-  "api.thisBrowserCannotCheckThat": "Bu tarayıcı, bu adresin gerçekten sizin Dot'unuz olduğunu doğrulayamıyor; bu yüzden hiçbir şey göndermedi. Ayarlar › Cihazlar'un verdiği adresi kullanın.",
+  "api.thisBrowserCannotCheckThat": "Bu tarayıcı, bu adresin gerçekten sizin Dot'unuz olduğunu doğrulayamıyor; bu yüzden hiçbir şey göndermedi. Ayarlar › Cihazlar'ın verdiği adresi kullanın.",
   "api.somethingOtherThanDotAnswers": "Bu adreste Dot dışında bir şey yanıt veriyor; bu yüzden tarayıcı ona hiçbir şey göndermedi. Adresi kontrol edin.",
   "api.thisDotDoesNotUse": "Bu Dot o erişim anahtarını kullanmıyor; bu yüzden tarayıcı hiçbir şey göndermedi. Yeniden oturum açın.",
   "api.theReadWasCancelled": "Okuma iptal edildi.",

@@ -239,7 +239,7 @@ def _log_push_end(health: NotifyHealth, channel: str, pusher: asyncio.Task[None]
 
 
 async def _tell_phone_owner(bus: EventBus, title: str, text: str) -> None:
-    """Tell the owner the iPhone needs them; a tap opens Settings › Phone, which shows the link's state."""
+    """Tell the owner the iPhone needs them; a tap opens Settings › Devices, which shows the link's state."""
     await tell_owner(bus, title, text, "#/settings/phone", "system", "")
 
 

@@ -48,7 +48,7 @@ reach = []
 # hooks answer on this Mac and the reach names above only.
 hook_hosts = []
 # Whether the daemon keeps the Mac awake while it charges (caffeinate -s, item 271), so that a phone reaches it from
-# away; Settings › Phone switches it. A closed lid still puts a MacBook to sleep.
+# away; Settings › Devices switches it. A closed lid still puts a MacBook to sleep.
 keep_awake = false
 
 [daemon]

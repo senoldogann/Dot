@@ -27,7 +27,7 @@ _SERVE_TIMEOUT_S: float = 30.0
 _RUNNING: str = "Running"
 _OPEN_TIMEOUT_S: float = 10.0
 # Tailscale for the Mac in the Mac App Store, where a click installs it (item 421), and its download page for any
-# device, which a phone opens from the QR code of Settings › Phone.
+# device, which a phone opens from the QR code of Settings › Devices.
 MAC_STORE_PAGE: str = "macappstore://apps.apple.com/app/id1475387142"
 DOWNLOAD_PAGE: str = "https://tailscale.com/download"
 _APP_NAME: str = "Tailscale"

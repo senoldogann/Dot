@@ -1,4 +1,4 @@
-"""Settings › Phone sets up Tailscale and keeps the Mac awake (item 271), against a stand-in ``tailscale`` and a
+"""Settings › Devices sets up Tailscale and keeps the Mac awake (item 271), against a stand-in ``tailscale`` and a
 stand-in ``caffeinate`` that ``DOT_TAILSCALE`` and ``DOT_CAFFEINATE`` name: neither the real Tailscale nor the Mac's
 sleep is touched.
 
@@ -413,8 +413,9 @@ async def _until(page: Page, condition: str) -> None:
 
 @pytest.mark.browser
 async def test_a_qr_code_that_comes_after_the_tab_was_left_is_let_go_of(stand_ins: Path) -> None:
-    """Item 559: a QR code read from the daemon is a ``blob:`` URL, and one whose answer came after Settings › Phone was
-    left was kept in a list that nothing read again, so it stayed as long as the page. It is let go of as it is made."""
+    """Item 559: a QR code read from the daemon is a ``blob:`` URL, and one whose answer came after Settings › Devices
+    was left was kept in a list that nothing read again, so it stayed as long as the page. It is let go of as it is
+    made."""
     async with _daemon([]) as (_runtime, address), async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(headless=True)
         try:

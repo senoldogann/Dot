@@ -62,7 +62,7 @@ class ApproveKeyBody(FrozenModel):
 _NEW_KEY_TITLE: str = "A new device asks to approve payments"
 _NEW_KEY_TEXT: str = (
     "A paired device sent a Face ID key for payments. It approves nothing until you approve it with Face ID in Dot "
-    "Next › This Mac. If you did not pair a new device, remove it in Settings › Phone on your Mac."
+    "Next › This Mac. If you did not pair a new device, remove it in Settings › Devices on your Mac."
 )
 
 

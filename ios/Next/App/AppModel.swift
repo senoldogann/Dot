@@ -82,6 +82,9 @@ final class AppModel {
     private(set) var sentFiles: [String: SentFiles] = [:]
     private(set) var transport: Transport = .connecting
     private(set) var visibleLink: LinkLine?
+    /// When the Mac last answered (the engine's last contact), kept while the link is up too: `visibleLink` is `nil`
+    /// then, and Devices says the time as the web does, connected or not.
+    private(set) var lastContact: Double?
     @ObservationIgnored private var linkDelay: Task<Void, Never>?
     /// The app went to the background since it was last on the screen: an `.inactive` blip (Control Center, a banner)
     /// does not set it, so only a real return proves the address again before the key goes out (item 2957).
@@ -220,6 +223,7 @@ final class AppModel {
             forgetForParkedLink()
         }
         showLink(linkLine(transport: next.transport, lastContact: next.lastContact))
+        if next.lastContact != lastContact { lastContact = next.lastContact }
         if next.online != online { online = next.online }
         if next.savedAt != savedAt { savedAt = next.savedAt }
         if next.workingAt != workingAt { workingAt = next.workingAt }

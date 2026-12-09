@@ -116,7 +116,7 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         the daemon answers to it (422 before)."""
         running: tuple[str, ...] = tuple(ctx.runtime.config.server.reach)
         if code == "dot" and not running:
-            raise PhoneSetupError("Dot answers to no name on a tailnet yet: set it up in Settings › Phone first", {})
+            raise PhoneSetupError("Dot answers to no name on a tailnet yet: set it up in Settings › Devices first", {})
         text: str = DOWNLOAD_PAGE if code == "tailscale" else f"https://{running[0]}/"
         # Core Image makes it: imported here, on the event loop's thread, before a worker draws it (the module binds its
         # transform as it loads, which two workers at once must not do), and so that the server loads where Core Image
@@ -134,7 +134,7 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         refuse_from_a_phone(http.scope, "show the picture of a sign-in code")
         running: tuple[str, ...] = tuple(ctx.runtime.config.server.reach)
         if not running:
-            raise PhoneSetupError("Dot answers to no name on a tailnet yet: set it up in Settings › Phone first", {})
+            raise PhoneSetupError("Dot answers to no name on a tailnet yet: set it up in Settings › Devices first", {})
         if current is None or current.expires_at <= time.time():
             raise PhoneSetupError("there is no sign-in code on screen: show one first", {})
         link: str = "dotnext://pair?" + urlencode({"host": f"https://{running[0]}", "code": current.code})
@@ -178,7 +178,7 @@ def phone_router(ctx: ServerContext, phones: PairedPhones) -> APIRouter:
         if not outcome.matched:
             log.warning("phone_pairing_refused", code_left=outcome.left is not None)
             raise PairingRefused(
-                "that sign-in code is wrong, used or out of date; ask for a new one in Settings › Phone on your Mac",
+                "that sign-in code is wrong, used or out of date; ask for a new one in Settings › Devices on your Mac",
                 {"tries_left": 0 if outcome.left is None else outcome.left.tries_left},
             )
         _, key = await phones.pair(http.headers.get("user-agent"), time.time())
