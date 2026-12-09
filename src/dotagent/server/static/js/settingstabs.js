@@ -21,7 +21,12 @@ export const TABS = [
   { id: "browser", label: t("settingstabs.browser"), icon: "globe", words: t("settingstabs.chromeProfileHeadlessSignIn") },
   { id: "websearch", label: t("settingstabs.webSearch"), icon: "search", words: t("settingstabs.enginesSearxngBrave") },
   { id: "schedules", label: t("settingstabs.scheduledTasks"), icon: "calendar", words: t("settingstabs.schedulesLoopsCronRepeatMorning") },
-  { id: "connectors", label: t("settingstabs.connectors"), icon: "plug", words: t("settingstabs.connectAppsServicesMcpAccounts") },
+  {
+    id: "connectors",
+    label: t("settingstabs.connectors"),
+    icon: "plug",
+    words: [t("settingstabs.connectAppsServicesMcpAccounts"), t("settingstabs.galleryInstallExtensions"), t("views.connectors.managePlugins")].join(" "),
+  },
   { id: "plugins", label: t("settingstabs.plugins"), icon: "puzzle", words: t("settingstabs.galleryInstallExtensions") },
   { id: "skills", label: t("settingstabs.skills"), icon: "sparkle", words: t("settingstabs.learnedBuiltInVersionsTeach") },
   { id: "keys", label: t("settingstabs.aiServices"), icon: "key", words: t("settingstabs.keysApiProvidersOpenaiAnthropic") },

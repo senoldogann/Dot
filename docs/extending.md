@@ -287,6 +287,9 @@ in a dialog of their own until item 545, which gave the page the dialog's chips 
 services have one place, in the look of Plugins. On a phone the button is a round one at the foot of the list of
 chats. The services, where they stand and their steps are `static/js/catalogue.js`'s.
 
+Search Settings for "plugins" or "install extensions" to find **Connect apps** on the web or iPhone, then choose
+**Manage plugins**. Access still shows plugin status, and a web bookmark to the Plugins page still opens it directly.
+
 ### 1Password
 
 **1Password** (item 493), under Password managers, lets a run sign in with your logins without its model ever seeing
