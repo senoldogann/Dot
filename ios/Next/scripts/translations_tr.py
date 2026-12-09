@@ -2926,6 +2926,7 @@ TR.update(
         "Facts": "Bilgiler",
         "Preferences": "Tercihler",
         "Commitments": "Taahhütler",
+        "Resting": "Dinleniyor",
         "This is what Dot remembers. At the start of a conversation, Dot looks here for what fits. A nightly tidy sets aside exact copies and old expired notes. You can edit anything below or ask Dot to forget it.": "Dot bunları hatırlıyor. Her konuşmanın başında konuyla ilgili notlara bakıyor. Gece, birebir kopyaları ve süresi çoktan dolmuş notları ayırıyor. Aşağıdaki notları düzenleyebilir veya Dot’tan unutmasını isteyebilirsiniz.",
     }
 )
