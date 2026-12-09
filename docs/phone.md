@@ -1589,8 +1589,11 @@ turned Private task previews on. A phone that has turned it on is sent the gener
 agent name and a fixed line ("Working", "Waiting for you", "Done", "Failed"), with the timer, because a Live Activity
 shows on a locked phone and the preview key cannot be read there. Rich private Live Activity text is not enabled
 yet; the widget's protected rendering needs verification on a signed phone.
-The opt-in key is enrolled on the same proved HTTPS link as the app's device registration, kept in the Mac daemon's
-memory, and enrolled again when the app returns to the foreground after a daemon restart.
+The opt-in key is enrolled on the same proved HTTPS link as the app's device registration and kept only in the Mac
+daemon's memory. The fact that the phone opted in, which holds no key and no text, is kept in the daemon's database and
+survives a restart (item 3024): until the phone enrolls its key again, its Live Activity stays generic and a task alert
+goes with its generic text and no sealed preview. A registration without the key (the setting turned off) or the phone's
+removal forgets it.
 
 An **alert** (`alert_payload`):
 
