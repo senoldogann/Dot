@@ -3,7 +3,7 @@
 // than work (it waits for the owner or its helpers, stops, or lost its stream), its plan, its helpers, the chat's tasks,
 // its queued messages, the commands it has at work and the bot's chats, each there only while it has something to say; with none, nothing
 // is drawn. A run that simply works has no segment and the row no Stop (item 2105): the conversation's work line says it
-// works, and the Stop is on the run's live status line (item 2950). Where the panes above the composer once stood one upon the other, a tap on
+// works, and the composer's send is its Stop (item 2982). Where the panes above the composer once stood one upon the other, a tap on
 // a segment opens its detail in a sheet (docksheet.js), and what Dot asks stays its own card above the row.
 // The words are in dockwords.js; the row fits the room it has by saying fewer of them (see `fit`), and never scrolls
 // sideways. A computer's window keeps the line over the composer that capsule.js draws; this row is not drawn there.

@@ -104,11 +104,9 @@ final class RowStatesLiveUITests: XCTestCase {
         worker.tap()
         let header: XCUIElement = app.navigationBars.descendants(matching: .any)["face.living"].firstMatch
         XCTAssertTrue(header.waitForExistence(timeout: 20), "the chat's header face lives while its run works")
-        // The run's Stop is on its live line (item 2946); the composer's button stays the Send.
-        let stop: XCUIElement = app.buttons["work.stop"]
+        // The composer's button, the field empty, is the run's Stop (item 2982).
+        let stop: XCUIElement = app.buttons["composer.send"]
         XCTAssertTrue(stop.waitForExistence(timeout: 10))
-        // The line is in the transcript: brought into sight before the tap.
-        for _ in 0..<4 where !stop.isHittable { app.swipeUp() }
         stop.tap()
         let confirm: XCUIElement = app.buttons["Stop"].firstMatch
         if confirm.waitForExistence(timeout: 2) { confirm.tap() }

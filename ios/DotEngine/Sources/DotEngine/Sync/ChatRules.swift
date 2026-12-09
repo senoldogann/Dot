@@ -378,24 +378,21 @@ public struct ComposerButtons: Sendable, Equatable {
     public let enabled: Bool
 }
 
-/// The composer's button (plan §4.1, D10; item 2946, the owner's decision of 2026-12-08): the Send stays the Send while a
-/// run works, with the box empty or not. Its words go into the run at work (`composerSteers`), as the owner decided on
-/// 2026-12-07 that a message sent while a run works is always a steer, so it has no other way beside it; the run's Stop
-/// is on its live line (`liveLineOffersStop`), never in the composer. An edit of a queued message is confirmed.
-public func composerButtons(hasContent: Bool, editing: Bool) -> ComposerButtons {
-    ComposerButtons(primary: editing ? .confirmEdit : .send, alternate: nil, enabled: hasContent)
+/// The composer's button (plan §4.1, D10; items 2946 and 2982, the owner's decision of 2026-12-09): an empty composer over a
+/// run at work is the Stop, and the live line has none; as soon as there are words (or files) the button is the Send again.
+/// Its words go into the run at work (`composerSteers`), as the owner decided on 2026-12-07 that a message sent while a
+/// run works is always a steer, so it has no other way beside it. An edit of a queued message is confirmed, and stops
+/// nothing.
+public func composerButtons(hasContent: Bool, runActive: Bool, editing: Bool) -> ComposerButtons {
+    if editing { return ComposerButtons(primary: .confirmEdit, alternate: nil, enabled: hasContent) }
+    if runActive && !hasContent { return ComposerButtons(primary: .stop, alternate: nil, enabled: true) }
+    return ComposerButtons(primary: .send, alternate: nil, enabled: hasContent)
 }
 
 /// Whether a press of the composer's button sends its words into the run at work (item 2946): the Send does while a run
 /// works (the steer, as the web's does), and the steer action, where it is still offered, always. Pure.
 public func composerSteers(_ action: ComposerAction, runActive: Bool) -> Bool {
     action == .steer || (action == .send && runActive)
-}
-
-/// Whether the run's live line offers its Stop (item 2946): while the run works and has not been stopped; once Stop is
-/// pressed the line says it stops until the run ends. Pure.
-public func liveLineOffersStop(runActive: Bool, stopping: Bool) -> Bool {
-    runActive && !stopping
 }
 
 /// Whether the composer's doing puts the keyboard away (item 2133, the owner's word of 2026-11-28): a message that goes

@@ -1,12 +1,13 @@
-"""The run's Stop is on its live status line (item 2950; item 120 had it in the send button's place): while a run works,
-the run page's send stays Send and its box keeps its own words, a typed word is steered into the running task (item
-2772; Queue, item 148, only for a run another process drives), and the Stop, a small button in the danger colour at the
-right of the status line, cancels the run, after which the Stop is gone and the send follows up. The top bar keeps the
-face, the name (on a phone the chat's title) and the panel's switch; there is no emergency stop in the bar. A scripted
-run waits in a shell command, served by a real server, wide and on a phone, light and dark."""
+"""Stop in the send button's place (item 120): while a run works and the box is empty, the run page's send is a Stop in
+the danger colour; a typed word brings the send back, as the steer into the running task (item 2772; Queue, item 148,
+only for a run another process drives), and pressed, the Stop cancels the run, after which the send follows up. The top
+bar keeps the face, the name (on a phone the chat's title) and the panel's switch; there is no emergency stop in the
+bar. A scripted run waits in a shell command, served by a real server, wide and on a phone, light and dark."""
 
-# Test-change: The composer's send never turns into a Stop (item 2950, the owner's decision of 2026-12-08): it stays
-# "Send" over a run at work, whose Stop is on its live status line.
+# Test-change: The send is a Stop over an empty box and the Send once there are words (item 2982, the owner's decision
+# of 2026-12-09, which brings back what item 120 had): a typed message steers the run (item 2772; "Queue: starts after
+# this task" is kept for a run another process drives) and the send says "Send", as item 2950 made it; the status line
+# has no Stop.
 
 import asyncio
 import re
@@ -100,7 +101,7 @@ async def served() -> AsyncIterator[tuple[Runtime, RunManager, str]]:
             await close_runtime(runtime)
 
 
-async def test_the_send_stays_send_while_the_run_works_and_its_stop_is_on_the_status_line_and_the_bar_keeps_the_face(
+async def test_the_send_is_the_runs_stop_while_the_box_is_empty_and_the_top_bar_keeps_the_face_and_the_panel(
     served: tuple[Runtime, RunManager, str], tmp_path: Path
 ) -> None:
     runtime, manager, address = served
@@ -139,23 +140,21 @@ async def test_the_send_stays_send_while_the_run_works_and_its_stop_is_on_the_st
                 await expect(page.locator(".failsafe")).to_have_count(0)
                 send: Locator = page.locator(".dock .btn.send")
                 box: Locator = page.locator(".dock textarea")
-                stop: Locator = page.locator(".run-thread .work-stop")
-                # The send stays Send over a run at work, and the box has its own words, not "Queue a message".
-                await expect(send).to_have_attribute("aria-label", "Send")
-                await expect(page.locator(".dock .composer[data-stop]")).to_have_count(0)
+                await expect(send).to_have_attribute("aria-label", "Stop")
+                await expect(page.locator(".dock .composer[data-stop]")).to_have_count(1)
+                # The box has its own words, not "Queue a message", and the live status line has no Stop of its own.
                 await expect(box).to_have_attribute("placeholder", re.compile(r"^Message "))
-                await expect(box).not_to_have_attribute("placeholder", re.compile(r"Queue"))
-                # One Stop: the one on the live status line, and the line over the box has none (item 1174).
-                await expect(stop).to_be_visible()
-                await expect(stop).to_have_accessible_name("Stop this task")
+                await expect(page.locator(".run-thread .work-status")).to_be_visible()
+                await expect(page.locator(".run-thread").get_by_role("button", name="Stop")).to_have_count(0)
+                # One Stop: the empty box's send is it, and the line over the box has none (item 1174).
                 await expect(page.locator(".capsule").get_by_role("button", name="Stop task")).to_have_count(0)
-                await expect(page.locator(".dock").get_by_role("button", name="Stop")).to_have_count(0)
                 await page.wait_for_timeout(_SETTLE_MS)
                 await page.screenshot(path=str(tmp_path / f"stop-{width}-{scheme}.png"))
                 await box.fill("Look at the other file too")
                 await expect(send).to_have_attribute("aria-label", "Send")
-                await expect(stop).to_be_visible()
-                # The box shows no choice of where a message goes: a message to a run at work steers it.
+                await expect(page.locator(".dock .composer[data-stop]")).to_have_count(0)
+                # The box shows no choice of where a message goes: a message to a run at work steers it, and
+                # the send's name says so.
                 await expect(page.get_by_role("radiogroup", name="What your message does")).to_have_count(0)
                 await page.wait_for_timeout(_SETTLE_MS)
                 await page.screenshot(path=str(tmp_path / f"queue-{width}-{scheme}.png"))
@@ -171,21 +170,13 @@ async def test_the_send_stays_send_while_the_run_works_and_its_stop_is_on_the_st
                     await page.wait_for_timeout(_SETTLE_MS)
                     await page.screenshot(path=str(tmp_path / f"choices-{width}-{scheme}.png"))
                 await box.fill("")
-                # The Stop is not in the composer's place: a press on the send over an empty box stops nothing.
-                await expect(send).to_have_attribute("aria-label", "Send")
-                # The Stop stands at the right of the line, beside its words and not over them.
-                line_box = await page.locator(".run-thread .work-status").bounding_box()
-                stop_box = await stop.bounding_box()
-                assert line_box is not None and stop_box is not None, (line_box, stop_box)
-                line_end: float = line_box["x"] + line_box["width"]
-                assert stop_box["x"] + stop_box["width"] <= line_end + 1, (stop_box, line_box)
-                assert stop_box["x"] > line_box["x"] + line_box["width"] / 2, (stop_box, line_box)
-                await stop.click()
+                await expect(send).to_have_attribute("aria-label", "Stop")
+                await send.click()
                 async with asyncio.timeout(_RUN_WAIT_S):
                     ended: RunRecord = await manager.wait(run.id)
                 assert ended.status == "cancelled", ended
                 await expect(send).to_have_attribute("aria-label", "Send")
-                await expect(stop).to_be_hidden()
+                await expect(page.locator(".dock .composer[data-stop]")).to_have_count(0)
                 await page.mouse.move(0, 0)
                 await page.wait_for_timeout(_SETTLE_MS)
                 await page.screenshot(path=str(tmp_path / f"ended-{width}-{scheme}.png"))

@@ -1106,8 +1106,7 @@ async def test_the_chats_page_shows_moves_edits_steers_sends_now_and_resumes_mes
                     texts: Locator = queue.locator(".queue-text")
                     ups: Locator = queue.locator(".queue-up")
                     downs: Locator = queue.locator(".queue-down")
-                    await expect(send).to_have_attribute("aria-label", "Send")
-                    await expect(page.locator(".work-stop")).to_be_visible()
+                    await expect(send).to_have_attribute("aria-label", "Stop")
                     await expect(queue).to_be_hidden()
 
                     # What cannot steer the run waits in the queue (the owner's message steers it, item 2772): these
@@ -1190,7 +1189,7 @@ async def test_the_chats_page_shows_moves_edits_steers_sends_now_and_resumes_mes
                     await expect(box).to_have_value("Half a thought")
                     assert await _texts(runtime, first) == [MAIL, SHORT_SUMMARY, CLOSE]
                     await box.fill("")
-                    await expect(send).to_have_attribute("aria-label", "Send")
+                    await expect(send).to_have_attribute("aria-label", "Stop")
                     await _shot(page, tmp_path / f"queue-{width}-{scheme}.png")
 
                     # The head folds the list away and back (a phone's sheet has no head: its title is the sheet's).
@@ -1242,8 +1241,7 @@ async def test_the_chats_page_shows_moves_edits_steers_sends_now_and_resumes_mes
                     await model.asked()
                     await expect(box).to_have_value("")
                     assert await _texts(runtime, first) == [SHORT_SUMMARY, FILE]
-                    # The Stop is on the run's status line, not in the send (item 2950).
-                    await page.locator(".work-stop").click()
+                    await send.click()
                     assert (await _ended(manager, second.id)).status == "cancelled"
                     if phone:
                         # A held queue says so in the capsule, and the sheet has the Resume.
@@ -1333,8 +1331,7 @@ async def test_the_settings_choose_the_key_that_sends_and_a_message_to_a_run_at_
                     box: Locator = page.locator(".dock textarea:not([inert] *)")
                     send: Locator = page.locator(".dock .btn.send")
                     queue: Locator = page.locator(".dock .queue")
-                    await expect(send).to_have_attribute("aria-label", "Send")
-                    await expect(page.locator(".work-stop")).to_be_visible()
+                    await expect(send).to_have_attribute("aria-label", "Stop")
                     # The box keeps its own words while the run works (item 2950), on every width.
                     await expect(box).to_have_attribute("placeholder", re.compile(r"^Message "))
 

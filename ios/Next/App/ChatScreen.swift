@@ -245,16 +245,6 @@ struct ChatScreen: View {
             ? workNow(of: chat, run: run, stopping: stopping)
             : workNowBesideMessages(of: chat, run: run, stopping: stopping)
     }
-    /// The run's Stop on its live line while it works and has not been stopped (item 2946): the composer's button stays the
-    /// Send, so the Stop is here, as the web's is.
-    private var lineStop: (() -> Void)? {
-        liveLineOffersStop(runActive: activeRun != nil, stopping: stopping) ? { stop() } : nil
-    }
-    /// The line's Stop beside what the run does now: none while an ask waits on the owner, since the ask dock draws the
-    /// run's Stop then (one Stop on the screen, item 2105).
-    private func lineStop(beside now: WorkNow) -> (() -> Void)? {
-        now == .waitingForYou ? nil : lineStop
-    }
     private var phase: ChatPhase { chatPhase(of: view) }
 
     /// Whether the chat is with Dot itself (item 3009): an agent's, a team's and a helper's chat wear their own faces and
@@ -528,31 +518,24 @@ struct ChatScreen: View {
                 if let run = activeRun, let chat, let now = lineNow(of: chat, run: run.id) {
                     // An ask that waits on the owner is the dock's, never this line's.
                     if !stopping, now != .waitingForYou, case .tool(let step)? = activity(of: chat, run: run.id), let waiting = waitingWords(step) {
-                        // While the run waits on something, one quiet line says on what in every mode (item 1909): Details
-                        // and the run's Stop (item 2946). An ask of the owner's comes first: the run waits on them, not on
-                        // its command, and the line says so (item 1932).
-                        WaitingLine(words: waiting, endsWaitOf: step.tool == "wait_until" ? run.id : nil, details: { panel = .inspector }, stop: lineStop)
+                        // While the run waits on something, one quiet line says on what in every mode (item 1909); Stop
+                        // is the composer's (items 2105 and 2982), so the line offers only Details. An ask of the owner's
+                        // comes first: the run waits on them, not on its command, and the line says so (item 1932).
+                        WaitingLine(words: waiting, endsWaitOf: step.tool == "wait_until" ? run.id : nil, details: { panel = .inspector })
                     } else if stepsShown, showsSteps, linesTheWork, streamDrawsTheWork(now) {
                         // The steps opened from the line draw the work themselves: the line only folds them back (item 2240).
-                        HideStepsLine(stop: lineStop(beside: now)) { stepsShown = false }
+                        HideStepsLine { stepsShown = false }
                     } else if linesTheWork || now == .queued || now == .typing {
                         // With the steps shown too, while the run has no row to show yet (it waits to start, or its model
                         // has not answered), the line moves so the chat never stands still (item 1919).
                         WorkLineView(
                             now: now, summary: workSummary(of: chat, run: run.id), stepsShown: stepsShown && showsSteps,
                             face: WorkLineFace(id: botChat?.record.id ?? dotAgentId, look: botChat?.record.look),
-                            speaker: showsSteps ? nil : WorkLineSpeaker(since: Date(timeIntervalSince1970: run.createdAt)),
-                            stop: lineStop(beside: now)
+                            speaker: showsSteps ? nil : WorkLineSpeaker(since: Date(timeIntervalSince1970: run.createdAt))
                         ) {
                             if showsSteps { stepsShown.toggle() } else { panel = .inspector }
                         }
-                    } else if let stopHere = lineStop(beside: now) {
-                        // The steps draw the work themselves and no line is drawn: the run's Stop stands alone (item 2946).
-                        RunStopLine(stop: stopHere)
                     }
-                } else if let lineStop {
-                    // Before the chat's picture says what the run does, its Stop is already in reach (item 2946).
-                    RunStopLine(stop: lineStop)
                 }
                 ChatDrafts(thread: thread)
             }
@@ -917,7 +900,7 @@ struct ChatScreen: View {
                         } ?? String(localized: "Message Dot", comment: "Placeholder of the composer"),
                     // A chat the daemon has not named yet takes no message (item 2025): the words wait in the field for
                     // the second or two it takes, then go.
-                    named: model.startingChats[thread] == nil,
+                    named: model.startingChats[thread] == nil, runActive: activeRun != nil && !stopping,
                     perform: perform, choice: currentModel, openSettings: { panel = .model },
                     suggestions: ComposerSuggestions(sections: { trigger in
                         pickerSections(trigger, commands: composerCommands(), catalog: catalog, limit: 8)
@@ -1504,6 +1487,8 @@ private struct ChatComposerBar: View {
     let placeholder: String
     /// Whether the Mac has named the chat (a new chat takes no message until it has, item 2025).
     let named: Bool
+    /// Whether a run works and has not been stopped: the button over an empty box is its Stop (item 2982).
+    let runActive: Bool
     let perform: (ComposerAction) -> Void
     let choice: ModelChoice?
     let openSettings: () -> Void
@@ -1531,7 +1516,7 @@ private struct ChatComposerBar: View {
             placeholder: placeholder,
             buttons: composerButtons(
                 hasContent: named && (!words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !attachments.isEmpty),
-                editing: composer.edit != nil),
+                runActive: runActive, editing: composer.edit != nil),
             perform: perform,
             model: choice, openSettings: openSettings,
             suggestions: suggestions
