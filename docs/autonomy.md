@@ -300,7 +300,7 @@ approval mode and goal mode of the run that asked, and as the agent it ran as, w
 a resumed run is; the page then opens that run once no other question of the run is open there. A run reads an answer
 that comes during its last step before it ends; one that reaches a run that is then stopped or fails stays in the
 conversation as your message, for the next run there. An empty answer is refused. Skip only closes the question, but for a choice card's ✕ while the run that asked
-still works, which tells it to pick itself (item 2457); a left question never expires on its own: besides your answer, it ends when the run asks it again or closes it itself (`close_question`), and a question asked while the run works also when you answer it by writing in the chat instead (item 2683, [The daemon](daemon.md)). With `wait` such a question waits as in a run you watch, for `approval_timeout_s` at most.
+still works, which tells it to pick itself (item 2457); a left question never expires on its own: besides your answer, it ends when the run asks it again or closes it itself (`close_question`), and a question asked while the run works also when you answer it by writing in the chat instead (item 2683, [The daemon](daemon.md)). With `wait` such a question waits as in a run you watch, for `approval_timeout_s` at most, and writing the answer in the chat wakes it at once (item 3048).
 
 **Questions in a run you watch.** A run you started in any mode but `yolo` (and with free mode off), in the daemon (from the web page, the phone
 or the menu bar), chooses for each question whether it waits for your answer (item 508). One asked with `wait`, which it

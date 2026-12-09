@@ -116,10 +116,17 @@ def asked_by_the_run(card: ApprovalRecord) -> bool:
 
 
 def answerable_in_chat(card: ApprovalRecord) -> bool:
-    """Whether a message written in the chat answers ``card``: an open question its run asked while it worked, which
-    says "Or answer in the chat below" and whose run was told the answer comes as the owner's message. A ``finish``'s
-    questions have an answer each in the panel."""
-    return asked_by_the_run(card) and card.args.get(MID_RUN_KEY) is True
+    """Whether a message written in the chat answers ``card``: a question its run asked while it worked, which
+    says "Or answer in the chat below", whether the run went on without it (``left``) or waits on it
+    (``pending``, item 3048). A ``finish``'s questions have an answer each in the panel, and a card of another
+    tool is no question."""
+    return (
+        card.status in ("pending", "left")
+        and card.kept_until is None
+        and card.tool == ASK_USER_TOOL
+        and card.args.get(HOP_CARD_KEY) is None
+        and card.args.get(MID_RUN_KEY) is True
+    )
 
 
 def asked_before(card: ApprovalRecord, moment: float) -> bool:

@@ -7,6 +7,7 @@ No network and no model service is used: the scripted model plays the runs.
 """
 
 import asyncio
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Sequence
 from contextlib import asynccontextmanager
 
@@ -365,6 +366,25 @@ async def test_a_question_asked_with_wait_in_a_run_the_user_watches_waits_for_it
         assert _result_of(events, ASK_USER_TOOL) == f"The user chose “{ANSWER}”."
         assert QUESTION_LEFT_EVENT not in [event.kind for event in events]
         assert [record.id for record in await runtime.store.list_runs(5, run.thread_id)] == [run.id]
+
+
+async def test_a_typed_answer_wakes_a_run_waiting_on_its_question(
+    login_env: dict[str, str],
+) -> None:
+    """Item 3048: the card says to answer in the chat below, so a typed answer reaches a run waiting on it at once,
+    instead of only after the approval timeout."""
+    model: ScriptedProvider = ScriptedProvider(_PROVIDER, [ASK_WAITING, _finish("port.txt holds 8431.", True, "")])
+    async with _session(login_env, model) as (runtime, manager):
+        async with runtime.bus.subscribe(None) as subscription:
+            run: RunRecord = await _start(manager, UI_SOURCE, "ask")
+            asked: EventRecord = await _next(subscription, "approval_requested")
+        assert (await runtime.store.get_run(run.id)).status == "blocked"
+        await manager.answered_in_chat(run.thread_id, ANSWER, time.time())
+        assert (await _ended(manager, run)).status == "done"
+        events: list[EventRecord] = await _events(runtime, run)
+        assert _result_of(events, ASK_USER_TOOL) == f"The user chose “{ANSWER}”."
+        card: ApprovalRecord = await runtime.store.get_approval(str(asked.data["approval_id"]))
+        assert (card.status, card.decided_by, card.note) == ("approved", "chat", ANSWER)
 
 
 async def test_a_question_asked_without_wait_in_a_run_the_user_watches_goes_on_and_its_answer_reaches_the_run(

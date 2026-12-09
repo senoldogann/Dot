@@ -1,11 +1,17 @@
 """The states of a question card and the moves out of open (item 2683, agent/question_cards.py)."""
 
+import asyncio
+import time
+from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
+from unittest.mock import AsyncMock
 
 import pytest
 from structlog.testing import capture_logs
 from structlog.typing import EventDict
 
+from dotagent.agent.manager import RunManager
 from dotagent.agent.question_cards import (
     AGENT_DECIDER,
     ANSWER_NOTE_MAX_CHARS,
@@ -33,7 +39,8 @@ from dotagent.agent.question_cards import (
 from dotagent.core.types import JsonObject
 from dotagent.server import CLI_SOURCE, REVIEW_SOURCE, UI_SOURCE, VOICE_SOURCE
 from dotagent.server.routes_queue import _answered_task
-from dotagent.store.models import ApprovalRecord, ApprovalStatus
+from dotagent.store.db import Store
+from dotagent.store.models import ApprovalRecord, ApprovalStatus, RunRecord, ThreadRecord
 
 
 @pytest.mark.parametrize(
@@ -201,3 +208,45 @@ async def test_a_card_that_cannot_be_closed_is_logged_and_fails_no_send() -> Non
     assert warning["text_chars"] == 4
     assert warning["error_class"] == "OSError"
     assert warning["error_message"] == "database unavailable"
+
+
+async def test_a_typed_answer_resolves_the_pending_question_a_run_waits_on(tmp_path: Path) -> None:
+    """Item 3048: a ``pending`` mid-run question is answerable in the chat, and resolving it is what wakes the
+    waiting run; a pending card of another tool is not a question and stays alone."""
+    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "screenshots")
+    try:
+        thread: ThreadRecord = await store.create_thread("Port", UI_SOURCE)
+        run: RunRecord = await store.create_run(
+            thread.id,
+            "Note the port.",
+            "task",
+            "ollama:x",
+            None,
+            UI_SOURCE,
+            "medium",
+            "standard",
+            None,
+            "ask",
+            False,
+            None,
+            None,
+        )
+        card: ApprovalRecord = await store.create_approval(
+            run.id,
+            ASK_USER_TOOL,
+            "Which port?",
+            "question",
+            {"question": "Which port?", "options": [], "multiple": False, MID_RUN_KEY: True},
+        )
+        other: ApprovalRecord = await store.create_approval(run.id, "shell", "Run it?", "high", {})
+        assert answerable_in_chat(card)
+        assert not answerable_in_chat(other)
+        resolve = AsyncMock()
+        manager = SimpleNamespace(
+            _answering=asyncio.Lock(),
+            _runtime=SimpleNamespace(store=store, approvals=SimpleNamespace(resolve=resolve, end_card=AsyncMock())),
+        )
+        await RunManager.answered_in_chat(cast(RunManager, manager), thread.id, "8431", time.time() + 1)
+        resolve.assert_awaited_once_with(card.id, True, CHAT_DECIDER, "8431", None)
+    finally:
+        await store.close()

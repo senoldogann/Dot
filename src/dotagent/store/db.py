@@ -2709,6 +2709,18 @@ class Store:
         )
         return [_approval(row) for row in rows]
 
+    async def chat_questions(self, thread_id: str) -> list[ApprovalRecord]:
+        """The cards of the thread ``thread_id`` nobody answered yet, oldest first: the questions its runs left
+        (``left``) and the ones a run waits on (``pending``, item 3048), which a message written in the chat
+        answers. Kept steps are no question and stay out."""
+        rows: list[aiosqlite.Row] = await self._all(
+            "SELECT approvals.* FROM approvals JOIN runs ON runs.id = approvals.run_id"
+            " WHERE approvals.status IN ('left', 'pending') AND approvals.kept_until IS NULL AND runs.thread_id = ?"
+            " ORDER BY approvals.created_at",
+            (thread_id,),
+        )
+        return [_approval(row) for row in rows]
+
     @_writing
     async def branch_thread(self, thread_id: str, run_id: str, key: str, source: str) -> BranchedChat:
         """Start a chat from the finished answer ``run_id`` of the chat ``thread_id`` (item 2864,
