@@ -3709,7 +3709,7 @@ dialog.modal.versions-dialog {
   gap: 24px;
 }
 
-/* The new chat's box (item 2733): before the first message the page is this box alone, as wide as the lane, the words over
+/* The new chat's box (item 2733): as wide as the lane, the words over
    the controls, with no border: its ground, the surface on the page's, is its edge. It is the page's centre, so its shape
    is the first thing seen of Dot. It rests as a normal input does (the owner's ask of 2026-12-08, it had been 152 px
    high): one line of words and the tool row under them, the corner as it is, growing as the text wraps. */
@@ -15488,4 +15488,41 @@ dialog.product-sheet::backdrop {
     max-width: none;
     min-width: 0;
   }
+}
+
+.chat-starters:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.chat-starters h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.chat-starter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chat-starter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  text-align: start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  padding: 6px 10px;
+}
+.chat-starter .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.chat-starter:hover,
+.chat-starter:focus-visible {
+  border-color: var(--accent);
 }
