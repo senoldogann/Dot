@@ -321,7 +321,7 @@ work, with two to four short options built from what it knows of you, one marked
 the better one. A clear request, small talk and a choice it can make itself are never asked about; a request that is
 open but has one plainly sensible reading is taken that way, said in one line. On 2026-12-02, before this rule, the
 owner's store held no `ask_user` call made while a run worked in its 647 runs of 14 days: its 47 questions were all
-left by a `finish`. `dotx eval` holds three tasks of it (`ask-when-vague`, `act-when-clear`, `small-talk-answers`).
+left by a `finish`. `dotx eval` holds five tasks of it (`ask-when-vague`, `act-when-clear`, `small-talk-answers`, `thanks-after-task`, `answer-when-notes-settle-the-choice`).
 The rule is never said to a run whose owner chose not to be asked (`agent.progress.declines_questions`,
 `PromptInputs.can_ask`): a yolo run and every run while free mode is on are told instead to take an open request's most
 sensible reading, say it in one line and go on, so the rule makes none of them ask anything new ([Freedom](freedom.md);
