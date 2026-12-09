@@ -1,19 +1,20 @@
 # Every browser test (item 486): the smoke tests marked browser, against local pages and a local daemon, in Google
-# Chrome (on the runner's image), Playwright's headless shell and WebKit (the phone's engine). They run every night and
-# on demand (`gh workflow run browser.yml --ref <branch>` runs them on a branch), and nowhere else: a pull request, a
-# push to main and a release run no browser test (the owner's decision of 2026-12-06, evening, item 2723: every day's
-# merges are checked by the fast Linux checks, plus, for a pull request that touches ios/, one iPhone compile on one
-# macOS runner (ios.yml, item 3013), and a nightly agent and the night's runs find what the day broke).
+# Chrome (on the runner's image), Playwright's headless shell and WebKit (the phone's engine). They run on demand
+# (`gh workflow run browser.yml --ref <branch>` runs them on a branch) and nowhere else on GitHub: no schedule (item
+# 3040: the owner's decision of 2026-12-09, because night-only runs here let merges break main for days and the owner's
+# Mac is faster). The tests a pull request can break run on the owner's Mac right before it merges
+# (scripts/merge_pr.py), and the whole suite runs there at night (`uv run python scripts/browser_local.py full`,
+# which the nightly QA job calls; docs/development.md). This workflow stays for a run on GitHub's runners by hand, as
+# the shards below run it, when a failure has to be seen on a clean runner.
 # A run on main keeps the fix item "browser.yml is red on main" (item 1936, and the owner's decision of 2026-12-06 that
 # only the gate blocks merges): `main-health` opens or comments on it, naming each failed test, when it failed, and
-# closes it when a later run on main passes. The owner's Dot is updated only while the newest completed night run of
-# this workflow on main has passed (scripts/main_macos_green.py check). A test in tests/quarantine.toml still runs, but
-# its failure is an xfail (tests/conftest.py).
+# closes it when a later run on main passes. The owner's Dot is updated only while the newest completed scheduled or
+# manual run of this workflow on main has passed (scripts/main_macos_green.py check): with no schedule that run is
+# the last one made, by hand or before item 3040, and the local nightly run is not read there (a follow-up of item 3040).
+# A test in tests/quarantine.toml still runs, but its failure is an xfail (tests/conftest.py).
 name: browser
 
 on:
-  schedule:
-    - cron: "43 1 * * *"
   workflow_dispatch:
 
 # The jobs only read the code: the token GitHub hands them can do nothing more.
@@ -22,7 +23,7 @@ permissions:
 
 # Each action is pinned by the commit its tag named when it was pinned, given in the comment (as in gate.yml).
 
-# A new run of a branch stops the one still going there. A run of main (the night's, or one started by hand) is never
+# A new run of a branch stops the one still going there. A run of main (one started by hand) is never
 # stopped halfway: a run under way finishes, and the newest that waits replaces the older waiting one.
 concurrency:
   group: browser-${{ github.ref }}

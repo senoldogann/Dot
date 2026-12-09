@@ -162,11 +162,16 @@ def _rule_case_problems() -> list[str]:
     return broken
 
 
+def checked_tasks() -> tuple[EvalTask, ...]:
+    """The tasks ``dotx eval check`` proves against their reference solutions. The speed set is checked with the
+    catalog, though only `dotx eval speed` plays it (item 1037), and so is the state set, which is played by its tasks'
+    ids (item 1147)."""
+    return (*all_tasks(), *speed_tasks(), *state_tasks(), *gate_tasks())
+
+
 async def cmd_eval_check(command: EvalCheckCommand) -> int:
     config: AppConfig = eval_config(load_default_config())
-    # The speed set is checked with the catalog, though only `dotx eval speed` plays it (item 1037), and so is the
-    # state set, which is played by its tasks' ids (item 1147).
-    tasks: tuple[EvalTask, ...] = (*all_tasks(), *speed_tasks(), *state_tasks(), *gate_tasks())
+    tasks: tuple[EvalTask, ...] = checked_tasks()
     login_env: dict[str, str] = await read_login_env(config.shell.login_env_timeout_s, ())
     env: dict[str, str] = child_env(login_env, config.shell.pass_env)
     broken: list[str] = list(catalog_problems(tasks))

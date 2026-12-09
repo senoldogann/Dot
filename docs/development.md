@@ -3,7 +3,7 @@
 ```bash
 uv sync
 npm ci
-uv run playwright install chromium webkit   # Playwright's Chromium (the browser tests, `dotx doctor`'s browser check) and Safari's engine
+uv run playwright install chromium chromium-headless-shell webkit   # the browser tests' Chromium, `dotx doctor`, Safari's engine
 scripts/check.sh                   # the gate's checks that run on this machine
 ```
 
@@ -15,25 +15,36 @@ The browser smoke compares cold source and bundled openings on localhost; run it
 `uv run pytest -s tests/smoke/test_web_bundle.py` after installing the browser tools above.
 
 A guard that fails says what to do; its message is the rule. What no check holds:
-
 - A batch of items is one pull request, opened from the items' records: `gh pr create --title "$(uv run python
   scripts/pr_body.py N M --title)" --body "$(uv run python scripts/pr_body.py N M)"`.
 - Merge only with `uv run python scripts/merge_pr.py <n> rebase` (`squash` for one item): it alone refuses a red gate.
-  Only the gate (`ci`) blocks a merge (the owner's decision of 2026-12-06), and the gate runs no browser test and no
-  iPhone UI test. What runs when: a pull request runs the fast Linux checks, and one that touches `ios/` also gets one
-  compile of the iPhone app on one macOS runner before it merges (`ios.yml`; not for drafts or forks, no secrets, early
-  feedback and not a merge requirement; the owner's decision of 2026-12-09, item 3013). The long browser, iPhone UI and
-  macOS suites run only at night and when asked (the owner's decision of 2026-12-06, evening, item 2723), and a nightly
-  agent with the night's runs finds what the day broke. A red `ios.yml`, `browser.yml` or `smoke-macos.yml` run on main
-  opens a fix item "<workflow> is red on main" and holds no merge. A flaky UI test that failed and then passed at the
-  same commit goes on `tests/quarantine.toml` (`scripts/quarantine.py add` takes the two runs as proof): it still runs and is reported, its failure does not turn
+  It waits for the gate (`ci`), for the browser tests on the owner's Mac and for the iPhone and macOS smoke runs on
+  GitHub that the pull request's files select (the owner's decision of 2026-12-09, items 3039 and 3040, which replace
+  the night-only rule of 2026-12-06, item 2723; both must hold: the browser tests pass on the Mac AND the GitHub runs of
+  the head passed). The browser tests are the Mac's ("Browser tests on the Mac" below) and not GitHub's: four shards for
+  every pull request would have been about 4,000 macOS runner-minutes a day against five runners, and a queue of hours
+  for each merge. `ios.yml` and `smoke-macos.yml` start for every pull request, a Linux `select` job asks
+  `scripts/ui_ci.py` (main's copy) which of their parts the changed files can affect, and only those run on macOS: for the
+  iPhone the compile of any native change and the UI test parts that hold what changed (a test class's file its parts, a
+  settings page's file the settings parts whose classes open that page and not all four, the chat screens the chat
+  parts, what the whole app shares two canary parts); for the smoke tests the files the gate's own selection chose, on
+  macOS. `uv run python scripts/ui_ci.py report < <(git diff --name-only origin/main)` prints a change's selection and
+  its macOS minutes. A pull request that touches no iPhone or macOS-facing file runs neither (one Linux job each), and
+  neither does a draft or a fork's (a Mac runner is not spent on a draft; marking it ready starts the runs). A newer
+  push stops the older run of the same pull request. `scripts/merge_pr.py` refuses while a latest run of the two is
+  going, red or cancelled, or has not started for a head whose files reach it, and a `Fixes-main-red:` line lets a pull
+  request past main's red gate, not past its own red UI run: fix the test, or quarantine a flaky one. A red run of
+  `ios.yml`, `browser.yml` or `smoke-macos.yml` on main (the night's whole run, or a push's) opens the fix item
+  "<workflow> is red on main"; the nights stay as they were, and the owner's deploy waits for them. A flaky UI test that
+  failed and then passed at the same commit goes on `tests/quarantine.toml` (`scripts/quarantine.py add` takes the two
+  runs as proof): it still runs and is reported, its failure does not turn
   the job red, and it leaves after 20 passes in a row; fixing it at its root stays a top item. A small
   `Fixes-main-red:` pull request with a `Local-checks:` line merges without its own full CI (`scripts/fast_lane.py`
   says when). After a merge, look at main's run of the gate before the next one, and never cancel it: a pull request
   runs Linux jobs (the checks, the portable offline smoke tests of item 2703, and the desktop checks and zizmor when
   their files change) and one macOS job, the iPhone engine's `swift test` when it changes what the engine reads (the
-  gate's `engine` job, item 2971), and no browser or iPhone UI test (the iPhone compile above is `ios.yml`'s own job,
-  outside the gate). It runs only the unit and smoke test files its
+  gate's `engine` job, item 2971), and no browser or iPhone UI test (the browser tests run on the owner's Mac, the iPhone and macOS smoke
+  runs are the two UI workflows' own, above, outside the gate). It runs only the unit and smoke test files its
   change can reach (item 2740, `scripts/test_impact.py`): those whose tests ran code of, or read, a changed file in
   main's last full run, which the gate records and keeps as a map in the Actions cache; everything runs when there is
   no map or the change touches what every test sees (a conftest, the lock, `pyproject.toml`, the gate). Main's push
@@ -42,16 +53,18 @@ A guard that fails says what to do; its message is the rule. What no check holds
   asks for a macOS runner, so a newer push replaces it (item 2714), and it runs the Linux smoke shards on the merged
   tip, the unit tests and the smoke tests that need macOS. Separate from the gate, `ios.yml` compiles the iPhone app
   and its test bundles on a review-ready pull request from this repository that changes native files, the workflow
-  itself or the chat shard checker. It checks the String Catalog but does not run the app tests, upload the build
-  or become a merge requirement. Drafts and forks do not get a Mac runner here; a newer push or a change back to
-  draft cancels an older compile. Main's `ios.yml` push runs the engine's tests and the app build as before. The
-  night runs the rest on macOS: `browser.yml` every browser test, `ios.yml` the iPhone app's unit
-  and UI tests and its end to end. The `chat-detail` and `settings-detail` iOS shards run the fixture-based UI tests
+  itself or the chat shard checker (item 3013), checks the String Catalog, and runs the UI test parts those files reach
+  from that build (it keeps the build for a day for them; no secret, the read-only token). Drafts and forks do not
+  get a Mac runner here; a newer push or a change back to draft cancels an older run. Main's `ios.yml` push runs the
+  engine's tests and the app build as before. The night runs the whole on macOS: `ios.yml` the iPhone app's unit
+  and UI tests and its end to end, `smoke-macos.yml` every offline smoke test, and the owner's Mac every browser test
+  (`browser.yml` can still run them on GitHub, by hand). The `chat-detail` and `settings-detail` iOS shards run the fixture-based UI tests
   for those screens. The end-to-end settings job also runs the daemon walk against its throwaway local daemon and
   scripted model. `smoke-macos.yml` runs all the offline smoke tests (where a break only macOS shows in a
   portable one is seen; its red run opens the fix item "smoke-macos is red on main", its green run closes it). A
-  branch's whole night before it merges: `gh workflow run browser.yml --ref <branch>`, `gh workflow run ios.yml --ref
-  <branch>` and `gh workflow run smoke-macos.yml --ref <branch>`; its gate's macOS jobs: `gh workflow run gate.yml
+  branch's whole night before it merges: `gh workflow run ios.yml --ref <branch>` and `gh workflow run smoke-macos.yml
+  --ref <branch>` (`gh workflow run browser.yml --ref <branch>` still runs every browser test on GitHub's runners, by
+  hand: it has no schedule); its gate's macOS jobs: `gh workflow run gate.yml
   --ref <branch>`. In a burst of merges less than six minutes apart no run reaches macOS until the burst ends: a deploy
   waits for it.
 - The owner's Dot is updated only from a green gate and a green night: `uv run python scripts/main_macos_green.py
@@ -67,10 +80,77 @@ A guard that fails says what to do; its message is the rule. What no check holds
   add `--snapshot`; the guard refuses new entries and higher scores even if the snapshot contains them.
 - Tests prefer real calls to mocks; unit tests cover pure functions. A scripted or fixture pass proves the harness, not
   a model: only `live` runs and the model evaluations of [Measuring the agent](operations.md#measuring-the-agent) do.
-- A browser test makes what it needs, as the night's browser shards run it alone; one that saves a note sets
+- A browser test makes what it needs, as the browser suite runs on several workers and a file runs alone on one; one that saves a note sets
   `[memory] embed_enabled = false`, as no Ollama server runs there. One that waits on an async function of the page
   polls it with `page.evaluate`: `wait_for_function` takes the promise it returns for true at once (item 359).
 - On your Mac, rustup's `cargo` goes first in `PATH`: Homebrew's ignores `desktop/src-tauri/rust-toolchain.toml`.
+
+## Browser tests on the Mac
+
+The owner's decision of 2026-12-09 (item 3040): the browser suite runs on the owner's Mac, not on GitHub's schedule.
+Night-only runs on GitHub let merges break `main` for days, and the Mac is faster: measured on it that day (10 cores,
+16 GB), the whole suite (1,176 tests, `browser and not live and not internet and not hosted and not desktop`) took 23
+minutes with `-n 6`, load average peaking near 18, memory fine, against about 39 minutes of wall clock over four macOS
+runners. The iPhone UI tests are not part of this: they stay on GitHub, on a pull request that touches `ios/`
+(`ios.yml`).
+
+Every command runs in the repository's root. The first one makes what a fresh clone lacks and every other command does
+the same first (`--no-prepare` skips it):
+
+```bash
+uv sync && uv run python scripts/browser_local.py prepare
+```
+
+`prepare` runs `npm ci --ignore-scripts` when `node_modules` has no esbuild, and `playwright install chromium
+chromium-headless-shell webkit` (what `.github/actions/prepare` installs; a no-op when they are there). Without the
+first, `tests/smoke/test_web_bundle.py` errors at setup with `Cannot find package 'acorn'`: it builds the web bundle
+with esbuild (reproduced). A bump of Playwright in `uv.lock` moves the browser revisions it looks for, and the tests
+that launch the headless shell, as `tests/smoke/test_plain_words.py` does, error at setup until the second is run. The
+six setup errors of `tests/smoke/test_plain_words.py` on the Mac on 2026-12-09 were not reproduced (it needs macOS and the
+sandbox this was written in has none), so that the cause is the browsers is likely, not measured: a run prints the first line
+of the message of each test that failed or errored, so the next one says exactly what is missing. A bundle built by
+`npm run build:web` into the checkout is not needed, and one that is there changes what the other tests load: they run
+on the source modules, or with `DOT_WEB_SOURCE=1`.
+
+**Before a merge.** `uv run python scripts/merge_pr.py <n> rebase` (`squash` for one item) runs the browser tests the
+pull request can break, after the gate's checks and the GitHub iPhone and smoke runs of the head (a head they did not
+pass does not spend the Mac's time) and before `gh pr merge`, and refuses to merge on a failure, naming the tests. It checks the head out in a worktree of the clone (`browser-tests-worktree` in its git directory, made once, with its own
+`.venv` and `node_modules`; one merge at a time), runs the test files `scripts/browser_affected.py` picks
+with `DOT_HOME`, `DOT_LOG_DIR` and `DOT_CHROME_DIR` at fresh `mktemp` folders and `DOT_TAILSCALE` at a path that is not
+there, on `-n` workers sized to the Mac (60% of its cores, six on ten), and prints the time. A pull request whose files
+no browser test can see (prose, item records, the iPhone app, the desktop app, the workflows, scripts no browser test
+names) skips it. To see what a branch would run without running it: `uv run python scripts/browser_local.py plan
+--base origin/main`.
+
+**What a change runs.** The selection reuses the gate's (`scripts/test_impact.py`): the test files whose tests ran code
+of, or read, a changed file, which for a web file under `src/dotagent/server/static/` is the files that loaded it and
+for a server route the files that ran its code. The map is recorded by the full run below (with the gate's own
+recorder, `tests/impact_plugin.py`) and kept in the clone's git directory (a file named `browser-impact-map`). With no map,
+or one older than three days, a guess that errs toward more: a web file runs every browser test that opens the app, a
+Python module the tests that reach it through any chain of imports and the ones that start `dotx`. What nothing
+places, a change to what every test sees (a conftest, `pyproject.toml`, `uv.lock`) and a module nothing imports run
+the whole suite.
+
+**At night.** The nightly QA job runs
+
+```bash
+uv run python scripts/browser_local.py full            # -n 6 on ten cores; --no-record keeps no map
+```
+
+which runs every browser test, the longest files first (from the seconds of its last run, else
+`.github/browser_times.json`), so that the end of the run is made of short ones. It prints the wall time, the peak load
+average and each test that failed, exits 1 on a failure, and records the map above and the seconds of each file. Choose
+the worker count of a Mac with `uv run python scripts/browser_local.py bench --workers 6 8`: the whole suite once for
+each, with no map recorded, and a table of wall time and peak load. A part of the suite: `uv run python
+scripts/browser_local.py files tests/smoke/test_tour.py -n 2`.
+
+Tests that dominated a worker on 2026-12-09 and what became of them (a test file is one worker's unit, `--dist=loadfile`):
+`test_evals_runner::test_every_task_of_the_catalog_is_sound` (150 s) is `dotx eval check` in one test, which plays
+every task of the catalog (the form task and a few more drive a headless Chrome; the rest need none) and is now a test
+for each task, one for the catalog's and the rule cases', and one for the command's own assembly; they keep the
+`browser` mark, so `-m "not browser"` starts no Chrome. `test_tour::test_every_page_in_both_schemes_at_both_widths`
+(134 s) is a case for each scheme and width over one shared scene. `test_phone_all_pages::test_the_pages_fit_a_phone...`
+(101 s) is a case for each width over one shared daemon.
 
 ## Repeatable browser timing without a model
 

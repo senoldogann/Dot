@@ -10,9 +10,11 @@ from pathlib import Path
 import pytest
 import pytest_asyncio
 
-from dotagent.cli_eval import EvalCheckCommand, cmd_eval_check
+from dotagent import cli_eval
+from dotagent.cli_commands import EvalCheckCommand
+from dotagent.cli_eval import _rule_case_problems, _task_problems, checked_tasks, cmd_eval_check
 from dotagent.config import AppConfig, load_default_config
-from dotagent.evals.audit import gate_profile
+from dotagent.evals.audit import catalog_problems, gate_profile
 from dotagent.evals.catalog import select_tasks
 from dotagent.evals.gate_tasks import gate_tasks
 from dotagent.evals.results import EvalReport, EvalSettings, TaskOutcome
@@ -21,7 +23,7 @@ from dotagent.evals.scoring import Scorecard, score_report
 from dotagent.evals.types import EvalTask, ScriptedCall, ScriptedTurn
 from dotagent.policy.types import QuestionMode
 from dotagent.store.endings import classify_ending
-from dotagent.tools.shell import read_login_env
+from dotagent.tools.shell import child_env, read_login_env
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -51,14 +53,70 @@ def _with_reference(task_id: str, reference: Sequence[ScriptedTurn]) -> EvalTask
     return select_tasks([task_id])[0].model_copy(update={"reference": tuple(reference)})
 
 
+# `dotx eval check` as one test took 150 s of one worker (2026-12-09, the owner's Mac): the catalog's tasks played one
+# after the other, in one test. Each task is a test of its own now, so that a failure names its task, the longest test
+# is one task's replay, and the rest of the check is told separately. Only the form task and a few more drive the
+# headless Chrome, but every one keeps the mark, so that ``-m "not browser"`` starts no Chrome whatever a task asks of
+# its reference (item 558); the gate runs the same check as a step of its own.
+_CHECKED: tuple[EvalTask, ...] = checked_tasks()
+
+
+@pytest.fixture(scope="module")
+def child_environment(config: AppConfig, login_env: dict[str, str]) -> dict[str, str]:
+    return child_env(login_env, config.shell.pass_env)
+
+
 @pytest.mark.browser
-async def test_every_task_of_the_catalog_is_sound(capsys: pytest.CaptureFixture[str]) -> None:
-    """The whole check of ``dotx eval check``, which plays the form task in a headless Chrome too (item 558: marked, so
-    that ``-m "not browser"`` starts no Chrome; the gate runs the same check as a step of its own)."""
+def test_the_catalog_is_written_soundly_and_the_rule_cases_hold() -> None:
+    """The parts of ``dotx eval check`` that are no task's replay: how the whole catalog is written (no id twice, every
+    pointer resolves) and the cases of tool use that gate a rule a tool's description teaches (item 3030)."""
+    assert list(catalog_problems(_CHECKED)) == []
+    assert _rule_case_problems() == []
+
+
+@pytest.mark.browser
+@pytest.mark.parametrize("task", _CHECKED, ids=[task.id for task in _CHECKED])
+async def test_every_task_can_be_passed_and_cannot_be_passed_by_doing_nothing(
+    task: EvalTask, config: AppConfig, login_env: dict[str, str], child_environment: dict[str, str]
+) -> None:
+    """One task of ``dotx eval check``: its reference passes through the real loop and tools (the form task in a
+    headless Chrome), its foil does not, it takes the easy way it names, and a run that does nothing does not pass."""
+    assert await _task_problems(task, config, login_env, child_environment) == []
+
+
+async def test_the_check_plays_every_task_and_every_rule_case_and_says_so(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The command's own assembly, with the replays left out: every checked task is asked about, a problem fails the
+    check with the count, and a clean check says what it proved."""
+    asked: list[str] = []
+
+    async def no_login_env(limit: float, extra: Sequence[str]) -> dict[str, str]:
+        return {}
+
+    async def problems(task: EvalTask, config: AppConfig, login_env: dict[str, str], env: dict[str, str]) -> list[str]:
+        asked.append(task.id)
+        return []
+
+    monkeypatch.setattr(cli_eval, "read_login_env", no_login_env)
+    monkeypatch.setattr(cli_eval, "_task_problems", problems)
+    monkeypatch.setattr(cli_eval, "_rule_case_problems", lambda: [])
+    monkeypatch.setattr(cli_eval, "catalog_problems", lambda tasks: ())
     assert await cmd_eval_check(EvalCheckCommand(name="eval-check")) == 0
+    assert asked == [task.id for task in _CHECKED]
     printed: str = capsys.readouterr().out
     assert "FAIL" not in printed
     assert "Every task can be passed and cannot be passed by doing nothing." in printed
+
+    async def one_broken(
+        task: EvalTask, config: AppConfig, login_env: dict[str, str], env: dict[str, str]
+    ) -> list[str]:
+        return ["the reference does not pass"] if task.id == _CHECKED[0].id else []
+
+    monkeypatch.setattr(cli_eval, "_task_problems", one_broken)
+    assert await cmd_eval_check(EvalCheckCommand(name="eval-check")) == 1
+    printed = capsys.readouterr().out
+    assert f"FAIL {_CHECKED[0].id}" in printed and "1 problems found." in printed
 
 
 async def test_the_reference_researches_both_upload_limits_before_choosing_the_newer_source(
