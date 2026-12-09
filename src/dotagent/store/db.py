@@ -54,6 +54,7 @@ from dotagent.store.daily import DailyMetric, read_day
 from dotagent.store.endings import RESULT_RESTARTED, Ending, classify_ending
 from dotagent.store.failed import failed_result_sql
 from dotagent.store.kinds import KindBy, MemoryKind, rule_kind
+from dotagent.store.memory_vectors import VectorRows, compact_vector, compact_vectors
 from dotagent.store.models import (
     BOT_HELD_WORK_ORDERS,
     DOT_AGENT_ID,
@@ -2104,6 +2105,8 @@ async def _whole[R](store: "Store", write: Awaitable[R]) -> R:
     try:
         return await write
     except BaseException:
+        # A local vector write may have updated the snapshot before its transaction failed.
+        store._memory_vector_cache = None
         await store._db.rollback()
         raise
 
@@ -2281,6 +2284,7 @@ class Store:
         self._rules_cache: tuple[RuleRecord, ...] | None = None
         self._rules_data_version: int | None = None
         self._rules_gen: int = 0
+        self._memory_vector_cache: tuple[int, VectorRows] | None = None
 
     @classmethod
     async def open(cls, path: Path, image_dir: Path) -> "Store":
@@ -7602,10 +7606,11 @@ class Store:
             (record.id, fold_search(content), fold_search(tag_text)),
         )
         if vector is not None:
+            blob: bytes = pack_vector(vector)
             await self._db.execute(
-                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)",
-                (record.id, len(vector), pack_vector(vector)),
+                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)", (record.id, len(vector), blob)
             )
+            self._cache_memory_vector(record.id, blob)
         return record
 
     @_writing
@@ -7763,12 +7768,13 @@ class Store:
             "INSERT INTO memories_fts(id, content, tags) VALUES(?, ?, ?)",
             (memory_id, fold_search(content), fold_search(tag_text)),
         )
-        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (memory_id,))
+        await self._delete_memory_vector(memory_id)
         if vector is not None:
+            blob: bytes = pack_vector(vector)
             await self._db.execute(
-                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)",
-                (memory_id, len(vector), pack_vector(vector)),
+                "INSERT INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)", (memory_id, len(vector), blob)
             )
+            self._cache_memory_vector(memory_id, blob)
         await self._db.commit()
         return await self.get_memory(memory_id)
 
@@ -7803,7 +7809,7 @@ class Store:
     async def delete_memory(self, memory_id: str) -> bool:
         cursor = await self._db.execute("DELETE FROM memories WHERE id = ?", (memory_id,))
         await self._db.execute("DELETE FROM memories_fts WHERE id = ?", (memory_id,))
-        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (memory_id,))
+        await self._delete_memory_vector(memory_id)
         await self._db.commit()
         return cursor.rowcount > 0
 
@@ -7864,6 +7870,51 @@ class Store:
         allowed, bound = ("", ()) if among is None else _awake(among)
         rows = await self._all(f"SELECT id, vec FROM memory_vectors WHERE 1 = 1{allowed}", bound)
         return [(str(row["id"]), unpack_vector(bytes(row["vec"]))) for row in rows]
+
+    async def _delete_memory_vector(self, memory_id: str) -> None:
+        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (memory_id,))
+        self._cache_memory_vector(memory_id, None)
+
+    def _cache_memory_vector(self, memory_id: str, blob: bytes | None) -> None:
+        """The caller holds the write lock; a worker may still rank against the previous snapshot."""
+        cached = self._memory_vector_cache
+        if cached is None:
+            return
+        version, vectors = cached
+        if blob is None and memory_id not in vectors:
+            return
+        updated: VectorRows = vectors.copy()
+        if blob is None:
+            updated.pop(memory_id)
+        else:
+            updated[memory_id] = compact_vector(blob)
+        self._memory_vector_cache = (version, updated)
+
+    async def _memory_vectors_at(self, version: int) -> VectorRows:
+        cached = self._memory_vector_cache
+        if cached is not None and cached[0] == version:
+            return cached[1]
+        rows = await self._all("SELECT id, vec FROM memory_vectors", ())
+        vectors: VectorRows = await asyncio.to_thread(compact_vectors, rows)
+        self._memory_vector_cache = (version, vectors)
+        return vectors
+
+    async def memory_vectors_for_search(self, among: AwakeNotes | None = None) -> Iterable[tuple[str, Sequence[float]]]:
+        """A read-only snapshot for ranking off the loop. SQLite still decides which notes are awake on each search."""
+        async with self._write_lock:
+            version: int = await self._data_version()
+            snapshot: VectorRows = await self._memory_vectors_at(version)
+            if among is None:
+                return snapshot.items()
+            allowed, bound = _awake(among)
+            ids = await self._all(f"SELECT id FROM memory_vectors WHERE 1 = 1{allowed}", bound)
+            if await self._data_version() == version:
+                return ((str(row["id"]), snapshot[str(row["id"])]) for row in ids)
+            # Another connection changed the store mid-search. Use one query for eligibility and vectors so the two
+            # never come from different snapshots; don't block this search waiting for other writers to stop.
+            self._memory_vector_cache = None
+            rows = await self._all(f"SELECT id, vec FROM memory_vectors WHERE 1 = 1{allowed}", bound)
+        return (await asyncio.to_thread(compact_vectors, rows)).items()
 
     async def help_vectors(self, model: str) -> dict[str, tuple[float, ...]]:
         """The embeddings kept of the texts help is ranked by (item 404), by text, those ``model`` made."""
@@ -8066,7 +8117,7 @@ class Store:
         )
         await self._db.execute("DELETE FROM memories WHERE id = ?", (record.id,))
         await self._db.execute("DELETE FROM memories_fts WHERE id = ?", (record.id,))
-        await self._db.execute("DELETE FROM memory_vectors WHERE id = ?", (record.id,))
+        await self._delete_memory_vector(record.id)
 
     async def restore_memory(self, memory_id: str, rest_tag: str, when: float) -> MemoryRecord:
         """Bring a note back from the trash (item 584), awake: its ``rest_tag`` comes off, what put it aside
@@ -8127,10 +8178,13 @@ class Store:
             if row["vec"] is not None and (others is None or int(others["dim"]) == int(row["dim"])):
                 # Over any vector left under its id (an embedding that ended after the note was forgotten, which an
                 # older Dot let through), which made the restore fail.
+                blob: bytes = bytes(row["vec"])
                 await self._db.execute(
                     "INSERT OR REPLACE INTO memory_vectors(id, dim, vec) VALUES(?, ?, ?)",
-                    (record.id, int(row["dim"]), bytes(row["vec"])),
+                    (record.id, int(row["dim"]), blob),
                 )
+                self._cache_memory_vector(record.id, None)
+                self._cache_memory_vector(record.id, blob)
             await self._db.execute("DELETE FROM memory_trash WHERE id = ?", (memory_id,))
             return record
 
@@ -8315,16 +8369,19 @@ class Store:
             "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, model),
         )
-        await self._db.execute("DELETE FROM memory_vectors")
-        await self._db.execute("UPDATE memory_trash SET dim = NULL, vec = NULL")
+        await self._clear_memory_vectors()
         await self._db.commit()
 
     @_writing
     async def clear_memory_vectors(self) -> None:
         """Drop every note's vector, the trash's too, as the embedding model changed: each is embedded again."""
+        await self._clear_memory_vectors()
+        await self._db.commit()
+
+    async def _clear_memory_vectors(self) -> None:
         await self._db.execute("DELETE FROM memory_vectors")
         await self._db.execute("UPDATE memory_trash SET dim = NULL, vec = NULL")
-        await self._db.commit()
+        self._memory_vector_cache = None
 
     async def memories_without_vectors(self, limit: int) -> list[MemoryRecord]:
         rows = await self._all(
@@ -8338,12 +8395,15 @@ class Store:
         """Keep the vector of the note ``memory_id`` embedded from ``content``, only while the note is there with those
         words (the review of 2026-11-01): one forgotten or rewritten while it was embedded gets no stale vector, nor
         an orphan one that a restore of the note would then collide with."""
-        await self._db.execute(
+        blob: bytes = pack_vector(vector)
+        changed = await self._db.execute(
             "INSERT INTO memory_vectors(id, dim, vec) SELECT ?, ?, ?"
             " WHERE EXISTS (SELECT 1 FROM memories WHERE id = ? AND content = ?)"
             " ON CONFLICT(id) DO UPDATE SET dim = excluded.dim, vec = excluded.vec",
-            (memory_id, len(vector), pack_vector(vector), memory_id, content),
+            (memory_id, len(vector), blob, memory_id, content),
         )
+        if changed.rowcount > 0:
+            self._cache_memory_vector(memory_id, blob)
         await self._db.commit()
 
     # ----- schedules -------------------------------------------------------------------------
