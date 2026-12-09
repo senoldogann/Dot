@@ -103,6 +103,13 @@ def _tool_text(specs: tuple[ToolSpec, ...]) -> str:
     return json.dumps(ordered, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
 
 
+def registry_tools() -> list[dict[str, object]]:
+    """Every built-in tool's name, description and parameters, as the registry holds them on this machine and as
+    ``tools.json`` holds them (item 3030: the offline check of the cases that gate a rule of a description)."""
+    tools: list[dict[str, object]] = json.loads(_tool_text(_specs(_registry(load_default_config()), "task")))
+    return tools
+
+
 def _measure(name: str, text: str) -> str:
     """The size of a part in a line: its characters and the tokens Dot estimates them at (``CHARS_PER_TOKEN``)."""
     return f"{name}: {len(text)} characters, ~{round(len(text) / CHARS_PER_TOKEN)} tokens"

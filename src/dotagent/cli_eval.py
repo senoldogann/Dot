@@ -27,6 +27,7 @@ from dotagent.config import AppConfig, load_default_config, load_user_config
 from dotagent.core.errors import ConfigError, InvalidValueError
 from dotagent.core.paths import db_path, evals_dir, screenshots_dir
 from dotagent.evals.audit import catalog_problems, gate_profile, task_problems
+from dotagent.evals.case_audit import case_problems, tool_texts
 from dotagent.evals.catalog import all_tasks, select_gate, select_tasks
 from dotagent.evals.drafts import draft_from_run, save_draft
 from dotagent.evals.gate_tasks import gate_tasks
@@ -38,6 +39,7 @@ from dotagent.evals.memory_bench import (
     play_scripted_here,
     render_results,
 )
+from dotagent.evals.prompt_surface import registry_tools
 from dotagent.evals.reports import load_report, report_file_name, save_report
 from dotagent.evals.results import EvalReport, EvalSettings, EvalSpend, TaskOutcome
 from dotagent.evals.runner import (
@@ -143,6 +145,23 @@ async def _task_problems(
     return problems
 
 
+def _rule_case_problems() -> list[str]:
+    """What is wrong with the cases of tool use that gate a rule the model learns from a tool's description (item
+    3030), told as they are played: each passes with its reference, fails with its foil, and the descriptions of the
+    registry hold the sentences that teach it."""
+    cases: list[ToolCase] = [case for case in GATE_CASES if case.taught_by]
+    texts: dict[str, str] = tool_texts(registry_tools())
+    sys.stdout.write(f"Checking {len(cases)} cases of tool use against the tools' descriptions. No model is called.\n")
+    broken: list[str] = []
+    for case in cases:
+        problems: list[str] = case_problems(case, texts)
+        sys.stdout.write(f"  {'ok  ' if not problems else 'FAIL'} {case.id}\n")
+        for problem in problems:
+            sys.stdout.write(f"       {problem}\n")
+        broken.extend(f"{case.id}: {problem}" for problem in problems)
+    return broken
+
+
 async def cmd_eval_check(command: EvalCheckCommand) -> int:
     config: AppConfig = eval_config(load_default_config())
     # The speed set is checked with the catalog, though only `dotx eval speed` plays it (item 1037), and so is the
@@ -158,6 +177,7 @@ async def cmd_eval_check(command: EvalCheckCommand) -> int:
         for problem in problems:
             sys.stdout.write(f"       {problem}\n")
         broken.extend(f"{task.id}: {problem}" for problem in problems)
+    broken.extend(_rule_case_problems())
     if broken:
         sys.stdout.write(f"{len(broken)} problems found.\n")
         return 1
