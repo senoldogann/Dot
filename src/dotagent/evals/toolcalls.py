@@ -100,13 +100,19 @@ def _text(value: JsonValue) -> str:
     return value if isinstance(value, str) else str(value)
 
 
-def judge(case: ToolCase, call: ToolCall | None) -> tuple[bool, str]:
-    """Whether ``call`` passes ``case``, and why not."""
+def judge(case: ToolCase, call: ToolCall | None, text: str = "") -> tuple[bool, str]:
+    """Whether ``call`` passes ``case``, and why not. ``text`` is what the reply said: an answer with no call is judged
+    by it where the case asks the answer to match."""
     expect: Expected = case.expect
     if call is None:
         # An answer with no call ends a task run as finish does (the loop takes it after its nudges): where finishing
-        # fits, it passes.
-        return (True, "") if FINISH in expect.tools else (False, "no call that does work")
+        # fits, it passes, when what it says matches what the case asks of an answer.
+        if FINISH not in expect.tools:
+            return False, "no call that does work"
+        pattern: str | None = expect.match.get("answer")
+        if pattern is not None and re.search(pattern, text) is None:
+            return False, f"answer does not match {pattern!r}"
+        return True, ""
     if call.name in expect.forbid:
         return False, f"called {call.name}, which this moment must not"
     if call.name not in expect.tools:

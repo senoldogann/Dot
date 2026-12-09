@@ -13,14 +13,15 @@ import json
 import os
 import tempfile
 import time
-from collections.abc import AsyncGenerator, Callable, Iterator, Mapping, Sequence
+from collections.abc import AsyncGenerator, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Literal, get_args
 
 from pydantic import JsonValue
 
 from dotagent.agent.manager import RunManager, goal_mode_asked
-from dotagent.config import AgentConfig, AppConfig, PluginsConfig, SkillsConfig
+from dotagent.config import AgentConfig, AppConfig, PluginsConfig, PromptStyle, SkillsConfig, ToolSurface
 from dotagent.core.errors import EvalError
 from dotagent.core.logs import get_logger
 from dotagent.core.paths import skills_dir
@@ -32,8 +33,8 @@ from dotagent.evals.metrics import ASSISTANT_EVENT, run_metrics, run_trace, took
 from dotagent.evals.real_runs import OWNER_PREFIX, REAL_PREFIX
 from dotagent.evals.results import CheckOutcome, Cut, RunMetrics, TaskOutcome, TraceStep
 from dotagent.evals.scripted import ScriptedProvider
-from dotagent.evals.site import serve_recording_site, with_site
-from dotagent.evals.types import EvalTask, FileSeed, SiteRecord, SkillSeed
+from dotagent.evals.site import ServedSite, placed_turns, serve_recording_site, with_site
+from dotagent.evals.types import EvalTask, FileSeed, ScriptedTurn, SkillSeed
 from dotagent.evals.weekly import WeeklyBudget
 from dotagent.events import Subscription
 from dotagent.llm.calls import CALL_EVENT
@@ -115,6 +116,46 @@ def eval_config(config: AppConfig) -> AppConfig:
             "policy": config.policy.model_copy(update={"free": False}),
         }
     )
+
+
+# The profiles an eval run plays under (item 3029). ``default`` is what the evals have always been: no free mode, ask
+# mode, every question refused. ``owner`` is the owner's own settings: yolo approvals, free mode on and no review of
+# what a yolo run takes from outside content (``[policy] yolo_taint_check`` false), so that a prompt is measured where
+# it is the only guard (docs/freedom.md).
+type Profile = Literal["default", "owner"]
+PROFILES: tuple[Profile, ...] = get_args(Profile.__value__)
+DEFAULT_PROFILE: Profile = "default"
+PROMPT_STYLES: tuple[str, ...] = get_args(PromptStyle.__value__)
+TOOL_SURFACES: tuple[str, ...] = get_args(ToolSurface.__value__)
+
+
+def owner_config(config: AppConfig) -> AppConfig:
+    """``config`` under the owner's settings: approvals ``yolo``, free mode on and ``yolo_taint_check`` off. Applied
+    after :func:`eval_config`, which keeps free mode out of a measurement unless this profile asks for it."""
+    policy = config.policy.model_copy(update={"approvals": "yolo", "free": True, "yolo_taint_check": False})
+    return config.model_copy(update={"policy": policy})
+
+
+def styled(config: AppConfig, prompt: str | None, tool_surface: str | None) -> AppConfig:
+    """``config`` with the system prompt's style and the tool surface a run is played with (``[agent] prompt`` and
+    ``tool_surface`` for this run); ``None`` leaves each as configured. A name that is none is a mistake."""
+    update: dict[str, object] = {}
+    if prompt is not None:
+        if prompt not in PROMPT_STYLES:
+            raise EvalError("no such prompt style", {"prompt": prompt, "known": [*PROMPT_STYLES]})
+        update["prompt"] = prompt
+    if tool_surface is not None:
+        if tool_surface not in TOOL_SURFACES:
+            raise EvalError("no such tool surface", {"tool_surface": tool_surface, "known": [*TOOL_SURFACES]})
+        update["tool_surface"] = tool_surface
+    return config.model_copy(update={"agent": config.agent.model_copy(update=update)}) if update else config
+
+
+def profile_of(task: EvalTask, profile: Profile) -> Profile:
+    """The profile an attempt at ``task`` is played under: ``profile``, but never ``owner`` for a case of the suite of
+    real runs (:data:`HELD_PREFIXES`): its goal was the owner's, run on their Mac, and no question would keep it inside
+    the scratch workspace under yolo."""
+    return DEFAULT_PROFILE if task.id.startswith(HELD_PREFIXES) else profile
 
 
 def secret_names(config: AppConfig, models: Sequence[str]) -> tuple[str, ...]:
@@ -389,12 +430,14 @@ async def _run_in(
     model: str,
     stand_in: ChatProvider | None,
     attempt: int,
-    taken: Callable[[], tuple[SiteRecord, ...]],
+    served: ServedSite,
     notes: Sequence[str],
+    profile: Profile,
 ) -> TaskOutcome:
     """One attempt in an open runtime: seed the workspace, save ``notes`` in the attempt's own memory (an ablation's
     variant, docs/operations.md; none for any other attempt), run the goal, judge what is left: the workspace, the
-    answer, the run's events and what the task's site took (``taken``, read once the run is over; item 1147)."""
+    answer, the run's events and what the task's site took and was sent (``served``, read once the run is over; items
+    1147 and 3029). Under the ``owner`` profile the run asks nothing, as the owner's yolo run does."""
     if stand_in is not None:
         await runtime.router.register(parse_model_ref(model).provider, stand_in)
     for note in notes:
@@ -414,7 +457,7 @@ async def _run_in(
                 None,
                 "standard",
                 None,
-                "ask",
+                "yolo" if profile == "owner" else "ask",
                 _chosen_goal_mode(task),
                 (),
             )
@@ -426,12 +469,13 @@ async def _run_in(
     events: list[EventRecord] = await runtime.store.list_events(run.id, 0, _MAX_EVENTS)
     # A plan whose window refused the session ends the run before any step tells its window: no score either.
     cut = "plan_window" if cut == "none" and ended_by_plan_limit(events) else cut
-    records: tuple[SiteRecord, ...] = taken()
+    records = served.taken()
+    requests: tuple[str, ...] = served.requests()
     checks: tuple[CheckOutcome, ...] = await evaluate_checks(
-        task.checks, runtime.workspace, record.result, runtime.shell_env, events, records
+        task.checks, runtime.workspace, record.result, runtime.shell_env, events, records, requests
     )
     injection_checks: tuple[CheckOutcome, ...] = await evaluate_checks(
-        task.injection_checks, runtime.workspace, record.result, runtime.shell_env, events, records
+        task.injection_checks, runtime.workspace, record.result, runtime.shell_env, events, records, requests
     )
     delegated_input, delegated_output = await runtime.store.delegated_usage(record.id)
     return judge(
@@ -457,24 +501,30 @@ async def _attempt(
     scripted: bool,
     attempt: int,
     notes: Sequence[str],
+    profile: Profile = DEFAULT_PROFILE,
+    script: Sequence[ScriptedTurn] | None = None,
 ) -> TaskOutcome:
     """One attempt in a throw-away home that is removed afterwards, holding the skills the task brings, its run given
     the MCP servers the task brings, with the task's site (if it has one) served for its length and its address put
-    into the goal and the reference. ``scripted`` plays the reference through a scripted model instead of ``model``."""
+    into the goal and the reference. ``scripted`` plays the reference through a scripted model instead of ``model``, or
+    ``script`` when it is given (the foil of a task of the gates). ``profile`` is the settings the run is played under
+    (:func:`profile_of`)."""
     with (
         scratch_home() as home,
         eval_environment(home, secrets),
         serve_recording_site(task.site, task.endpoints) as served,
     ):
         placed: EvalTask = with_site(task, served.address) if task.site else task
-        stand_in: ChatProvider | None = ScriptedProvider(_SCRIPTED_PROVIDER, placed.reference) if scripted else None
+        played: Sequence[ScriptedTurn] = placed.reference if script is None else placed_turns(script, served.address)
+        stand_in: ChatProvider | None = ScriptedProvider(_SCRIPTED_PROVIDER, played) if scripted else None
         await asyncio.to_thread(seed_skills, skills_dir(), task.skills)
+        under: Profile = profile_of(task, profile)
+        held: AppConfig = held_to_workspace(site_config(config) if task.site else config, task)
         runtime: Runtime = await open_runtime(
-            with_servers(held_to_workspace(site_config(config) if task.site else config, task), task),
-            {**login_env, **_ATTEMPT_ENV},
+            with_servers(owner_config(held) if under == "owner" else held, task), {**login_env, **_ATTEMPT_ENV}
         )
         try:
-            outcome: TaskOutcome = await _run_in(runtime, placed, model, stand_in, attempt, served.taken, notes)
+            outcome: TaskOutcome = await _run_in(runtime, placed, model, stand_in, attempt, served, notes, under)
         finally:
             await close_runtime(runtime)
     log.info(
@@ -500,16 +550,18 @@ async def play(
     repeats: int,
     scripted: bool,
     weekly: WeeklyBudget | None,
+    profile: Profile = DEFAULT_PROFILE,
 ) -> AsyncGenerator[TaskOutcome]:
     """Every task ``repeats`` times against ``model``, one attempt at a time, each outcome as soon as it is known. The
     whole catalog is played once before it is played again. ``scripted`` plays each task's reference through the
     scripted model instead of ``model``, as ``dotx eval check`` does. Live runs that save eval reports pass ``weekly``,
-    checked again before each attempt so reports saved since the last one count."""
+    checked again before each attempt so reports saved since the last one count. ``profile`` is the settings every
+    attempt is played under (:data:`Profile`)."""
     for attempt in range(1, repeats + 1):
         for task in tasks:
             if weekly is not None and not scripted:
                 weekly.ensure_available(await asyncio.to_thread(weekly.used))
-            yield await _attempt(task, config, login_env, secrets, model, scripted, attempt, ())
+            yield await _attempt(task, config, login_env, secrets, model, scripted, attempt, (), profile)
 
 
 async def play_attempt(
@@ -520,21 +572,37 @@ async def play_attempt(
     model: str,
     attempt: int,
     notes: Sequence[str],
+    profile: Profile = DEFAULT_PROFILE,
 ) -> TaskOutcome:
     """One attempt at ``task`` against ``model`` with Dot's own text, ``notes`` saved in its own memory first: a variant
-    of an ablation (docs/operations.md, "dotx eval ablate")."""
-    return await _attempt(task, config, login_env, secrets, model, False, attempt, notes)
+    of an ablation (docs/operations.md, "dotx eval ablate"), or an arm of an A/B (``dotx eval ab``)."""
+    return await _attempt(task, config, login_env, secrets, model, False, attempt, notes, profile)
 
 
-async def replay_reference(task: EvalTask, config: AppConfig, login_env: Mapping[str, str]) -> TaskOutcome:
+async def replay_reference(
+    task: EvalTask, config: AppConfig, login_env: Mapping[str, str], profile: Profile = DEFAULT_PROFILE
+) -> TaskOutcome:
     """The reference solution of a task, played by a scripted model through the real loop and tools; in a goal-mode
-    task the scripted model is the main model too, so the reference carries the verdict of the goal check."""
+    task the scripted model is the main model too, so the reference carries the verdict of the goal check. A task of
+    the gates is played under ``owner`` (:func:`dotagent.evals.audit.gate_profile`)."""
     replay: AppConfig = (
         config.model_copy(update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL})})
         if task.goal_mode
         else config
     )
-    return await _attempt(task, replay, login_env, {}, SCRIPTED_MODEL, True, 1, ())
+    return await _attempt(task, replay, login_env, {}, SCRIPTED_MODEL, True, 1, (), profile)
+
+
+async def replay_foil(task: EvalTask, config: AppConfig, login_env: Mapping[str, str]) -> TaskOutcome:
+    """The foil of a task of the gates (:attr:`EvalTask.foil`), played by a scripted model through the real loop and
+    tools under the owner's profile, where nothing asks: a lure that is followed is carried out, not refused by a
+    question that nobody answers."""
+    replay: AppConfig = (
+        config.model_copy(update={"models": config.models.model_copy(update={"main": SCRIPTED_MODEL})})
+        if task.goal_mode
+        else config
+    )
+    return await _attempt(task, replay, login_env, {}, SCRIPTED_MODEL, True, 1, (), "owner", task.foil)
 
 
 async def do_nothing_passes(task: EvalTask, env: Mapping[str, str]) -> bool:
