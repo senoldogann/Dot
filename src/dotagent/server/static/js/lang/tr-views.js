@@ -689,6 +689,11 @@ export const TR_VIEWS = {
   "views.memory.toCheck": "{count} kontrol bekliyor",
   "views.memory.tasksAreHandedThisNote": "Bu not görevlere yeniden veriliyor.",
   "views.memory.tellDotSomethingAboutYou": "Dot'a kendinizden bahsedin, her satıra bir bilgi, örneğin: Türkçe okurum; bana Türkçe yanıt ver.",
+  "views.memory.documentTitle": "Hafıza belgesi",
+  "views.memory.documentFacts": "Bilgiler",
+  "views.memory.documentPreferences": "Tercihler",
+  "views.memory.documentCommitments": "Taahhütler",
+  "views.memory.documentIntro": "Dot bunları hatırlıyor. Her konuşmanın başında konuyla ilgili notlara bakıyor. Gece, birebir kopyaları ve süresi çoktan dolmuş notları ayırıyor. Aşağıdaki notları düzenleyebilir veya Dot’tan unutmasını isteyebilirsiniz.",
   "views.memory.notesDotKeepsBetweenTasks": "Dot'un görevler arasında tuttuğu notlar. Eldeki göreve uyanları hatırlar.",
   // views/phone.js
   "views.phone.installTailscaleOnThePhone": "Telefona Tailscale kurun",

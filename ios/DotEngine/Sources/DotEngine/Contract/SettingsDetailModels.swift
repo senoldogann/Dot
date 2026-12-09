@@ -65,23 +65,37 @@ public enum MemoryOrder: String, Codable, Sendable, CaseIterable {
 }
 
 /// `GET /api/memories`: a page of the notes, and which of them rest.
+/// The daemon's grouping of the notes, drawn in this same order on the web.
+public enum MemorySection: String, CaseIterable, Hashable, Sendable {
+    case facts, preferences, commitments, resting
+
+    public func notes(in items: [MemoryNote], sections: [String: String], resting: Set<String>) -> [MemoryNote] {
+        items.filter { note in
+            let section = resting.contains(note.id) ? Self.resting : (sections[note.id].flatMap(Self.init(rawValue:)) ?? .facts)
+            return section == self
+        }
+    }
+}
+
 public struct MemoryList: Codable, Sendable, Hashable {
     public let total: Int
     public let items: [MemoryNote]
     public let resting: [String]
+    public let sections: [String: String]?
     /// How many notes about the owner wait for them to say whether they are right (item 2297); `nil` from a daemon
     /// older than it.
     public let toCheck: Int?
 
-    public init(total: Int, items: [MemoryNote], resting: [String], toCheck: Int?) {
+    public init(total: Int, items: [MemoryNote], resting: [String], toCheck: Int?, sections: [String: String]? = nil) {
         self.total = total
         self.items = items
         self.resting = resting
+        self.sections = sections
         self.toCheck = toCheck
     }
 
     enum CodingKeys: String, CodingKey {
-        case total, items, resting
+        case total, items, resting, sections
         case toCheck = "to_check"
     }
 }
