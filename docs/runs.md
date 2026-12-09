@@ -43,8 +43,9 @@ starts with the face of who works and its words where the words of the messages 
 no dots, no "Show steps", the line itself is the way), close under the last message (item 843). The face stands in every
 state, as Dot Next's line draws it (item 2662): the model typing is said in the words, "Typing…", never in the face's
 place, and "Thinking…" while the model streams its thinking. A
-command, a file, a search or a page is said with what it is about ("Running gh repo view…", "Reading README.md…",
-"Searching the web for “Dot”…", "Reading github.com…", one line cut at its end); other work in its own words ("Working
+file, a search or a page is said with what it is about ("Reading README.md…", "Searching the web for “Dot”…",
+"Reading github.com…", one line cut at its end). On the web and iPhone, a command without a work summary or a note from
+Dot says "Working…" in the compact line; the command itself stays in the detailed steps. Other work has its own words ("Working
 on the Mac…", "Waiting for Scout…" for a message to an agent, and so on). The words change only when an event
 changes what the run does, never on a timer while the same work goes on (they turned every four seconds before, which
 said nothing new). States of their own are said too, each from its event: "Waiting to start…" for a run in the queue,
@@ -90,7 +91,7 @@ steps, with **What it is doing** (item 830), and an agent's message is folded un
 tells the run as a conversation: the steps and thoughts fold out as with *What it is doing*; what the run says on the way
 to its calls is drawn as one of its messages and stays where it was said; a call is never a message of its own (the
 owner's word of 2026-11-27: stacked "Code run" and "Running a command" lines read as noise): the one line under the
-conversation says what the run does now, in plain words and never by a tool's name ("Running a command… · 2 min",
+conversation says what the run does now, in plain words and never by a tool's name ("Working… · 2 min",
 "Reading README.md… · 2 min"; a tool with no phrase of its own is "Working"). The words the run said on the way stand
 right above it as that message, so the line says the call at hand rather than them again (item 2472, Grok Bot's line
 under its message); the iPhone's line does the same in every mode but Zen, which folds those words away, and wears the
