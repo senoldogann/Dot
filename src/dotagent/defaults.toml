@@ -1039,8 +1039,9 @@ use_half_life_days = 30
 # (a balance of score_min_uses is worth one fresh use), and a negative balance rests it at once.
 score_days = 30
 score_min_uses = 3
-# Nothing is forgotten by itself. A note that has rested for forget_after_days days (its rest tag, or no use for
-# rest_days) is proposed to be forgotten: the Memory page lists it, and `dotx memory proposals` too, and only your
+# The nightly tidy can trash long-expired task notes and exact copies. Another note that has rested these days
+# (from its rest tag, or time without use after rest_days) is proposed to be forgotten: the Memory page lists it,
+# and `dotx memory proposals` too, and only your
 # Forget (the page's, or `dotx memory forget --proposed`) moves it to the trash. Keep wakes a note instead. Your own
 # notes and the ones you pinned (the standing ones, a "core" note you wrote or pinned, among them) are never proposed.
 # A note you forget waits in the trash for trash_days days, from where you restore it whole (`dotx memory restore`, the

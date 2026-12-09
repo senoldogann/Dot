@@ -7727,11 +7727,15 @@ class Store:
         tags: Sequence[str],
         vector: Sequence[float] | None,
         source_run: str | None,
+        *,
+        seen_at: float | None = None,
     ) -> MemoryRecord:
         """The user's rewrite of a memory's text and tags, as :meth:`update_memory`; in the same write the mark of
         having been saved while reading outside content comes off, as the user vouches for the text they save (item
         384), and the note is marked as the owner's correction so a run that wrote it is handed the new text."""
-        return await self._rewrite_memory(memory_id, content, tags, vector, source_run, "?", 0, OWNER_EDIT, None)
+        return await self._rewrite_memory(
+            memory_id, content, tags, vector, source_run, "?", 0, OWNER_EDIT, None, seen_at=seen_at
+        )
 
     async def _rewrite_memory(
         self,
@@ -7744,6 +7748,8 @@ class Store:
         tainted: int,
         edited_by: str | None,
         new_expiry: float | None,
+        *,
+        seen_at: float | None = None,
     ) -> MemoryRecord:
         """The statements of a rewrite, committed together; ``mark`` is how the note's mark is set from ``tainted``,
         ``edited_by`` is who corrected it apart from the author (``None`` when the rewrite is a run's), and
@@ -7756,10 +7762,27 @@ class Store:
         updated = await self._db.execute(
             f"UPDATE memories SET content = ?, tags = ?, updated_at = ?, source_run = ?, tainted = {mark},"
             " edited_by = ?, expires_at = CASE WHEN pinned_at IS NOT NULL OR source_run IS NULL THEN expires_at"
-            " ELSE COALESCE(?, expires_at) END, origin = CASE WHEN source_run IS ? THEN origin ELSE ? END WHERE id = ?",
-            (content, tag_text, time.time(), source_run, tainted, edited_by, new_expiry, source_run, origin, memory_id),
+            " ELSE COALESCE(?, expires_at) END, origin = CASE WHEN source_run IS ? THEN origin ELSE ? END WHERE id = ?"
+            " AND (? OR updated_at = ?)",
+            (
+                content,
+                tag_text,
+                time.time(),
+                source_run,
+                tainted,
+                edited_by,
+                new_expiry,
+                source_run,
+                origin,
+                memory_id,
+                seen_at is None,
+                seen_at,
+            ),
         )
         if updated.rowcount == 0:
+            if seen_at is not None:
+                await self.get_memory(memory_id)
+                raise RunConflict("this note changed; read it again", {"memory_id": memory_id})
             # The note was deleted while its rewrite waited on the embedding (item 556): nothing of it is written, as
             # an index row or a vector for a note that is not there would take a place in the next search.
             raise NotFoundError("memory not found", {"memory_id": memory_id})
@@ -8087,7 +8110,7 @@ class Store:
 
         return await self._unit(statements)
 
-    async def trash_memory(self, memory_id: str, when: float) -> MemoryRecord:
+    async def trash_memory(self, memory_id: str, when: float, *, seen_at: float | None = None) -> MemoryRecord:
         """Forget a note the way the owner does (item 584): it leaves the notes, their search index and their vectors
         and is kept whole in the trash, with its vector, from ``when``, until it is restored or purged. Returns the
         note; one that is not there is not found."""
@@ -8097,8 +8120,40 @@ class Store:
             if row is None:
                 raise NotFoundError("memory not found", {"memory_id": memory_id})
             record: MemoryRecord = _memory(row)
+            if seen_at is not None and record.updated_at != seen_at:
+                raise RunConflict("this note changed; read it again", {"memory_id": memory_id})
             await self._trash_in(record, when)
             return record
+
+        return await self._unit(statements)
+
+    async def tidy_memory_once(
+        self,
+        key: str,
+        day: str,
+        when: float,
+        choose: Callable[[Sequence[MemoryRecord]], list[MemoryRecord]],
+    ) -> int:
+        """Check today's stamp and move the eligible records to the existing trash, as one write."""
+        if (await self.kv_get(key) or "") >= day:
+            return 0
+
+        async def statements() -> int:
+            if (await self.kv_get(key) or "") >= day:
+                return 0
+            rows = await self._all(
+                "SELECT * FROM memories WHERE source_run IS NOT NULL AND pinned_at IS NULL AND edited_by IS NULL"
+                " ORDER BY updated_at DESC, id",
+                (),
+            )
+            discarded = await asyncio.to_thread(lambda: choose([_memory(row) for row in rows]))
+            for note in discarded:
+                await self._trash_in(note, when)
+            await self._db.execute(
+                "INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (key, day),
+            )
+            return len(discarded)
 
         return await self._unit(statements)
 

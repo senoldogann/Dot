@@ -138,7 +138,7 @@ function foldedTags(tags, most) {
  * corrects the note (item 615), `fold` `{ isOpen(id), toggle(id) }` (item 937): a note is folded to its first two lines,
  * a few tags and its age until it is opened.
  */
-function memoryRow({ record, similarity, rested }, actions) {
+function memoryRow({ record, similarity, rested, documentNote = false }, actions) {
   const row = el("div", { class: "note-row", dataset: { memory: record.id } });
   const pinned = record.pinned_at !== null;
   // One action a row (item 848): its "…" holds the pin, Edit, the merge's Undo and Forget.
@@ -214,7 +214,7 @@ function memoryRow({ record, similarity, rested }, actions) {
               paintRow();
             },
           },
-          el("span", { class: "note-text note-clamp" }, codeText(record.content)),
+          el("span", { class: documentNote ? "note-text" : "note-text note-clamp" }, codeText(record.content)),
         ),
         el(
           "div",
@@ -347,6 +347,7 @@ export function mount(root, ctx) {
   let filter = "all";
   // The ids of the listed notes that rest: no run was handed them for [memory] rest_days, or they were retired. They are listed apart; a search still finds them.
   let resting = new Set();
+  let sections = {};
   // The order the notes are listed in (item 584): see memorylife.js.
   let order = "changed";
 
@@ -382,6 +383,16 @@ export function mount(root, ctx) {
   const lookedNote = el("p", { class: "note-looked", hidden: true });
   const foot = el("div", { class: "note-foot", hidden: true }, lookedNote, more);
   const awakeRows = el("div", { class: "note-rows" });
+  const headings = [
+    ["facts", t("views.memory.documentFacts")],
+    ["preferences", t("views.memory.documentPreferences")],
+    ["commitments", t("views.memory.documentCommitments")],
+  ].map(([id, title]) => {
+    const rows = el("div", { class: "note-rows" });
+    const section = el("section", null, el("h3", { class: "note-rest-head note-rest-title" }, title), rows);
+    return { id, rows, section };
+  });
+  const documentRows = el("article", { "aria-label": t("views.memory.documentTitle") });
   // The hint under the name, on a line of its own: beside it, a hint longer than the row left the name no room.
   const restingHead = el(
     "div",
@@ -436,13 +447,13 @@ export function mount(root, ctx) {
       return row;
     };
     const drawing = mode === "filtered" ? hits.slice(0, drawn) : hits;
-    const awake = drawing.filter((hit) => !resting.has(hit.record.id)).map(rowOf);
+    const awakeHits = drawing.filter((hit) => !resting.has(hit.record.id));
+    const awake = mode === "list" ? showDocument(awakeHits, rowOf) : showUngrouped(awakeHits, rowOf);
     const asleep = drawing.filter((hit) => resting.has(hit.record.id)).map(rowOf);
     rowsShown = rows;
     if (hits.length > 0) {
-      placeChildren(awakeRows, awake);
       placeChildren(restingRows, asleep);
-      placeChildren(holder, [...(awake.length > 0 ? [awakeRows] : []), ...(asleep.length > 0 ? [restingHead, restingRows] : [])]);
+      placeChildren(holder, [...(awake === null ? [] : [awake]), ...(asleep.length > 0 ? [restingHead, restingRows] : [])]);
     } else if (shownQuery !== "") {
       holder.replaceChildren(emptyPanel("search", t("views.memory.nothingMatches"), filter === "all" ? t("views.memory.tryOtherWordsOrA") : t("views.memory.tryOtherWordsAShorter")));
     } else if (filter !== "all") {
@@ -452,12 +463,28 @@ export function mount(root, ctx) {
     }
   }
 
+  function showDocument(awake, rowOf) {
+    const built = headings.filter(({ id, rows }) => {
+      const entries = awake.filter((hit) => (sections[hit.record.id] ?? "facts") === id);
+      placeChildren(rows, entries.map((hit) => rowOf({ ...hit, documentNote: true })));
+      return entries.length > 0;
+    });
+    placeChildren(documentRows, built.map(({ section }) => section));
+    return built.length === 0 ? null : documentRows;
+  }
+
+  function showUngrouped(awake, rowOf) {
+    placeChildren(awakeRows, awake.map(rowOf));
+    return awake.length === 0 ? null : awakeRows;
+  }
+
   /** The first `count` notes of the list (fewer when there are fewer), read as many at a time as the route allows. */
   async function readList(limit) {
     let page = await api.get(`/memories${query({ limit: Math.min(limit, MOST_READ), offset: 0, order })}`);
     const read = {
       items: [...page.items],
       resting: [...page.resting],
+      sections: { ...page.sections },
       rested: { ...page.rested },
       total: page.total,
     };
@@ -465,6 +492,7 @@ export function mount(root, ctx) {
       page = await api.get(`/memories${query({ limit: Math.min(limit - read.items.length, MOST_READ), offset: read.items.length, order })}`);
       read.items.push(...page.items);
       Object.assign(read.rested, page.rested);
+      Object.assign(read.sections, page.sections);
       read.resting.push(...page.resting);
       read.total = page.total;
     }
@@ -506,6 +534,7 @@ export function mount(root, ctx) {
         hits = listed.items.map((record) => ({ record, similarity: null, rested: listed.rested[record.id] }));
         total = listed.total;
         resting = new Set(listed.resting);
+        sections = listed.sections;
         mode = "list";
       }
       shownQuery = text;
@@ -558,6 +587,7 @@ export function mount(root, ctx) {
       hits = [...hits, ...page.items.map((record) => ({ record, similarity: null, rested: page.rested[record.id] }))];
       total = page.total;
       resting = new Set([...resting, ...page.resting]);
+      Object.assign(sections, page.sections);
       paint();
     } finally {
       more.disabled = false;
@@ -585,7 +615,7 @@ export function mount(root, ctx) {
     if (!confirmed) {
       return;
     }
-    await api.del(`/memories/${record.id}`);
+    await api.del(`/memories/${encodeURIComponent(record.id)}${query({ updated_at: record.updated_at })}`);
     toast("ok", t("views.memory.forgotten"));
     memoryCountsChanged();
     for (const node of root.querySelectorAll("[data-memory]")) {
@@ -634,7 +664,7 @@ export function mount(root, ctx) {
   }
 
   async function editNote(record, text, tagList) {
-    await api.patch(`/memories/${record.id}`, { content: text, tags: tagList });
+    await api.patch(`/memories/${encodeURIComponent(record.id)}${query({ updated_at: record.updated_at })}`, { content: text, tags: tagList });
     toast("ok", t("views.memory.noteUpdated"));
     // An edit vouches for the words: a note about you that waited for a look waits no more.
     memoryCountsChanged();
@@ -890,8 +920,8 @@ export function mount(root, ctx) {
   ownerSection.hidden = true;
   ownerSection.dataset.aboutYou = "";
 
-  ctx.head.setLead(t("views.memory.notesDotKeepsBetweenTasks"));
-  root.append(asked, el("div", { class: "set-sections" }, ownerSection, composer, changes.element, waiting.element, proposed.element, notesSection, trash.element));
+  ctx.head.setLead(t("views.memory.documentIntro"));
+  root.append(asked, el("div", { class: "set-sections" }, composer, notesSection, ownerSection, changes.element, waiting.element, proposed.element, trash.element));
   attempt(reload);
   attempt(refreshLife);
   attempt(loadAsked);

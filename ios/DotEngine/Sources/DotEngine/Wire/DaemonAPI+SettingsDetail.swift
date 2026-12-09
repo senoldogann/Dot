@@ -70,8 +70,8 @@ extension DaemonAPI {
             query: [URLQueryItem(name: "limit", value: String(limit)), URLQueryItem(name: "offset", value: String(offset)), URLQueryItem(name: "order", value: order.rawValue)])
     }
 
-    public func editMemory(_ id: String, note: MemoryWrite) async throws(DaemonRequestError) -> MemoryNote {
-        try await send("PATCH", "/api/memories/\(id)", body: Self.json(note))
+    public func editMemory(_ id: String, note: MemoryWrite, updatedAt: Double? = nil) async throws(DaemonRequestError) -> MemoryNote {
+        try await changeMemory("PATCH", id, updatedAt: updatedAt, body: Self.json(note))
     }
 
     /// `GET /api/memories/about-you` (item 2297): the notes about the owner and how many wait for a look.
@@ -84,7 +84,15 @@ extension DaemonAPI {
     }
 
     /// `DELETE /api/memories/{id}`: the note goes to the trash, which the Mac's Memory page empties or restores.
-    public func forgetMemory(_ id: String) async throws(DaemonRequestError) -> MemoryNote { try await send("DELETE", "/api/memories/\(id)", body: nil) }
+    public func forgetMemory(_ id: String, updatedAt: Double? = nil) async throws(DaemonRequestError) -> MemoryNote {
+        try await changeMemory("DELETE", id, updatedAt: updatedAt, body: nil)
+    }
+
+    private func changeMemory(_ method: String, _ id: String, updatedAt: Double?, body: Data?) async throws(DaemonRequestError) -> MemoryNote {
+        let path = "/api/memories/\(id)"
+        let query = updatedAt.map { [URLQueryItem(name: "updated_at", value: String($0))] } ?? []
+        return try decode(try await data(request(method: method, path: path, query: query, body: body), path: path), path: path)
+    }
 
     /// `POST /api/memories`: a note the owner writes, whose words they vouch for.
     public func addMemory(_ note: MemoryWrite) async throws(DaemonRequestError) -> SavedNote {
