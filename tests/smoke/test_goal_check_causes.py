@@ -128,3 +128,24 @@ async def test_a_check_no_model_can_answer_stays_unavailable(login_env: dict[str
     assert _cause(played) == "unavailable"
     assert "the check could not run" in played.record.result
     assert played.data("goal_check")[-1]["cause"] == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "trouble",
+    [
+        ScriptedTurn(text="", calls=(), finish="refusal"),
+        ScriptedTurn(text="", calls=(), fault="unavailable"),
+    ],
+    ids=["provider_refusal", "unavailable"],
+)
+async def test_a_check_that_faults_leaves_a_failed_ending_as_the_agent_ended_it(
+    login_env: dict[str, str], trouble: ScriptedTurn
+) -> None:
+    """The agent finished without success, then the check itself faulted: the run stays the agent's failure (item 2981).
+    Its answer carries no note of the check, it is stored ``failed`` for the agent's own reason, and the fault is kept
+    on the ``goal_check`` event."""
+    played: Played = await _run(login_env, [_finish(False), trouble], True)
+    assert played.record.status == "failed"
+    assert _cause(played) == "failed"
+    assert played.record.result == ANSWER
+    assert played.data("goal_check")[-1]["decision"] == "error"

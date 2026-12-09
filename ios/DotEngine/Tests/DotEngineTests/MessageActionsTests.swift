@@ -77,6 +77,18 @@ final class MessageActionsTests: XCTestCase {
         XCTAssertEqual(runOfEndCard("e:run_a"), "run_a")
     }
 
+    /// A run the goal check's own trouble ended is a finished answer (item 2981), which offers no Continue; one the check
+    /// found not done still does.
+    func testARunTheGoalChecksOwnTroubleEndedOffersNoContinue() throws {
+        for reason in ["malformed_verdict", "provider_refusal", "unavailable", "goal_check_unavailable"] {
+            let trouble: RunRecord = try run(id: "run_a", status: "failed", source: "ui", parent: nil, rewindable: true, follows: nil, ended: reason)
+            XCTAssertFalse(
+                endOffer(run: trouble, newest: try detail(trouble, resumable: true, cutOff: nil), chatWorking: false).resume, reason)
+        }
+        let unmet: RunRecord = try run(id: "run_b", status: "failed", source: "ui", parent: nil, rewindable: true, follows: nil, ended: "unmet_evidence")
+        XCTAssertTrue(endOffer(run: unmet, newest: try detail(unmet, resumable: true, cutOff: nil), chatWorking: false).resume)
+    }
+
     func testTheEndCardContinuesTheNewestResumableRunAndRetriesAFailedOne() throws {
         let failed: RunRecord = try run(id: "run_a", status: "failed", source: "ui", parent: nil, rewindable: true, follows: nil)
         let newest: RunDetail = try detail(failed, resumable: true, cutOff: nil)

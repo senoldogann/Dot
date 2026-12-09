@@ -17,6 +17,13 @@ test("a task says whether it works, waits for you or how it ended", () => {
   assert.equal(taskStateWords(task({ state: "ended", status: "done" })), "Done");
   assert.equal(taskStateWords(task({ state: "ended", status: "cancelled" })), "Stopped");
   assert.equal(taskStateWords(task({ state: "ended", status: "failed" })), "Failed");
+  // The goal check's own trouble is no failure (item 2981): a real failure and a check that found the goal unmet are.
+  for (const end_reason of ["unavailable", "goal_check_unavailable", "provider_refusal", "malformed_verdict"]) {
+    assert.equal(taskStateWords(task({ state: "ended", status: "failed", end_reason })), "Done", end_reason);
+  }
+  for (const end_reason of ["failed", "unmet_evidence", "goal_check_refused", null]) {
+    assert.equal(taskStateWords(task({ state: "ended", status: "failed", end_reason })), "Failed", String(end_reason));
+  }
   assert.equal(openTasks([task(), task({ state: "waits" }), task({ state: "ended" })]), 2);
 });
 

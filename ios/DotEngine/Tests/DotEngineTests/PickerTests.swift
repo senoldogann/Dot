@@ -80,6 +80,23 @@ final class PickerTests: XCTestCase {
         XCTAssertEqual(picks.skills, ["superpowers:brainstorming"])
     }
 
+    func testCommandRowsComeFromTheRecognizedWords() {
+        let tokens = ComposerWord.allCases.map(\.token)
+        XCTAssertEqual(tokens, ["/btw", "/side", "/loop", "/plan", "/model", "/stop"])
+        XCTAssertEqual(composerCommand(ComposerWord.btw.token + " why"), .aside("why"))
+        XCTAssertEqual(composerCommand(ComposerWord.side.token + " why"), .aside("why"))
+        XCTAssertEqual(composerCommand(ComposerWord.loop.token + " 30m check"), .loop(every: "30m", text: "check"))
+        XCTAssertTrue(messagePicks(ComposerWord.plan.token + " review", catalog: catalog).picks.planFirst)
+        XCTAssertEqual(composerCommand(ComposerWord.model.token), .model)
+        XCTAssertEqual(composerCommand(ComposerWord.stop.token), .stop)
+    }
+
+    func testCompletingAMentionOnlyChangesTheWordAfterANewline() {
+        XCTAssertEqual(pickerTrigger(in: "keep me\n@Res"), .at("Res"))
+        XCTAssertEqual(completing("keep me\n@Res", with: "@Researcher"), "keep me\n@Researcher ")
+        XCTAssertEqual(completing("keep me @Res", with: "@Researcher"), "keep me @Researcher ")
+    }
+
     func testCommandsTheComposerDoesItself() {
         XCTAssertEqual(composerCommand("/btw is it slow?"), .aside("is it slow?"))
         XCTAssertEqual(composerCommand("/side why"), .aside("why"))

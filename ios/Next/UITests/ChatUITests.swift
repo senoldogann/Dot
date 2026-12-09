@@ -1452,7 +1452,9 @@ final class ChatUITests: XCTestCase {
         XCTAssertTrue(holds(within: 5) { rows.count == 6 }, "six commands: \(rows.count)")
         // A row puts its token in the text (tapped on the bare "/": XCUITest's typed letters stay as the keyboard's
         // candidate, which a tap does not replace; a hand-typed word is replaced, seen on the simulator).
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "/loop")).firstMatch.tap()
+        let loop = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "/loop")).firstMatch
+        XCTAssertTrue(loop.label.contains("Ask again every so often"))
+        loop.tap()
         // Read every 100 ms: the predicate expectation read the value about once a second, and on the runner of #1105
         // the token was in the text ("/loop ") when the 3 s wait had already given up.
         XCTAssertTrue(holds(within: 5) { (composerField(app).value as? String)?.hasPrefix("/loop") == true }, "the row puts its token in the text: \(String(describing: composerField(app).value))")

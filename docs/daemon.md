@@ -509,7 +509,7 @@ plan first, then do it), `/model` (switch the chat's model), `/stop` (stop the t
 modes `/auto`, `/task`, `/chat`, `/research`, which the box of a run reaches only so, and `/teach` in a chat), then the
 skills, as `GET /api/palette` lists them, then the prompts the connected MCP servers offer (the palette lists them too; a prompt
 picked asks for its arguments and puts the text its server expands it to in the box as a draft, nothing sent,
-`POST /api/mcp/prompts/expand`, item 2029). `@` offers the agents (`GET /api/agents`), the teams (`GET /api/teams`), the
+`POST /api/mcp/prompts/expand`, item 2029). `@` offers the agents (`GET /api/agents`), the teams with their purpose (`GET /api/teams`), the
 other chats by their titles, a bot's tasks and the group chats among them, newest first, each with whose it is
 (`GET /api/threads/mentions`, item 2755), the Google and Microsoft accounts signed in, and then, the web's own,
 the connected apps (the MCP servers with tools, by name and the number of their tools). `#` offers the files the chat's

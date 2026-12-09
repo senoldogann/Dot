@@ -145,7 +145,8 @@ model once at most, in the order of the list, and never goes back to one it left
 model's HTTP 503 with the next model unasked): a run whose work was done no longer ends failed only because the main
 model's quota was spent or its service was down; when no
 model can check, the run still ends failed and its result names each model asked and why it could not, and says the
-answer is not verified. `dotx stats` counts such a run as "goal check could not run (answer not verified)" and keeps
+answer is not verified; the web UI and Dot Next show such a run as a plain finished answer, as the check's own
+trouble is no news for the owner (item 2981, [How a run works](runs.md#how-a-run-works)). `dotx stats` counts such a run as "goal check could not run (answer not verified)" and keeps
 "refused by the goal check" for a check that judged the end and did not accept it (item 1402); a schedule does not try
 it again, as its work may be done and a try would do it twice. A model the router holds paused is left out
 while another can be asked. The first standby model is often the run's own, whose check of its own work is the weaker one; the log's `goal_check_passed_on` says when it happened. The review of a

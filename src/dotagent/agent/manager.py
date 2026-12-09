@@ -3560,6 +3560,7 @@ class RunManager:
                     newest_run_id=newest.id,
                     agent_id=newest.agent_id,
                     status=newest.status,
+                    end_reason=newest.end_reason,
                     goal="" if owners is None else said_text(owners.owner_words),
                     at_work=at_work,
                     asked=asked,

@@ -28,6 +28,9 @@ func chatStatus(of row: ThreadRow) -> ChatStatus? {
         return row.summary.unread ? .partlyDone : nil
     case "failed" where endedUnverified(status: "failed", endReason: row.summary.latestEndReason):
         return row.summary.unread ? .notVerified : nil
+    // The goal check's own trouble is no failure, nor news: the chat's answer finished (item 2981).
+    case "failed" where endedCheckTrouble(status: "failed", endReason: row.summary.latestEndReason):
+        return row.summary.unread ? .done : nil
     case "failed": return row.summary.unread ? .failed : nil
     case "done": return row.summary.unread ? .done : nil
     default: return nil
@@ -732,17 +735,18 @@ struct BotNewChat: View {
     private var draftKey: String { team.map { "\(AppModel.newChatDraft).team.\($0.record.id)" } ?? AppModel.newChatDraft(agent: agent) }
 
     /// What a new chat's pickers offer (item 2431): the daemon's skills, each plugin's among them, its MCP starters and
-    /// the accounts signed in, as an existing chat's do; a new chat has no other chat, agent pick or changed file yet.
+    /// the bots, groups and accounts, as in an existing chat. The new chat has no changed files yet.
     private var starterCatalog: ComposerCatalog {
         ComposerCatalog(
             skills: skillItems(model.palette?.skills ?? []), prompts: mcpStarterItems(model.palette?.prompts ?? []),
-            agents: [], teams: [], chats: [], accounts: accountItems(model.palette?.accounts ?? []), files: [])
+            agents: botPickerItems(model.agents), teams: groupPickerItems(model.teams), chats: [],
+            accounts: accountItems(model.palette?.accounts ?? []), files: [])
     }
 
     private var starterSuggestions: ComposerSuggestions {
         let catalog: ComposerCatalog = starterCatalog
         return ComposerSuggestions(sections: { trigger in
-            pickerSections(trigger, commands: [], catalog: catalog, limit: 8)
+            pickerSections(trigger, commands: composerCommands([.plan]), catalog: catalog, limit: 8)
         })
     }
 

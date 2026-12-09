@@ -2514,6 +2514,11 @@ async def _ask_checker(
             },
             True,
         )
+        if ended.status != "done":
+            # The agent's own ending was not done (it finished without success): the check's trouble does not change
+            # it. Stored failed under the agent's own words, the run reads failed, not as a finished answer (item 2981);
+            # the ``goal_check`` event above keeps the fault.
+            return ended
         return RunOutcome(
             status="failed",
             result=_with_check_note(ended.result, note),

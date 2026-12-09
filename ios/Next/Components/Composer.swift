@@ -126,6 +126,8 @@ struct ComposerView: View {
     @State private var exports: [UUID: Task<ComposerAttachment, any Error>] = [:]
     @State private var mediaError: String?
     @State private var selectedStarter: PickerItem?
+    @State private var keyboardSuggestion: String?
+    @State private var dismissedSuggestionsFor: String?
     @State private var trimming: ComposerAttachment?
 
     private var blocksSending: Bool {
@@ -166,6 +168,10 @@ struct ComposerView: View {
             }
         }
         .haptic(.medium, trigger: voice.phase == .recording)
+        .onChange(of: text) {
+            keyboardSuggestion = nil
+            dismissedSuggestionsFor = nil
+        }
         .onChange(of: quote) { _, now in if now != nil { isFocused = true } }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background {
@@ -272,6 +278,10 @@ struct ComposerView: View {
                         .textRole(.body).foregroundStyle(Tone.text).tint(Tone.text)
                         .lineLimit(compact ? 1...4 : 1...6)
                         .focused($isFocused)
+                        .onKeyPress(.upArrow) { moveSuggestion(by: -1) }
+                        .onKeyPress(.downArrow) { moveSuggestion(by: 1) }
+                        .onKeyPress(.return) { chooseSuggestion() }
+                        .onKeyPress(.escape) { dismissSuggestions() }
                         .accessibilityIdentifier("composer.field")
                         .padding(.vertical, compact ? Space.s : 0)
                         .padding(.horizontal, compact ? 0 : Space.m - Space.xxs)
@@ -508,43 +518,84 @@ extension ComposerView {
         .scrollIndicators(.hidden)
     }
 
-    /// The one panel above the composer (§22): a quiet uppercase header per section, rows of icon · name · description,
-    /// filtered as the owner types; a tap puts the token in the text.
+    private var suggestionSections: [PickerSection] {
+        guard dismissedSuggestionsFor != text else { return [] }
+        return pickerTrigger(in: text).map(suggestions.sections) ?? []
+    }
+
+    private func pickSuggestion(_ item: PickerItem) {
+        if item.starter != nil {
+            dismissSuggestionsForCurrentText()
+            selectedStarter = item
+        } else {
+            text = completing(text, with: item.token)
+        }
+    }
+
+    private func moveSuggestion(by offset: Int) -> KeyPress.Result {
+        let items: [PickerItem] = suggestionSections.flatMap(\.items)
+        guard !items.isEmpty else { return .ignored }
+        let current: Int? = items.firstIndex { $0.id == keyboardSuggestion }
+        let next: Int = current.map { ($0 + offset + items.count) % items.count } ?? (offset > 0 ? 0 : items.count - 1)
+        keyboardSuggestion = items[next].id
+        return .handled
+    }
+
+    private func chooseSuggestion() -> KeyPress.Result {
+        let items: [PickerItem] = suggestionSections.flatMap(\.items)
+        guard let item = items.first(where: { $0.id == keyboardSuggestion }) ?? items.first else { return .ignored }
+        pickSuggestion(item)
+        return .handled
+    }
+
+    private func dismissSuggestions() -> KeyPress.Result {
+        guard !suggestionSections.isEmpty else { return .ignored }
+        dismissSuggestionsForCurrentText()
+        return .handled
+    }
+
+    private func dismissSuggestionsForCurrentText() {
+        keyboardSuggestion = nil
+        dismissedSuggestionsFor = text
+    }
+
+    /// The one panel above the composer: short descriptions, with the same pick for touch and hardware keys.
     @ViewBuilder private var suggestionList: some View {
-        let sections: [PickerSection] = pickerTrigger(in: text).map(suggestions.sections) ?? []
+        let sections: [PickerSection] = suggestionSections
         if !sections.isEmpty {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Space.xs) {
-                    ForEach(sections) { section in
-                        Text(pickerHeader(section.kind)).textRole(.label).fontWeight(.semibold).textCase(.uppercase).tracking(1.2)
-                            .foregroundStyle(Tone.tertiary).padding(.horizontal, Space.m).padding(.top, Space.xs)
-                            .accessibilityAddTraits(.isHeader)
-                        ForEach(section.items) { item in
-                            Button {
-                                if item.starter != nil {
-                                    selectedStarter = item
-                                } else {
-                                    text = completing(text, with: item.token)
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        ForEach(sections) { section in
+                            Text(pickerHeader(section.kind)).textRole(.label).fontWeight(.semibold).textCase(.uppercase).tracking(1.2)
+                                .foregroundStyle(Tone.tertiary).padding(.horizontal, Space.m).padding(.top, Space.xs)
+                                .accessibilityAddTraits(.isHeader)
+                            ForEach(section.items) { item in
+                                Button { pickSuggestion(item) } label: {
+                                    HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                                        pickerMark(item).frame(width: Metric.iconSlot)
+                                        Text(item.kind == .command || item.kind == .skill ? item.token : item.name).textRole(.body).foregroundStyle(Tone.text)
+                                            .lineLimit(1).layoutPriority(1)
+                                        Text(item.detail).textRole(.footnote).foregroundStyle(Tone.tertiary).lineLimit(1)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(.horizontal, Space.m)
+                                    .frame(minHeight: Metric.hit)
+                                    .background(item.id == keyboardSuggestion ? Tone.action.opacity(0.12) : Color.clear)
+                                    .contentShape(Rectangle())
                                 }
-                            } label: {
-                                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                                    pickerMark(item).frame(width: Metric.iconSlot)
-                                    Text(item.kind == .command || item.kind == .skill ? item.token : item.name).textRole(.body).foregroundStyle(Tone.text)
-                                        .lineLimit(1).layoutPriority(1)
-                                    Text(item.detail).textRole(.footnote).foregroundStyle(Tone.tertiary).lineLimit(1)
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(.horizontal, Space.m)
-                                .frame(minHeight: Metric.hit)
-                                .contentShape(Rectangle())
+                                .buttonStyle(.plain)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("picker.row")
+                                .id(item.id)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("picker.row")
                         }
                     }
+                    .padding(.vertical, Space.xs)
                 }
-                .padding(.vertical, Space.xs)
+                .onChange(of: keyboardSuggestion) { _, selected in
+                    if let selected { reader.scrollTo(selected) }
+                }
             }
             .scrollBounceBehavior(.basedOnSize)
             // Bounded, so the composer under it stays above the keyboard.

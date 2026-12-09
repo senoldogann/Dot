@@ -35,7 +35,7 @@ const DOT_ROLE = "Your assistant";
  * @typedef {{ id: string, title: string, latest_at: number, agent_id: string, team_id: string | null }} MentionChat
  *   A chat the `@` panel offers (`GET /api/threads/mentions`, item 2755), the newest first: whose it is, the group's
  *   when `team_id` names one, else the bot's of `agent_id` (`dot` for Dot's own).
- * @typedef {{ palette: { skills: { name: string, description: string }[], prompts?: { server: string, prompt: { name: string, description?: string | null, arguments: { name: string, description?: string | null, required: boolean }[] } }[], accounts: { address: string, provider_name: string, reads: string }[], servers: { name: string, tools: unknown[] }[] } | null, agents: { record: { id: string, name: string, role: string } }[] | null, teams: { record: { id: string, name: string, agents: string[] } }[] | null, chats: MentionChat[] | null, changes: { files: { path: string, added: number, removed: number }[] } | null }} PickerSources
+ * @typedef {{ palette: { skills: { name: string, description: string }[], prompts?: { server: string, prompt: { name: string, description?: string | null, arguments: { name: string, description?: string | null, required: boolean }[] } }[], accounts: { address: string, provider_name: string, reads: string }[], servers: { name: string, tools: unknown[] }[] } | null, agents: { record: { id: string, name: string, role: string } }[] | null, teams: { record: { id: string, name: string, agents: string[], purpose: string } }[] | null, chats: MentionChat[] | null, changes: { files: { path: string, added: number, removed: number }[] } | null }} PickerSources
  */
 
 /** @type {PickerCatalog} */
@@ -59,17 +59,20 @@ export function pickerTrigger(text, caret) {
   return { trigger: mark, word: before.slice(start + 1), start };
 }
 
+// These are the words recognized by the composer. The picker supplies their descriptions, not another list of words.
+const COMMANDS = {
+  btw: { token: "/btw", describe: () => t("slash.btwHint") },
+  side: { token: "/side", describe: () => t("slash.sideHint") },
+  loop: { token: "/loop", describe: () => t("slash.loopHint") },
+  plan: { token: "/plan", describe: () => t("slash.planHint") },
+  model: { token: "/model", describe: () => t("slash.modelHint") },
+  stop: { token: "/stop", describe: () => t("slash.stopHint") },
+};
+
 /** Dot's own commands in the `/` panel, the phone's six in its order, each with what it does.
  * @returns {PickerItem[]} */
 export function dotCommands() {
-  return [
-    { kind: "command", token: "/btw", name: "/btw", detail: t("slash.btwHint") },
-    { kind: "command", token: "/side", name: "/side", detail: t("slash.sideHint") },
-    { kind: "command", token: "/loop", name: "/loop", detail: t("slash.loopHint") },
-    { kind: "command", token: "/plan", name: "/plan", detail: t("slash.planHint") },
-    { kind: "command", token: "/model", name: "/model", detail: t("slash.modelHint") },
-    { kind: "command", token: "/stop", name: "/stop", detail: t("slash.stopHint") },
-  ];
+  return Object.values(COMMANDS).map(({ token, describe }) => ({ kind: "command", token, name: token, detail: describe() }));
 }
 
 /** A name as an `@` token: its spaces as hyphens, as the phone writes it. */
@@ -106,7 +109,7 @@ export function pickerCatalog(sources, threadId, when) {
       name: record.name,
       detail: record.id === DOT_ID && record.role === DOT_ROLE ? t("agentpanel.yourAssistant") : record.role,
     })),
-    teams: (teams ?? []).map(({ record }) => ({ kind: "team", token: mention(record.name), name: record.name, detail: "" })),
+    teams: (teams ?? []).map(({ record }) => ({ kind: "team", token: mention(record.name), name: record.name, detail: record.purpose })),
     chats: chatItems(chats ?? [], agents ?? [], teams ?? [], threadId, when),
     accounts: (palette?.accounts ?? []).map((account) => ({
       kind: "account",
@@ -249,7 +252,7 @@ export function messagePicks(words, catalog) {
   const blank = (part) => /^\s+$/.test(part);
   let planFirst = false;
   const first = parts.findIndex((part) => !blank(part));
-  if (first !== -1 && parts[first].toLowerCase() === "/plan") {
+  if (first !== -1 && parts[first].toLowerCase() === COMMANDS.plan.token) {
     planFirst = true;
     parts.splice(first, first + 1 < parts.length && blank(parts[first + 1]) ? 2 : 1);
   }
@@ -295,20 +298,20 @@ export function messagePicks(words, catalog) {
 export function composerCommand(text) {
   const trimmed = text.trim();
   const lower = trimmed.toLowerCase();
-  for (const prefix of ["/btw", "/side"]) {
+  for (const prefix of [COMMANDS.btw.token, COMMANDS.side.token]) {
     if (lower === prefix || lower.startsWith(`${prefix} `) || lower.startsWith(`${prefix}\n`)) {
       const question = trimmed.slice(prefix.length).trim();
       return question === "" ? { kind: "message" } : { kind: "aside", question };
     }
   }
-  if (lower === "/loop" || lower.startsWith("/loop ")) {
-    const found = /^\/loop\s+(\d+\s*[mhMH])\s+([\s\S]+)$/.exec(trimmed);
+  if (lower === COMMANDS.loop.token || lower.startsWith(`${COMMANDS.loop.token} `)) {
+    const found = /^\s+(\d+\s*[mhMH])\s+([\s\S]+)$/.exec(trimmed.slice(COMMANDS.loop.token.length));
     return found === null ? { kind: "loopHow" } : { kind: "loop", every: found[1].replaceAll(" ", "").toLowerCase(), message: found[2].trim() };
   }
-  if (lower === "/stop") {
+  if (lower === COMMANDS.stop.token) {
     return { kind: "stop" };
   }
-  if (lower === "/model") {
+  if (lower === COMMANDS.model.token) {
     return { kind: "model" };
   }
   return { kind: "message" };
