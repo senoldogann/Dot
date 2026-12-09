@@ -16,6 +16,10 @@ switching to a language whose catalogue has yet to be kept needs a connection to
 The shell is one design on a Mac and on a phone, after the reference app's: plain, hairlines instead of shadows, no mascot in a list
 or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's room larger.
 
+On a wide screen, a direct link to a chat opens with the sidebar folded if you haven't chosen to keep it open or
+shut. Use **Show sidebar** to reopen it. A helper's page, the Home page and Settings keep their usual layout.
+If the chat is still loading when the opening screen lifts, the sidebar stays where it is for that opening.
+
 - **Sidebar width** (`sidebarresize.js`, `shell.css`): drag the right edge of the docked sidebar or focus it and use the
   Left and Right arrows. Home and End take it to its limits. The width runs from 220 px to 480 px or 45% of the window,
   whichever is smaller. Double-click the edge to restore 280 px. The search field fits its placeholder and ⌘K at that

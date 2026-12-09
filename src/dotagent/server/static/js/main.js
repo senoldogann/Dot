@@ -141,6 +141,8 @@ const root = document.getElementById("app");
 let session = null;
 // The curtain over the page while Dot opens (waiting.js), lifted once the page shows what it was opened for.
 let curtain = null;
+// The direct page link, if there was one before the catalogue or a sign-in loaded.
+let directOpeningPath = null;
 
 function findRoute(path) {
   for (const route of ROUTES) {
@@ -173,6 +175,7 @@ function standalone() {
  * address bar. */
 function takeFragmentToken() {
   const opening = takeOpeningHash();
+  directOpeningPath = opening.startsWith("#/") ? opening.slice(1).split("?")[0] : null;
   const current = location.hash;
   const value = new URLSearchParams(current.slice(1)).get("token");
   if (value === null && opening !== current) {
@@ -457,20 +460,26 @@ function liftCurtain() {
 
 /** Lift the curtain once the page of `layout` shows what it was opened for: a chat's page says so (PAGE_READY_EVENT),
  * within CURTAIN_MAX_MS; every other page at once. */
-function liftWhenShown(layout) {
-  if (curtain === null) {
+function liftWhenShown(layout, beforeReveal) {
+  const cover = curtain;
+  if (cover === null) {
     return;
   }
   if (layout !== "run") {
     liftCurtain();
     return;
   }
-  const timer = setTimeout(liftCurtain, CURTAIN_MAX_MS);
+  const timer = setTimeout(() => {
+    if (curtain === cover) liftCurtain();
+  }, CURTAIN_MAX_MS);
   document.addEventListener(
     PAGE_READY_EVENT,
-    () => {
+    (event) => {
       clearTimeout(timer);
-      liftCurtain();
+      if (curtain === cover) {
+        beforeReveal(event);
+        liftCurtain();
+      }
     },
     { once: true },
   );
@@ -722,7 +731,13 @@ function beginSession() {
       );
       liftCurtain();
     }
-    liftWhenShown(found.route.layout);
+    liftWhenShown(found.route.layout, (event) => {
+      // A late or abandoned read cannot change a sidebar that has already been drawn.
+      if (ticket !== 1 || ticket !== asked || linked || directOpeningPath !== path || currentPath() !== path) return;
+      if (event instanceof CustomEvent && event.detail?.runId === found.params[0] && event.detail?.topLevel === true) {
+        shell.startWithSidebarClosed();
+      }
+    });
   }
 
   // The scripts of the pages that load on demand are fetched once the browser is idle, so that the first one asked for
