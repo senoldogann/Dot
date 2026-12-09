@@ -558,14 +558,15 @@ async def test_your_own_mcp_server_is_added_from_a_dialog(address: str, mac_at_r
                 await page.add_init_script("sessionStorage.setItem('dot.opened', '1')")
                 await page.goto(ui_url("127.0.0.1", port, TOKEN))
                 await page.goto(f"{address}/#/customize/connectors")
-                card: Locator = page.locator(".plugin-own")
-                await expect(card.get_by_text("Your own connected app")).to_be_visible()
-                # No form stands in the page: the button opens it.
+                # The only add action lives in the header, not below the results.
+                await expect(page.get_by_role("button", name="Add connected app", exact=True)).to_have_count(1)
                 await expect(page.get_by_label("Name of the connected app")).to_have_count(0)
-                opener: Locator = card.get_by_role("button", name="Add connected app")
+                opener: Locator = page.locator(".customize-hero").get_by_role("button", name="Add connected app")
+                await expect(opener).to_be_visible()
                 await expect(opener).to_have_attribute("aria-haspopup", "dialog")
                 dialog: Locator = await open_form(page, opener, "Add your own connected app")
                 name: Locator = dialog.get_by_label("Name of the connected app")
+                await expect(dialog.get_by_text("Connection address", exact=True)).to_be_visible()
                 await expect(name).to_be_focused()
                 await keeps_inside_the_window(page)
                 await foot_is_in_view(page, dialog)
@@ -659,9 +660,10 @@ async def test_a_service_and_a_server_of_yours_that_take_your_own_oauth_client_s
                 await page.screenshot(path=str(tmp_path / f"own-client-service-{width}.png"))
                 await dialog.get_by_role("button", name="Add", exact=True).click()
                 await expect(dialog).to_have_count(0)
-                card: Locator = page.locator(".plugin-own")
                 own: Locator = await open_form(
-                    page, card.get_by_role("button", name="Add connected app"), "Add your own connected app"
+                    page,
+                    page.locator(".customize-hero").get_by_role("button", name="Add connected app"),
+                    "Add your own connected app",
                 )
                 await expect(own.get_by_label("Client ID")).to_be_hidden()
                 await own.get_by_label("Sign in with an app you registered with the service").check()

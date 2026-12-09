@@ -2461,6 +2461,17 @@
         }
       }
     },
+    "Add an app on your Mac": {
+      "comment": "Connect apps: opens the instructions for adding a custom connection",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac’inde uygulama ekle"
+          }
+        }
+      }
+    },
     "Add it": {
       "comment": "Rules: confirm adding the previewed draft",
       "localizations": {
@@ -14538,6 +14549,17 @@
         }
       }
     },
+    "On your Mac, open Dot and go to Settings › Connect apps › Add connected app. Enter the connection address there.": {
+      "comment": "Connect apps: adding a custom connection is only available on the Mac",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac’inde Dot’u aç ve Ayarlar › Uygulamaları bağla › Bağlı uygulama ekle’ye git. Bağlantı adresini oraya gir."
+          }
+        }
+      }
+    },
     "On your iPhone, while Dot Next is open": {
       "comment": "Access: the line under Location",
       "localizations": {
@@ -23603,6 +23625,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kullan"
+          }
+        }
+      }
+    },
+    "Use a connection address": {
+      "comment": "Connect apps: a custom app starts with its connection address",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı adresiyle ekle"
           }
         }
       }

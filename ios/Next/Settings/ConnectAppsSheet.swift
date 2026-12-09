@@ -38,6 +38,7 @@ struct ConnectAppsSheet: View {
     /// The services whose step the owner started here and finishes on the Mac.
     @State private var finishing: Set<String> = []
     @State private var stepProblem: SettingsFailure?
+    @State private var showsAddByAddressHelp: Bool = false
     @FocusState private var searching: Bool
 
     var body: some View {
@@ -46,6 +47,17 @@ struct ConnectAppsSheet: View {
                 .background(Tone.sheet)
                 .navigationTitle(String(localized: "Connect apps", comment: "Title of the Connect apps sheet"))
                 .navigationBarTitleDisplayMode(.inline)
+                .alert(
+                    String(localized: "Finish on your Mac", comment: "Connect apps: the step of this service is answered on the Mac"),
+                    isPresented: $showsAddByAddressHelp
+                ) {
+                    Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), role: .cancel) {}
+                } message: {
+                    Text(String(
+                        localized: "On your Mac, open Dot and go to Settings › Connect apps › Add connected app. Enter the connection address there.",
+                        comment: "Connect apps: adding a custom connection is only available on the Mac"
+                    ))
+                }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(String(localized: "Close", comment: "Sheet toolbar: closes an inspector sheet"), systemImage: "xmark", role: .close) { dismiss() }
@@ -114,6 +126,15 @@ struct ConnectAppsSheet: View {
         let found: [GalleryPlugin] = filterPlugins(plugins, query: words)
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: []) {
+                Button { showsAddByAddressHelp = true } label: {
+                    ListRow(systemImage: "plus",
+                            title: String(localized: "Add an app on your Mac", comment: "Connect apps: opens the instructions for adding a custom connection"),
+                            description: String(localized: "Use a connection address", comment: "Connect apps: a custom app starts with its connection address"),
+                            accessory: .chevron)
+                }
+                .buttonStyle(RowPressStyle())
+                .accessibilityIdentifier("connect.addByAddress")
+                .padding(.horizontal, Space.gutter)
                 chips(connectSections(apps))
                 if let refreshProblem {
                     FailureBanner(failure: refreshProblem, macPlace: macPlace, retry: { Task { await load() } })

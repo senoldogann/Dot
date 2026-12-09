@@ -517,10 +517,11 @@ server added here, sends `X-MCP-Readonly: true`, and the server offers its read 
 (`PUT /api/mcp/servers/{name}/read-only`); a phone can switch it on, not off (item 678). The token in the server's
 record is not read or shown by either.
 
-**Your own connected app**, at the foot of All: any [MCP server](#mcp-servers) by its name and address, a URL or the
-command that starts it on this Mac, added as the services are, from the card's **Add connected app** button, which asks the
-name and the address in a dialog (item 615; a name the daemon refuses is said inside it, with what you typed still
-there). Connected lists, besides the services, every server Dot
+**Add connected app** is at the top of **Settings › Connect apps**. Use **Connection address** to add an
+[MCP server](#mcp-servers) from the address the app gave you, or enter its Mac command in the same field.
+The dialog also asks for a name and keeps what you typed if Dot refuses it. On iPhone, **Add an app on your Mac** tells you
+where to finish on your Mac; it does not ask for the address or change what the phone can connect.
+Connected lists, besides the services, every server Dot
 has from its config, a plugin or another agent (Settings › Skills › Found on this Mac), with **Ready** and its tools,
 **Left out** and why, or **Off**.
 

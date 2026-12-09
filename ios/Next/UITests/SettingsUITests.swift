@@ -94,6 +94,21 @@ final class SettingsUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Installed plugins"].waitForExistence(timeout: 5))
     }
 
+    func testAddingAnAppByAddressExplainsWhereToFinishOnTheMac() {
+        let app: XCUIApplication = launch("settings-connect-apps")
+        XCTAssertTrue(app.navigationBars["Connect apps"].waitForExistence(timeout: 10))
+        let add: XCUIElement = app.buttons["connect.addByAddress"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        XCTAssertTrue(add.label.hasPrefix("Add an app on your Mac"), add.label)
+        add.tap()
+        let help: XCUIElement = app.alerts["Finish on your Mac"]
+        XCTAssertTrue(help.waitForExistence(timeout: 5))
+        XCTAssertTrue(help.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Settings › Connect apps › Add connected app")).firstMatch.exists)
+        XCTAssertEqual(help.textFields.count, 0)
+        help.buttons["Close"].tap()
+        XCTAssertTrue(add.isHittable)
+    }
+
     func testSearchingApprovalsFindsPermissionsAndOpensIt() {
         let app: XCUIApplication = launch("settings-search")
         let rules: XCUIElement = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Permissions")).firstMatch

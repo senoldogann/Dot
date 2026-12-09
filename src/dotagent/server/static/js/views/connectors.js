@@ -6,8 +6,8 @@
 // (Add, Allow, Sign in), or where it stands once it is connected. A card opens the service's own page: what Dot does
 // with it, each way it connects with where it stands and its step, its tools, where its data goes. The services, where
 // they stand and their steps are catalogue.js's; a service Dot has no way to reach is not listed (item 542). A service's
-// key, 1Password's token and an MCP server of one's own are asked for in dialogs (item 615). Under the sections, an MCP
-// server of one's own by its address; Connected lists too the servers that come from Dot's config, a
+// key, 1Password's token and an MCP server of one's own are asked for in dialogs (item 615). The header opens the
+// dialog for a connection address; Connected lists too the servers that come from Dot's config, a
 // plugin or another agent of the Mac, and the one that comes with Dot, whose switch is on its tile (item 583). The
 // plugins Dot installs are Plugins' (views/plugins.js); a search lists the skills and the installed plugins it finds too,
 // as the phone's Connect apps does (item 2473), each leading to its own page.
@@ -472,7 +472,7 @@ export function mount(root, ctx) {
       body: [field(t("views.connectors.name"), name, t("views.connectors.lowercaseLettersDigitsAndDashes")), field(t("views.connectors.address"), address, t("views.connectors.itsWebAddressOrThe")), useOwnRow, useOwnHint, ownClient],
       submitLabel: t("views.connectors.add"),
       size: "narrow",
-      returnFocus: () => document.querySelector("[data-add-server]"),
+      returnFocus: () => addByAddress,
       onSubmit: () => {
         const secret = clientSecret.value.trim();
         const client = useOwn.checked
@@ -509,12 +509,13 @@ export function mount(root, ctx) {
   tabs.element.classList.add("plugin-tabs");
   tabs.element.setAttribute("aria-label", t("views.connectors.connectorsToShow"));
   const recheck = el("button", { class: "btn sm", type: "button", onclick: () => attempt(load) }, icon("refresh"), t("views.connectors.checkAgain"));
+  const addByAddress = el("button", { class: "btn sm", type: "button", "aria-haspopup": "dialog", dataset: { addServer: "" }, onclick: addServer }, icon("plus"), t("views.connectors.addConnectedApp"));
   // Out of what paints again, so that the search keeps the focus while the tiles are drawn anew; a service's page has
   // none of it.
   const head = customizeHead({
     line: t("views.connectors.dotWorksInTheApps"),
     search,
-    controls: [tabs.element, recheck],
+    controls: [tabs.element, recheck, addByAddress],
   });
   head.element.hidden = pluginId !== undefined;
   // The sections as chips (item 545, as Connect apps' dialog had them): one shows its section alone, All every one;
@@ -632,25 +633,16 @@ export function mount(root, ctx) {
           : emptyPanel("plug", t("views.connectors.dotIsConnectedToNothing"), t("views.connectors.allListsWhatItWorks")),
       );
     }
-    parts.push(
-      el(
-        "section",
-        { class: "card connect-section plugin-own", dataset: { kind: "mcp" } },
+    if (shown === "all" && words === "" && others.length > 0) {
+      parts.push(
         el(
-          "div",
-          { class: "card-head" },
-          icon("plug"),
-          el("span", { class: "grow" }, t("views.connectors.yourOwnConnectedApp")),
-          el("button", { class: "btn sm", type: "button", "aria-haspopup": "dialog", dataset: { addServer: "" }, onclick: addServer }, icon("plus"), t("views.connectors.addConnectedApp")),
+          "section",
+          { class: "card connect-section plugin-own", dataset: { kind: "mcp" } },
+          el("div", { class: "card-head" }, icon("plug"), el("span", { class: "grow" }, t("views.connectors.yourOwnConnectedApp"))),
+          el("div", null, others.map(serverTile)),
         ),
-        el(
-          "div",
-          null,
-          el("p", { class: "hint connect-hint" }, t("views.connectors.aConnectedAppGivesDot")),
-          shown === "all" && words === "" ? others.map(serverTile) : null,
-        ),
-      ),
-    );
+      );
+    }
     holder.replaceChildren(...parts.filter((part) => part !== null));
   }
 
