@@ -425,8 +425,8 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   let listLimit = LIST_LIMIT;
   let failure = null;
   let needle = "";
-  // Which chats the list shows (item 2731): all of them, or only the unread ones, which the count beside a chat's back
-  // button and the chip under the search open.
+  // Narrow the same list; the unread shortcut can still open one exact chat.
+  /** @type {"all" | "waiting" | "working" | "unread"} */
   let shows = "all";
   let routeRunId = null;
   // The tab of the page that is open (`setRoute`), which marks the pages' links and the faces of the agents.
@@ -502,11 +502,20 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   }
   // Whether the list shows less than every chat: a search has words, or only the unread chats are asked for.
   function narrowed() {
-    return needle !== "" || shows === "unread";
+    return needle !== "" || shows !== "all";
   }
   // Whether a chat stands in the list as it is narrowed.
   function matches(chat) {
-    return matchesQuery(chat, needle) && (shows === "all" || ordinaryUnread(chat, true));
+    const waitsForYou = needsOwner(chat, waits.asked);
+    const matchesFilter = {
+      all: true,
+      waiting: waitsForYou,
+      working: !waitsForYou && !isHiddenChat(chat) && (
+        WORKING.has(chat.latest_status) || work.pinned.has(chat.id) || aboveTheList(chat)
+      ),
+      unread: ordinaryUnread(chat, true),
+    };
+    return matchesQuery(chat, needle) && matchesFilter[shows];
   }
   function toggleOpened(key) {
     opened = { ...opened, [key]: opened[key] !== true };
@@ -593,8 +602,20 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   const searchBox = el("label", { class: "side-search" }, icon("search"), search, el("kbd", { "aria-hidden": "true" }, "⌘K"));
   // The unread chats (item 2731): a chip under the search that says how many there are and narrows the list to them; the
   // count beside a chat's back button opens the same list (`showUnread`). Pressed, it says so and brings every chat back.
-  const unreadChip = el("button", { class: "side-unread-chip", type: "button", hidden: true, "aria-pressed": "false", onclick: () => toggleUnread() });
-  const unreadBar = el("div", { class: "side-unread-bar" }, unreadChip);
+  const unreadChip = el("button", { class: "side-unread-chip", type: "button", "aria-pressed": "false", onclick: () => toggleUnread() });
+  /** @type {Array<{id: "all" | "waiting" | "working", words: string}>} */
+  const filters = [
+    { id: "all", words: t("sidebar.all") },
+    { id: "waiting", words: t("side.needsYou") },
+    { id: "working", words: t("side.working") },
+  ];
+  const choices = filters.map(({ id, words }) => ({
+    id, button: el("button", {
+      class: "side-filter-chip", type: "button", "aria-pressed": String(id === shows), onclick: () => setShows(id),
+    }, words),
+  }));
+  const unreadBar = el("div", { class: "side-unread-bar", role: "group", "aria-label": t("side.chatFilters") },
+    ...choices.map(({ button }) => button), unreadChip);
   let unreadCount = 0;
   const unreadListeners = new Set();
   /** The chats of the list with something unread, theirs or a task's (item 2756), the one open aside, as the phone's
@@ -606,12 +627,12 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   function paintUnread() {
     const unread = unreadChats().length;
     const pressed = shows === "unread";
-    unreadChip.hidden = unread === 0 && !pressed;
-    // The bar goes with its chip: its padding would leave an empty strip under the search.
-    unreadBar.hidden = unreadChip.hidden;
+    for (const { id, button } of choices) {
+      button.setAttribute("aria-pressed", String(shows === id));
+    }
     unreadChip.setAttribute("aria-pressed", String(pressed));
     unreadChip.classList.toggle("is-on", pressed);
-    setText(unreadChip, pressed ? t("side.unreadShown", { count: unread }) : t("side.unreadCount", { count: unread }));
+    setText(unreadChip, unread === 0 ? t("side.unreadFilter") : (pressed ? t("side.unreadShown", { count: unread }) : t("side.unreadCount", { count: unread })));
     if (unread !== unreadCount) {
       unreadCount = unread;
       for (const listener of unreadListeners) {
@@ -1213,14 +1234,14 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // messages, agents or files (searchfinds.js).
   function emptyNote(inChannels) {
     if (narrowed()) {
-      const found =
-        inChannels ||
-        (needle !== "" && searchFinds.hasFinds()) ||
-        [...work.working, ...waits.waiting].some((entry) => entry.chat !== null && matches(entry.chat));
+      const found = inChannels ||
+        (needle === "" ? !activityNav.hidden : searchFinds.hasFinds() ||
+          [...work.working, ...waits.waiting].some((entry) => entry.chat !== null && matches(entry.chat)));
       if (found) {
         return [];
       }
-      return [el("div", { class: "side-note" }, needle === "" ? t("side.noUnread") : t("sidebar.noMatch", { query: search.value.trim() }))];
+      const empty = { all: t("sidebar.noChats"), waiting: t("side.noneWaiting"), working: t("side.noneWorking"), unread: t("side.noUnread") };
+      return [el("div", { class: "side-note" }, needle === "" ? empty[shows] : t("sidebar.noMatch", { query: search.value.trim() }))];
     }
     return chats.length === 0 ? [el("div", { class: "side-note" }, t("sidebar.noChats"))] : [];
   }
@@ -1479,9 +1500,10 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   // Needs you, then Working, each a section with its label. What waits shows in every search, so that what the owner
   // must answer is never out of sight; what works as a search finds it. Working's label, with its count, folds what works.
   function paintActivity() {
-    const found = !narrowed() ? work.working : work.working.filter((entry) => entry.chat !== null && matches(entry.chat));
+    const matchesRow = (entry) => entry.chat === null ? needle === "" && shows !== "unread" : matches(entry.chat);
+    const found = shows === "waiting" ? [] : work.working.filter(matchesRow);
     const entries = {
-      waiting: waits.waiting.map(waitingEntry),
+      waiting: shows === "working" ? [] : waits.waiting.map(waitingEntry),
       working: cappedRows(
         "working",
         found,
@@ -2186,7 +2208,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     },
     setRoute({ tab, runId }) {
       // On a phone the list of unread chats is left once a chat is opened: the way back shows every chat again.
-      if (PHONE.matches && shows === "unread") {
+      if (PHONE.matches && shows !== "all") {
         shows = "all";
         paintLists();
       }

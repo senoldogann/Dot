@@ -153,6 +153,20 @@ async def test_an_unread_task_marks_its_chat_until_it_is_opened(
             await expect(row.locator(".side-unread")).to_have_count(1)
             chip: Locator = page.locator(".side-unread-chip")
             await expect(chip).to_have_text("1 unread")
+            filters: Locator = page.get_by_role("group", name="Chat filters")
+            working = filters.get_by_role("button", name="Working", exact=True)
+            await working.click()
+            await expect(working).to_have_attribute("aria-pressed", "true")
+            await expect(row).to_have_count(0)
+            await expect(page.get_by_text("No chats are working.", exact=True)).to_be_visible()
+            waiting = filters.get_by_role("button", name="Needs you", exact=True)
+            await waiting.click()
+            await expect(waiting).to_have_attribute("aria-pressed", "true")
+            await expect(page.get_by_text("No chats need you.", exact=True)).to_be_visible()
+            all_chats = filters.get_by_role("button", name="All", exact=True)
+            await all_chats.click()
+            await expect(all_chats).to_have_attribute("aria-pressed", "true")
+            await expect(row).to_have_count(1)
             await page.screenshot(path=str(tmp_path / "unread-task-row.png"), animations="disabled")
 
             # One chat unread: the chip opens it, not a list of one.
@@ -171,7 +185,8 @@ async def test_an_unread_task_marks_its_chat_until_it_is_opened(
             await expect(page).to_have_url(re.compile(f"#/runs/{shelf.id}$"))
             await _until(runtime, garden.thread_id, False, [])
             await expect(row.locator(".side-unread")).to_have_count(0)
-            await expect(chip).to_be_hidden()
+            await expect(chip).to_have_text("Unread")
+            await expect(chip).to_have_attribute("aria-pressed", "false")
             assert errors == []
         finally:
             await browser.close()

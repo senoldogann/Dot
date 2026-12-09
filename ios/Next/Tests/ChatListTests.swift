@@ -15,6 +15,20 @@ final class ChatListTests: XCTestCase {
         return try JSONDecoder().decode(ThreadRow.self, from: Data(json.utf8))
     }
 
+    func testWorkingHomeKeepsPinnedChatsAndDoesNotIncludeWaitingOrFinishedChats() throws {
+        let pinned = try row("pinned", status: "running", asks: 0, pinned: true, actor: nil)
+        let queued = try row("queued", status: "queued", asks: 0, pinned: false, actor: nil)
+        let asking = try row("asking", status: "running", asks: 1, pinned: false, actor: nil)
+        let finished = try row("finished", status: "done", asks: 0, pinned: false, actor: nil)
+        let dot: AgentRecord = AgentRecord(
+            id: "dot", name: "Dot", role: "", instructions: "", effort: nil, approvals: nil, tools: [], createdAt: 0, updatedAt: 0, look: nil,
+            pausedAt: nil, refuses: nil)
+        let built: [Bot] = DotEngine.bots(
+            agents: [], rows: [queued, asking, finished, pinned], pinned: [], fallbackDot: dot, gone: [], teams: [])
+        XCTAssertEqual(homeChatsAtWork(bots: built, groups: []).map(\.id), ["pinned", "queued"])
+        XCTAssertEqual(needsOwnerChats(bots: built, groups: [], except: nil).map(\.id), ["asking"])
+    }
+
     /// Item 2096: a chat whose newest run ended not verified says so in amber, not Failed in red; any other failure is
     /// still Failed.
     func testAChatWhoseRunEndedNotVerifiedSaysSo() throws {

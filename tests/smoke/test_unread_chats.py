@@ -243,6 +243,12 @@ async def test_a_chat_that_waits_says_what_waits_and_shows_no_unread_dot_until_n
             waiting: Locator = page.locator("#sidebar [data-section=waiting] .side-chat").filter(has_text=SHELVES)
             link: Locator = waiting.locator("a.side-run")
             await expect(link).to_have_attribute("aria-label", re.compile("needs you: Write shelves.md"))
+            filters = page.get_by_role("group", name="Chat filters")
+            await filters.get_by_role("button", name="Working", exact=True).click()
+            await expect(waiting).to_have_count(0)
+            await filters.get_by_role("button", name="Needs you", exact=True).click()
+            await expect(link).to_have_attribute("href", f"#/runs/{run.id}")
+            await filters.get_by_role("button", name="All", exact=True).click()
             await expect(link.locator(".side-unread")).to_have_count(0)
             label: str = await link.get_attribute("aria-label") or ""
             assert "unread" not in label, label

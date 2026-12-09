@@ -2934,3 +2934,6 @@ TR["Disconnect this iPhone"] = "Bu iPhone’un bağlantısını kes"
 TR["Disconnect this iPhone? Pair again with a new code. To revoke its access, remove it on your Mac."] = "Bu iPhone’un bağlantısı kesilsin mi? Yeni bir kodla tekrar eşleştirin. Erişimini iptal etmek için Mac’inizde kaldırın."
 
 TR["Unknown"] = "Bilinmiyor"
+
+TR["No chats need you."] = "Sizi bekleyen sohbet yok."
+TR["No chats are working."] = "Çalışan sohbet yok."

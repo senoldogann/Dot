@@ -1267,6 +1267,8 @@ a.stage-name-link {
    opens the list so narrowed. */
 .side-unread-bar {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
   padding: 0 var(--space-3) var(--space-2);
 }
 
@@ -1276,6 +1278,7 @@ a.stage-name-link {
   display: none;
 }
 
+.side-filter-chip,
 .side-unread-chip,
 .side-opener-count {
   /* A finger's least on a phone (tests/smoke/test_phone_type.py). */
@@ -1292,6 +1295,14 @@ a.stage-name-link {
   cursor: pointer;
 }
 
+.side-filter-chip {
+  min-width: 32px;
+  padding: 0 var(--space-2);
+  background: transparent;
+  color: var(--text);
+}
+
+.side-filter-chip[aria-pressed="true"],
 .side-unread-chip.is-on {
   background: transparent;
   color: var(--text);

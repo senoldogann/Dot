@@ -12936,6 +12936,28 @@
         }
       }
     },
+    "No chats are working.": {
+      "comment": "Chat list: no chats have work going on",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalışan sohbet yok."
+          }
+        }
+      }
+    },
+    "No chats need you.": {
+      "comment": "Chat list: no chats need the owner",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sizi bekleyen sohbet yok."
+          }
+        }
+      }
+    },
     "No chats yet": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {

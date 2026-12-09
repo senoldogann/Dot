@@ -86,7 +86,7 @@ If the chat is still loading when the opening screen lifts, the sidebar stays wh
   2281, `sidecap.js`), and the chat open on the page wherever it stands; the rest stand behind a quiet "Show N more"
   under its last row, which opens them and says "Show less" once open, kept between visits (`dot.sideOpened`), with the accent's dot
   while an unread chat stands behind it; a
-  search or a choice of chats to delete shows every row, and what waits for the owner always stands whole. One rule decides what needs the owner and what counts as unread, here and on the phone (item 2843, `sidebotwords.js`, `tests/fixtures/needs_owner.json`): a chat needs you when an ask waits in it (its newest run's, an older run's, a helper's or a task's) or its run is blocked on one, and then it stands in **Needs you** and is never left under Hidden, whatever its flag; the chats you hid and a bot's own work add no unread count, and **Needs you** is a section that is always in sight, never a filter. And at the
+  search or a choice of chats to delete shows every row, and what waits for the owner stands whole in the default view. One rule decides what needs the owner and what counts as unread, here and on the phone (item 2843, `sidebotwords.js`, `tests/fixtures/needs_owner.json`): a chat needs you when an ask waits in it (its newest run's, an older run's, a helper's or a task's) or its run is blocked on one, and then it stands in **Needs you** and is never left under Hidden, whatever its flag; the chats you hid and a bot's own work add no unread count. And at the
   foot four small buttons: Settings, Connect
   apps, Saved (item 2867) and Watch the Mac. The bots
   are a menu behind the first button too: each its face, name and how many chats it has, to its conversation else its
@@ -105,7 +105,9 @@ If the chat is still loading when the opening screen lifts, the sidebar stays wh
   All shows three of each with **See all**, a chip every find of its kind, and Bots and Files hide the list. A message
   opens its chat on the run it is of, scrolled to it, with a ring that fades (`chatfind.js`), and one of a chat with no
   run (nothing to open) is left out; a file opens its chat, a bot its conversation.
-  Under the search a chip says **N unread** and narrows the list to the unread chats (item 2731): pressed it reads
+  Under the search, **All**, **Needs you**, **Working** and **Unread** narrow the same list (item 3032). The default
+  keeps the pinned chats and the usual order; a filtered row still opens its exact chat.
+  The unread chip says **N unread** when there are unread chats (item 2731): pressed it reads
   "Unread chats (N) · Show all" and brings every chat back; what waits for the owner stays in sight. A chat unread
   because its work ended says **Done** in the accent before its last words, beside a dot of 10 px, so that it is not missed.
   A chat one of whose tasks (lanes, which no list holds) ended unseen wears the dot too, its Tasks mark that task, and

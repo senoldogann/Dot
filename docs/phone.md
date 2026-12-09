@@ -336,6 +336,10 @@ check from the simulator with no Google key. The same by hand:
    after a deletion, item 1964-1965; Settings › General › Language chooses English or Türkçe whatever the iPhone's,
    item 1966. The owner card in Settings opens Profile, where you can edit your name and Dot's name and see the paired Mac.
 
+On the iPhone's Chats list and in the web sidebar, use **All**, **Needs you**, **Working**, or **Unread**.
+**All** keeps the usual pinned chats, bots and groups. A filtered row names and opens the exact chat.
+The unread count beside Back still opens the only unread chat directly, or returns to the list when there are several.
+
 A bot’s profile shows its face, role and status, its connected apps and skills, and up to five recent chats.
 Tap a chat to open it. Technical settings are under **Advanced** on the bot’s page in Agents.
 
