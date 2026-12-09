@@ -1028,7 +1028,7 @@ TR: dict[str, str] = {
     "Toast and notice · medium": "Bildirim ve uyarı · orta",
     "Toggles": "Anahtarlar",
     "Steps in chat": "Sohbette adımlar",
-    "Toolbar and composer · medium": "Araç çubuğu ve yazma alanı · orta",
+    "Toolbar and composer · semibold": "Araç çubuğu ve yazma alanı · yarı kalın",
     "Transcript": "Konuşma",
     "Type roles": "Yazı rolleri",
     "Typing your name and phone number": "Adını ve telefon numaranı yazıyor",

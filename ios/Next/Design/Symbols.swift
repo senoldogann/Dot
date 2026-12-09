@@ -7,7 +7,7 @@ enum SymbolContext: String, CaseIterable, Sendable {
     case tab
     /// A list row's leading glyph, in a 22 pt slot.
     case row
-    /// A navigation bar or composer button.
+    /// A navigation bar or composer button: semibold since item 2997 (the owner's ask of 2026-12-09: bold, heavier icons).
     case toolbar
     /// A disclosure chevron.
     case chevron
@@ -22,7 +22,7 @@ enum SymbolContext: String, CaseIterable, Sendable {
         switch self {
         case .tab: .system(.body, weight: .regular)
         case .row: .system(.body, weight: .regular)
-        case .toolbar: .system(.body, weight: .medium)
+        case .toolbar: .system(.body, weight: .semibold)
         case .chevron: .system(.footnote, weight: .semibold)
         case .tool: .system(.footnote, weight: .medium)
         case .status: .system(.caption2, weight: .semibold)
@@ -34,7 +34,7 @@ enum SymbolContext: String, CaseIterable, Sendable {
         switch self {
         case .tab: String(localized: "Tab bar · regular", comment: "Symbol sample sheet: a context and the symbol weight used there")
         case .row: String(localized: "List rows · regular", comment: "Symbol sample sheet: a context and the symbol weight used there")
-        case .toolbar: String(localized: "Toolbar and composer · medium", comment: "Symbol sample sheet: a context and the symbol weight used there")
+        case .toolbar: String(localized: "Toolbar and composer · semibold", comment: "Symbol sample sheet: a context and the symbol weight used there")
         case .chevron: String(localized: "Disclosure · semibold", comment: "Symbol sample sheet: a context and the symbol weight used there")
         case .tool: String(localized: "Work log · medium", comment: "Symbol sample sheet: a context and the symbol weight used there")
         case .status: String(localized: "Status · semibold", comment: "Symbol sample sheet: a context and the symbol weight used there")

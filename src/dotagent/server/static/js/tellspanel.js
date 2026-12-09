@@ -4,7 +4,7 @@
 // /api/tells`). It only shows: nothing Dot tells is changed by it. A watcher's own line is in its row (watcherspanel.js).
 
 import { api } from "./api.js";
-import { el } from "./dom.js";
+import { el, visibleTicker } from "./dom.js";
 import { inlineError } from "./panels.js";
 import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt } from "./ui.js";
@@ -72,18 +72,14 @@ export function mountTells() {
   // The counts are read again each time the stream is live: a tell that went out while the page was connecting sent no
   // event this page saw, and the timer below would be the only thing to repair it, up to a minute later.
   const stopLive = onLiveRead(() => attempt(reload));
-  const timer = setInterval(() => {
-    if (!disposed) {
-      attempt(reload);
-    }
-  }, REFRESH_MS);
+  const timer = visibleTicker(() => attempt(reload), REFRESH_MS, { onReturn: true });
   attempt(reload);
 
   return {
     element,
     dispose() {
       disposed = true;
-      clearInterval(timer);
+      timer.dispose();
       stopLifecycle();
       stopLive();
     },
