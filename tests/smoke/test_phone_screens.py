@@ -181,7 +181,7 @@ async def served(runtime: Runtime) -> AsyncIterator[tuple[str, str]]:
         await manager.shutdown()
 
 
-@pytest_asyncio.fixture(scope="module", loop_scope="module")
+@pytest_asyncio.fixture(loop_scope="module")
 async def browser() -> AsyncIterator[Browser]:
     async with async_playwright() as playwright:
         launched: Browser = await playwright.webkit.launch(headless=True)
@@ -411,20 +411,27 @@ async def test_the_two_buttons_of_a_services_key_dialog_do_not_touch(
     address, _ = served
     page: Page = await _phone(browser, address, "/customize/connectors/github")
     try:
-        await page.locator("button", has_text="Add").first.click(timeout=15_000)
+        service: Locator = page.locator('[data-way="mcp"][data-ref="github"]')
+        # The service's one action is the way to give it its key; it opens the form as a dialog.
+        await service.get_by_role("button").first.click(timeout=15_000)
         dialog: Locator = page.get_by_role("dialog")
         await expect(dialog).to_be_visible()
-        cancel: FloatRect = await _box(dialog.get_by_role("button", name="Cancel"))
-        others: list[FloatRect] = [
+        # Whatever the dialog's foot holds (its close mark aside), buttons that stand side by side keep a gap.
+        feet: list[FloatRect] = [
             await _box(button)
             for button in await dialog.locator("button:not(.modal-close)").all()
-            if await button.is_visible() and (await button.inner_text()).strip() not in {"", "Cancel"}
+            if await button.is_visible() and (await button.inner_text()).strip()
         ]
-        beside: list[FloatRect] = [box for box in others if abs(box["y"] - cancel["y"]) < 4]
-        assert beside, others
-        for box in beside:
-            gap: float = max(box["x"] - (cancel["x"] + cancel["width"]), cancel["x"] - (box["x"] + box["width"]))
-            assert gap >= 4, (cancel, box)
+        pairs: list[tuple[FloatRect, FloatRect]] = [
+            (left, right)
+            for index, left in enumerate(feet)
+            for right in feet[index + 1 :]
+            if abs(left["y"] - right["y"]) < 4
+        ]
+        assert pairs, feet
+        for left, right in pairs:
+            gap: float = max(right["x"] - (left["x"] + left["width"]), left["x"] - (right["x"] + right["width"]))
+            assert gap >= 4, (left, right)
     finally:
         await page.context.close()
 
@@ -495,46 +502,37 @@ _OVERFLOW: str = "() => document.documentElement.scrollWidth - document.document
 _WIDTHS: tuple[int, ...] = (320, 360, 390, 430)
 
 
+@pytest.mark.parametrize(
+    "route_template",
+    (
+        "/settings/general",
+        "/settings/appearance",
+        "/settings/memory",
+        "/customize/plugins",
+        "/licences",
+        "/controls",
+        "/runs/{run_id}",
+    ),
+)
 async def test_the_pages_that_were_mended_do_not_slide_sideways_at_any_phones_width(
-    browser: Browser, served: tuple[str, str]
+    browser: Browser, served: tuple[str, str], route_template: str
 ) -> None:
     address, run_id = served
-    # Three pages at once, each with its own wait, as on the runner's three cores (one by one they took 68 s there).
-    gate: asyncio.Semaphore = asyncio.Semaphore(3)
-
-    async def one(width: int, route: str) -> list[str]:
-        async with gate:
-            page: Page = await _phone(browser, address, route)
-            try:
-                await page.set_viewport_size({"width": width, "height": _PHONE["height"]})
-                await page.wait_for_timeout(300)
-                over: float = await page.evaluate(_OVERFLOW)
-                return [f"{route} at {width}: {over} px past the screen's edge"] if over > 1 else []
-            finally:
-                await page.context.close()
-
-    # Every look ends, and closes its page, before a failure of one is raised: the browser is the next test's too.
-    looks: list[list[str] | BaseException] = await asyncio.gather(
-        *(
-            one(width, route)
-            for width in _WIDTHS
-            for route in (
-                "/settings/general",
-                "/settings/appearance",
-                "/settings/memory",
-                "/customize/plugins",
-                "/licences",
-                "/controls",
-                f"/runs/{run_id}",
-            )
-        ),
-        return_exceptions=True,
-    )
-    for look in looks:
-        if isinstance(look, BaseException):
-            raise look
-    slid: list[str] = [line for look in looks if not isinstance(look, BaseException) for line in look]
-    assert slid == [], "\n".join(slid)
+    route: str = route_template.format(run_id=run_id)
+    faults: list[str] = []
+    # WebKit crashed while closing one of several concurrent mobile contexts. Keep contexts serial and
+    # isolate each route in a browser of its own so a native crash cannot invalidate another route's checks.
+    for width in _WIDTHS:
+        page: Page = await _phone(browser, address, route)
+        try:
+            await page.set_viewport_size({"width": width, "height": _PHONE["height"]})
+            await page.wait_for_timeout(300)
+            over: float = await page.evaluate(_OVERFLOW)
+            if over > 1:
+                faults.append(f"{route} at {width}: {over} px past the screen's edge")
+        finally:
+            await page.context.close()
+    assert faults == [], "\n".join(faults)
 
 
 async def test_a_ready_team_the_owner_has_keeps_the_room_for_its_words(
