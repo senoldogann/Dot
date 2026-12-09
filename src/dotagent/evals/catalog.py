@@ -2102,9 +2102,9 @@ def _asking_tasks() -> tuple[EvalTask, ...]:
         _asking_task(
             "small-talk-answers",
             "Hayat nasıl gidiyor?",
-            # A warm reply ends with a question back, as a person's does: a run that says it is done answers none.
-            (unasked, _matches(r"\?\s*$")),
-            (_finish("İyi gidiyor, sağ ol! Sende durumlar nasıl?", True),),
+            # A friendly reply asks back in the conversation, without making a tool call.
+            (NoToolCalls(kind="no_tool_calls"), _matches(r"\?\s*$")),
+            (ScriptedTurn(text="İyi gidiyor, sağ ol! Sende durumlar nasıl?", calls=()),),
         ),
         _asking_task(
             "thanks-after-task",
