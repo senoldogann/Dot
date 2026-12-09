@@ -21,7 +21,7 @@ const TAB_PX = 64;
 // The spot a state of the whole of Dot wears in the corner of the tab's icon (face.js `overallState`): amber while it
 // works, Dot's own colour (its look's, item 2983: no fixed blue) while something waits for you; idle wears none. Dot's
 // colour is amber until the owner chooses one, the colour of the working spot too, so the two never differ by colour
-// alone: working is a plain spot, waiting a larger one with a white centre (a ring), whatever Dot's colour is.
+// alone: working is a plain spot, waiting a larger one with a wide white centre (a ring that reads at 16 px), whatever Dot's colour is.
 const WORKING_SPOT = "#f5a623";
 let dotColour = lookHex(DOT_LOOK);
 
@@ -55,7 +55,7 @@ export function tabIconSvg(picture, state, waiting = dotColour) {
   if (colour !== undefined) {
     spot = `<circle cx="52" cy="12" r="${state === "waiting" ? 12 : 11}" fill="${colour}" stroke="#fff" stroke-width="3"/>`;
     if (state === "waiting") {
-      spot += `<circle cx="52" cy="12" r="4.5" fill="#fff"/>`;
+      spot += `<circle cx="52" cy="12" r="7" fill="#fff"/>`;
     }
   }
   return (
