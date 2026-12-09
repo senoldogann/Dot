@@ -21,8 +21,9 @@ public struct SystemClock: EngineClock {
 
 /// The supervisor's numbers (R-f §4 #3).
 public enum StreamRules {
-    /// The new streams write a keepalive every 5 s: one silent for 12 s is broken.
+    /// Older daemons write a keepalive every 5 s: one silent for 12 s is broken.
     public static let silenceLimit: Double = 12
+    static let quietSilenceLimit: Double = 45
     /// The backoff starts again only after a connection stayed up this long.
     public static let stableAfter: Double = 30
     public static let firstWait: Double = 0.5

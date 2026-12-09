@@ -26,6 +26,7 @@ import re
 import sqlite3
 import time
 from collections.abc import AsyncIterator, Mapping, Sequence
+from contextlib import asynccontextmanager, nullcontext
 from typing import Literal
 
 from pydantic import Field, JsonValue
@@ -38,10 +39,11 @@ from dotagent.core.errors import DotError, InvalidValueError, NotFoundError
 from dotagent.core.logs import get_logger
 from dotagent.core.text import truncate_middle
 from dotagent.core.types import FrozenModel, JsonObject
-from dotagent.events import SYSTEM_RUN_ID, EventBus, joins_family
+from dotagent.events import SYSTEM_RUN_ID, EventBus, Subscription, joins_family
 from dotagent.llm.router import ModelRef, parse_model_ref
 from dotagent.llm.types import Effort
 from dotagent.notify.live_now import LiveNow, live_now
+from dotagent.phone.asks import PhoneLink
 from dotagent.server.context import ServerContext
 from dotagent.server.routes_data import thread_automations
 from dotagent.server.routes_queue import queue_view
@@ -92,6 +94,9 @@ SYNCHRONIZED_EVENT: str = "synchronized"
 WATCH_S: float = 0.5
 # The keepalive of the new streams: a client takes one silent for 12 s as broken (two missed and some room).
 HEARTBEAT_S: float = 5.0
+QUIET_HEARTBEAT_S: int = 30
+STREAM_HEARTBEAT_HEADER: str = "X-Dot-Heartbeat"
+PHONE_ASK_READY_EVENT: str = "phone_ask_ready"
 # The words being written (``delta``, id 0) of the chat's stream go out at most this often, the tokens that came
 # meanwhile joined into one frame (item 1926): a phone's radio and CPU wake about twelve times a second while a model
 # writes, not once a token, and the frames' own bytes are paid once for several tokens.
@@ -612,7 +617,9 @@ async def _members(ctx: ServerContext, thread_id: str, cursors: Mapping[str, int
     return family
 
 
-async def follow_thread(ctx: ServerContext, thread_id: str, cursors: Mapping[str, int]) -> AsyncIterator[bytes]:
+async def follow_thread(
+    ctx: ServerContext, thread_id: str, cursors: Mapping[str, int], *, heartbeat_s: float = HEARTBEAT_S
+) -> AsyncIterator[bytes]:
     """The chat's stream (module docstring): each run of ``cursors`` from its own cursor (its newest event id the
     client holds), the runs at work from their start, then live events, those of a run of a ``dotx`` command as the
     daemon relays them. A run that starts in the chat, or that a followed run starts, joins it. The stored events are
@@ -680,7 +687,7 @@ async def follow_thread(ctx: ServerContext, thread_id: str, cursors: Mapping[str
             if held is not None:
                 due: float = DELTA_BATCH_S - (now - held_since)
             else:
-                due = (FLUSH_S if owed else HEARTBEAT_S) - (now - written)
+                due = (FLUSH_S if owed else heartbeat_s) - (now - written)
             incoming: EventRecord | None = await next_event(feed.queue, ctx.stopping, max(0.0, due))
             if incoming is None:
                 if ctx.stopping.is_set():
@@ -764,14 +771,32 @@ def merged_delta(held: EventRecord, incoming: EventRecord) -> EventRecord | None
     return held.model_copy(update={"data": {**held.data, "text": before + after}, "ts": incoming.ts})
 
 
-async def follow_threads(bus: EventBus, stopping: asyncio.Event) -> AsyncIterator[bytes]:
-    """The list's stream: the lifecycle kinds of ``/api/stream`` and ``thread_changed`` of every chat, with a keepalive
-    every :data:`HEARTBEAT_S`; ``resync`` when events were lost (read the list again). Ends when the daemon stops."""
-    async with bus.subscribe_kinds(frozenset({*LIFECYCLE_KINDS, THREAD_CHANGED_EVENT})) as feed:
+@asynccontextmanager
+async def _phone_notices(phone: tuple[PhoneLink, str] | None, feed: Subscription) -> AsyncIterator[None]:
+    def notice() -> None:
+        # Empty and not published on the bus: only the phone assigned the ask hears this notice.
+        feed.offer(EventRecord(id=0, run_id=SYSTEM_RUN_ID, ts=time.time(), kind=PHONE_ASK_READY_EVENT, data={}))
+
+    with nullcontext() if phone is None else phone[0].listen(phone[1], notice):
+        yield
+
+
+async def follow_threads(
+    bus: EventBus,
+    stopping: asyncio.Event,
+    *,
+    heartbeat_s: float = HEARTBEAT_S,
+    phone: tuple[PhoneLink, str] | None = None,
+) -> AsyncIterator[bytes]:
+    """Lifecycle and chat revisions; a negotiated phone also hears its own empty ask notices."""
+    async with (
+        bus.subscribe_kinds(frozenset({*LIFECYCLE_KINDS, THREAD_CHANGED_EVENT})) as feed,
+        _phone_notices(phone, feed),
+    ):
         dropped: int = 0
         owed: bool = False
         while True:
-            event: EventRecord | None = await next_event(feed.queue, stopping, FLUSH_S if owed else HEARTBEAT_S)
+            event: EventRecord | None = await next_event(feed.queue, stopping, FLUSH_S if owed else heartbeat_s)
             if feed.dropped != dropped:
                 dropped = feed.dropped
                 yield RESYNC
