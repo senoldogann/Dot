@@ -9,6 +9,7 @@ in the browser is on the page element before the first paint (item 81: boot.js i
 import asyncio
 import time
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -178,7 +179,7 @@ async def runtime(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Run
         patch.undo()
 
 
-@pytest_asyncio.fixture(loop_scope="module")
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def manager(runtime: Runtime) -> AsyncIterator[RunManager]:
     built: RunManager = RunManager(runtime)
     try:
@@ -187,7 +188,7 @@ async def manager(runtime: Runtime) -> AsyncIterator[RunManager]:
         await built.shutdown()
 
 
-@pytest_asyncio.fixture(loop_scope="module")
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
 async def client(runtime: Runtime, manager: RunManager) -> AsyncIterator[httpx.AsyncClient]:
     stopping: asyncio.Event = asyncio.Event()
     listener = bind_listener("127.0.0.1", 0)
@@ -301,13 +302,23 @@ async def _shoot(context: BrowserContext, base: str, pages: tuple[tuple[str, str
     await page.close()
 
 
-async def test_every_page_in_both_schemes_at_both_widths(
-    runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+@dataclass(frozen=True)
+class Scene:
+    """What the tour photographs: the pages, by their hash, once the run, the note, the skill and the agent exist."""
+
+    base: str
+    pages: tuple[tuple[str, str], ...]
+
+
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def scene(
+    runtime: Runtime, manager: RunManager, client: httpx.AsyncClient, tmp_path_factory: pytest.TempPathFactory
+) -> AsyncIterator[Scene]:
+    """The scripted run, a note it used, a skill Dot learned and an agent, made once for the four looks of the tour (a
+    look is one colour scheme at one width: item 3040 split the tour's one test of 134 s into these four)."""
     host: str = client.base_url.host
     port: int | None = client.base_url.port
     assert port is not None
-    base: str = f"http://{host}:{port}"
     MODEL.script = ScriptedProvider(
         _PROVIDER,
         [
@@ -372,39 +383,62 @@ async def test_every_page_in_both_schemes_at_both_widths(
         },
     )
     assert made.status_code == 201, made.text
-    pages: tuple[tuple[str, str], ...] = (
-        *_PAGES,
-        ("agent", f"#/agents/{made.json()['id']}"),
-        ("run", f"#/runs/{run.id}"),
-    )
+    # The daemon reads what other agents set up from the home folder: an empty one of the tour's own, so the tour shows
+    # none of the Mac's (item 219).
+    patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
+    patch.setenv("HOME", str(tmp_path_factory.mktemp("tour-home")))
+    try:
+        yield Scene(
+            base=f"http://{host}:{port}",
+            pages=(*_PAGES, ("agent", f"#/agents/{made.json()['id']}"), ("run", f"#/runs/{run.id}")),
+        )
+    finally:
+        patch.undo()
+
+
+_LOOKS: tuple[tuple[Literal["light", "dark"], str, int, int], ...] = tuple(
+    (scheme, size, width, height) for scheme in _SCHEMES for size, width, height in _SIZES
+)
+
+
+@pytest.mark.parametrize(
+    ("scheme", "size", "width", "height"), _LOOKS, ids=[f"{scheme}-{size}" for scheme, size, _, _ in _LOOKS]
+)
+async def test_every_page_in_both_schemes_at_both_widths(
+    runtime: Runtime,
+    client: httpx.AsyncClient,
+    scene: Scene,
+    tmp_path: Path,
+    scheme: Literal["light", "dark"],
+    size: str,
+    width: int,
+    height: int,
+) -> None:
+    host: str = client.base_url.host
+    port: int | None = client.base_url.port
+    assert port is not None
     out: Path = tmp_path / "tour"
     await asyncio.to_thread(out.mkdir)
     async with async_playwright() as playwright:
         browser: Browser = await playwright.chromium.launch(channel=runtime.config.browser.channel, headless=True)
-        # The daemon reads what other agents set up from the home folder: an empty one of the test's own, so the
-        # tour shows none of the Mac's (item 219).
-        await asyncio.to_thread((tmp_path / "home").mkdir)
-        monkeypatch.setenv("HOME", str(tmp_path / "home"))
         try:
-            for scheme in _SCHEMES:
-                for size, width, height in _SIZES:
-                    context: BrowserContext = await browser.new_context(
-                        viewport={"width": width, "height": height}, color_scheme=scheme, device_scale_factor=1
-                    )
-                    first: Page = await context.new_page()
-                    await first.goto(ui_url(host, port, TOKEN))
-                    await _opened(first)
-                    await first.wait_for_timeout(_SETTLE_MS)
-                    await first.screenshot(path=str(out / f"{scheme}-{size}-first.png"))
-                    await first.close()
-                    await _shoot(context, base, pages, out, f"{scheme}-{size}")
-                    await context.close()
+            context: BrowserContext = await browser.new_context(
+                viewport={"width": width, "height": height}, color_scheme=scheme, device_scale_factor=1
+            )
+            first: Page = await context.new_page()
+            await first.goto(ui_url(host, port, TOKEN))
+            await _opened(first)
+            await first.wait_for_timeout(_SETTLE_MS)
+            await first.screenshot(path=str(out / f"{scheme}-{size}-first.png"))
+            await first.close()
+            await _shoot(context, scene.base, scene.pages, out, f"{scheme}-{size}")
+            await context.close()
         finally:
             await browser.close()
     shots: list[Path] = await asyncio.to_thread(lambda: sorted(out.glob("*.png")))
-    # Five more shots a scheme and a size (the first page, the desktop shell twice, the run's top and its panel), and
-    # the run at the wide panel on a wide window (item 109), where the panel sits beside the conversation.
-    assert len(shots) == len(_SCHEMES) * len(_SIZES) * (len(pages) + 5) + len(_SCHEMES)
+    # Five more shots than the pages (the first page, the desktop shell twice, the run's top and its panel), and, on a
+    # wide window, the run at the wide panel (item 109), where the panel sits beside the conversation.
+    assert len(shots) == len(scene.pages) + 5 + (1 if width > 720 else 0)
     print(f"\ntour: {out}")
 
 

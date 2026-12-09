@@ -39,7 +39,7 @@ def test_a_module_of_hosted_tests_asks_for_no_key_as_it_is_read(name: str, monke
 @pytest.mark.parametrize(
     "test",
     [
-        "test_every_task_of_the_catalog_is_sound",
+        "test_every_task_can_be_passed_and_cannot_be_passed_by_doing_nothing",
         "test_the_site_tasks_are_served_for_the_attempt_and_count_the_numbers_of_a_long_run",
     ],
 )

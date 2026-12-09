@@ -12,11 +12,13 @@ import asyncio
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
 import httpx
 import pytest
+import pytest_asyncio
 from playwright.async_api import Browser, Page, async_playwright
 
 from dotagent.agent.manager import RunManager
@@ -32,7 +34,7 @@ from dotagent.server.daemon import DotServer, bind_listener, serving_config
 from dotagent.server.links import ui_url
 from dotagent.store.models import VaultRecord
 
-pytestmark = [pytest.mark.browser, pytest.mark.asyncio]
+pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
 TOKEN: str = "phone-pages-test-token"
 _PROVIDER: str = parse_model_ref(SCRIPTED_MODEL).provider
@@ -86,16 +88,6 @@ _MEASURE: str = """() => {
   }
   return { vw, sideways: document.documentElement.scrollWidth - vw, found };
 }"""
-
-
-@pytest.fixture
-def own_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    home: Path = tmp_path / "home"
-    monkeypatch.setenv("DOT_HOME", str(home))
-    monkeypatch.setenv("DOT_CHROME_DIR", str(tmp_path / "chrome"))
-    monkeypatch.setenv("DOT_LOG_DIR", str(tmp_path / "logs"))
-    ensure_layout()
-    return home
 
 
 @asynccontextmanager
@@ -239,6 +231,32 @@ async def _fill(runtime: Runtime, port: int) -> str:
         return str(team.json()["id"])
 
 
+@dataclass(frozen=True)
+class Daemon:
+    """The daemon the looks are taken of: its runtime, its port and the id of the team it was filled with."""
+
+    runtime: Runtime
+    port: int
+    team_id: str
+
+
+@pytest_asyncio.fixture(scope="module", loop_scope="module")
+async def daemon(tmp_path_factory: pytest.TempPathFactory) -> AsyncIterator[Daemon]:
+    """One daemon, filled once, for every look of the module (item 3040: the one test that took 101 s on the owner's
+    Mac is a case for each width now, and the cases share what they look at)."""
+    root: Path = tmp_path_factory.mktemp("phone-pages")
+    patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
+    patch.setenv("DOT_HOME", str(root / "home"))
+    patch.setenv("DOT_CHROME_DIR", str(root / "chrome"))
+    patch.setenv("DOT_LOG_DIR", str(root / "logs"))
+    ensure_layout()
+    try:
+        async with _served(root / "home") as (runtime, port):
+            yield Daemon(runtime=runtime, port=port, team_id=await _fill(runtime, port))
+    finally:
+        patch.undo()
+
+
 async def _page(browser: Browser, port: int, width: int, scheme: Literal["light", "dark"], route: str) -> Page:
     page: Page = await (
         await browser.new_context(
@@ -298,27 +316,22 @@ async def _look(
         await page.context.close()
 
 
+@pytest.mark.parametrize("width", _WIDTHS)
 async def test_the_pages_fit_a_phone_and_their_heads_and_rows_keep_their_words(
-    own_home: Path, tmp_path: Path, mac_at_rest: None
+    width: int, daemon: Daemon, tmp_path: Path, mac_at_rest: None
 ) -> None:
-    async with _served(own_home) as (runtime, port), async_playwright() as playwright:
-        team_id: str = await _fill(runtime, port)
+    async with async_playwright() as playwright:
         browser: Browser = await playwright.webkit.launch()
         try:
             gate: asyncio.Semaphore = asyncio.Semaphore(_AT_ONCE)
 
-            async def one(width: int, scheme: Literal["light", "dark"], route: str) -> list[str]:
+            async def one(scheme: Literal["light", "dark"], route: str) -> list[str]:
                 async with gate:
-                    return await _look(browser, port, width, scheme, route, tmp_path)
+                    return await _look(browser, daemon.port, width, scheme, route, tmp_path)
 
             # Every look ends, and closes its page, before a failure of one is raised.
             looks: list[list[str] | BaseException] = await asyncio.gather(
-                *(
-                    one(width, scheme, route)
-                    for width in _WIDTHS
-                    for scheme in _SCHEMES
-                    for route in (*_ROUTES, f"/teams/{team_id}")
-                ),
+                *(one(scheme, route) for scheme in _SCHEMES for route in (*_ROUTES, f"/teams/{daemon.team_id}")),
                 return_exceptions=True,
             )
             for look in looks:
@@ -350,18 +363,17 @@ _POPULAR_TILES: str = """() => {
 
 
 async def test_the_popular_cards_are_rows_on_a_phone_and_keep_their_words_in_their_column(
-    own_home: Path, mac_at_rest: None
+    daemon: Daemon, mac_at_rest: None
 ) -> None:
     """Item 604: on the owner's iPhone the Popular cards of Settings › Connect apps stood up as on a desk, a 48 px mark
     over words that a row's rules had put in a second column, beside an empty one, so a short line started halfway
     across the card. They are rows as the other sections' are (on a desk too since item 1339), the words beside a mark
     of 40 px or less."""
-    async with _served(own_home) as (runtime, port), async_playwright() as playwright:
-        await _fill(runtime, port)
+    async with async_playwright() as playwright:
         browser: Browser = await playwright.webkit.launch()
         try:
             for width in (390, 1280):
-                page: Page = await _page(browser, port, width, "dark", "/customize/connectors")
+                page: Page = await _page(browser, daemon.port, width, "dark", "/customize/connectors")
                 # The cards come with the catalogue, whose four lists include the MCP servers' state: a server slow to
                 # start (web-research with camoufox, on a runner whose new programs macOS checks at their first start,
                 # item 637) took it past the page's fixed wait, and the count was taken of none.

@@ -130,7 +130,8 @@ def test_the_gate_can_be_called_and_runs_as_before_on_changes_and_on_main() -> N
     assert "workflow_call" in triggers and "pull_request" in triggers and "push" in triggers
     browser = _workflow("browser.yml")[True]
     assert isinstance(browser, dict)
-    assert set(browser) == {"workflow_dispatch", "schedule"}
+    # No schedule (item 3040): the browser suite runs at night on the owner's Mac, and by hand here.
+    assert set(browser) == {"workflow_dispatch"}
 
 
 def test_ci_waits_for_the_desktop_checks_and_zizmor_of_a_pull_request() -> None:
