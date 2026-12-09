@@ -85,9 +85,8 @@ export const SETTINGS_GROUPS = [
 // The pages Access holds (item 2649, the owner's ask of 2026-12-05: one place per job): Access's rows open them
 // (views/access.js), so the groups above have no row of their own for them. The settings' search still finds each, as a
 // row under Access that shows only while it matches, and a page of them is Access's in the nav and the breadcrumb.
-// Connectors stays a row of its own: Access's Mail row leads there, but it holds every app and service, not mail alone.
+// Connect apps holds mail, app permissions and plugin management.
 export const ACCESS_ROWS = [
-  { tab: "plugins", line: t("settingstabs.pluginsDotCanInstall") },
   { tab: "memory", line: t("settingstabs.whatDotRemembers") },
   { tab: "rules", line: t("settingstabs.whatDotDoesWithoutAsking") },
   { tab: "vault", line: t("settingstabs.loginsCardsAndContactsDot") },
@@ -97,7 +96,7 @@ export const ACCESS_ROWS = [
 
 /** The page whose row stands for the page `id` (item 2649): Access for a page Access holds, else the page itself. */
 export function listedAs(id) {
-  return ACCESS_ROWS.some((row) => row.tab === id) ? "access" : id;
+  return id === "plugins" ? "connectors" : ACCESS_ROWS.some((row) => row.tab === id) ? "access" : id;
 }
 
 /** The page `id` (a tab of the settings), or undefined. */

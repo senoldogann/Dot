@@ -156,7 +156,8 @@ function breadcrumb(tab) {
   let detail = "";
   const sep = () => el("span", { class: "crumb-sep crumb-far", "aria-hidden": "true" }, "/");
   const here = (text) => el("h1", { class: "crumb crumb-here" }, text);
-  const above = listedAs(tab.id) === tab.id ? [] : [el("a", { class: "crumb crumb-far", href: settingsHref("access") }, tabOf("access").label), sep()];
+  const parent = tabOf(listedAs(tab.id));
+  const above = parent === undefined || parent.id === tab.id ? [] : [el("a", { class: "crumb crumb-far", href: settingsHref(parent.id) }, parent.label), sep()];
   function paint() {
     element.replaceChildren(
       el("a", { class: "crumb crumb-far", href: "#/settings" }, t("views.settings.settings")),
