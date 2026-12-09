@@ -60,8 +60,7 @@ _KINDS: dict[HelpKind, str] = {
     "found_skill": "Skill found elsewhere",
     "found_server": "MCP server found elsewhere",
 }
-_ASK_SKILL: str = "ask the owner to add it in Settings › From other AI apps on iPhone"
-_ASK_SERVER: str = "ask the owner to add it to Dot’s configuration on the Mac"
+_ASK: str = "ask the owner to add it to Dot on the iPhone, in Settings › From other AI apps"
 _NOTHING: str = (
     "Nothing found for it. Try other words (the thing the work acts on: an event, a message, an issue), or go on with "
     "the command-line programs of this Mac (their --help and man pages), then the web."
@@ -106,7 +105,7 @@ def _found_skill_help(skill: FoundSkill) -> HelpItem:
         kind="found_skill",
         name=skill.name,
         summary=f"{_clip(skill.description, _SUMMARY_CHARS).rstrip('. ')} (set up in {skill.agent})",
-        use=f'{_ASK_SKILL}; once it is added, call {SKILL_TOOL} with name "{skill.name}"',
+        use=f'{_ASK}; once it is added, call {SKILL_TOOL} with name "{skill.name}"',
         text=ranked_text(skill.name, skill.description),
     )
 
@@ -117,7 +116,7 @@ def _found_server_help(server: FoundServer) -> HelpItem:
         kind="found_server",
         name=server.name,
         summary=f"set up in {server.agent}, it {reach}",
-        use=f"{_ASK_SERVER}; Dot starts it, with its tools, the next time Dot starts",
+        use=f"{_ASK}; Dot starts it, with its tools, the next time Dot starts",
         text=ranked_text(server.name, server.reaches),
     )
 
