@@ -46,7 +46,11 @@ class KeptPage:
 
     body: bytes
     modified: float
-    etag: str
+    digest: str
+
+    @property
+    def etag(self) -> str:
+        return self.digest[:_BUILD_DIGITS]
 
 
 @dataclass(frozen=True)
@@ -58,14 +62,13 @@ class KeptPages:
 
 
 def pages_build(files: Mapping[str, KeptPage]) -> str:
-    """What the pages are: a digest of every file's place and bytes, which changes with any of them. The daemon tells it
-    with its status, so that a page loaded from other pages (before the daemon started again) says so."""
+    """What the pages are: a digest of each file's place and full content hash, which changes with either.
+    The daemon tells it with its status, so that a page loaded before the daemon started again says so."""
     digest = hashlib.sha256()
     for place in sorted(files):
         digest.update(place.encode())
         digest.update(b"\0")
-        digest.update(files[place].body)
-        digest.update(b"\0")
+        digest.update(files[place].digest.encode("ascii"))
     return digest.hexdigest()[:_BUILD_DIGITS]
 
 
@@ -77,7 +80,7 @@ def keep_pages(directory: Path) -> KeptPages:
         if path.is_file() and not any(part.startswith(".") for part in place.parts):
             body: bytes = path.read_bytes()
             files[place.as_posix()] = KeptPage(
-                body=body, modified=path.stat().st_mtime, etag=hashlib.sha256(body).hexdigest()[:_BUILD_DIGITS]
+                body=body, modified=path.stat().st_mtime, digest=hashlib.sha256(body).hexdigest()
             )
     return KeptPages(files=files, build=pages_build(files))
 
@@ -88,7 +91,7 @@ def _stamped(page: KeptPage, build: str, stamped_at: float) -> KeptPage:
     if _BUILD_MARK not in page.body:
         return page
     body: bytes = page.body.replace(_BUILD_MARK, f'<meta name="dot-pages" content="{build}">'.encode())
-    return KeptPage(body=body, modified=stamped_at, etag=hashlib.sha256(body).hexdigest()[:_BUILD_DIGITS])
+    return KeptPage(body=body, modified=stamped_at, digest=hashlib.sha256(body).hexdigest())
 
 
 def _route_path(scope: Scope) -> str:

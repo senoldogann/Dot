@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import TypedDict
 
 from dotagent.core.errors import ServiceError
+from dotagent.core.heap import SPACE_EFFICIENT_ENV
 from dotagent.core.logs import get_logger
 from dotagent.core.runenv import RESTART_ASKER_MARKER
 from dotagent.core.types import FrozenModel
@@ -247,7 +248,7 @@ def build_launch_agent(launcher: str, python: str, home: Path, logs: Path, envir
         working_directory=str(home),
         stdout_path=str(logs / "daemon.out.log"),
         stderr_path=str(logs / "daemon.err.log"),
-        environment=environment,
+        environment={**environment, SPACE_EFFICIENT_ENV: "1"},
     )
 
 
