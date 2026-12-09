@@ -284,6 +284,13 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
     func entry(_ id: String, _ title: String, _ path: String, _ english: String, _ local: String, _ page: SettingsPage) -> (SettingsEntry, SettingsPage) {
         (SettingsEntry(id: id, title: title, path: path, synonyms: [english, local]), page)
     }
+    // Plugin searches belong to the catalogue too; Access still shows plugin status.
+    let connectWords: String = [
+        String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"),
+        String(localized: "plugins installed versions revert", comment: "Settings search synonyms of Plugins (space separated)"),
+        String(localized: "Install", comment: "Plugin proposal: installs it"),
+        String(localized: "Manage plugins", comment: "Connect apps: opens plugin management"),
+    ].joined(separator: " ")
     var all: [(SettingsEntry, SettingsPage)] = [
         entry(
             "mac", String(localized: "Dot's computer", comment: "Settings row: the paired Mac Dot works on"), access, "this mac connection tailscale address key pair diagnose network status proof",
@@ -358,19 +365,16 @@ func settingsIndex() -> [(SettingsEntry, SettingsPage)] {
             "licences", String(localized: "Open source licences", comment: "Settings: the licences of what Dot uses (item 2214)"), system,
             "licences licenses open source packages about", String(localized: "licences open source packages", comment: "Settings search synonyms of Open source licences (space separated)"), .licences),
         entry(
-            "plugins", String(localized: "Plugins", comment: "Access row: the plugins Dot reads"), access, "plugins installed versions revert remove trash extensions",
-            String(localized: "plugins installed versions revert", comment: "Settings search synonyms of Plugins (space separated)"), .connectApps),
-        entry(
             "browser", String(localized: "Browser", comment: "Access row: the Chrome Dot works in"), access, "browser chrome profile sign in headless window pages site data",
             String(localized: "browser chrome profile sign in", comment: "Settings search synonyms of Browser (space separated)"), .browser),
         entry(
-            "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins",
-            String(localized: "connectors apps services accounts", comment: "Settings search synonyms of Connect apps (space separated)"), .connectApps),
+            "connect-apps", String(localized: "Connect apps", comment: "Title of the Connect apps sheet"), "", "connectors connect apps services mcp accounts google github slack notion plugins extensions gallery install versions revert remove trash",
+            connectWords, .connectApps),
         // Access is an overview of the other pages (item 2623): listed last, so a word such as "passwords" finds
         // the page that holds them first, and Access after it.
         entry(
             "access", String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)"), "",
-            "access permissions connect contacts calendar location mail passwords devices browser plugins",
+            "access permissions connect contacts calendar location mail passwords devices browser",
             String(localized: "permissions connect contacts calendar location", comment: "Settings search synonyms of Access (space separated)"), .access),
     ]
     all.append(keysIndexEntry())
