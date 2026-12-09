@@ -10,6 +10,7 @@ from dotagent.channels.service import Channels
 from dotagent.core.errors import ConfigError
 from dotagent.loop_watch import LoopWatch
 from dotagent.notify.health import NotifyHealth
+from dotagent.notify.private_preview import PreviewKeys
 from dotagent.runtime import Runtime
 from dotagent.scheduler.runner import Scheduler
 from dotagent.server.phones import PairedPhones
@@ -52,3 +53,4 @@ class ServerContext:
     loop_watch: LoopWatch = field(default_factory=LoopWatch)
     # What makes a Talk session's conversations (item 2652): ``None`` for Cadence's Gemini Live; a test gives its own.
     talk: FactoryMaker | None = None
+    preview_keys: PreviewKeys = field(default_factory=PreviewKeys)
