@@ -629,12 +629,21 @@ async def _retry_unchanged(
             )
         except DotError:
             continue
+        if run.stopped_presses:
+            # The page's copy of the payment words reads this control as one that pays (item 2976): the run is told.
+            steps[index] = report.model_copy(
+                update={
+                    "detail": f"{report.detail}; a retry with a script was stopped: the control reads as one that pays"
+                }
+            )
+            continue
         if run.end != "value" or run.surprise is not None:
             continue
         retried = True
         steps[index] = report.model_copy(update={"detail": f"{report.detail}; retried with a script on {step.ref}"})
     if not retried:
-        return outcome
+        # A retry the guard stopped is still said in its step.
+        return outcome if steps == list(outcome.steps) else outcome.model_copy(update={"steps": tuple(steps)})
     view: PageView = await ctx.browser.snapshot(ctx.thread_id, hides_secrets(ctx.approvals))
     return outcome.model_copy(update={"steps": tuple(steps), "view": view})
 
@@ -1301,7 +1310,8 @@ def _eval_tool() -> RegisteredTool:
         )
         rendered: str = render_script_run(script_run, waited_s, _nonce(), _body_budget(ctx))
         # The value is the page's: the run reads it as untrusted, whatever it says.
-        return mark_untrusted(fail(rendered) if script_run.end in ("error", "timeout") else ok(rendered))
+        failed: bool = script_run.end in ("error", "timeout") or script_run.stopped_presses > 0
+        return mark_untrusted(fail(rendered) if failed else ok(rendered))
 
     return make_tool(
         name="browser_eval",
@@ -1310,7 +1320,8 @@ def _eval_tool() -> RegisteredTool:
             "data behind the page, or do many like actions in one call. With refs, the script gets those elements: "
             "reach a control a click of browser_act did not move (el.click(), or the events it listens for), or give "
             "a CSS selector and let the script click the first element it matches in the same call. A thrown error "
-            "fails the call. It is refused on a page that holds a password, code "
+            "fails the call, as does a press on a control that pays, which is stopped: press that with browser_act, "
+            "so the owner approves the payment. It is refused on a page that holds a password, code "
             "or card field, and in every tab of the chat while a tab a login was filled into is open; cookie values "
             "come back as [hidden]."
         ),

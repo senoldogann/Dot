@@ -2208,6 +2208,35 @@ async def run_script(page: Page, script: str, timeout_s: float, refs: Sequence[s
     return "value", json.dumps(value, ensure_ascii=False, default=str)
 
 
+async def put_in_every_frame(pages: Sequence[Page], script: str, timeout_s: float) -> None:
+    """Evaluate ``script``, one that puts something into its document once (item 2976's guard), in every frame of
+    ``pages``, all at once, within ``timeout_s``. A frame that is gone, or whose document was replaced meanwhile, is
+    passed over: the next document gets it as an init script of the context. Any other failure raises
+    :class:`BrowserError`, as a frame without it cannot be told apart from one with it."""
+    frames: list[tuple[Page, Frame]] = [
+        (page, frame) for page in pages if not page.is_closed() for frame in page.frames if not frame.is_detached()
+    ]
+
+    async def put(page: Page, frame: Frame) -> None:
+        try:
+            await frame.evaluate(script)
+        except PlaywrightError as error:
+            if page.is_closed() or frame.is_detached() or _CONTEXT_DESTROYED in str(error):
+                return
+            raise _failure(
+                "putting Dot's payment guard into the page failed", page, {"frame": frame.url}, error
+            ) from error
+
+    try:
+        async with asyncio.timeout(timeout_s):
+            await asyncio.gather(*(put(page, frame) for page, frame in frames))
+    except TimeoutError as error:
+        raise BrowserError(
+            "putting Dot's payment guard into the page took too long: wait for the page to settle and try again",
+            {"url": ", ".join(dict.fromkeys(page.url for page, _ in frames)), "timeout_s": timeout_s},
+        ) from error
+
+
 async def holds_secret_field(page: Page) -> bool:
     """Whether ``page`` holds, in any of its frames, a field that the page marks as taking a secret (item 533): a
     password, a one-time code, a card (:func:`secret_selector`). A page that does not say in time holds one, as a field

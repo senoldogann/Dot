@@ -531,7 +531,7 @@
     }
   },
   {
-    "description": "Run JavaScript in your tab's page, with its session, and get the value as JSON: read a whole list or the data behind the page, or do many like actions in one call. With refs, the script gets those elements: reach a control a click of browser_act did not move (el.click(), or the events it listens for), or give a CSS selector and let the script click the first element it matches in the same call. A thrown error fails the call. It is refused on a page that holds a password, code or card field, and in every tab of the chat while a tab a login was filled into is open; cookie values come back as [hidden].",
+    "description": "Run JavaScript in your tab's page, with its session, and get the value as JSON: read a whole list or the data behind the page, or do many like actions in one call. With refs, the script gets those elements: reach a control a click of browser_act did not move (el.click(), or the events it listens for), or give a CSS selector and let the script click the first element it matches in the same call. A thrown error fails the call, as does a press on a control that pays, which is stopped: press that with browser_act, so the owner approves the payment. It is refused on a page that holds a password, code or card field, and in every tab of the chat while a tab a login was filled into is open; cookie values come back as [hidden].",
     "name": "browser_eval",
     "parameters": {
       "additionalProperties": false,
