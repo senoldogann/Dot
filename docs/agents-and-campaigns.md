@@ -566,8 +566,9 @@ may be made), each asking the policy for what a delegation asks:
   you are told on the Mac and the phone as a brief is: its title, and the lead's words unless the order read outside
   content; only an order in review, not one at work); `cancel` (stops the run at work). The third try of an order,
   whoever made the first two, goes to you instead of a fourth when it is sent back, and so does a reassignment after six
-  tries in all. An escalated order is yours: the lead can only cancel it, and hands the work over as a new order once
-  you decide.
+  tries in all. An escalated order is yours: the lead can only cancel it. You answer it on the Agents page, on the
+  web or on the phone (item 3047): your answer sends it back to the lead's review with your words in its note, told
+  to the lead as a try's end is, and Drop cancels it.
 
 An order is `assigned` (recorded, its run starting), `working`, `in_review` (a try ended, or ran past its due time, or
 failed, and the lead has not judged it), `returned`, `accepted`, `escalated` or `cancelled`; the store refuses any other
@@ -596,7 +597,9 @@ its own page ends its order in review, for the lead to judge.
 
 **What the tick does.** Every scheduler tick, with no model, the orders `working` whose run failed, was cancelled or was
 lost with a daemon that stopped, the ones whose run never started and the ones past their due time (their run may still
-work) go to `in_review` with a note that says so, and the lead is told as above. Up to 24 orders are open at once and a
+work) go to `in_review` with a note that says so, and the lead is told as above. One that then waits in review for
+`[agent] work_order_review_timeout_hours` (24 by default; 0 waits however long) goes to you instead, escalated as
+above, so it does not wait for a lead that never judges it (item 3047). Up to 24 orders are open at once and a
 run hands out 10.
 
 **Words from outside.** A bot's answer is a report to check, not your word. A try that read content third parties can

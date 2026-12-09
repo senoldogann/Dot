@@ -446,6 +446,50 @@ async def test_an_escalated_order_is_the_owners_and_the_lead_can_only_cancel_it(
     assert (await desk.store.get_work_order(order.id)).status == "cancelled"
 
 
+async def test_the_owner_answers_an_escalated_order_and_it_goes_back_to_the_lead(desk: _Desk) -> None:
+    """Item 3047: the answer is in the order's note and told to the lead; an empty one is refused, and dropping
+    cancels instead."""
+    agent: AgentRecord = await _agent(desk.store)
+    order: WorkOrderRecord = await _assign(desk, agent)
+    await desk.runs.finish(order.run_ids[0], "done", "Some words.")
+    await _settle(desk, order)
+    await desk.desk.review(
+        desk.lead, "task", await desk.store.get_work_order(order.id), "escalate", "Needs your say.", "", None, False
+    )
+    with pytest.raises(ToolInputError):
+        await desk.desk.owner_answer(order.id, "  ", False)
+    answered: WorkOrderRecord = await desk.desk.owner_answer(order.id, "Go with the second one.", False)
+    assert answered.status == "in_review" and answered.note == "the owner answered: Go with the second one."
+    assert "who answered: Go with the second one." in desk.runs.told[-1][1]
+    with pytest.raises(ToolInputError):
+        await desk.desk.owner_answer(order.id, "Again.", False)
+    await desk.desk.review(
+        desk.lead, "task", await desk.store.get_work_order(order.id), "escalate", "Still yours.", "", None, False
+    )
+    dropped: WorkOrderRecord = await desk.desk.owner_answer(order.id, "", True)
+    assert dropped.status == "cancelled" and dropped.note == "the owner dropped it"
+
+
+async def test_an_order_in_review_past_its_timeout_goes_to_the_owner(desk: _Desk) -> None:
+    """Item 3047, on a fake clock: before the timeout it waits for the lead; at it, it is escalated and the owner
+    is told. A timeout of 0 waits however long."""
+    agent: AgentRecord = await _agent(desk.store)
+    order: WorkOrderRecord = await _assign(desk, agent)
+    await desk.runs.finish(order.run_ids[0], "done", "Some words.")
+    await _settle(desk, order)
+    waiting: WorkOrderRecord = await desk.store.get_work_order(order.id)
+    assert waiting.status == "in_review"
+    desk.owner_told()
+    await desk.desk.follow_up(waiting.updated_at + 10_000_000.0, 0.0)
+    assert (await desk.store.get_work_order(order.id)).status == "in_review"
+    await desk.desk.follow_up(waiting.updated_at + 3599.0, 3600.0)
+    assert (await desk.store.get_work_order(order.id)).status == "in_review"
+    await desk.desk.follow_up(waiting.updated_at + 3600.0, 3600.0)
+    escalated: WorkOrderRecord = await desk.store.get_work_order(order.id)
+    assert escalated.status == "escalated" and "waited in review past its time" in escalated.note
+    assert any("waits for you" in told or "past its time" in told for told in desk.owner_told())
+
+
 async def test_an_order_whose_words_came_of_outside_content_starts_every_attempt_tainted_and_taints_its_notes(
     desk: _Desk,
 ) -> None:
@@ -492,7 +536,7 @@ async def test_the_follow_up_note_of_a_tainted_order_taints_the_lead(desk: _Desk
     order: WorkOrderRecord = await desk.desk.assign(
         desk.lead, "task", agent, "Tainted", "Brief.", "Done.", 1.0, None, True
     )
-    await desk.desk.follow_up((order.due_at or 0.0) + 10)
+    await desk.desk.follow_up((order.due_at or 0.0) + 10, 0.0)
     assert [taints for _, _, taints in desk.runs.told] == [True]
     # The follow-up's note says why the order waits, for the pages too (item 2451).
     report: WorkReport | None = desk.runs.reports[0]
@@ -548,7 +592,7 @@ async def test_an_answer_with_no_evidence_is_not_accepted(desk: _Desk) -> None:
         desk.lead, "task", agent, "Late", "Brief.", "Done.", 1.0, None, False
     )
     desk.runs.live.add(late.run_ids[0])
-    await desk.desk.follow_up((late.due_at or 0.0) + 10)
+    await desk.desk.follow_up((late.due_at or 0.0) + 10, 0.0)
     with pytest.raises(ToolInputError, match="no Verification section"):
         await desk.desk.review(
             desk.lead, "task", await desk.store.get_work_order(late.id), "accept", "Enough.", "", None, False
@@ -584,11 +628,11 @@ async def test_the_follow_up_sends_to_review_what_lost_its_run_or_ran_past_its_t
         desk.lead, "task", agent, "Late", "Brief.", "Done.", 1.0, None, False
     )
     # One that ended and is followed: left to the task that follows it.
-    await desk.desk.follow_up(late.due_at - 10 if late.due_at is not None else 0.0)
+    await desk.desk.follow_up(late.due_at - 10 if late.due_at is not None else 0.0, 0.0)
     assert (await desk.store.get_work_order(lost.id)).status == "in_review"
     assert "its run failed" in (await desk.store.get_work_order(lost.id)).note
     assert (await desk.store.get_work_order(late.id)).status == "working"
-    await desk.desk.follow_up((late.due_at or 0.0) + 10)
+    await desk.desk.follow_up((late.due_at or 0.0) + 10, 0.0)
     reviewed: WorkOrderRecord = await desk.store.get_work_order(late.id)
     assert reviewed.status == "in_review" and "past its due time" in reviewed.note
     assert any("past its due time" in note for _, note, _ in desk.runs.told)
@@ -604,9 +648,9 @@ async def test_an_order_whose_run_never_started_is_sent_to_review_after_a_while(
     stuck: WorkOrderRecord = await desk.store.add_work_order(
         agent.id, "Stuck", "Brief.", "Done.", None, None, desk.lead.id, desk.dot_thread, False
     )
-    await desk.desk.follow_up(stuck.updated_at + 10)
+    await desk.desk.follow_up(stuck.updated_at + 10, 0.0)
     assert (await desk.store.get_work_order(stuck.id)).status == "assigned"
-    await desk.desk.follow_up(stuck.updated_at + 600)
+    await desk.desk.follow_up(stuck.updated_at + 600, 0.0)
     assert (await desk.store.get_work_order(stuck.id)).status == "in_review"
 
 
@@ -624,7 +668,7 @@ async def test_a_returned_order_whose_new_attempt_never_started_goes_back_to_rev
     later: WorkOrderRecord = await desk.store.add_work_order(
         agent.id, "After it", "Brief.", "Done.", None, None, desk.lead.id, desk.dot_thread, False
     )
-    await desk.desk.follow_up(max(returned.updated_at, later.updated_at) + 600)
+    await desk.desk.follow_up(max(returned.updated_at, later.updated_at) + 600, 0.0)
     assert (await desk.store.get_work_order(sent_back.id)).status == "in_review"
     assert (await desk.store.get_work_order(later.id)).status == "in_review"
 
@@ -791,7 +835,7 @@ async def test_a_stop_cancels_an_order_in_review_whose_attempt_still_works_and_l
         desk.lead, "task", agent, "Late", "Brief.", "Done.", 1.0, None, False
     )
     desk.runs.live.add(late.run_ids[0])
-    await desk.desk.follow_up((late.due_at or 0.0) + 10)
+    await desk.desk.follow_up((late.due_at or 0.0) + 10, 0.0)
     assert (await desk.store.get_work_order(late.id)).status == "in_review"
     waiting: WorkOrderRecord = await _assign(desk, agent, title="Waiting for the lead")
     await desk.runs.finish(waiting.run_ids[0], "done", "Done.")
@@ -812,7 +856,7 @@ async def test_an_order_past_its_time_accepted_or_escalated_lets_its_run_go(desk
         desk.lead, "task", agent, "Late", "Brief.", "Done.", 1.0, None, False
     )
     desk.runs.live.add(order.run_ids[0])
-    await desk.desk.follow_up((order.due_at or 0.0) + 10)
+    await desk.desk.follow_up((order.due_at or 0.0) + 10, 0.0)
     late: WorkOrderRecord = await desk.store.get_work_order(order.id)
     assert late.status == "in_review"
     await desk.desk.review(desk.lead, "task", late, verdict, "Enough.", "", None, False)
@@ -838,7 +882,7 @@ async def test_an_older_attempt_that_read_outside_content_still_marks_the_order(
     first_run: str = order.run_ids[0]
     desk.runs.live.add(first_run)
     desk.runs.ended_tainted_runs.add(first_run)
-    await desk.desk.follow_up((order.due_at or 0.0) + 10)
+    await desk.desk.follow_up((order.due_at or 0.0) + 10, 0.0)
     late: WorkOrderRecord = await desk.store.get_work_order(order.id)
     first_relay = desk.desk._relays[order.id]
     assert not late.tainted

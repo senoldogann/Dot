@@ -16,6 +16,11 @@ struct AgentsHome: View {
     @State private var chat: String?
     /// The bot a ready-made one was made as, whose page opens over the templates.
     @State private var madeBot: String?
+    /// Work orders that wait for the owner (item 3047), with the answer being written for each.
+    @State private var waiting: [WorkOrderView] = []
+    @State private var answers: [String: String] = [:]
+    /// Why the work orders could not be read or an answer could not be sent; the typed answer stays.
+    @State private var orderProblem: SettingsFailure?
 
     var body: some View {
         SettingsScroll(title: String(localized: "Agents", comment: "Title of the agents list")) {
@@ -55,6 +60,40 @@ struct AgentsHome: View {
                         }
                     }
                 }
+                if !waiting.isEmpty {
+                    GroupedSection(
+                        header: String(localized: "Waiting for you", comment: "Agents: work orders that wait for the owner"),
+                        footer: nil
+                    ) {
+                        if let orderProblem { FailureBanner(failure: orderProblem, macPlace: agentsMacPlace, retry: nil) }
+                        ForEach(waiting) { view in
+                            VStack(alignment: .leading, spacing: Space.xs) {
+                                Text(view.order.title).textRole(.body).foregroundStyle(Tone.text)
+                                if !view.order.note.isEmpty {
+                                    Text(view.order.note).textRole(.footnote).foregroundStyle(Tone.secondary)
+                                }
+                                TextField(
+                                    String(localized: "Your answer", comment: "Agents: the owner's answer to a work order"),
+                                    text: Binding(
+                                        get: { answers[view.id] ?? "" },
+                                        set: { answers[view.id] = $0 }
+                                    )
+                                )
+                                .textRole(.body)
+                                HStack(spacing: Space.s) {
+                                    Button(String(localized: "Answer", comment: "Agents: answer a work order")) {
+                                        Task { await answer(view, drop: false) }
+                                    }
+                                    Button(String(localized: "Drop", comment: "Agents: drop a work order"), role: .destructive) {
+                                        Task { await answer(view, drop: true) }
+                                    }
+                                }
+                            }
+                            .padding(.horizontal, Space.groupedGutter)
+                            .padding(.vertical, Space.s)
+                        }
+                    }
+                }
                 GroupedSection(header: nil, footer: nil) {
                     NavigationRow(
                         systemImage: "square.on.square", title: String(localized: "Ready-made bots", comment: "Agents: opens the bots to start from (item 2327)"),
@@ -79,6 +118,28 @@ struct AgentsHome: View {
         state = await model.read { api throws(DaemonRequestError) in try await api.agents() }
         if let agents = state.value { model.agents = agents }
         await model.loadTeams()
+        switch await model.read({ api throws(DaemonRequestError) in try await api.workOrders() }) {
+        case .loaded(let orders):
+            waiting = orders.filter { $0.order.status == "escalated" }
+            orderProblem = nil
+        case .failed(let reason): orderProblem = reason
+        case .loading: break
+        }
+    }
+
+    /// The owner's answer to an order that waits for them (item 3047), or dropping it; the list is read again after.
+    private func answer(_ view: WorkOrderView, drop: Bool) async {
+        let said: String = answers[view.id] ?? ""
+        let id: String = view.id
+        switch await model.write({ api throws(DaemonRequestError) in
+            try await api.answerWorkOrder(id, answer: WorkOrderAnswer(answer: said, drop: drop))
+        }) {
+        case .success:
+            answers[id] = nil
+            orderProblem = nil
+            await load()
+        case .failure(let box): orderProblem = box.failure
+        }
     }
 }
 

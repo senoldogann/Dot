@@ -64,6 +64,7 @@ from dotagent.server.views import (
     TemplateImport,
     TemplateMatchRequest,
     TemplateUse,
+    WorkOrderAnswer,
     WorkOrderView,
 )
 from dotagent.store.bot_names import name_key, name_refusal
@@ -242,6 +243,16 @@ async def team_messages(store: Store, runs: list[RunRecord]) -> list[TeamMessage
     return messages
 
 
+def _add_work_order_answer(router: APIRouter, ctx: ServerContext) -> None:
+    """``POST /api/work-orders/{id}/answer``, the owner's answer to an escalated work order (item 3047)."""
+
+    @router.post("/work-orders/{order_id}/answer")
+    async def answer_work_order(order_id: str, body: WorkOrderAnswer) -> WorkOrderRecord:
+        """The owner's answer to an escalated work order (item 3047): back to the lead's review with the owner's
+        words, or dropped; 422 when it does not wait for the owner, 404 when there is no such order."""
+        return await ctx.manager.desk.owner_answer(order_id, body.answer, body.drop)
+
+
 def agents_router(ctx: ServerContext) -> APIRouter:
     router: APIRouter = APIRouter(prefix="/api")
     store: Store = ctx.runtime.store
@@ -387,6 +398,8 @@ def agents_router(ctx: ServerContext) -> APIRouter:
             )
             for order in ranked
         ]
+
+    _add_work_order_answer(router, ctx)
 
     @router.get("/objectives")
     async def list_objectives() -> list[ObjectiveRecord]:

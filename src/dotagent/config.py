@@ -597,6 +597,8 @@ class AgentConfig(FrozenModel):
     undo_keep_days: int
     step_router: bool
     step_router_threshold: float = Field(ge=0, le=1)
+    # How long a work order may wait in review for its lead before it goes to the owner (item 3047); 0: it waits.
+    work_order_review_timeout_hours: float = Field(default=24.0, ge=0, allow_inf_nan=False)
 
 
 class PaceConfig(FrozenModel):

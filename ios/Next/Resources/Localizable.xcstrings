@@ -2616,7 +2616,7 @@
       }
     },
     "Advanced": {
-      "comment": "General section: developer mode (item 3020)\nSettings: advanced controls",
+      "comment": "Bot profile: technical settings\nGeneral section: developer mode (item 3020)\nSettings: advanced controls",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -2715,7 +2715,7 @@
       }
     },
     "All": {
-      "comment": "Component gallery (debug builds): a heading or sample text\nConnect apps: the chip of every section\nSearch chip: every kind of find",
+      "comment": "Chat list filter: shows the whole chat list\nComponent gallery (debug builds): a heading or sample text\nConnect apps: the chip of every section\nSearch chip: every kind of find",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -3014,6 +3014,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Animasyonlar"
+          }
+        }
+      }
+    },
+    "Answer": {
+      "comment": "Agents: answer a work order",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanıtla"
           }
         }
       }
@@ -4103,7 +4114,7 @@
       }
     },
     "Cancel": {
-      "comment": "Browser: cancels clearing or deleting a profile\nBrowser: close the profile form\nCancels the confirmation\nCloses an MCP starter form\nEdit sheet toolbar: discards the edits\nShare sheet: closes it without sending\nSkills: cancels restoring or deleting",
+      "comment": "Browser: cancels clearing or deleting a profile\nBrowser: close the profile form\nCancels the confirmation\nCloses an MCP starter form\nEdit sheet toolbar: discards the edits\nShare sheet: closes it without sending",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -4312,7 +4323,7 @@
       }
     },
     "Changed on your Mac.": {
-      "comment": "Agents: instructions are edited on the Mac",
+      "comment": "Agents: edit the agent on the Mac",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5071,7 +5082,7 @@
       }
     },
     "Connected": {
-      "comment": "Access state: iOS lets Dot Next reach it\nConnect apps: the pill of a connected service\nSettings: the Mac answers",
+      "comment": "Access state: iOS lets Dot Next reach it\nBot profile: the Mac is reachable and the bot is idle\nConnect apps: the pill of a connected service\nSettings: the Mac answers",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5094,7 +5105,7 @@
       }
     },
     "Connected apps": {
-      "comment": "Skills elsewhere: the MCP servers of other agents",
+      "comment": "Bot profile: apps it can reach\nSkills elsewhere: the MCP servers of other agents",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -5743,7 +5754,7 @@
       }
     },
     "Delete": {
-      "comment": "Browser: delete the profile\nConfirmation button that deletes a chat\nSchedule menu: delete\nSkills: removes a learned skill\nVault: removes an item",
+      "comment": "Browser: delete the profile\nConfirmation button that deletes a chat\nSchedule menu: delete\nVault: removes an item",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6036,7 +6047,7 @@
       }
     },
     "Details": {
-      "comment": "Problems: details of a problem\nWaiting line: opens the run inspector",
+      "comment": "Connect apps: shows the connection's address or command\nWaiting line: opens the run inspector",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -6300,7 +6311,7 @@
       }
     },
     "Disconnect": {
-      "comment": "Connect apps detail: takes a service's connection away",
+      "comment": "Connect apps detail: takes a service's connection away\nDevices: confirm forgetting this phone’s local key",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7042,7 +7053,7 @@
       }
     },
     "Dot needs you": {
-      "comment": "Push kind: an approval or a question waits",
+      "comment": "Live viewer: banner over the picture while Dot waits on the owner's answer (web watch.dotNeedsYou)\nPush kind: an approval or a question waits",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7473,7 +7484,7 @@
       }
     },
     "Dot's own work": {
-      "comment": "Chat list section: the chats of Dot's schedules, initiative and code reviews\nModels section: the model that decides Dot's own work",
+      "comment": "Chat list section: the chats of Dot's schedules, initiative and code reviews",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -7616,7 +7627,7 @@
       }
     },
     "Drop": {
-      "comment": "Memory proposal: keep the owner's words",
+      "comment": "Agents: drop a work order\nMemory proposal: keep the owner's words",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -9152,7 +9163,7 @@
       }
     },
     "Gallery": {
-      "comment": "Component gallery (debug builds): a heading or sample text\nSettings row of debug builds: the component gallery",
+      "comment": "Chat menu and sheet: photos and files from this chat\nComponent gallery (debug builds): a heading or sample text\nSettings row of debug builds: the component gallery",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -12050,7 +12061,7 @@
       }
     },
     "Model": {
-      "comment": "Inspector cost row: the seconds the model took\nInspector row: the model and reasoning level of this chat\nNew schedule: the model its runs use\nSchedule create: the model",
+      "comment": "Bot profile: the bot's model\nInspector cost row: the seconds the model took\nInspector row: the model and reasoning level of this chat\nNew schedule: the model its runs use",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -12435,7 +12446,7 @@
       }
     },
     "Needs you": {
-      "comment": "Chat list section: chats that wait for the owner\nChat row: an approval, a question or a secret waits for the owner\nComponent gallery (debug builds): a heading or sample text",
+      "comment": "Chat list filter: chats that wait on the owner\nChat list section: chats that wait for the owner\nChat row: an approval, a question or a secret waits for the owner\nComponent gallery (debug builds): a heading or sample text",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -13399,7 +13410,7 @@
       }
     },
     "None yet": {
-      "comment": "Access state: nothing of it yet",
+      "comment": "Access state: nothing of it yet\nBot profile: no apps or skills yet",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14180,7 +14191,7 @@
       }
     },
     "Off": {
-      "comment": "A switch's off state\nAccess state: Dot's browser is switched off\nChat settings: no choice for one message\nManager review: it runs only when the owner asks\nProblems: Dot does not look at its record each night\nReasoning level: none\nRules: a rule is switched off\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off\nWeb search section: the engines not asked",
+      "comment": "A switch's off state\nAccess state: Dot's browser is switched off\nChat settings: no choice for one message\nManager review: it runs only when the owner asks\nReasoning level: none\nRules: a rule is switched off\nThis Mac: Tailscale is off\nThis chat sheet: a folded section's switch is off\nVoiceOver value of a switch that is off\nWeb search section: the engines not asked",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14246,7 +14257,7 @@
       }
     },
     "Offline": {
-      "comment": "Chat subtitle: the phone has no link",
+      "comment": "Bot profile: the Mac connection is down\nChat subtitle: the phone has no link",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -14664,7 +14675,7 @@
       }
     },
     "Open": {
-      "comment": "Problems: the section of the problems still open\nVoiceOver: a folded row is open\nVoiceOver: an open provider group",
+      "comment": "VoiceOver: a folded row is open\nVoiceOver: an open provider group",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -15783,7 +15794,7 @@
       }
     },
     "Pinned": {
-      "comment": "Chat list section: the chats the owner pinned, on top\nMemory: a pinned note\nSkills: keep a skill from resting",
+      "comment": "Chat list section: the chats the owner pinned, on top\nMemory: a pinned note",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -16851,7 +16862,7 @@
       }
     },
     "Recent chats": {
-      "comment": "Share sheet: the chats the message can go into",
+      "comment": "Bot profile: the owner's newest chats with this bot\nShare sheet: the chats the message can go into",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -17005,7 +17016,7 @@
       }
     },
     "Remove %@": {
-      "comment": "VoiceOver: removes a fallback model; the argument is its name\nVoiceOver: removes an attachment from the message",
+      "comment": "VoiceOver: removes an attachment from the message",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -17335,7 +17346,7 @@
       }
     },
     "Resting": {
-      "comment": "Memory: notes not normally recalled\nSkills: a skill is resting",
+      "comment": "Memory: notes not normally recalled",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -17346,7 +17357,7 @@
       }
     },
     "Restore": {
-      "comment": "Memory: brings a forgotten note back\nSkills: puts back a past version",
+      "comment": "Memory: brings a forgotten note back",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -18853,7 +18864,7 @@
       }
     },
     "Settings › Devices": {
-      "comment": "Where on the Mac: the Phone page",
+      "comment": "Where on the Mac: the Devices page",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -19560,7 +19571,7 @@
       }
     },
     "Skills": {
-      "comment": "Composer picker header: the skills a run can use\nPlugin proposal: the skills it brings\nSkills elsewhere: skills section",
+      "comment": "Bot profile: skills it can use\nComposer picker header: the skills a run can use\nPlugin proposal: the skills it brings\nSkills elsewhere: skills section",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -20254,7 +20265,7 @@
       }
     },
     "Summarise today's email": {
-      "comment": "Welcome starter: fills the composer with a look at today's email",
+      "comment": "Empty chat suggestion title",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -23132,7 +23143,7 @@
       }
     },
     "Unread": {
-      "comment": "VoiceOver: a bot has unread chats",
+      "comment": "Chat list filter: chats with something unread\nVoiceOver: a bot has unread chats",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -23682,7 +23693,7 @@
       }
     },
     "Wait for the current change to finish.": {
-      "comment": "Browser: a change is already saving\nSkills: a change is already saving",
+      "comment": "Browser: a change is already saving",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -23799,7 +23810,7 @@
       }
     },
     "Waiting for you": {
-      "comment": "Notice at the end of a run that waits on the owner\nWork line: an approval or a question waits for the owner",
+      "comment": "Agents: work orders that wait for the owner\nBot profile: a chat needs your answer\nLive Activity: task needs the owner\nNotice at the end of a run that waits on the owner\nWork line: an approval or a question waits for the owner",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -24283,7 +24294,7 @@
       }
     },
     "What it can do": {
-      "comment": "Connect apps detail: the ways Dot reaches the service",
+      "comment": "Bot profile: available apps and skills\nConnect apps detail: the ways Dot reaches the service",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -24778,7 +24789,7 @@
       }
     },
     "Working": {
-      "comment": "Bot profile: the bot has a run at work\nChat list section: chats with a run at work\nChat row: a run of the chat is at work\nComponent gallery (debug builds): a heading or sample text\nStatus word: a run is at work\nSystem: a service works",
+      "comment": "Bot profile: a chat is at work\nBot profile: the bot has a run at work\nChat list filter: chats with work going on\nChat list section: chats with a run at work\nChat row: a run of the chat is at work\nComponent gallery (debug builds): a heading or sample text\nStatus word: a run is at work\nSystem: a service works",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -25383,7 +25394,7 @@
       }
     },
     "Your answer": {
-      "comment": "Ask dock: the field of a question's answer\nTemplate: the field of an answer",
+      "comment": "Agents: the owner's answer to a work order\nAsk dock: the field of a question's answer\nTemplate: the field of an answer",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -25471,7 +25482,7 @@
       }
     },
     "Your lines are kept as you write them.": {
-      "comment": "Memory: how the owner's lines are kept",
+      "comment": "Memory: how Dot's and the owner's lines differ",
       "localizations": {
         "tr": {
           "stringUnit": {
@@ -25593,7 +25604,6 @@
     },
     "appIcon.minimal": {
       "comment": "App icon choice: the default icon, a cream hexagon face on dark grey",
-      "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
           "stringUnit": {
@@ -25827,7 +25837,6 @@
     },
     "helper.role": {
       "comment": "Helper row: who works on a helper that is no bot of the owner's",
-      "extractionState": "extracted_with_value",
       "localizations": {
         "en": {
           "stringUnit": {

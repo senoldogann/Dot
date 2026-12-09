@@ -31,4 +31,15 @@ extension DaemonAPI {
     public func resumeAgent(_ id: String) async throws(DaemonRequestError) -> AgentRecord {
         try await send("POST", "/api/agents/\(id)/resume", body: nil)
     }
+
+    /// The work orders the lead handed out (`GET /api/work-orders`, item 907).
+    public func workOrders() async throws(DaemonRequestError) -> [WorkOrderView] {
+        try await get("/api/work-orders", query: [])
+    }
+
+    /// The owner's answer to an escalated work order (`POST /api/work-orders/{id}/answer`, item 3047): back to the
+    /// lead's review with those words, or dropped.
+    public func answerWorkOrder(_ id: String, answer: WorkOrderAnswer) async throws(DaemonRequestError) -> WorkOrder {
+        try await send("POST", "/api/work-orders/\(id)/answer", body: Self.json(answer))
+    }
 }

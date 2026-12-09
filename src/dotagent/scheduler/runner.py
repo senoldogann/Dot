@@ -468,7 +468,7 @@ class Scheduler:
             self._pr_review_if_due,
             self._tell_restart_waits,
             self._initiative.tick,
-            self._manager.desk.follow_up,
+            self._work_orders_follow_up,
             self._tell_kinds,
             self._roll_up_if_due,
             self._update_programs_if_due,
@@ -496,6 +496,11 @@ class Scheduler:
             )
         if failures:
             raise ExceptionGroup("a part of the scheduler's tick failed", failures)
+
+    async def _work_orders_follow_up(self, now: float) -> None:
+        """The work orders' follow-up, with how long one may wait in review before it goes to the owner
+        (``[agent] work_order_review_timeout_hours``, item 3047)."""
+        await self._manager.desk.follow_up(now, self._runtime.config.agent.work_order_review_timeout_hours * 3600.0)
 
     async def _tell_restart_waits(self, now: float) -> None:
         """Tell the owner which run a restart they asked for waits for, once it has waited half an hour (item 1310)."""

@@ -1105,6 +1105,7 @@ TR: dict[str, str] = {
     "Down": "Çalışmıyor",
     "Drafts ready": "Taslaklar hazır",
     "Drop": "Bırak",
+    "Answer": "Yanıtla",
     "Edit scheduled task": "Zamanlanmış görevi düzenle",
     "English": "İngilizce",
     "Everything is stopped: no task starts, and schedules wait until you start tasks again.": "Her şey durduruldu: sen görevleri yeniden başlatana kadar hiçbir görev başlamaz, zamanlamalar bekler.",
