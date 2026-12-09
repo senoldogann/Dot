@@ -417,7 +417,7 @@ learned": its skills with Share and Drop), and the
 Memory page marks a note with its bot's name. A note a run saves with *memory save* is Dot's, for every run.
 
 **The bots know of each other** (item 890, the owner's ask of 2026-10-31). Every run, Dot's and every bot's whatever
-tools its role names, has the group **office** (turned on with `use_tools` as any group): `agents_now` lists Dot and
+tools its role names, has the group **chats** (turned on with `use_tools` as any group): `agents_now` lists Dot and
 every bot with its role, its teams and what it does now (working on which goal, waiting for you, or free), so a run
 knows whom a name or a team means; `read_agent_chat` reads the newest messages (20 by default, 40 at most) of a bot's
 newest chat, or Dot's, or with `run` the chat of one of its runs (item 902), with what its run does now: what you asked, what it said, the tools it called and the start of

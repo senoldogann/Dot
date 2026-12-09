@@ -30,6 +30,9 @@ it when the task is a Mac setting or an app command. This page is for the owner 
 | Disk / battery | `df -h`, `du -sh <path>`, `pmset -g batt`. |
 | Finder / Music | AppleScript: `tell application "Finder" to ...`, `tell application "Music" to playpause`. |
 | Mail / calendars | `mail_search`, `mail_read`, `calendar_events` before AppleScript. |
+| Reminders / Notes / Contacts | AppleScript: `tell application "Reminders" to get name of every reminder whose completed is false`, `tell application "Notes" to get name of every note`, `tell application "Contacts" to get name of every person`. Making one is a Write: the run's policy decides whether it asks first, and the reply says what it made. |
+| Messages history | Read-only: `sqlite3 ~/Library/Messages/chat.db 'select text from message where text is not null order by date desc limit 5;'`. It needs the same Full Disk Access `code_fetch` does. Never write to it, delete from it or send from it. |
+| Shortcuts / Spotlight | `shortcuts list`, `shortcuts run "Name"` (running one is a Write); `mdfind "words"`, `mdfind -onlyin ~/Documents "plan"`, pictures with `mdfind -onlyin ~/Pictures 'kMDItemKind == "Image"'`. |
 | Dot | `dotx service status`; `dotx service restart --when-idle`, never twice in a row. |
 
 The skill carries the longer table, the destructive commands that wait for the owner's word, and what to do when a

@@ -99,7 +99,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "schedule",
         "proof",
         "team",
-        "office",
+        "chats",
         "replies",
         "recon",
         "pages",
@@ -123,7 +123,7 @@ def test_the_core_group_holds_what_most_runs_need_and_is_about_a_third_of_the_to
         "todos",
         "accounts",
         "schedule",
-        "office",
+        "chats",
         # A research run hands no reply to another chat, whose run would act (item 2537).
         "recon",
         "pages",
@@ -192,7 +192,7 @@ def test_the_tools_of_the_groups_that_are_off_are_hidden_with_their_group() -> N
         "desktop",
         "safari",
         "drafts",
-        "office",
+        "chats",
         "pages",
         "phone_app",
         "images",
@@ -286,7 +286,7 @@ def test_the_prompt_lists_the_groups_only_when_the_tools_are_grouped() -> None:
         "names one (add_proof)",
         "- team: making a lasting teammate agent for a role the work needs again or in parallel (create_agent, "
         "create_team)",
-        "- office: what the other agents do now, reading one's chat to help it, finding and reading any chat or what "
+        "- chats: what the other agents do now, reading one's chat to help it, finding and reading any chat or what "
         "was said in it, and a note to the run at work in one (agents_now, read_agent_chat, chats, read_chat, "
         "send_to_chat, search_chats)",
         "- replies: handing a reply to a mail Dot sent to the chat that sent it, where that work goes on (pass_reply)",
@@ -308,7 +308,9 @@ def test_the_prompt_lists_the_groups_only_when_the_tools_are_grouped() -> None:
         "- phone_app: the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account "
         "the phone syncs, its place and its contacts (phone_calendar_events, phone_location, "
         "phone_contacts_search)",
-        "- desktop: the Mac's applications, windows, clipboard and AppleScript (desktop_apps, desktop_open_app, "
+        "- desktop: the Mac's applications, windows, clipboard and AppleScript; the deep-os skill maps its settings "
+        "and the owner's Reminders, Notes, Contacts, Messages, Shortcuts and Spotlight to their commands "
+        "(desktop_apps, desktop_open_app, "
         "desktop_snapshot, desktop_screenshot, desktop_act, desktop_read, desktop_clipboard_read, "
         "desktop_clipboard_write, apple_script)",
         "- safari: the owner's own Safari, where they are signed in: open a page, read it and act on it "

@@ -25,6 +25,7 @@ import {
   tellEvenWhenLooking,
 } from "../attention.js";
 import { copyText, dateTimeFull, duration, el } from "../dom.js";
+import { experimentalBadge } from "../experimental.js";
 import { engageFailsafe, releaseFailsafe } from "../failsafe.js";
 import { saveAssistant } from "../assistant.js";
 import { developerMode } from "../developer.js";
@@ -387,6 +388,8 @@ function buildVoiceCard() {
     onToggled: () => talkSwitch.paint(),
   });
   talkSwitch.element.hidden = true;
+  // Talk to Dot is unproven (item 3049, issue #1959 finding F13): its switch wears the Experimental badge.
+  talkSwitch.note.append(" ", experimentalBadge());
   api
     .get("/voice/talk")
     .then((state) => {

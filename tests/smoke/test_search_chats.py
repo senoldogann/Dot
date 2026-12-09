@@ -106,9 +106,9 @@ async def _asker(runtime: Runtime) -> RunRecord:
     return await _chat(runtime, "Asker", [_message("user", "hello")], "", False)
 
 
-async def test_the_tool_is_an_agents_own_and_in_the_office_group() -> None:
+async def test_the_tool_is_an_agents_own_and_in_the_chats_group() -> None:
     assert SEARCH_CHATS_TOOL in AGENT_CORE_TOOLS
-    assert group_of(SEARCH_CHATS_TOOL) == "office"
+    assert group_of(SEARCH_CHATS_TOOL) == "chats"
 
 
 async def test_find_finds_a_word_in_a_chat_not_in_a_tools_output_and_a_clean_chat_taints_nobody(

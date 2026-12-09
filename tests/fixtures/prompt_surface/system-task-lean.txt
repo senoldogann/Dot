@@ -89,7 +89,7 @@ Your tool list starts with the core tools. The other tools come in the groups be
 - schedule: goals that run later, once or on a cron expression (schedule_create, schedule_list, schedule_delete, schedule_watch)
 - proof: a check (a test run, a command) that must exit 0 before the run counts as done, when the owner names one (add_proof)
 - team: making a lasting teammate agent for a role the work needs again or in parallel (create_agent, create_team)
-- office: what the other agents do now, reading one's chat to help it, finding and reading any chat or what was said in it, and a note to the run at work in one (agents_now, read_agent_chat, chats, read_chat, send_to_chat, search_chats)
+- chats: what the other agents do now, reading one's chat to help it, finding and reading any chat or what was said in it, and a note to the run at work in one (agents_now, read_agent_chat, chats, read_chat, send_to_chat, search_chats)
 - replies: handing a reply to a mail Dot sent to the chat that sent it, where that work goes on (pass_reply)
 - recon: a site or host you own, or one a bug bounty scope lets you test: addresses, TLS, headers, technology, open ports, a form's payload check, and registering a program's scope from its page (recon, security_scan, scope_add, scope_list)
 - pages: showing structured cards or HTML in the conversation (show_page, show_cards)
@@ -101,7 +101,7 @@ Your tool list starts with the core tools. The other tools come in the groups be
 - terminal: programs that ask questions, REPLs and servers that stay up, on a terminal of their own (terminal_open, terminal_send, terminal_read, terminal_close)
 - judge: have a small typed model answer one question about every item of a list and rank it (judge_items)
 - phone_app: the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account the phone syncs, its place and its contacts (phone_calendar_events, phone_location, phone_contacts_search)
-- desktop: the Mac's applications, windows, clipboard and AppleScript (desktop_apps, desktop_open_app, desktop_snapshot, desktop_screenshot, desktop_act, desktop_read, desktop_clipboard_read, desktop_clipboard_write, apple_script)
+- desktop: the Mac's applications, windows, clipboard and AppleScript; the deep-os skill maps its settings and the owner's Reminders, Notes, Contacts, Messages, Shortcuts and Spotlight to their commands (desktop_apps, desktop_open_app, desktop_snapshot, desktop_screenshot, desktop_act, desktop_read, desktop_clipboard_read, desktop_clipboard_write, apple_script)
 - safari: the owner's own Safari, where they are signed in: open a page, read it and act on it (safari_open, safari_read, safari_act)
 
 # Pages in the conversation

@@ -57,14 +57,14 @@ _GROUP_OF_TOOL: dict[str, str] = {
     "create_agent": "team",
     "create_team": "team",
     # What the other agents do now, and reading one's chat (item 890).
-    "agents_now": "office",
-    "read_agent_chat": "office",
+    "agents_now": "chats",
+    "read_agent_chat": "chats",
     # The chats of this Mac, found and read by id (item 953).
-    "chats": "office",
-    "read_chat": "office",
+    "chats": "chats",
+    "read_chat": "chats",
     # What was said in any chat, found by its words (item 1740).
-    "search_chats": "office",
-    "send_to_chat": "office",
+    "search_chats": "chats",
+    "send_to_chat": "chats",
     "show_page": "pages",
     "show_cards": "pages",
     # A picture drawn or generated and saved as a PNG (item 1969): rare, asked for, so out of core.
@@ -115,13 +115,14 @@ _PURPOSES: dict[str, str] = {
         "the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account the phone "
         "syncs, its place and its contacts"
     ),
-    "desktop": "the Mac's applications, windows, clipboard and AppleScript",
+    "desktop": "the Mac's applications, windows, clipboard and AppleScript; the deep-os skill maps its settings "
+    "and the owner's Reminders, Notes, Contacts, Messages, Shortcuts and Spotlight to their commands",
     SAFARI_GROUP: "the owner's own Safari, where they are signed in: open a page, read it and act on it",
     "schedule": "goals that run later, once or on a cron expression",
     "terminal": "programs that ask questions, REPLs and servers that stay up, on a terminal of their own",
     "drafts": "an email or a message you write for the owner, who sends it from the conversation",
     "team": "making a lasting teammate agent for a role the work needs again or in parallel",
-    "office": (
+    "chats": (
         "what the other agents do now, reading one's chat to help it, finding and reading any chat or what was said "
         "in it, and a note to the run at work in one"
     ),

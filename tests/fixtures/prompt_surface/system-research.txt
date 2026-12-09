@@ -115,14 +115,14 @@ Your tool list starts with the core tools. The other tools come in the groups be
 - todos: your own list of work to do for the owner later, on your own while the Mac is idle, and their objectives (todo_add, todo_drop, objective_add, objective_update, objectives)
 - accounts: the owner's mail and calendars in the Google and Microsoft accounts they signed in (mail_search, mail_read, calendar_events)
 - schedule: goals that run later, once or on a cron expression (schedule_list)
-- office: what the other agents do now, reading one's chat to help it, finding and reading any chat or what was said in it, and a note to the run at work in one (agents_now, read_agent_chat, chats, read_chat, search_chats)
+- chats: what the other agents do now, reading one's chat to help it, finding and reading any chat or what was said in it, and a note to the run at work in one (agents_now, read_agent_chat, chats, read_chat, search_chats)
 - recon: a site or host you own, or one a bug bounty scope lets you test: addresses, TLS, headers, technology, open ports, a form's payload check, and registering a program's scope from its page (recon, security_scan, scope_list)
 - pages: showing structured cards or HTML in the conversation (show_page, show_cards)
 - skills: saving how the owner tells you to do a kind of work as a skill, so later runs do it the same way (skill_save)
 - video: watching a video file or a video link: frames of what it shows and a transcript of what is said (watch_video)
 - judge: have a small typed model answer one question about every item of a list and rank it (judge_items)
 - phone_app: the owner's iPhone through the Dot Next app, open on it now: its calendars, with every account the phone syncs, its place and its contacts (phone_calendar_events, phone_location, phone_contacts_search)
-- desktop: the Mac's applications, windows, clipboard and AppleScript (desktop_apps, desktop_snapshot, desktop_screenshot, desktop_read, desktop_clipboard_read)
+- desktop: the Mac's applications, windows, clipboard and AppleScript; the deep-os skill maps its settings and the owner's Reminders, Notes, Contacts, Messages, Shortcuts and Spotlight to their commands (desktop_apps, desktop_snapshot, desktop_screenshot, desktop_read, desktop_clipboard_read)
 - safari: the owner's own Safari, where they are signed in: open a page, read it and act on it (safari_open, safari_read)
 
 # Pages in the conversation
