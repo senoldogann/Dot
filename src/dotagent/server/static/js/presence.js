@@ -5,12 +5,12 @@
 // show. The words are pure functions of the activity, so they can be read alone.
 
 import { activityRow, LIFECYCLE_KINDS } from "./activityrow.js";
-import { api } from "./api.js";
+import { sharedGet } from "./api.js";
 import { debounce, el } from "./dom.js";
 import { icon } from "./icons.js";
 import { nestRows } from "./nesting.js";
 import { readFolds, readPref, writePref } from "./prefs.js";
-import { onChange, onLifecycle, onLiveRead, readFailed } from "./state.js";
+import { onChange, onLifecycle, readFailed, readOnOpen } from "./state.js";
 import { t, tCount } from "./i18n.js";
 
 const OWNER_KEY = "dot.owner";
@@ -158,7 +158,7 @@ export function buildDay() {
     }
     const mine = ++reads;
     try {
-      const fresh = await api.get("/activity");
+      const fresh = await sharedGet("/activity");
       if (disposed || mine !== reads) {
         return;
       }
@@ -190,8 +190,7 @@ export function buildDay() {
       loadSoon();
     }
   });
-  const stopLive = onLiveRead(loadSoon);
-  load();
+  const stopLive = readOnOpen(load);
   return {
     now,
     strip,

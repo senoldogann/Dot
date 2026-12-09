@@ -16,6 +16,7 @@ import {
   listFor,
   listKey,
   listReadable,
+  listToKeep,
   ownerChanged,
   ownerOf,
   readable,
@@ -275,7 +276,7 @@ export function keepList(path, value) {
   if (key === null || value === undefined) {
     return;
   }
-  const text = JSON.stringify(value);
+  const text = JSON.stringify(listToKeep(path, value));
   const quiet = pendingLists.has(key);
   if (!quiet && written.get(key) === text) {
     return;

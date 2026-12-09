@@ -43,7 +43,7 @@ import { chatPins, toggleChatPin } from "./chatpins.js";
 import { agentsReadOnLive, askedChats, botChats, botEntries, botOfMainChat, hasUnread, listedAndHome, needsOwner, openOwnerKey, ordinaryUnread, ownersKey, READY_BOTS_HREF, teamChats, teamEntries } from "./sidebotwords.js";
 import { capToggle, cappedItems } from "./sidecap.js";
 import { tabAt } from "./settingstabs.js";
-import { onLifecycle, onLiveRead, readFailed } from "./state.js";
+import { onLifecycle, onLiveRead, readFailed, readOnOpen } from "./state.js";
 import { attempt, confirmDialog, toast } from "./ui.js";
 import { isHiddenChat, isHiddenOwner } from "./hiding.js";
 import { swipeToAct } from "./rowswipe.js";
@@ -1909,7 +1909,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   async function loadActivity() {
     const mine = ++activityTicket;
     try {
-      const view = await api.get("/activity");
+      const view = await sharedGet("/activity");
       if (disposed || mine !== activityTicket) {
         return;
       }
@@ -1925,44 +1925,38 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     paintLists();
   }
 
-  // What each chat waits on that is not the owner (item 2010): the helpers its run waits on and what works for it
-  // in the background, by chat, from `GET /threads/view`, which reads them only for a chat at work, one that let a helper
-  // go or one with a loop. It is read beside the list, which a phone keeps a copy of for when it has no link; with no
-  // link it cannot be read, and the rows say what the list alone tells.
-  let waitsTicket = 0;
-
-  async function loadWaits() {
-    const mine = ++waitsTicket;
-    try {
-      const view = await api.get(`/threads/view?limit=${listLimit}`);
-      if (disposed || mine !== waitsTicket) {
-        return;
-      }
-      waitsByChat = new Map(view.threads.map((row) => [row.summary.id, { helpers: row.helpers, background: row.background }]));
-    } catch (error) {
-      console.warn("what the chats wait on could not be read", error);
+  // The list and the helpers/background work shown beside its chats come from one view. The phone's
+  // offline copy keeps the summaries only, as before; it does not claim that a helper is still working.
+  async function showChats(view, mine) {
+    if (disposed || mine !== chatsTicket) {
       return;
     }
-    paintLists();
+    const all = view.threads.map((row) => row.summary);
+    waitsByChat = new Map(view.threads.map((row) => [row.summary.id, { helpers: row.helpers, background: row.background }]));
+    // A chat being deleted stays out of the list while its delete is under way, whatever a reload in between reads.
+    chats = all.filter((chat) => !deleting.has(chat.id));
+    failure = null;
+    const known = new Set(all.map((chat) => chat.id));
+    for (const id of [...selected]) {
+      if (!known.has(id)) {
+        selected.delete(id);
+      }
+    }
+    await paintLoadedChats(mine);
   }
 
-  async function load() {
-    loadActivity();
-    loadWaits();
+  async function loadChats() {
     const mine = ++chatsTicket;
+    let tookLive = false;
     try {
-      const all = await api.get(`/threads?limit=${listLimit}`);
-      if (disposed || mine !== chatsTicket) {
-        return;
-      }
-      // A chat being deleted stays out of the list while its delete is under way, whatever a reload in between reads.
-      chats = all.filter((chat) => !deleting.has(chat.id));
-      failure = null;
-      const known = new Set(all.map((chat) => chat.id));
-      for (const id of [...selected]) {
-        if (!known.has(id)) {
-          selected.delete(id);
-        }
+      const view = await sharedGet(`/threads/view?limit=${listLimit}`, undefined, (fresh) => {
+        tookLive = true;
+        // The offline summaries do not tell us what the chats wait on. Draw the late answer directly even
+        // when the summaries themselves did not change.
+        void showChats(fresh, mine).catch((error) => readFailed("readFailed.chatList", error));
+      });
+      if (!tookLive) {
+        await showChats(view, mine);
       }
     } catch (error) {
       if (disposed || mine !== chatsTicket) {
@@ -1973,7 +1967,11 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
         return;
       }
       failure = error;
+      await paintLoadedChats(mine);
     }
+  }
+
+  async function paintLoadedChats(mine) {
     // The bots stand over the chats (item 2256): the list is drawn once they are read, so that it does not jump down
     // under a pointer that was on a row when they came.
     await agentsRead;
@@ -1985,18 +1983,19 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
     seeOpenChat();
   }
 
-  const reloadSoon = debounce(() => {
-    load();
-  }, 250);
+  function load() {
+    void loadActivity();
+    return loadChats();
+  }
+
+  const reloadSoon = debounce(load, 250);
   // The agents are read when the page may not know them as they are: as it opens, once a run ended (a run can make
   // one), when a page of it changed one, when the stream comes back and when the page comes back into view.
   const reloadFacesSoon = debounce(() => {
     loadFaces();
   }, 250);
   // What the rows say they wait on moves with a helper let go and with a command in the background (item 2010).
-  const reloadWaitsSoon = debounce(() => {
-    loadWaits();
-  }, 250);
+  const reloadWaitsSoon = debounce(loadChats, 250);
   const stopLifecycle = onLifecycle((event) => {
     if (RELOAD_KINDS.has(event.kind)) {
       reloadSoon();
@@ -2008,30 +2007,20 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       reloadFacesSoon();
     }
   });
-  // The stream replays nothing: an approval asked before this page followed it came as no event at all, and such an
-  // event is what reads the row that lists it. What waited stood in no section while the home's own read said something
-  // waited (run 47463261114, its first attempt). So the list is read again each time the stream is live — the first
-  // time too, as a capture's box claims what waits (snapshots.js) — and on the reads again a resync, a phone's late
-  // answer or a settling page asks for: all one registry, `onLiveRead` (item 2679).
-  // The faces are not read on the first live when the agents read as Dot opened gave them, as no event of what waits changes
-  // them (item 2283's payload check, #1817); that read may fail, though, and nothing then draws the Agents section until a
-  // later read, so the first live reads them when it did (item 2708, #1863). A break, a resync or a settling read reads both.
-  let firstLive = true;
+  // A fast stream and the shell share one opening read. A late stream still catches up what it could not replay.
+  const stopList = readOnOpen(load);
+  // Faces have their own opening read. An initial list drawn before the stream is live does not count as a
+  // reconnect for the faces: the first live only retries their read if it did not give the agents.
+  let firstFacesLive = true;
   const stopLive = onLiveRead(() => {
-    reloadSoon();
-    const first = firstLive;
-    firstLive = false;
-    const reads = () => {
+    const first = firstFacesLive;
+    firstFacesLive = false;
+    const rereadFaces = () => {
       if (!disposed && agentsReadOnLive({ first, opened: facesGiven })) {
         reloadFacesSoon();
       }
     };
-    if (first) {
-      // The open's own read may still be on its way: it says whether it gave the agents when it ends.
-      void agentsRead.then(reads);
-    } else {
-      reads();
-    }
+    void agentsRead.then(rereadFaces);
   });
   // The daemon tells of no change of a schedule: a page that made one says so, and the marks of the loops follow.
   window.addEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
@@ -2110,7 +2099,6 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
 
   paintLists();
   const agentsRead = loadFaces();
-  load();
 
   // The sidebar is one component, in the window beside the page and as the drawer over it on a phone (item 294): a head
   // with the title, the search row, the list, and the foot's four tools, the same on both.
@@ -2226,6 +2214,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       closeMenu();
       ageTicker.dispose();
       stopLifecycle();
+      stopList();
       stopLive();
       window.removeEventListener(SCHEDULES_CHANGED_EVENT, reloadSoon);
       window.removeEventListener(TEAMS_CHANGED_EVENT, reloadSoon);

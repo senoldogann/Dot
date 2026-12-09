@@ -7,7 +7,7 @@
 // Show more reads the next older chats. The words are botchatwords.js.
 
 import { botChatRows, mainChatId, mayHaveMore, nextLimit, otherChatsAttention, READ_LIMIT, selectableChats, selectAllChats, standWords } from "./botchatwords.js";
-import { ApiError, api, request, sharedGet, unreachable } from "./api.js";
+import { ApiError, request, sharedGet, unreachable } from "./api.js";
 import { debounce, el, setText } from "./dom.js";
 import { goTo } from "./hop.js";
 import { t, tCount } from "./i18n.js";
@@ -47,7 +47,7 @@ export function watchBotChats({ threadId, name, face, onChange }) {
   async function load() {
     const mine = ++reads;
     try {
-      const view = await api.get(`/threads/view?limit=${limit}`);
+      const view = await sharedGet(`/threads/view?limit=${limit}`);
       if (left || mine !== reads) {
         return;
       }

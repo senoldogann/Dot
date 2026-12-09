@@ -26,9 +26,9 @@ const DOTS = { working: "s-running", waits: "s-blocked", done: "s-done", failed:
  * The tasks of the chat of `threadId` (the chat itself, or one of its lanes). Returns `{ element, refresh(), present(on),
  * info(), titleOf(threadId), dispose() }`: `info()` is what the last read found (null before one), `titleOf` a task's
  * title by its thread. `onChange(info)` hears of every read.
- * @param {{ threadId: string, onChange: (info: import("./taskwords.js").ChatTasks | null) => void }} options
+ * @param {{ threadId: string, onChange: (info: import("./taskwords.js").ChatTasks | null) => void, initial?: Promise<any> | null }} options
  */
-export function chatTasks({ threadId, onChange }) {
+export function chatTasks({ threadId, onChange, initial = null }) {
   const list = el("ul", { class: "background-list", id: `chat-tasks-${threadId}` });
   const count = el("span", { class: "chat-tasks-count" });
   const head = el(
@@ -111,11 +111,11 @@ export function chatTasks({ threadId, onChange }) {
   // The newest read paints: the first live's read may answer before the one the page took as it opened.
   let reads = 0;
 
-  async function load() {
+  async function load(opening = null) {
     const mine = ++reads;
     try {
       /** @type {import("./taskwords.js").ChatTasks} */
-      const view = await api.get(`/threads/${threadId}/tasks`);
+      const view = (await opening)?.tasks ?? (await api.get(`/threads/${threadId}/tasks`));
       if (left || mine !== reads) {
         return;
       }
@@ -150,8 +150,8 @@ export function chatTasks({ threadId, onChange }) {
     }
   });
   // The list is read again each time the stream is live, so that a task queued before this page followed it is listed.
-  const stopLive = onLiveRead(load);
-  load();
+  const stopLive = onLiveRead(() => load());
+  load(initial);
 
   return {
     element,

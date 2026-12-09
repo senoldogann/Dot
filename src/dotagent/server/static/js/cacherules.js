@@ -15,9 +15,12 @@ export const EVENTS_KEPT = 400;
 /** The most one chat takes: past it the oldest events go until it fits, so that one long chat never fills the budget. */
 export const RECORD_MAX_BYTES = 2 * 1024 * 1024;
 
-// The reads of lists the page keeps a copy of, by the key they are kept under. `/threads` is kept once whatever its limit.
+// Both versions of the chat list keep the same summaries, once whatever the limit. The bundled view's
+// live-only helper counts and background work are not written to the phone's cache.
+const THREADS = /^\/threads(\/view)?\?limit=(\d+)$/;
+const LOOKS_LIVE = /^\/threads\/view\?limit=\d+$/;
 const LISTS = [
-  { key: "threads", pattern: /^\/threads\?limit=(\d+)$/ },
+  { key: "threads", pattern: THREADS },
   { key: "agents", pattern: /^\/agents$/ },
   { key: "status", pattern: /^\/status$/ },
   { key: "activity", pattern: /^\/activity$/ },
@@ -50,11 +53,21 @@ export function listKey(path) {
  * @param {any} value
  */
 export function listFor(path, value) {
-  const found = /^\/threads\?limit=(\d+)$/.exec(path);
+  const found = THREADS.exec(path);
   if (found !== null && Array.isArray(value)) {
-    return value.slice(0, Number(found[1]));
+    const rows = value.slice(0, Number(found[2]));
+    return found[1] === undefined
+      ? rows
+      : { revision: 0, threads: rows.map((summary) => ({ summary, asks: 0, helpers: 0, background: [] })) };
   }
   return value;
+}
+
+/** The summaries kept for either form of the chat list, with no live counts or background work. */
+export function listToKeep(/** @type {string} */ path, /** @type {any} */ value) {
+  return LOOKS_LIVE.test(path) && Array.isArray(value?.threads)
+    ? value.threads.map((row) => row.summary)
+    : value;
 }
 
 /**

@@ -82,6 +82,29 @@ export function onLiveRead(listener) {
   return () => readListeners.delete(listener);
 }
 
+// The shell normally gets its first data just after the stream opens. If the stream is slow or the phone is
+// offline, draw without it and still read again on its first live: the stream cannot replay a missed event.
+const STREAM_HEAD_START_MS = 350;
+
+/** Run a list's opening read and register its later reads. Opening and first live share one read when possible. */
+export function readOnOpen(listener) {
+  function read() {
+    clearTimeout(opening);
+    return listener();
+  }
+  const opening = setTimeout(
+    () => {
+      Promise.resolve().then(read).catch((error) => readFailed("readFailed.page", error));
+    },
+    snapshot.stream === "connecting" ? STREAM_HEAD_START_MS : 0,
+  );
+  const stop = onLiveRead(read);
+  return () => {
+    clearTimeout(opening);
+    stop();
+  };
+}
+
 /**
  * Run `listener` each time the lifecycle stream is live: when it first connects, and again after each break. An event
  * sent before the page followed the stream never reaches it (the stream replays nothing), so what the page does on an

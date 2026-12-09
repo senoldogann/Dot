@@ -150,9 +150,9 @@ function showPalette({ anchor, has, pick }) {
  * The reactions of the chat `threadId` as the daemon has them, and the controls that show and change them. The chat's
  * reactions are read once (`start`) and again when the daemon tells that one changed (`refresh`); a press is told to the
  * daemon and shown from its answer. Nothing is read or changed once `signal` aborted.
- * @param {{ threadId: string, signal: AbortSignal }} chat
+ * @param {{ threadId: string, signal: AbortSignal, initial?: Promise<any> | null }} chat
  */
-export function createReactions({ threadId, signal }) {
+export function createReactions({ threadId, signal, initial = null }) {
   /** @type {Map<string, Set<string>>} The reactions that stand on each message, by its run and key. */
   const standing = new Map();
   /** @type {Set<() => boolean>} What draws the chips of a message again; one that finds its chips gone says so. */
@@ -183,10 +183,10 @@ export function createReactions({ threadId, signal }) {
   }
 
   /** Read the chat's reactions; only the newest read paints. */
-  async function load() {
+  async function load(opening = null) {
     reads += 1;
     const mine = reads;
-    const rows = await api.get(`/threads/${encodeURIComponent(threadId)}/reactions`);
+    const rows = (await opening)?.reactions ?? (await api.get(`/threads/${encodeURIComponent(threadId)}/reactions`, { signal }));
     if (signal.aborted || mine !== reads) {
       return;
     }
@@ -310,7 +310,7 @@ export function createReactions({ threadId, signal }) {
   return {
     /** Read them for the first time, a failure told as a refresh's is. */
     start: () => {
-      load().catch(tell);
+      load(initial).catch(tell);
     },
     refresh,
     controls,
