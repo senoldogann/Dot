@@ -9,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+from sync_strings import stable_catalog
 from translations_tr import EN_PLURALS, TR
 
 CATALOG: Path = Path(__file__).resolve().parent.parent / "Resources" / "Localizable.xcstrings"
@@ -37,7 +38,7 @@ def main() -> int:
             one, other = EN_PLURALS[key]
             localizations["en"] = {"variations": {"plural": {"one": unit(one), "other": unit(other)}}}
         entry["localizations"] = localizations
-    CATALOG.write_text(json.dumps(catalog, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    CATALOG.write_text(stable_catalog(catalog), encoding="utf-8")
     print(f"wrote {len(strings)} keys to {CATALOG}")
     return 0
 
