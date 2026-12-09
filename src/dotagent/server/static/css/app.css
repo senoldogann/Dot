@@ -247,6 +247,10 @@
   --motion-dots: 1.2s;
   /* The opening (item 114): one timeline that every part of it shares, and the fall of a dot, quicker as it drops. */
   --motion-opening: 1.3s;
+  /* Dot's mascot (item 3009): its quicker breath while the owner writes, its hop when done, its nudge when it waits. */
+  --motion-listen: 2.4s;
+  --motion-hop: 700ms;
+  --motion-nudge: 900ms;
   --ease-fall: cubic-bezier(0.55, 0, 1, 0.45);
   /* The reading width of the home and the conversation. */
   --lane-w: 768px;

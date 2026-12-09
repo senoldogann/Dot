@@ -5,6 +5,20 @@ import { TR_APP } from "./tr-app.js";
 import { TR_VIEWS } from "./tr-views.js";
 
 const CORE = {
+  // The status word under Dot's name in a chat's bar (mascot.js, item 3009).
+  "mascot.thinking": "💭 Düşünüyor",
+  "mascot.searching": "🔎 Arıyor",
+  "mascot.reading": "📖 Okuyor",
+  "mascot.writing": "✍️ Yazıyor",
+  "mascot.drawing": "🎨 Çiziyor",
+  "mascot.browsing": "🌐 Web'de geziniyor",
+  "mascot.usingTheMac": "🖥️ Mac'i kullanıyor",
+  "mascot.planning": "📅 Planlıyor",
+  "mascot.remembering": "🧠 Hatırlıyor",
+  "mascot.withAHelper": "🤝 Yardımcıyla",
+  "mascot.waitingForYou": "🙋 Seni bekliyor",
+  "mascot.stopping": "✋ Duruyor",
+  "mascot.working": "⚙️ Çalışıyor",
   "work.typing": "Yazıyor",
   "work.thinking": "Düşünüyor",
   "work.command": "Komut çalıştırıyor",

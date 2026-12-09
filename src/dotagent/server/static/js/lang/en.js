@@ -5,6 +5,20 @@ import { EN_APP } from "./en-app.js";
 import { EN_VIEWS } from "./en-views.js";
 
 const CORE = {
+  // The status word under Dot's name in a chat's bar (mascot.js, item 3009).
+  "mascot.thinking": "💭 Thinking",
+  "mascot.searching": "🔎 Searching",
+  "mascot.reading": "📖 Reading",
+  "mascot.writing": "✍️ Writing",
+  "mascot.drawing": "🎨 Drawing",
+  "mascot.browsing": "🌐 Browsing",
+  "mascot.usingTheMac": "🖥️ Using the Mac",
+  "mascot.planning": "📅 Planning",
+  "mascot.remembering": "🧠 Remembering",
+  "mascot.withAHelper": "🤝 With a helper",
+  "mascot.waitingForYou": "🙋 Waiting for you",
+  "mascot.stopping": "✋ Stopping",
+  "mascot.working": "⚙️ Working",
   // The line of what a run does now (workstatus.js).
   "work.typing": "Typing",
   "work.thinking": "Thinking",

@@ -716,6 +716,14 @@ struct BotNewChat: View {
     @State private var showsApps: Bool = false
 
     private var bot: Bot? { model.bots.first { $0.id == botId } }
+    /// Settings › Chat › Show Dot in chats (item 3009): Dot in the header of a new chat with Dot as in the chat it starts.
+    @AppStorage(PrefKey.showMascot) private var showsMascot: Bool = true
+    /// Dot in the middle of the header of a new chat with Dot (item 3009): at rest, listening while the owner writes.
+    private var mascotHead: MascotHead? {
+        guard showsMascot, team == nil, botId == dotAgentId, let botChat else { return nil }
+        let typed: String = text
+        return MascotHead(name: botChat.record.name, atWork: nil, ended: nil, composing: { !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+    }
 
     /// Dot's welcome stands while Dot has no chat at all (item 2185): the list is read and empty.
     private var welcomes: Bool {
@@ -789,7 +797,7 @@ struct BotNewChat: View {
         .background(Tone.ground)
         .navigationTitle(team?.record.name ?? (botChat == nil ? bot?.record.name ?? "" : ""))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil, call: nil, sendResult: nil) } }
+        .toolbar { if let botChat { BotHeader(chat: botChat, alive: false, find: nil, library: nil, call: nil, sendResult: nil, mascot: mascotHead) } }
         .task { await model.loadModels() }
         .task { await model.loadPalette() }
         .task(id: welcomes) {

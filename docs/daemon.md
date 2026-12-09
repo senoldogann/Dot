@@ -1079,7 +1079,7 @@ left it, once the run has ended.
 notifications, the **Messages** card's keys, the Chat card's "Show what ran without asking", which is off until turned on: off, a
 chat leaves out the lines of the decisions the reviewer made, while a refusal still shows; a step yolo let through
 draws no line either way (items 346, 362 and 500, kept in this browser), and its "Show working time", off until turned
-on: the line "Worked for 2m 14s" under a finished run's answer (item 2861, kept in this browser as `dot.workTime`), and **Sign out of this browser**),
+on: the line "Worked for 2m 14s" under a finished run's answer (item 2861, kept in this browser as `dot.workTime`), its "Show Dot in chats", on until turned off: Dot's mascot in the middle of the header of a chat with Dot, with a word of what it does (item 3009, kept in this browser as `dot.mascot`; see [Runs](runs.md)), and **Sign out of this browser**),
 **Appearance** (the look
 of this browser, below), **AI services** (the AI services Dot signs in to, one card: each on its tile with the tail of its key and a dot
 that says whether it is signed in, and the one chosen with its key, the page where it is made and the models it brings

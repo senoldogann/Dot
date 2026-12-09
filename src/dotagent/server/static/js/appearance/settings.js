@@ -69,6 +69,17 @@ export const WORK_TIME = {
   paint: () => undefined,
 };
 
+/** Whether a chat with Dot shows Dot's mascot in the middle of its bar (item 3009, the owner's asks of 2026-12-08 and
+ * 2026-12-09): the plush character in the state Dot is in, with Dot's name and a word of what it is doing. Shown until
+ * turned off.
+ * Settings › General chooses it; it puts nothing on the page. */
+export const MASCOT = {
+  key: "dot.mascot",
+  initial: "shown",
+  parse: oneOf(["shown", "hidden"]),
+  paint: () => undefined,
+};
+
 /** Whether a new chat shows the day: the now line over its composer (item 72) and under it While you were away (item
  * 466) and the Today strip (what waits, works, is due and ended today, items 124 and 364). It does not
  * until asked to: a new chat is the greeting and the composer alone. Settings › General chooses it; it puts nothing on

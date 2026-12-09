@@ -303,6 +303,35 @@ struct BotHeader: ToolbarContent {
     /// **Send to the chat** (item 2759): a task's newest result goes to the chat it is a task of; `nil` for a chat
     /// that is no task of another.
     let sendResult: (() -> Void)?
+    /// Dot in the middle of the header (item 3009) in place of the pill, in a chat with Dot with its mascot shown; `nil`
+    /// elsewhere.
+    let mascot: MascotHead?
+
+    /// The bot's face and name in a pill, or a group chat's faces and name; a tap opens the profile or the team's sheet.
+    private var pill: some View {
+        Button(action: chat.openProfile) {
+            HStack(spacing: Space.xs) {
+                if let team = chat.team {
+                    TeamFaces(members: team.members ?? [], size: 26, most: 2)
+                    Text(team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
+                } else {
+                    LivingBotFace(id: chat.record.id, look: chat.record.look, size: 26, alive: alive)
+                    Text(chat.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
+                }
+            }
+            .padding(.leading, Space.xs)
+            .padding(.trailing, Space.m)
+            .frame(minHeight: Metric.hit)
+            .interactiveGlass(in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(chat.team?.record.name ?? chat.record.name)
+        .accessibilityHint(
+            chat.team == nil
+                ? String(localized: "Opens the bot's profile", comment: "VoiceOver hint of the pill in a bot's chat header")
+                : String(localized: "Opens the group chat's bots and chats", comment: "VoiceOver hint of the pill in a group chat's header"))
+        .accessibilityIdentifier("botChat.pill")
+    }
 
     var body: some ToolbarContent {
         // The system's own back button stays (with its swipe); beside it, how many other bots have something unread. A tap
@@ -325,28 +354,15 @@ struct BotHeader: ToolbarContent {
             }
         }
         ToolbarItem(placement: .principal) {
-            Button(action: chat.openProfile) {
-                HStack(spacing: Space.xs) {
-                    if let team = chat.team {
-                        TeamFaces(members: team.members ?? [], size: 26, most: 2)
-                        Text(team.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
-                    } else {
-                        LivingBotFace(id: chat.record.id, look: chat.record.look, size: 26, alive: alive)
-                        Text(chat.record.name).textRole(.body).fontWeight(.medium).foregroundStyle(Tone.text).lineLimit(1)
-                    }
-                }
-                .padding(.leading, Space.xs)
-                .padding(.trailing, Space.m)
-                .frame(minHeight: Metric.hit)
-                .interactiveGlass(in: Capsule())
+            if let mascot {
+                Button(action: chat.openProfile) { mascot }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(chat.record.name)
+                    .accessibilityHint(String(localized: "Opens the bot's profile", comment: "VoiceOver hint of the pill in a bot's chat header"))
+                    .accessibilityIdentifier("botChat.pill")
+            } else {
+                pill
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(chat.team?.record.name ?? chat.record.name)
-            .accessibilityHint(
-                chat.team == nil
-                    ? String(localized: "Opens the bot's profile", comment: "VoiceOver hint of the pill in a bot's chat header")
-                    : String(localized: "Opens the group chat's bots and chats", comment: "VoiceOver hint of the pill in a group chat's header"))
-            .accessibilityIdentifier("botChat.pill")
         }
         ToolbarItem(placement: .topBarTrailing) {
             Menu {

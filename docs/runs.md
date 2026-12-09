@@ -175,6 +175,27 @@ chat take half a second to make). While a chat is read, its page shows three dot
 the middle of the room (items 502 and 643), and only once the read has taken 300 ms, so a chat that opens at once
 flashes nothing; a screen reader is told the chat is opening, and with reduced motion the dots stand still.
 
+**Dot's mascot** (item 3009, the owner's asks of 2026-12-08 and 2026-12-09) stands in the middle of the header of a chat
+with Dot, on the web and in Dot Next alike: the plush character the owner chose, in six pictures of theirs
+(`static/mascot/<state>.webp`, the iPhone's `Mascot-<state>` images), in a round frame with the bot's name under it and,
+while a task works, a word of what it does under the name, in your language ("🔎 Searching", "✍️ Writing", "🎨 Drawing",
+"🙋 Waiting for you"; nothing once no task works). The word comes from what the live line knows: the kind of the
+newest call (a search, a page read, a file written, a picture generated, the browser, the desktop, a schedule, the
+memory, a helper), the model's turn and the run's waits. The picture follows the same: its model's turn (waiting to
+start, typing, thinking) is *thinking*, a call, words streaming or a helper at work *working*, a question or an approval
+that waits for you, or a desktop step that waits for you to leave the Mac, *waiting*; once no task works, words in the
+composer make it *listening*, a task that ended done *done*, one that ended waiting on your answer *waiting*, and
+anything else *idle*. The picture cross-fades in; while Dot is busy (thinking, working, listening) it breathes with
+transforms alone, *done* hops once and *waiting* nudges once as they come, and then each rests; nothing runs on a timer.
+With the system's reduced motion (and on the web with Settings › Appearance › *Faces that move* off) the picture changes
+at once and never moves; a screen reader hears the bot's name and the word, never the picture. While a task works and
+neither writes its answer nor waits, Dot's side of the transcript ends in a bubble of three typing dots (also in a chat
+whose mascot is turned off); the live line and the steps stay under it as before. An agent's, a team's and a helper's
+chat keep their own header, as does a chat Dot Next opens from elsewhere (Activity, an agent's page), whose header names
+the chat. Settings › General › Chat › **Show Dot in chats** on the web (kept in this browser as `dot.mascot`) and
+Settings › Chat › **Show Dot in chats** in Dot Next turn the mascot off, and the header names the chat as before; it is
+on until turned off.
+
 `finish` takes the `answer` and a `success` flag. The `answer` is the complete message the user reads (the findings, the
 figures or the text that was asked for, with the links to the sources), and it is the result of the run: the web UI
 shows it as the last message of the conversation, `dotx run` prints it. A `chat` turn has no `finish`: its plain reply

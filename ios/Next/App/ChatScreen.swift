@@ -136,6 +136,8 @@ struct ChatScreen: View {
     @Environment(AppModel.self) private var model: AppModel
     @AppStorage("toolCallMode") private var toolModeRaw: String = DotEngine.ToolCallMode.hideAll.rawValue
     @AppStorage(PrefKey.showSteps) private var showStepsEverywhere: Bool = true
+    /// Settings › Chat › Show Dot in chats (item 3009): Dot's mascot in the header, on until turned off.
+    @AppStorage(PrefKey.showMascot) private var showsMascot: Bool = true
     @AppStorage("responseStreaming") private var streaming: Bool = true
     @AppStorage(PrefKey.readingWidth) private var readingWidthRaw: String = ReadingWidth.standard.rawValue
     /// The Chat text choices (`textArea(.chat)` reads the same keys): the column's cap is measured in them.
@@ -254,6 +256,33 @@ struct ChatScreen: View {
         now == .waitingForYou ? nil : lineStop
     }
     private var phase: ChatPhase { chatPhase(of: view) }
+
+    /// Whether the chat is with Dot itself (item 3009): an agent's, a team's and a helper's chat wear their own faces and
+    /// show no mascot.
+    private var withDot: Bool {
+        botChat?.team == nil && (botChat?.record.id ?? dotAgentId) == dotAgentId
+            && ownRuns.last.map { $0.agentId == nil && $0.parentRunId == nil } ?? true
+    }
+
+    /// What the header's mascot says while a run works or the owner's message is on its way to start one, `nil` when
+    /// neither: what the live line says the run does, and thinking before it says anything (item 3009).
+    private var mascotAtWork: MascotAtWork? {
+        guard startingSince == nil, let run = activeRun else { return startingSince == nil ? nil : mascotAtWork(.typing) }
+        return mascotAtWork(chat.flatMap { lineNow(of: $0, run: run.id) } ?? .typing)
+    }
+
+    private func mascotAtWork(_ now: WorkNow) -> MascotAtWork {
+        MascotAtWork(state: mascotState(working: now), words: mascotStatusWords(now))
+    }
+
+    /// Dot in the middle of Dot's own header (item 3009) while Settings › Chat › Show Dot in chats is on. A chat opened
+    /// from elsewhere (Activity, an agent's page) keeps the plain header, which names the chat itself.
+    private var mascotHead: MascotHead? {
+        guard showsMascot, withDot, let botChat else { return nil }
+        return MascotHead(
+            name: botChat.record.name, atWork: mascotAtWork,
+            ended: ownRuns.last?.status, composing: { [composer] in !composer.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })
+    }
 
     /// The transcript and its blocks, built once per change of what they are made of (item 2633: `ChatShown`); `body`
     /// reads it once and hands it on.
@@ -478,6 +507,10 @@ struct ChatScreen: View {
                         block.id.hasPrefix("u:") || block.id.hasPrefix("r:") ? proxy.frame(in: .global) : nil
                     } action: { _ in }
                     .id(block.id)
+                }
+                if withDot, let run = activeRun, let chat, let now = lineNow(of: chat, run: run.id), typingShown(now) {
+                    // Three dots in Dot's bubble while it is at its own work (item 3009); the live line stays under them.
+                    TypingBubble()
                 }
                 if startingSince != nil {
                     // The message went out and no run has started yet: motion at once, replaced in place by the run's
@@ -1141,7 +1174,7 @@ struct ChatScreen: View {
                 find: {
                     findIndex = 0
                     finding = ""
-                }, library: { panel = .files }, gallery: { panel = .gallery }, call: call, sendResult: sendResult)
+                }, library: { panel = .files }, gallery: { panel = .gallery }, call: call, sendResult: sendResult, mascot: mascotHead)
         } else {
             header
         }
