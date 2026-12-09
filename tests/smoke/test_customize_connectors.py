@@ -273,7 +273,7 @@ async def test_connectors_shows_where_each_service_stands_and_takes_its_step(
                 assert link_box["y"] + link_box["height"] <= 860, link_box
                 await connect.click()
                 await expect(page).to_have_url(f"{address}/#/settings/connectors")
-                await expect(page.locator("nav.crumbs .crumb-here")).to_have_text("Connectors")
+                await expect(page.locator("nav.crumbs .crumb-here")).to_have_text("Connect apps")
                 # The page opens on Popular (item 1000); All lists every service in its section, each with its mark,
                 # what Dot does with it and how it connects.
                 await page.locator("[data-chip='all']").click()
@@ -411,6 +411,8 @@ async def test_connectors_shows_where_each_service_stands_and_takes_its_step(
             await small.goto(f"{address}/#/customize/connectors")
             server: Locator = small.locator(".plugin-server[data-server='long-command']")
             await expect(server.locator(".badge")).to_have_text("Left out")
+            await expect(server.locator(".plugin-address")).to_be_hidden()
+            await server.get_by_text("Details", exact=True).click()
             await expect(server.locator(".plugin-address")).to_contain_text(_LONG_COMMAND)
             tile_box: FloatRect = await _box(server)
             for part in (".plugin-address", ".plugin-guide", ".plugin-name"):

@@ -122,6 +122,8 @@ public struct McpServerView: Codable, Sendable, Hashable {
     public let origin: String
     public let service: String?
     public let state: String
+    /// Display only: the daemon has already removed keys from URLs and commands.
+    public let address: String?
     public let error: String?
     public let readOnly: Bool?
     /// Whether it signs in, and the authorization server's page a sign-in under way waits on (item 2459); `nil` from a
@@ -134,12 +136,13 @@ public struct McpServerView: Codable, Sendable, Hashable {
 
     public init(
         name: String, origin: String, service: String?, state: String, error: String?, readOnly: Bool?,
-        signsIn: Bool? = nil, link: String? = nil, resources: [McpResourceView]? = nil, prompts: [McpPromptView]? = nil
+        signsIn: Bool? = nil, link: String? = nil, resources: [McpResourceView]? = nil, prompts: [McpPromptView]? = nil, address: String? = nil
     ) {
         self.name = name
         self.origin = origin
         self.service = service
         self.state = state
+        self.address = address
         self.error = error
         self.readOnly = readOnly
         self.signsIn = signsIn
@@ -149,7 +152,7 @@ public struct McpServerView: Codable, Sendable, Hashable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case name, origin, service, state, error, resources, prompts, link
+        case name, origin, service, state, address, error, resources, prompts, link
         case readOnly = "read_only"
         case signsIn = "signs_in"
     }

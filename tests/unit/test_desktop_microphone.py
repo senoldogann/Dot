@@ -33,8 +33,8 @@ def test_the_hardened_runtime_stays_on_with_the_microphone_its_one_exception() -
 def test_each_window_asks_the_shell_before_it_gives_a_page_anything() -> None:
     """The independent security review of item 594: without the handler, wry grants every request no one answers, the
     microphone of a page a link led the window to among them, and no test of `permission_for` alone would fail. The
-    shell makes two windows: the UI's, which asks `permission_for`, and the installer's (item 575), whose page is given
-    nothing it asks."""
+    shell makes two windows: the UI's, which asks `permission_for` with the current daemon address (item 2963), and
+    the installer's (item 575), whose page is given nothing it asks."""
     source: str = (_SHELL / "src" / "lib.rs").read_text(encoding="utf-8")
     assert source.count("WebviewWindowBuilder::new(") == 2
 
@@ -43,7 +43,7 @@ def test_each_window_asks_the_shell_before_it_gives_a_page_anything() -> None:
         return made[: made.index(".build()")]
 
     assert ".on_permission_request(|webview, kind| {" in built("window")
-    assert "permission_for(page.as_ref(), kind, &addresses)" in built("window")
+    assert "permission_for(page.as_ref(), kind, inner.current.as_deref())" in built("window")
     assert ".on_permission_request(|_webview, _kind| PermissionResponse::Deny)" in built("installer_window")
 
 
