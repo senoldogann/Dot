@@ -7,6 +7,8 @@ in the browser is on the page element before the first paint (item 81: boot.js i
 # Test-change: Match the phone wording for the work disclosure.
 
 import asyncio
+import os
+import sys
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -386,6 +388,11 @@ async def scene(
     # The daemon reads what other agents set up from the home folder: an empty one of the tour's own, so the tour shows
     # none of the Mac's (item 219).
     patch: pytest.MonkeyPatch = pytest.MonkeyPatch()
+    # Playwright finds its browsers under the home folder unless told where: the real one is named before the home
+    # moves, or every test of the module fails to launch Chromium.
+    if "PLAYWRIGHT_BROWSERS_PATH" not in os.environ:
+        cache: Path = Path.home() / ("Library/Caches" if sys.platform == "darwin" else ".cache") / "ms-playwright"
+        patch.setenv("PLAYWRIGHT_BROWSERS_PATH", str(cache))
     patch.setenv("HOME", str(tmp_path_factory.mktemp("tour-home")))
     try:
         yield Scene(
