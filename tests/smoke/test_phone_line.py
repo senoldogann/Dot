@@ -18,7 +18,7 @@ import pytest
 import pytest_asyncio
 from dock_scenario import read_login, scene
 from playwright.async_api import Browser, BrowserContext, CDPSession, Page, Request, async_playwright, expect
-from pwa_scene import keep_shell, open_chat, phone, until_kept
+from pwa_scene import keep_shell, open_chat, phone, until_kept, until_true
 
 pytestmark = [pytest.mark.browser, pytest.mark.asyncio(loop_scope="module")]
 
@@ -38,6 +38,15 @@ _AGE_COPIES: str = """async () => {
     await new Promise((resolve) => { tx.oncomplete = () => resolve(); });
   }
   db.close();
+}"""
+# Whether the service worker has stopped keeping files: the number it holds has stood still for a moment.
+_CACHE_QUIET: str = """async () => {
+  let held = 0;
+  for (const name of await caches.keys()) { held += (await (await caches.open(name)).keys()).length; }
+  const before = window.__kept;
+  if (before !== undefined && before.held === held) { return Date.now() - before.since >= 1500; }
+  window.__kept = { held, since: Date.now() };
+  return false;
 }"""
 # What the page shows of the line and of what stands round it.
 _MEASURE: str = """() => {
@@ -145,6 +154,9 @@ async def test_the_line_says_how_the_link_stands_and_covers_nothing(
             # With the link well the line is not there.
             assert await page.locator(".link-line:not([hidden])").count() == 0
             await keep_shell(page)
+            # The chat is drawn from the files kept for it, which the worker keeps as the page loads them: wait until it
+            # has kept them all, or the reload with no link below finds the chat's own view missing.
+            await until_true(page, _CACHE_QUIET)
             await page.evaluate(_AGE_COPIES)
             # Keep the application-origin renderer. Emulating the link on about:blank can lose its
             # reported state when Chromium replaces that renderer during the first app navigation.
