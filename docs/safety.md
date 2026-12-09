@@ -1265,12 +1265,18 @@ checks hold for such a run, and neither asks you:
   button that appears while the script runs, and the press of a timer, an observer or a listener a script left in the
   page that fires later, when `browser_act` has led the page to its checkout. The call's value still comes back, and
   the call fails, saying how many presses were stopped and to press that button with `browser_act`, where the payment
-  is asked. A real press passes: `browser_act`'s click (judged before it happens) and yours, and for 5 seconds after a
-  real press on a control that pays, the presses and the submit the page makes of its own (a page may press a hidden
-  button from the handler of the one it shows); a leftover script's press in those seconds passes too. A script can
-  still read such a page: a read pays nothing. What the guard cannot see, as no check of a script's text could
-  either: a press that never reaches the window as an event (an element taken out of the page or moved into a
-  document without the guard, `form.submit()`, the page's handler or its API called directly), a control renamed
+  is asked. A real press passes: `browser_act`'s click (judged before it happens) and yours. For 5 seconds after a
+  real press on a control that pays, one more press of the page's own passes (a page may press a hidden button, or
+  send the form, from the handler of the one it shows): the first press on another control that pays, or the form's
+  submit, and it uses the window up. A script's press on the very control that was pressed never passes, so a
+  leftover timer cannot pay a second time. A control is read by its name as a person is: its own labels and text and
+  what its children name it (the `alt` of an image, the title of an svg), and a label in capitals is read as in
+  lower case, the Turkish dotted İ too. A script can still read such a page: a read pays nothing. What the guard
+  cannot see, as no check of a script's text could either: a press that never reaches the window as an event (an
+  element taken out of the page or moved into a document without the guard, `form.submit()`, the page's handler or its
+  API called directly), a press inside a closed shadow root (the window sees the event with its host as the target),
+  a `document.open()` inside a single script (it erases the guard's listeners, and they are put back only by the next
+  call of `browser_eval`, so a press later in the same script passes), a control renamed
   before its press, and a document of another chat's tab that was open before the first script and that a script
   reaches by its window's name. A script runs with the page's whole power, so one that sets out to hide a payment
   can; the guard keeps an ordinary script, and what it leaves behind, from paying unasked. In your own Chrome

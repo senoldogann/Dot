@@ -13,11 +13,15 @@ submit), in the capture phase of the window, before the page's own listeners. An
 is stopped and its default cancelled, so no handler of the page sees it and no form is sent, no link followed. A submit
 is always trusted, so one whose button pays is stopped unless a trusted press on a paying control came just before
 (:data:`ARMED_MS`). A trusted press (``browser_act``'s click, which the policy judged and the owner approved, or the
-owner's own) passes, and for :data:`ARMED_MS` after a trusted press on a paying control the page's own presses pass too,
-as a page may press a hidden button of its own from the handler of the one shown.
+owner's own) passes, and within :data:`ARMED_MS` after a trusted press on a paying control the page's own next press on
+another paying control, or the form's submit, passes too, once (as a page may press a hidden button of its own, or send
+the form, from the handler of the one shown): that press disarms the window, and a script's press on the control that
+was pressed never passes, so a leftover timer cannot pay again.
 
 A control pays when one of its labels (``aria-label``, ``aria-labelledby``, ``title``, ``alt``, an input's value, its
-text) is a call to pay as :func:`dotagent.policy.elements.label_asks_to_pay` judges one: its patterns are sent to the
+text) is a call to pay as :func:`dotagent.policy.elements.label_asks_to_pay` judges one (a control's children name it as
+well: the ``alt`` of an image, the title of an svg, an icon's ``aria-label``; a label is read with the Turkish dotted
+İ and dotless ı written i, which the ``iu`` flags do not fold): its patterns are sent to the
 page (:func:`js_source`), and the amount it needs is found by a looser pattern than
 :func:`dotagent.policy.spend.find_amounts`, so the page errs towards stopping. The path is read from the event's target
 up to the first control (a button, a link, a field, an element with a role, ``onclick`` or ``tabindex``), at most
@@ -25,10 +29,12 @@ up to the first control (a button, a link, a field, an element with a role, ``on
 
 Each stopped press is told through :data:`PAYMENT_GUARD_BINDING`, so a script that tried one fails.
 
-What it does not see: a press that never reaches the window as an event (an element taken out of the page or into a
-document the guard is not in, ``form.submit()``, the page's handler or its API called directly) and a control renamed
-before its press. A script runs with the page's whole power, so one that sets out to hide a payment can; as before
-(``docs/safety.md``), a script that calls a payment API is not read as a payment.
+What it does not see: a press inside a closed shadow root (the event reaches the window with the host as its target),
+a ``document.open()`` inside a single script (it erases the window's listeners, and nothing puts them back before the
+next call of ``browser_eval``), a press that never reaches the window as an event (an element taken out of the page or
+into a document the guard is not in, ``form.submit()``, the page's handler or its API called directly) and a control
+renamed before its press. A script runs with the page's whole power, so one that sets out to hide a payment can; as
+before (``docs/safety.md``), a script that calls a payment API is not read as a payment.
 """
 
 import json
@@ -106,6 +112,9 @@ _GUARD_TEMPLATE: Final[str] = """
   const getAttribute = Element.prototype.getAttribute;
   const hasAttribute = Element.prototype.hasAttribute;
   const querySelector = Element.prototype.querySelector;
+  const querySelectorAll = Element.prototype.querySelectorAll;
+  const listLength = getter(NodeList.prototype, "length");
+  const listItem = NodeList.prototype.item;
   const getElementById = Document.prototype.getElementById;
   const isPrototypeOf = Object.prototype.isPrototypeOf;
   const elementProto = Element.prototype;
@@ -134,6 +143,11 @@ _GUARD_TEMPLATE: Final[str] = """
   const offers = SETTINGS.offers.map(make);
   const amount = make(SETTINGS.amount);
   const blanks = /\\s+/gu;
+  // The `iu` flags do not fold the Turkish capital dotted İ (and a dotless ı) to i as Python's ignore-case does, so
+  // "SİPARİŞİ ONAYLA" would pass: the label is composed (an "I" and a combining dot above are one İ) and both are
+  // written i before it is matched. The patterns spell ı and i as [ıi] alike.
+  const normalize = String.prototype.normalize;
+  const turkishI = /[İı]/gu;
   const matches = (pattern, text) => apply(exec, pattern, [text]) !== null;
   const anyMatches = (patterns, text) => {
     for (let index = 0; index < patterns.length; index += 1) {
@@ -143,7 +157,9 @@ _GUARD_TEMPLATE: Final[str] = """
   };
   const asksToPay = (raw) => {
     if (typeof raw !== "string" || raw.length === 0) { return false; }
-    const label = apply(trim, apply(replaceAll, blanks, [apply(slice, raw, [0, SETTINGS.labelChars]), " "]), []);
+    const clipped = apply(slice, raw, [0, SETTINGS.labelChars]);
+    const folded = apply(replaceAll, turkishI, [apply(normalize, clipped, ["NFC"]), "i"]);
+    const label = apply(trim, apply(replaceAll, blanks, [folded, " "]), []);
     return anyMatches(pays, label) || (anyMatches(offers, label) && matches(amount, label));
   };
   const CONTROL_TAGS = ["A", "BUTTON", "INPUT", "SELECT", "TEXTAREA", "SUMMARY", "OPTION", "LABEL"];
@@ -169,10 +185,30 @@ _GUARD_TEMPLATE: Final[str] = """
     }
     return text;
   };
-  const paying = (element) => {
+  const namedBy = (element) => {
     for (let index = 0; index < NAMING_ATTRIBUTES.length; index += 1) {
       if (asksToPay(apply(getAttribute, element, [NAMING_ATTRIBUTES[index]]))) { return true; }
     }
+    return false;
+  };
+  // A control named by what it holds, as its accessible name is: the alt of an image, the title of an svg, the
+  // aria-label or title of an icon inside it. Only a control reads its children so, as a page's own text is no
+  // control's name.
+  const CHILD_NAMES = "img, svg > title, [aria-label], [title]";
+  const namedByChild = (element) => {
+    const found = apply(querySelectorAll, element, [CHILD_NAMES]);
+    const total = Math.min(apply(listLength, found, []), SETTINGS.labelChildren);
+    for (let index = 0; index < total; index += 1) {
+      const child = apply(listItem, found, [index]);
+      if (namedBy(child)) { return true; }
+      if (apply(tagName, child, []).toLowerCase() === "title" && asksToPay(apply(textContent, child, []))) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const paying = (element) => {
+    if (namedBy(element)) { return true; }
     if (asksToPay(labelledBy(element))) { return true; }
     if (apply(isPrototypeOf, inputProto, [element])) {
       const type = apply(inputType, element, []);
@@ -185,6 +221,7 @@ _GUARD_TEMPLATE: Final[str] = """
     }
     if (apply(childCount, element, []) > SETTINGS.labelChildren) { return false; }
     if (asksToPay(apply(textContent, element, []))) { return true; }
+    if (isControl(element) && namedByChild(element)) { return true; }
     return apply(isPrototypeOf, htmlProto, [element]) && asksToPay(apply(innerText, element, []));
   };
   const SUBMIT_BUTTON = "button:not([type]), button[type=submit], input[type=submit], input[type=image]";
@@ -196,10 +233,11 @@ _GUARD_TEMPLATE: Final[str] = """
     const form = apply(eventTarget, event, []);
     return apply(isPrototypeOf, formProto, [form]) ? apply(querySelector, form, [SUBMIT_BUTTON]) : null;
   };
-  const paysOnItsWay = (event, type) => {
+  // The control that pays on an event's way, or null: a submit's button, or the first control of a press's path.
+  const payingControl = (event, type) => {
     if (type === "submit") {
       const button = submitButton(event);
-      return button !== null && paying(button);
+      return button !== null && paying(button) ? button : null;
     }
     const path = apply(composedPath, event, []);
     let read = 0;
@@ -207,13 +245,16 @@ _GUARD_TEMPLATE: Final[str] = """
       const node = path[index];
       if (!apply(isPrototypeOf, elementProto, [node])) { continue; }
       read += 1;
-      if (paying(node)) { return true; }
-      if (isControl(node)) { return false; }
+      if (paying(node)) { return node; }
+      if (isControl(node)) { return null; }
     }
-    return false;
+    return null;
   };
   const ARMING = ["click", "keydown"];
+  // After a trusted press on a paying control: until when one press of the page's own may pass, and the control that
+  // was pressed, whose own press by a script (a timer's) never passes.
   let armedUntil = -Infinity;
+  let armedFor = null;
   const tell = (type) => {
     const told = typeof binding === "function" ? binding : window[SETTINGS.binding];
     // Only the telling depends on the binding: the press is stopped already.
@@ -224,22 +265,32 @@ _GUARD_TEMPLATE: Final[str] = """
     // A trusted press only arms: an error in judging it leaves the guard unarmed, which stops more, not less.
     if (event.isTrusted && type !== "submit") {
       for (let index = 0; index < ARMING.length; index += 1) {
-        if (ARMING[index] === type && paysOnItsWay(event, type)) {
+        if (ARMING[index] !== type) { continue; }
+        const pressed = payingControl(event, type);
+        if (pressed !== null) {
           armedUntil = apply(now, clock, []) + SETTINGS.armedMs;
+          armedFor = pressed;
         }
       }
       return;
     }
-    if (apply(now, clock, []) < armedUntil) { return; }
-    let paying = true;
+    let control = null;
     let failure = null;
     try {
-      paying = paysOnItsWay(event, type);
+      control = payingControl(event, type);
     } catch (error) {
       // A press the guard could not judge is stopped, and the error still surfaces in the page's console.
       failure = error;
     }
-    if (!paying) { return; }
+    if (control === null && failure === null) { return; }
+    // The approved press pays once: the first press of the page after it, on another control than the one pressed or
+    // the form's submit, passes and disarms, so a timer that presses every few milliseconds gets nothing through,
+    // not one press for each tick of the window. A press the guard could not judge neither passes nor uses it up.
+    if (failure === null && apply(now, clock, []) < armedUntil && (type === "submit" || control !== armedFor)) {
+      armedUntil = -Infinity;
+      armedFor = null;
+      return;
+    }
     apply(preventDefault, event, []);
     apply(stopImmediatePropagation, event, []);
     tell(type);

@@ -74,7 +74,7 @@ _PAGES: dict[str, str] = {
   const order = document.createElement('button');
   order.id = 'order';
   order.textContent = 'Place order';
-  order.onclick = () => {{ {_PAID} }};
+  order.onclick = () => {{ {_PAID}; window.orders = (window.orders || 0) + 1; }};
   document.body.append(order);
 }}, 200)">Continue</button>""",
     "/sign-in": '<!doctype html><title>Sign in</title><input id="name" aria-label="Name"><p id="marker">first load</p>',
@@ -522,6 +522,33 @@ async def test_a_timer_a_script_leaves_behind_cannot_press_a_paying_button_later
     order: str = _ref_of(await browser.snapshot("left", False), 'button "Place order"')
     await browser.act("left", [Step(action="click", ref=order)], False, refuse_secret_field, True)
     assert json.loads((await browser.run_script("left", _PAID_TEXT, 10.0, False)).text) == "paid"
+    # The approved click pays once: the timer, still pressing every 20 ms through the 5 seconds after it, gets no
+    # press through, so the order was placed once.
+    await asyncio.sleep(1.0)
+    assert json.loads((await browser.run_script("left", "window.orders", 10.0, False)).text) == 1
+
+
+async def test_two_chats_first_scripts_at_once_bind_the_guard_once(
+    browser_config: BrowserConfig, tmp_path_factory: pytest.TempPathFactory, site: str
+) -> None:
+    """The first scripts of two chats of a fresh browser context both find it unbound across the awaits: without a
+    lock around the binding, the second is refused and its script fails."""
+    session: BrowserSession = BrowserSession(
+        browser_config,
+        SERVER,
+        DEFAULT_PHONE_PORTS,
+        tmp_path_factory.mktemp("profile"),
+        tmp_path_factory.mktemp("downloads"),
+        no_runs_at_work,
+    )
+    try:
+        await asyncio.gather(*(session.open_url(chat, f"{site}/", True) for chat in ("first", "second")))
+        ran: list[ScriptRun] = await asyncio.gather(
+            *(session.run_script(chat, "document.title", 10.0, False) for chat in ("first", "second"))
+        )
+        assert [json.loads(one.text) for one in ran] == ["Eval page", "Eval page"]
+    finally:
+        await session.aclose()
 
 
 async def test_a_refused_address_that_carries_a_cookie_is_told_without_it(browser: BrowserSession, site: str) -> None:

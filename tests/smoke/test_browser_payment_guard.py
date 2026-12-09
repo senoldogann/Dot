@@ -41,6 +41,10 @@ _PAYING: tuple[str, ...] = (
     "Satın al",
     "Siparişi onayla",
     "Ödemeyi tamamla",
+    "SİPARİŞİ ONAYLA",
+    "ŞİMDİ ÖDE",
+    "ÖDEMEYİ TAMAMLA",
+    "SATIN AL",
     "Onayla ve öde",
     "Öde",
     "Vahvista tilaus",
@@ -215,3 +219,73 @@ async def test_a_guard_whose_listeners_document_open_erased_is_put_back_by_the_n
     assert await page.evaluate(PAYMENT_GUARD_SCRIPT) is True
     await page.evaluate("() => document.getElementById('pay').click()")
     assert await _seen(page) == []
+
+
+async def test_a_control_named_by_its_child_is_read_as_its_name_is(guarded: tuple[Page, list[str]]) -> None:
+    """``<button><img alt="Pay now"></button>`` and ``<button><svg><title>Pay now</title></svg></button>`` are named
+    "Pay now" by their child: a script's press on the button is stopped, and one on a plain icon button passes."""
+    page, told = guarded
+    await _load(page, "<!doctype html><title>Icons</title><script>window.seen = [];</script>")
+    pressed: object = await page.evaluate(
+        """() => {
+          const make = (name, html) => {
+            const button = document.createElement("button");
+            button.innerHTML = html;
+            button.addEventListener("click", () => window.seen.push(name));
+            document.body.append(button);
+            button.click();
+          };
+          make("image", '<img alt="Pay now" src="data:,">');
+          make("svg", "<svg width='10' height='10'><title>Pay now</title></svg>");
+          make("icon", '<span aria-label="Place order"></span>');
+          make("plain-image", '<img alt="Menu" src="data:,">');
+          make("plain-svg", "<svg width='10' height='10'><title>Menu</title></svg>");
+        }"""
+    )
+    assert pressed is None
+    assert await _seen(page) == ["plain-image", "plain-svg"]
+    assert len(told) == 3, told
+
+
+async def test_the_window_after_an_approved_press_lets_one_press_through_and_not_the_approved_control_again(
+    guarded: tuple[Page, list[str]],
+) -> None:
+    """A leftover timer pressing the approved button every 20 ms gets nothing through, and the page's own press of
+    another paying control passes once: the second is stopped, however many follow within the 5 seconds."""
+    page, told = guarded
+    await _load(
+        page,
+        _PAGE.replace(
+            "<script>",
+            """<button id="other" style="display:none" onclick="log('other')">Pay $9.90</button>
+<script>
+setInterval(() => { document.getElementById('pay').click(); }, 20);""",
+        ),
+    )
+    await page.click("#pay")
+    await page.wait_for_timeout(400)
+    assert await _seen(page) == ["pay"]
+    assert len(told) > 3, told
+    await page.evaluate(
+        """() => {
+          const other = document.getElementById("other");
+          for (let index = 0; index < 50; index += 1) { other.click(); }
+        }"""
+    )
+    assert await _seen(page) == ["pay", "other"]
+    # Used up: a script's press of the control that was approved is stopped too, and the form's submit.
+    await page.evaluate("() => { document.getElementById('form').requestSubmit(document.getElementById('send')); }")
+    assert await _seen(page) == ["pay", "other"]
+
+
+async def test_the_form_submit_of_an_approved_press_passes_once_and_a_second_is_stopped(
+    guarded: tuple[Page, list[str]],
+) -> None:
+    page, told = guarded
+    await _load(page, _PAGE)
+    await page.click("#send")
+    await page.evaluate(
+        "() => { for (let i = 0; i < 20; i += 1) { document.getElementById('form').requestSubmit(); } }"
+    )
+    assert await _seen(page) == ["submit"]
+    assert len(told) == 20, told

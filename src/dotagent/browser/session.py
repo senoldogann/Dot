@@ -1301,6 +1301,9 @@ class BrowserSession:
         # The browser contexts the payment guard of page scripts reports through and is an init script of (item
         # 2976), each marked once done, and how many presses on a control that pays it stopped in each page: a
         # script's call fails when its pages stopped one while it ran.
+        # One chat's first script binds and adds the guard at a time: two chats' first scripts would both find the
+        # context unbound across the awaits, and the second binding is refused.
+        self._guard_lock: asyncio.Lock = asyncio.Lock()
         self._guard_bound: BrowserContext | None = None
         self._guarded_context: BrowserContext | None = None
         self._stopped_presses: dict[Page, int] = {}
@@ -4949,12 +4952,13 @@ class BrowserSession:
         context: BrowserContext = await self._ensure_context()
         # Each is marked once it is in: a second binding would be refused, and an init script that failed to go in is
         # tried again by the next call, which fails until it is in.
-        if self._guard_bound is not context:
-            await context.expose_binding(PAYMENT_GUARD_BINDING, self._press_stopped)
-            self._guard_bound = context
-        if self._guarded_context is not context:
-            await context.add_init_script(PAYMENT_GUARD_SCRIPT)
-            self._guarded_context = context
+        async with self._guard_lock:
+            if self._guard_bound is not context:
+                await context.expose_binding(PAYMENT_GUARD_BINDING, self._press_stopped)
+                self._guard_bound = context
+            if self._guarded_context is not context:
+                await context.add_init_script(PAYMENT_GUARD_SCRIPT)
+                self._guarded_context = context
         await put_in_every_frame([tab.page for tab in thread.tabs], PAYMENT_GUARD_SCRIPT, self._config.action_timeout_s)
 
     def _press_stopped(self, source: dict[str, object], payload: str) -> None:
