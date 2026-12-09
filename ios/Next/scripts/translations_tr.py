@@ -102,7 +102,6 @@ TR: dict[str, str] = {
     "Try": "Dene",
     "Try %@": "%@ becerisini dene",
     # Item 2854: the two strings the code used that the catalog lacked.
-    "%lld open": "%lld açık",
     "A bot that is gone": "Silinmiş bir bot",
     # Item 2834: Mac at a glance, the last section of This chat.
     "Mac at a glance": "Mac'e kısa bakış",
@@ -205,10 +204,7 @@ TR: dict[str, str] = {
     "Unread chats": "Okunmamış sohbetler",
     "No unread chats": "Okunmamış sohbet yok",
     # Item 2727: Settings › Problems, Dot's book of what goes wrong again and again (it only detects; it no longer repairs).
-    "Last looked %@": "Son bakış: %@",
     "Seen": "Görüldü",
-    "Seen %lld times · last %@": "%1$lld kez görüldü · son: %2$@",
-    "First seen %@": "İlk görülme: %@",
     # Item 2649: the pages Access holds, found by the settings search.
     "browser chrome profile sign in": "tarayıcı chrome profil oturum aç",
     "plugins installed versions revert": "eklentiler yüklü sürümler geri al",
@@ -550,17 +546,8 @@ TR: dict[str, str] = {
     "Ollama on this Mac": "Bu Mac'teki Ollama",
     # Item 2185: the welcome of an empty Dot in its new chat, and the chat list's empty state in the same tone.
     "Hi! I'm %@. I work for you on your Mac, even while you're away. Let's get started — what would you like me to do?": "Merhaba! Ben %@. Mac'inde senin için çalışırım, sen yokken bile. Hadi başlayalım — ne yapmamı istersin?",
-    "Ways to start": "Başlamanın yolları",
     "Welcome of an empty Dot": "Boş bir Dot'un karşılaması",
     "Summarise today's email": "Bugünün e-postalarını özetle",
-    "What's on my calendar today?": "Bugün takvimimde ne var?",
-    "Connect Google": "Google'ı bağla",
-    "Tidy my Downloads folder": "İndirilenler klasörümü düzenle",
-    "What can you do on my Mac?": "Mac'imde neler yapabilirsin?",
-    "Go through today's email and tell me what needs an answer from me and what can wait.": "Bugünün e-postalarına bak; hangilerinin benden yanıt beklediğini, hangilerinin bekleyebileceğini söyle.",
-    "What's on my calendar today? Point out anything I should prepare for.": "Bugün takvimimde ne var? Hazırlanmam gereken bir şey varsa belirt.",
-    "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet.": "İndirilenler klasörüme bak ve nasıl düzenleyebileceğimi öner. Şimdilik hiçbir şeyi taşıma ya da silme.",
-    "What can you do for me on this Mac? Give me a few concrete examples I could try now.": "Bu Mac'te benim için neler yapabilirsin? Şimdi deneyebileceğim birkaç somut örnek ver.",
     "Nothing here yet": "Henüz burada bir şey yok",
     "Your first chat with Dot will show up here. Start one with the pencil above.": "Dot'la ilk sohbetin burada görünecek. Yukarıdaki kalemle bir tane başlat.",
     # The home's "+": a bot from a template and a group chat (item 2061).
@@ -2006,7 +1993,6 @@ TR.update(
         "Chat with %@": "%@ ile sohbet et",
         "Model": "Model",
         "Default model": "Varsayılan model",
-        "Role": "Rol",
         "Your check": "Kontrolün",
         "All actions": "Tüm eylemler",
         "%lld actions": "%lld eylem",
