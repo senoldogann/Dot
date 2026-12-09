@@ -1713,7 +1713,7 @@ async def _add_missing_columns(connection: aiosqlite.Connection) -> None:
 # or renamed, data rewritten) is a step of ``_MIGRATIONS`` under the next version, and raises this. A database below
 # the version is copied first; one of a later version (a newer Dot wrote it) is refused, so that this one never writes
 # what it does not know. test_store_schema.py pins the tables of the version.
-SCHEMA_VERSION: int = 10
+SCHEMA_VERSION: int = 11
 
 
 async def _drop_trading_tables(connection: aiosqlite.Connection) -> None:
@@ -1884,6 +1884,19 @@ async def _limit_saved_title_uniqueness_to_pages(connection: aiosqlite.Connectio
     )
 
 
+async def _index_chat_reads(connection: aiosqlite.Connection) -> None:
+    """Version 11 (item 2988): index the records the chat views read, without rewriting stored rows."""
+    for statement in (
+        "CREATE INDEX IF NOT EXISTS events_run_kind_id ON events(run_id, kind, id)",
+        "CREATE INDEX IF NOT EXISTS schedules_thread_enabled_cron ON schedules(thread_id, enabled, cron)",
+        "CREATE INDEX IF NOT EXISTS runs_chat_latest ON runs(thread_id, created_at DESC)"
+        " WHERE parent_run_id IS NULL AND rewound_at IS NULL",
+        "CREATE INDEX IF NOT EXISTS approvals_open ON approvals(status, created_at, run_id, id)"
+        " WHERE status IN ('pending', 'left')",
+    ):
+        await connection.execute(statement)
+
+
 # The steps after the additive layer, each under the version it brings the database to, in order. Version 1 is the
 # additive layer itself, which every open applies: no step.
 _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]], ...] = (
@@ -1896,6 +1909,7 @@ _MIGRATIONS: tuple[tuple[int, Callable[[aiosqlite.Connection], Awaitable[None]]]
     (8, _drop_campaign_tables),
     (9, _drop_meeting_tables),
     (10, _limit_saved_title_uniqueness_to_pages),
+    (11, _index_chat_reads),
 )
 # Where the copy made before a migration goes, beside the database, in a folder of the version it was copied from,
 # which keeps its newest two (``_copy_before_upgrade``); runs neither read nor change them (``runtime._guarded_files``),
@@ -2209,16 +2223,20 @@ _LANE_UNREAD_SQL: str = (
 )
 
 
-def _thread_summaries_sql(where: str, order: str) -> str:
+def _thread_summaries_sql(where: str, order: str, *, only_thread: bool = False) -> str:
     """The query of the chats' summaries (``Store.list_thread_summaries``), with ``where`` after its joins (its own
-    marks after the seven of the query) and ``order`` after its ORDER BY."""
+    marks after the six of the query) and ``order`` after its ORDER BY. ``only_thread`` needs an extra first mark and
+    restricts the rows read for the window functions, before they can rank the whole store."""
+    # The unselective parent index (most runs have no parent) can otherwise beat the thread seek in the planner.
+    ranked_from: str = "runs INDEXED BY runs_chat_latest" if only_thread else "runs"
+    ranked_where: str = " AND thread_id = ?" if only_thread else ""
     return (
         "WITH ranked AS ("
         " SELECT thread_id, id, status, mode, created_at, finished_at,"
         "  ROW_NUMBER() OVER (PARTITION BY thread_id ORDER BY created_at DESC, rowid DESC) AS place,"
         "  COUNT(*) OVER (PARTITION BY thread_id) AS run_count"
-        " FROM runs WHERE parent_run_id IS NULL AND rewound_at IS NULL"
-        " AND (? IS NULL OR thread_id IN (SELECT id FROM threads WHERE team_id = ?))"
+        f" FROM {ranked_from} WHERE parent_run_id IS NULL AND rewound_at IS NULL"
+        f"{ranked_where} AND (? IS NULL OR thread_id IN (SELECT id FROM threads WHERE team_id = ?))"
         # A lane of a chat (item 1984) is a task of that chat, not a chat of its own.
         " AND thread_id NOT IN (SELECT id FROM threads WHERE lane_of IS NOT NULL)"
         f"{_UNLISTED_SQL})"
@@ -2397,16 +2415,8 @@ class Store:
         """The chat as :meth:`list_thread_summaries` lists it, ``None`` for a thread that is no chat (one that holds a
         helper's runs only)."""
         row: aiosqlite.Row | None = await self._one(
-            _thread_summaries_sql(" WHERE t.id = ?", "updated_at DESC LIMIT 1"),
-            (
-                None,
-                None,
-                _LAST_MESSAGE_READ_CHARS,
-                _LAST_MESSAGE_READ_CHARS,
-                int(same_chat),
-                int(same_chat),
-                thread_id,
-            ),
+            _thread_summaries_sql("", "updated_at DESC LIMIT 1", only_thread=True),
+            (thread_id, None, None, _LAST_MESSAGE_READ_CHARS, _LAST_MESSAGE_READ_CHARS, int(same_chat), int(same_chat)),
         )
         return None if row is None else _summary(row)
 
@@ -4377,6 +4387,22 @@ class Store:
                 return False
             current = _run(row)
         return True
+
+    async def delegated_root_threads(self, run_ids: Sequence[str]) -> dict[str, str]:
+        """The chat of each delegated run's topmost ancestor, read in one query."""
+        if not run_ids:
+            return {}
+        marks: str = ", ".join("?" for _ in run_ids)
+        rows: list[aiosqlite.Row] = await self._all(
+            "WITH RECURSIVE ancestors(child, thread_id, parent_id) AS ("
+            f" SELECT id, thread_id, parent_run_id FROM runs WHERE parent_run_id IS NOT NULL AND id IN ({marks})"
+            " UNION"
+            " SELECT a.child, p.thread_id, p.parent_run_id FROM ancestors AS a"
+            " JOIN runs AS p ON p.id = a.parent_id"
+            ") SELECT a.child, a.thread_id FROM ancestors AS a WHERE a.parent_id IS NULL",
+            run_ids,
+        )
+        return {str(row["child"]): str(row["thread_id"]) for row in rows}
 
     async def get_deleted_run(self, run_id: str) -> DeletedRunRecord:
         """What the run ledger keeps of ``run_id``, a run deleted with its chat (item 2077); ``NotFoundError`` when the

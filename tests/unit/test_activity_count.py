@@ -31,9 +31,9 @@ class _Live:
         return run_id in self._held
 
 
-async def _run(store: Store, thread: ThreadRecord, goal: str) -> RunRecord:
+async def _run(store: Store, thread: ThreadRecord, goal: str, parent_id: str | None = None) -> RunRecord:
     return await store.create_run(
-        thread.id, goal, "task", "m:m", None, "test", "medium", "standard", None, "ask", False, None, None
+        thread.id, goal, "task", "m:m", parent_id, "test", "medium", "standard", None, "ask", False, None, None
     )
 
 
@@ -103,3 +103,38 @@ async def test_the_view_reads_the_channels_of_its_rows_in_one_query_whatever_the
     assert [row.channel for row in few_view.working] == ["live"]
     assert len(many) == len(few), many
     assert not [statement for statement in many if "SELECT * FROM events" in statement]
+
+
+async def test_the_view_reads_delegated_roots_without_a_query_per_row(tmp_path: Path) -> None:
+    store: Store = await Store.open(tmp_path / "dot.sqlite3", tmp_path / "shots")
+    try:
+        main = await store.create_thread("Main", "test")
+        side = await store.create_thread("Side", "test")
+        work = await store.create_thread("Work", "test")
+        root = await _run(store, main, "Root")
+        intermediate = await _run(store, side, "Intermediate", root.id)
+        manager: RunManager = _Live([], set())  # type: ignore[assignment]  # the activity reads only these
+        await store.finish_run(root.id, "done", "")
+        await store.finish_run(intermediate.id, "done", "")
+        statements: list[str] = []
+        await store._db.set_trace_callback(statements.append)
+        initial = await current_activity(store, manager)
+        previous = len(statements)
+        await store._db.set_trace_callback(None)
+        assert {row.id: row.root_thread_id for row in initial.recent} == {root.id: None, intermediate.id: main.id}
+
+        workers = [await _run(store, work, str(i), intermediate.id) for i in range(8)]
+        for worker in workers:
+            await store.finish_run(worker.id, "done", "")
+        statements.clear()
+        await store._db.set_trace_callback(statements.append)
+        expanded = await current_activity(store, manager)
+        await store._db.set_trace_callback(None)
+        assert {row.id: row.root_thread_id for row in expanded.recent} == {
+            root.id: None,
+            intermediate.id: main.id,
+            **dict.fromkeys((worker.id for worker in workers), main.id),
+        }
+        assert len(statements) == previous, statements
+    finally:
+        await store.close()
