@@ -5,6 +5,7 @@ import sqlite3
 from dotagent.agent.loop_state import LOOP_STATE_EVENT
 from dotagent.core.errors import StoreError
 from dotagent.core.logs import get_logger
+from dotagent.memory.document import tidy_memory
 from dotagent.memory.lifecycle import purge_trash
 from dotagent.memory.service import MemoryIndex
 from dotagent.store.db import Store
@@ -32,6 +33,17 @@ async def purge_note_trash(memory: MemoryIndex, now: float) -> None:
         log.warning("note_trash_purge_failed", error=str(error), exc_info=True)
         return
     log.info("note_trash_purged", deleted=deleted)
+
+
+async def tidy_notes(memory: MemoryIndex, now: float) -> None:
+    """Use the recoverable trash for a small, deterministic cleanup at the first daily pass."""
+    try:
+        tidied: int = await tidy_memory(memory, now)
+    except (StoreError, sqlite3.Error) as error:
+        log.warning("memory_tidy_failed", error=str(error), exc_info=True)
+        return
+    if tidied:
+        log.info("memory_tidied", count=tidied)
 
 
 async def reclaim_space_at_start(store: Store) -> None:
@@ -67,5 +79,6 @@ async def reclaim_space_when_idle(store: Store) -> None:
 async def maintain_store(store: Store, memory: MemoryIndex, now: float) -> None:
     """Remove redundant snapshots and the notes whose time in the trash is over, and reclaim space when idle."""
     await prune_loop_states(store)
+    await tidy_notes(memory, now)
     await purge_note_trash(memory, now)
     await reclaim_space_when_idle(store)

@@ -48,6 +48,7 @@ from dotagent.help.elsewhere import FoundElsewhere
 from dotagent.llm.types import Effort, OneMessage, Speed
 from dotagent.mcp.catalogue import ServiceKind
 from dotagent.mcp.types import McpFailure, McpPrompt, McpResource
+from dotagent.memory.document import MemorySection
 from dotagent.notify.keys import keys_problem
 from dotagent.payments.proof import PaymentProof
 from dotagent.policy.types import ApprovalMode
@@ -1714,6 +1715,7 @@ class MemoryPage(FrozenModel):
 
     total: int
     items: list[MemoryRecord]
+    sections: dict[str, MemorySection]
     resting: list[str]
     rested: dict[str, float]
     scores: dict[str, MemoryScore]

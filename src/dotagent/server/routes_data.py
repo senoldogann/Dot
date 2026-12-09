@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 
 import regex
 from fastapi import APIRouter, Query, Request
+from pydantic import FiniteFloat
 
 from dotagent.agent.held_notes import WaitingProposal, waiting_proposals
 from dotagent.agent.review import RuleDrafter, RuleWordsRequest, ToolBrief, rule_drafter_for
@@ -14,6 +15,7 @@ from dotagent.config import SchedulerConfig
 from dotagent.core.errors import InvalidValueError, NotFoundError, RunConflict
 from dotagent.events import SYSTEM_RUN_ID
 from dotagent.llm.pricing import PriceBook, tier_sizes
+from dotagent.memory.document import memory_section
 from dotagent.memory.lifecycle import (
     Decided,
     ForgetProposal,
@@ -325,6 +327,7 @@ def memories_router(ctx: ServerContext) -> APIRouter:
         return MemoryPage(
             total=await index.store.count_memories(),
             items=items,
+            sections={record.id: memory_section(record) for record in items},
             resting=resting_ids,
             rested=dated,
             scores=await index.store.memory_scores(ids, 0.0),
@@ -334,8 +337,8 @@ def memories_router(ctx: ServerContext) -> APIRouter:
 
     @router.get("/memories/proposals")
     async def memory_proposals() -> ForgetProposalsView:
-        """The notes that have rested for ``[memory] forget_after_days``, the longest first (item 584): nothing is
-        forgotten until the owner says so (``POST /memories/proposals/forget``)."""
+        """The notes that have rested for ``[memory] forget_after_days``, the longest first (item 584).
+        This read changes nothing; ``POST /memories/proposals/forget`` acts on the notes the owner chose."""
         found: list[ForgetProposal] = await forget_proposals(index, time.time())
         return ForgetProposalsView(
             items=[
@@ -444,8 +447,10 @@ def memories_router(ctx: ServerContext) -> APIRouter:
         return await save_memory(index, request.content, request.tags, None, None, None, False)
 
     @router.patch("/memories/{memory_id}")
-    async def edit_memory(memory_id: str, request: MemoryRequest) -> MemoryRecord:
-        return await update_memory_note(index, memory_id, request.content, request.tags)
+    async def edit_memory(
+        memory_id: str, request: MemoryRequest, updated_at: FiniteFloat | None = None
+    ) -> MemoryRecord:
+        return await update_memory_note(index, memory_id, request.content, request.tags, seen_at=updated_at)
 
     @router.post("/memories/{memory_id}/vouch")
     async def vouch_memory(memory_id: str, request: VouchRequest) -> MemoryRecord:
@@ -465,9 +470,9 @@ def memories_router(ctx: ServerContext) -> APIRouter:
         return await drop_proposed_change(index, memory_id, request.at)
 
     @router.delete("/memories/{memory_id}")
-    async def delete_memory(memory_id: str) -> MemoryRecord:
+    async def delete_memory(memory_id: str, updated_at: FiniteFloat | None = None) -> MemoryRecord:
         """Forget a note: it goes to the trash, from which it can be restored (item 584)."""
-        return await forget_memory(index, memory_id)
+        return await forget_memory(index, memory_id, seen_at=updated_at)
 
     @router.put("/memories/{memory_id}/pin")
     async def pin_memory_note(memory_id: str, request: PinRequest) -> MemoryRecord:

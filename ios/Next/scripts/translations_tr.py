@@ -2947,3 +2947,13 @@ TR.update({
     "Explain something simply": "Bir konuyu basitçe açıkla",
     "Ask what I'd like to understand, then explain it in plain language with one example.": "Neyi anlamak istediğimi sor, sonra bir örnekle sade bir dille açıkla.",
 })
+
+# Item 2996: the Memory document.
+TR.update(
+    {
+        "Facts": "Bilgiler",
+        "Preferences": "Tercihler",
+        "Commitments": "Taahhütler",
+        "This is what Dot remembers. At the start of a conversation, Dot looks here for what fits. A nightly tidy sets aside exact copies and old expired notes. You can edit anything below or ask Dot to forget it.": "Dot bunları hatırlıyor. Her konuşmanın başında konuyla ilgili notlara bakıyor. Gece, birebir kopyaları ve süresi çoktan dolmuş notları ayırıyor. Aşağıdaki notları düzenleyebilir veya Dot’tan unutmasını isteyebilirsiniz.",
+    }
+)
