@@ -1008,8 +1008,8 @@ struct ChatScreen: View {
         ComposerCatalog(
             skills: skillItems(model.palette?.skills ?? []),
             prompts: mcpStarterItems(model.palette?.prompts ?? []),
-            agents: model.agents.map { PickerItem(kind: .agent, token: "@" + $0.record.name.replacingOccurrences(of: " ", with: "-"), name: $0.record.name, detail: shownRole($0.record)) },
-            teams: model.teams.map { PickerItem(kind: .team, token: "@" + $0.record.name.replacingOccurrences(of: " ", with: "-"), name: $0.record.name, detail: "") },
+            agents: botPickerItems(model.agents),
+            teams: groupPickerItems(model.teams),
             chats: chatPickerItems(
                 model.mentionChats, bots: Dictionary(model.agents.map { ($0.record.id, $0.record.name) }, uniquingKeysWith: { first, _ in first }),
                 groups: Dictionary(model.teams.map { ($0.record.id, $0.record.name) }, uniquingKeysWith: { first, _ in first }), current: thread,

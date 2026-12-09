@@ -306,10 +306,9 @@ function wireComposer(textarea, { maxPx, send, commands, edited, threadId, files
             el("span", { class: "slash-label" }, rowName(item)),
             el("span", { class: "slash-hint" }, item.detail),
           );
-          option.addEventListener("mousedown", (event) => {
-            event.preventDefault();
-            pick(item);
-          });
+          // A press must not blur the field before the click; touch and assistive activation also emit click.
+          option.addEventListener("mousedown", (event) => event.preventDefault());
+          option.addEventListener("click", () => pick(item));
           return option;
         });
         return el("div", { class: "slash-section", role: "group", "aria-label": section.title }, header, ...options);
