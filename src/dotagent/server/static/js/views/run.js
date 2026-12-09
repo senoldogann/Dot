@@ -192,7 +192,7 @@ function tellRewound(cut) {
 }
 
 function backLink() {
-  return el("a", { class: "back", href: "#/runs" }, icon("arrowLeft"), t("run.allChats"));
+  return el("a", { class: "back", href: "#/runs" }, icon("arrowLeft"), t("run.backToChat"));
 }
 
 /**

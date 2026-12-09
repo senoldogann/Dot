@@ -253,7 +253,7 @@ const CORE = {
   "botWriter.writing": "Writing the instructions…",
   "botWriter.readBeforeSaving": "Read and edit them, then save.",
   "botWriter.someStepsLackACheck": "Some steps lack a check or the failures table is missing: edit them or write again.",
-  "run.allChats": "All chats",
+  "run.backToChat": "Back to Chat",
   "run.lastGone": "The chat that was open last is gone, so Dot opened a new one.",
   "run.gone": "That chat is no longer here, so Dot opened a new one.",
   "run.mainTask": "Main task",

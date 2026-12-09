@@ -4849,4 +4849,34 @@ dialog.computer-full::backdrop {
 
 .run-thread .gallery-bubble-save {
   display: inline-flex;
+
+/* The bot's chats list in the sheet over the composer (item 2983): Select over the list, and while choosing the count, Select
+   all, Delete and Cancel; a ticked row takes the tint a ticked row of the sidebar has. */
+.dock-chats-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-1) 0 var(--space-2);
+}
+
+.dock-chats-bar > .btn {
+  align-self: flex-start;
+}
+
+.dock-chats-choose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.dock-chats-choose[hidden] {
+  display: none;
+}
+
+.dock-chat-pick.picked {
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.dock-chats-bar > .btn[hidden] {
+  display: none;
 }

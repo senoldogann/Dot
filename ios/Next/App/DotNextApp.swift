@@ -225,7 +225,7 @@ struct RootView: View {
                     \.chatSwitch,
                     shows
                         ? ChatSwitch(
-                            open: ChatFixture.thread, bot: AppModel.fallbackDot, name: ChatFixture.groupTeam.record.name,
+                            open: ChatFixture.thread, scope: .groupChats(team: ChatFixture.groupTeam.record.id),
                             chats: botChatRows(model.list.rows, open: ChatFixture.thread), select: { _ in })
                         : nil)
         }

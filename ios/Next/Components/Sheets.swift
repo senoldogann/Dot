@@ -1,8 +1,8 @@
 import DotEngine
 import SwiftUI
 
-/// Dot's own face: a light disc with two dark eyes on the ground (the mark of D12). Agents other than Dot get
-/// a neutral disc with a symbol; never a hue taken from an id.
+/// Dot's own face, in the look Dot wears (item 2983): its shape and its colour as the owner set them in Settings, or the
+/// ink circle of this app's mark before. Agents other than Dot get a neutral disc with a symbol; never a hue taken from an id.
 struct DotFace: View {
     let size: CGFloat
 
@@ -11,22 +11,15 @@ struct DotFace: View {
     }
 }
 
-/// Dot's face in a pose (`LivingFace`): the eyes where it looks, as open as it says.
+/// Dot's face in a pose (`LivingFace`): the eyes where it looks, as open as it says, in Dot's own look. It was drawn in
+/// the theme's accent, which is blue in some themes; Dot's colour is its own in every theme and on every screen.
 struct DotFaceDrawing: View {
     let size: CGFloat
     let pose: FacePose
+    @Environment(AppModel.self) private var model: AppModel
 
     var body: some View {
-        ZStack {
-            Circle().fill(Tone.action)
-            HStack(spacing: size * 0.15) {
-                Capsule().fill(Tone.onAction).frame(width: size * 0.11, height: size * 0.22 * pose.open)
-                Capsule().fill(Tone.onAction).frame(width: size * 0.11, height: size * 0.22 * pose.open)
-            }
-            .offset(x: size * pose.glance, y: -size * 0.02)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
+        BotFaceDrawing(id: dotAgentId, look: model.agents.first { $0.record.id == dotAgentId }?.record.look, size: size, pose: pose)
     }
 }
 

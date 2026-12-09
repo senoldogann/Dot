@@ -72,7 +72,7 @@ final class SettingsDesignUITests: XCTestCase {
             shot(app, "group-profile-\(scheme)")
             // The order of a bot's profile, top to bottom (the page is one stack: the rows below the screen have frames too).
             let order: [String] = [
-                "profile.edit", "profile.chatsStart", "profile.allChats", "profile.library", "profile.computer",
+                "profile.edit", "profile.chatsStart", "profile.chats", "profile.library", "profile.computer",
                 "profile.bots", "profile.routines", "profile.activity", "profile.notifications",
             ]
             var top: CGFloat = -.infinity
@@ -82,7 +82,7 @@ final class SettingsDesignUITests: XCTestCase {
                 XCTAssertGreaterThan(element.frame.minY, top, "\(id) stands under the row before it")
                 top = element.frame.minY
             }
-            // Its chats are behind All chats, not listed on the profile (item 2730).
+            // Its chats are behind Chats, not listed on the profile (item 2730).
             XCTAssertEqual(app.buttons.matching(identifier: "profile.chat").count, 0, "no chat is listed on the profile")
             app.swipeUp()
             app.swipeUp()
@@ -105,7 +105,7 @@ final class SettingsDesignUITests: XCTestCase {
         for _ in 0..<6 where !start.isHittable { app.swipeUp() }
         XCTAssertEqual(start.label, "Start fresh")
         XCTAssertTrue(start.isEnabled, "the team has a main chat to leave")
-        // Item 2730: no Earlier chats section; the chats are behind All chats.
+        // Item 2730: no Earlier chats section; the chats are behind Chats.
         XCTAssertFalse(app.staticTexts["Earlier chats"].exists)
         XCTAssertEqual(app.buttons.matching(identifier: "profile.chat").count, 0, "no chat is listed on the profile")
         XCTAssertFalse(app.buttons["New chat"].exists, "a group chat has one chat")

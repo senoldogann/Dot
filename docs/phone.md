@@ -265,11 +265,12 @@ check from the simulator with no Google key. The same by hand:
    a team is removed on the Mac), a bot's chat under its
    own header and menu, with a **Chats** button in the capsule over its composer (item 2722, which replaced the strip of
    chips under the header that item 2241 drew): it is there when the bot has another chat, shows the number of its other
-   chats that work, wait on the owner or are unread, and opens a bottom sheet, as the Agents sheet is one, listing every chat
-   of the bot (the conversations you hold with it, not hidden ones and not its own work, unless an ask waits in it, item
-   2756): those that wait on you or work
-   first, then the unread, then the rest by their latest move, each row with the bot's face, the chat's title, the bot's name
-   and **Working**, **Waits for you** or **Unread**, the open chat marked; a tap shows that chat in place, as a chip did.
+   chats that work, wait on the owner or are unread, and opens a bottom sheet with the one chats list of the bot (item 2983; "All chats" is gone, and the profile's Chats row opens the
+   same page): the chat list of the app (`ChatListView`: Pinned, Needs you, Working, Recent, Dot's own work and Hidden, a search, a
+   swipe and a menu per chat) with every chat of the bot, the open one included; **Select** in its bar turns the rows into
+   checks, with **Select all**, **Pin** and **Delete…** (one confirmation for all the chats ticked, one `DELETE /api/threads`
+   for them, which the Mac refuses whole while one of them has a run under way), and **Show more chats** at its end reads the
+   next hundred older ones from the Mac (`GET /api/threads/view?limit=`, up to its 500). A tap shows that chat in place, as a chip did.
    A group chat has the same button, listing the team's chats, and no strip (item 2758): its team's bots working for a run
    are the capsule's Agents. A switcher strip under the header (item 2241) stays for a chat whose newest run has two or more helpers (a team's bots, the parts Dot
    handed out, those that ended too): its main chat and each helper's chat with the bot's face and how it stands, the helper's sheet hopping
@@ -286,8 +287,9 @@ check from the simulator with no Google key. The same by hand:
    Routines, Activity, and a Notifications switch that is the phone's own count of its unread chats and what waits
    on the owner on the home: the Mac has no push setting per bot; the bot and group profiles share a layout,
    `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
-   name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), Chats (Start fresh and All
-   chats; the bot profile also shows up to five recent chats), the notices,
+   name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), Chats (Start fresh and Chats,
+   at the top, items 2730 and 2983: the profile lists no chat of its own, every chat is behind its Chats row, the same list as the
+   Chats button's sheet), the notices,
    Library and Computer, Configure and Notifications, in that order, with the
    same rows, then what is one's alone (Dot's Mac); a group's Library is its latest chat's,
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Set up the group holds Bots (each opening its own profile),
@@ -313,7 +315,7 @@ check from the simulator with no Google key. The same by hand:
    `tests/fixtures/needs_owner.json`): a chat needs you when an ask waits in it (a helper's or a task's among them) or its
    run is blocked on one, and it is always counted and listed, in a hidden chat, a muted bot's or a bot's own work; the
    chats you hid and the chats of a muted bot or group add no unread count.
-   A bot's All chats has no pencil. The app keeps a new chat's
+   A bot's chats list has no pencil. The app keeps a new chat's
    half-written words per bot (item 1914). Each row says where it stands, strongest first: Needs you in the accent while
    an approval, a question or a secret waits, Working… shimmering and a small live mark for its time while a run works,
    Waiting for N helpers while the run waits on them, Waiting · what works in the background (a helper let go, a

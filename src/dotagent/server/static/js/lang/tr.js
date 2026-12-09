@@ -246,7 +246,7 @@ const CORE = {
   "botWriter.writing": "Talimatlar yazılıyor…",
   "botWriter.readBeforeSaving": "Okuyun, düzenleyin, sonra kaydedin.",
   "botWriter.someStepsLackACheck": "Bazı adımlarda denetim yok ya da hata tablosu eksik: düzenleyin veya yeniden yazın.",
-  "run.allChats": "Tüm sohbetler",
+  "run.backToChat": "Sohbete dön",
   "run.lastGone": "En son açık olan sohbet artık yok, Dot yeni bir sohbet açtı.",
   "run.gone": "O sohbet artık yok, Dot yeni bir sohbet açtı.",
   "run.mainTask": "Ana görev",

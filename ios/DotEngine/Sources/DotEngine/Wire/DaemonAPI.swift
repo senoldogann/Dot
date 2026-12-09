@@ -382,8 +382,11 @@ private struct SeenBody: Encodable { let seen: Bool }
 private struct CodeBody: Encodable { let code: String }
 
 extension DaemonAPI {
-    /// `GET /api/threads/view`: the list. A daemon from before item 1686 answers 404 (`DaemonTooOld`).
-    public func threadsView() async throws(DaemonRequestError) -> ThreadsView { try await get("/api/threads/view", query: []) }
+    /// `GET /api/threads/view`: the list, the newest `limit` chats (the Mac's own default, 100, when `nil`; it answers at
+    /// most 500). A daemon from before item 1686 answers 404 (`DaemonTooOld`).
+    public func threadsView(limit: Int? = nil) async throws(DaemonRequestError) -> ThreadsView {
+        try await get("/api/threads/view", query: limit.map { [URLQueryItem(name: "limit", value: String($0))] } ?? [])
+    }
 
     /// `GET /api/threads/{id}/view`, the newest `tail` runs.
     public func threadView(_ thread: String, tail: Int) async throws(DaemonRequestError) -> ThreadView {

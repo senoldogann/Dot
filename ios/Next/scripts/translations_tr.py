@@ -1490,7 +1490,6 @@ TR: dict[str, str] = {
     "View profile": "Profili görüntüle",
     "Watch my inbox each morning and tell me what needs an answer": "Her sabah gelen kutumu izle ve neyin yanıt beklediğini söyle",
     "What %@ did": "%@ ne yaptı",
-    "All chats": "Tüm sohbetler",
     "the Agents page": "Ajanlar sayfası",
     "What should it do?": "Ne yapmalı?",
     # D2: the plan chip beside the working capsule (item 1880).
@@ -1986,6 +1985,7 @@ TR.update(
         "Free mode: Dot asks you only before a payment": "Serbest mod: Dot sana yalnızca ödemeden önce sorar",
         "Nothing remembered yet": "Henüz hatırlanan bir şey yok",
         "Ask Dot to remember something during a task.": "Bir görev sırasında Dot'tan bir şeyi hatırlamasını iste.",
+        "Show more chats": "Daha fazla sohbet göster",
         "Show more notes": "Daha fazla not göster",
         "Pinned": "Sabitlendi",
         "Edit note": "Notu düzenle",

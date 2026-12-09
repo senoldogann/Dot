@@ -1449,7 +1449,7 @@ in a row (item 458, once); and when Dot has something to tell you on its own: th
 that run: its page open, the tab visible and the window active. On another page, in a background tab or in an inactive
 window you are told; "Tell me even when I am looking" under the same setting turns the rule off. Clicking a notification
 opens what it tells of. The tab's icon is the app icon chosen in Settings › Appearance (item 2970) with a spot for the
-state of the whole of Dot in its corner (blue while something waits for you, amber while a run is active, none
+state of the whole of Dot in its corner (Dot's own colour while something waits for you, amber while a run is active, none
 otherwise), and a notification carries the same app icon.
 
 Ctrl-C stops the daemon: the runs that are going on are cancelled, and the browser and the other services are closed.
@@ -2093,7 +2093,7 @@ second's under `static/icons/plush`) and the desktop app's icon (the default on 
 so it stays small, and draws the three menu bar icons, which keep Dot's character (their hairline wider, so the ball
 holds on a dark bar); `npm run icons` makes the bundle's set from the app icon. Settings › Appearance › App icon
 chooses the icon of a browser (kept in it, as the other looks are): the tab wears it, with an amber spot in its corner
-while Dot works and a blue one while something waits for you, and so do the page's notifications, the service worker's
+while Dot works and a spot in Dot's own colour (the colour of its look, Settings › Dot's look; item 2983) while something waits for you, and so do the page's notifications, the service worker's
 pushes (the page names the choice in the worker's address) and the home screen's icon of a phone that adds Dot next. The manifest names only PNGs, the 180 px touch icon among them (item 661): iOS 26 opens what is
 added to the Home Screen as a web app and takes its icon from the manifest, where an SVG of any size outranked every
 picture and was not drawn, so an iPhone added Dot with the letter D. A phone that had Dot on its Home Screen keeps the

@@ -783,6 +783,15 @@ input[type="radio"] {
   fill: var(--character-notify);
 }
 
+/* Dot's own pastille is not blue (item 2983) and, being Dot's colour, would be the body's own: so it is a ring of Dot's
+   colour round the page's ground, which reads as a pastille on the body whatever the colour is. The notch the body leaves
+   round it keeps it apart from the body. */
+.avatar[data-actor="dot"] .character-notif {
+  fill: var(--bg);
+  stroke: currentColor;
+  stroke-width: 6px;
+}
+
 .bubble[role="article"] {
   display: grid;
   grid-template-columns: var(--face-w) minmax(0, 1fr);

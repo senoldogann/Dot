@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { botChatRows, chatStand, otherChatsAttention, standWords } from "../../src/dotagent/server/static/js/botchatwords.js";
+import { botChatRows, chatStand, mainChatId, mayHaveMore, nextLimit, otherChatsAttention, READ_LIMIT, selectableChats, selectAllChats, standWords } from "../../src/dotagent/server/static/js/botchatwords.js";
 
 /** A row of `GET /threads/view`; each test changes what it is about. */
 function row(id, changes = {}, asks = 0) {
@@ -103,4 +103,49 @@ test("a chat at rest says nothing of how it stands; the others do, in the tasks'
   assert.equal(standWords("working"), "Working");
   assert.equal(standWords("needs"), "Waits for you");
   assert.equal(standWords("unread"), "Unread");
+});
+
+test("Select all ticks the chats that can be deleted, or clears them when every one is ticked (item 2983)", () => {
+  const chats = botChatRows([row("open"), row("one", { updated_at: 3 }), row("two", { updated_at: 2 })], "open");
+  const all = selectableChats(chats, null);
+  assert.deepEqual(selectAllChats(all, new Set()).sort(), ["one", "open", "two"]);
+  assert.deepEqual(selectAllChats(all, new Set(["one"])).sort(), ["one", "open", "two"], "a part ticked becomes all");
+  assert.deepEqual(selectAllChats(all, new Set(["one", "open", "two"])), [], "all ticked becomes none");
+  assert.deepEqual(selectAllChats([], new Set()), []);
+});
+
+test("Select all leaves out the chats at work and the main chat, as the phone does, so the delete succeeds", () => {
+  const chats = botChatRows(
+    [
+      row("open", { latest_status: "running" }),
+      row("main", { updated_at: 5 }),
+      row("busy", { latest_status: "queued", updated_at: 4 }),
+      row("stuck", { latest_status: "blocked", updated_at: 3 }),
+      row("asks", { updated_at: 2 }, 1),
+      row("plain", { updated_at: 1 }),
+    ],
+    "open",
+  );
+  assert.deepEqual(selectableChats(chats, "main").map((chat) => chat.id).sort(), ["asks", "plain"], "an ask left for the owner holds no work");
+  assert.deepEqual(selectableChats(chats, null).map((chat) => chat.id).sort(), ["asks", "main", "plain"], "the main chat is not known");
+  assert.deepEqual(selectAllChats(selectableChats(chats, "main"), new Set(["asks", "plain"])), [], "all of what Select all ticks, ticked, clears");
+});
+
+test("the main chat is the home of the bot or the team the open chat is with", () => {
+  const agents = [{ record: { id: "dot" }, home: { id: "dot-main" } }, { record: { id: "bot" }, home: { id: "bot-main" } }, { record: { id: "none" }, home: null }];
+  const teams = [{ record: { id: "crew" }, home: { id: "crew-main" } }];
+  assert.equal(mainChatId({ actor_id: null, team: null }, agents, teams), "dot-main", "a chat of no bot is Dot's");
+  assert.equal(mainChatId({ actor_id: "bot", team: null }, agents, teams), "bot-main");
+  assert.equal(mainChatId({ actor_id: "crew", team: { id: "crew" } }, agents, teams), "crew-main", "a team leads its chat");
+  assert.equal(mainChatId({ actor_id: "bot", team: { id: "crew" } }, agents, teams), "bot-main", "a bot's chat inside a team is the bot's");
+  assert.equal(mainChatId({ actor_id: "none", team: null }, agents, teams), null);
+});
+
+test("Show more reads another page of chats while the last read came back full, up to the most the daemon answers", () => {
+  assert.equal(nextLimit(READ_LIMIT), 400);
+  assert.equal(nextLimit(400), 500);
+  assert.equal(nextLimit(500), 500);
+  assert.equal(mayHaveMore(READ_LIMIT, READ_LIMIT), true);
+  assert.equal(mayHaveMore(37, READ_LIMIT), false, "a read that came back short holds every chat");
+  assert.equal(mayHaveMore(500, 500), false, "the daemon answers no more than 500");
 });

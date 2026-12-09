@@ -27,12 +27,11 @@ struct SwitcherChip: Identifiable, Equatable {
 }
 
 /// The bot's chats the Chats button of the composer lists (item 2722), as `BotChatScreen` hands them to its chat (`nil` in
-/// any other chat); drawn only on the screen of `open`, never on a chat pushed or presented over it. `bot` and `name`
-/// are who the chats are with: the bot, or Dot and the team's name in a group chat.
+/// any other chat); drawn only on the screen of `open`, never on a chat pushed or presented over it. `scope` is whose
+/// chats the list holds: the bot's, or the group chat's. `chats` are the ones the button counts (`otherChatsAttention`).
 struct ChatSwitch: Sendable {
     let open: String
-    let bot: AgentRecord
-    let name: String
+    let scope: ChatListScope
     let chats: [BotChatRow]
     let select: @MainActor @Sendable (String) -> Void
 }
@@ -207,74 +206,21 @@ private struct SwitcherChipView: View {
     }
 }
 
-/// The bot's chats in a bottom sheet, as the Agents sheet is one (item 2722): every chat of the bot with the bot's face,
-/// the chat's title, the bot's name and how the chat stands (Working, Waits for you, Unread); those at work first, then
-/// the unread, then the rest. A tap shows that chat in place on the bot's screen and closes the sheet.
+/// The bot's chats in a bottom sheet (items 2722 and 2983): the one chats list, `ChatListView` (Pinned, Needs you, Working,
+/// Recent, Dot's own work and Hidden, search, Select with Select all, Pin and Delete), the same as the page of a bot's
+/// profile; a tap shows that chat in place on the bot's screen and closes the sheet.
 struct BotChatsSheet: View {
     let chatSwitch: ChatSwitch
     let close: () -> Void
+    @State private var selection: String?
 
     var body: some View {
-        List {
-            ForEach(chatSwitch.chats) { chat in
-                row(chat)
-                    .listRowBackground(Color.clear)
-                    .listRowSeparatorTint(Tone.separator)
-                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
-                    .listRowInsets(EdgeInsets(top: Space.xs, leading: Space.l, bottom: Space.xs, trailing: Space.l))
+        ChatListView(scope: chatSwitch.scope, selection: $selection)
+            .onChange(of: selection) { _, thread in
+                guard let thread else { return }
+                if thread != chatSwitch.open { chatSwitch.select(thread) }
+                close()
             }
-        }
-        .listStyle(.plain)
-        .inspectorSheet(title: String(localized: "Chats", comment: "Title of the chat list"), close: close)
-    }
-
-    private func row(_ chat: BotChatRow) -> some View {
-        let untitled: String = String(localized: "New chat", comment: "Chat list toolbar: starts a new chat")
-        let title: String = chat.title.isEmpty ? untitled : chat.title
-        let stand: String? = standWords(chat.stand)
-        return Button {
-            if !chat.current { chatSwitch.select(chat.id) }
-            close()
-        } label: {
-            HStack(spacing: Space.s) {
-                BotFace(id: chatSwitch.bot.id, look: chatSwitch.bot.look, size: 32).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(title).textRole(.body).foregroundStyle(Tone.text).lineLimit(2)
-                    HStack(spacing: Space.xxs) {
-                        Text(chatSwitch.name).textRole(.label).foregroundStyle(Tone.secondary).lineLimit(1)
-                        if let stand {
-                            Text("· " + stand).textRole(.label).foregroundStyle(standTone(chat.stand)).lineLimit(1).fixedSize()
-                        }
-                    }
-                }
-                Spacer(minLength: Space.xs)
-                if chat.current { Image(systemName: "checkmark").font(.system(.body, weight: .semibold)).foregroundStyle(Tone.text).accessibilityHidden(true) }
-            }
-            .frame(maxWidth: .infinity, minHeight: Metric.hit, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([title, chatSwitch.name, stand].compactMap { $0 }.joined(separator: ", "))
-        .accessibilityAddTraits(chat.current ? [.isButton, .isSelected] : [.isButton])
-        .accessibilityIdentifier("chats.row")
-    }
-
-    /// The words of how a chat stands; none for one at rest.
-    private func standWords(_ stand: ChatStand) -> String? {
-        switch stand {
-        case .needsYou: taskPhaseWords(.waits)
-        case .working: taskPhaseWords(.working)
-        case .unread: String(localized: "Unread", comment: "VoiceOver: a bot has unread chats")
-        case .rest: nil
-        }
-    }
-
-    private func standTone(_ stand: ChatStand) -> Color {
-        switch stand {
-        case .needsYou: ChatStatus.waitingOnYou.tone.color
-        case .working: Tone.live
-        case .unread, .rest: Tone.secondary
-        }
+            .inspectorSheet(title: String(localized: "Chats", comment: "Title of the chat list"), close: close)
     }
 }

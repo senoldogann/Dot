@@ -422,8 +422,8 @@ final class BotsLiveUITests: XCTestCase {
         shot(app, "team-chat")
         // The pill opens the team's bots and chats; the chat is listed there.
         app.buttons["botChat.pill"].tap()
-        // Its one chat is under All chats (item 2730).
-        XCTAssertTrue(app.descendants(matching: .any)["profile.allChats"].waitForExistence(timeout: 20), "the team's chats are in its profile, behind its pill")
+        // Its one chat is under Chats (items 2730 and 2983).
+        XCTAssertTrue(app.descendants(matching: .any)["profile.chats"].waitForExistence(timeout: 20), "the team's chats are in its profile, behind its pill")
         XCTAssertFalse(app.buttons["profile.chat"].exists, "the profile lists no chat")
         shot(app, "team-details")
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -449,7 +449,7 @@ final class BotsLiveUITests: XCTestCase {
     /// routine). Shots of both, light and dark; then the group's Edit says again what it is for, kept on the Mac.
     func testABotsProfileAndAGroupChatsProfileAreOneLayout() throws {
         let shared: [String] = [
-            "profile.chatsStart", "profile.allChats", "profile.library", "profile.computer",
+            "profile.chatsStart", "profile.chats", "profile.library", "profile.computer",
             "profile.routines", "profile.activity", "profile.notifications",
         ]
         for (scheme, extra) in [("light", [String]()), ("dark", ["-colorScheme", "dark"])] {
