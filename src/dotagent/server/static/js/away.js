@@ -12,6 +12,7 @@ import { readPref, removePref } from "./prefs.js";
 import { onLifecycle, onLiveRead } from "./state.js";
 import { attempt } from "./ui.js";
 import { t } from "./i18n.js";
+import { shownStatus } from "./runoutcome.js";
 
 // The moment this browser marked the card read before Dot kept it (item 1356), in seconds since the epoch: the first
 // mark Dot makes starts from it, and the browser forgets it.
@@ -28,7 +29,9 @@ const STATUS = {
 };
 
 function runRow(run) {
-  const status = STATUS[run.status] ?? { word: run.status, tone: "b-muted" };
+  // A run only the goal check's own trouble failed shows done, as in the chat (item 2981).
+  const shown = shownStatus(run.status, run.end_reason);
+  const status = STATUS[shown] ?? { word: shown, tone: "b-muted" };
   return el(
     "li",
     { class: "firing", dataset: { awayRun: run.run_id } },

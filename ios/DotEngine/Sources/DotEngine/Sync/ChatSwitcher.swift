@@ -33,10 +33,11 @@ public func switchMark(_ row: ThreadRow) -> SwitchMark {
     switch rowState(row) {
     case .needsYou: .needsYou
     case .working, .waitingOnHelpers: .working
-    // A run that ended partly done (item 2581) delivered its answer, so it is no failure here.
+    // A run that ended partly done (item 2581), or only for the goal check's own trouble (item 2981), delivered its
+    // answer, so it is no failure here.
     case .waiting, .rest:
         row.summary.latestStatus == "failed" && !endedPartial(status: "failed", endReason: row.summary.latestEndReason)
-            ? .failed : .done
+            && !endedCheckTrouble(status: "failed", endReason: row.summary.latestEndReason) ? .failed : .done
     }
 }
 

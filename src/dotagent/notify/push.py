@@ -39,7 +39,7 @@ from dotagent.scheduler import (
 )
 from dotagent.server import REVIEW_SOURCE
 from dotagent.store.db import Store
-from dotagent.store.endings import NOT_CONFIRMED, PARTIAL
+from dotagent.store.endings import CHECK_TROUBLE, NOT_CONFIRMED, PARTIAL
 from dotagent.store.models import DraftRecord, EventRecord, PushSubscription, RunRecord
 
 log = structlog.get_logger(__name__)
@@ -248,7 +248,9 @@ def push_message(event: EventRecord, run: RunRecord) -> PushMessage | None:
             return task_notice(WAITING_TITLE, run.id, "waiting")
         if event.data.get("goal_blocked") is True or status == "blocked":
             return task_notice("A task is blocked", run.id, "waiting")
-        if status == "done":
+        if status == "done" or (status == "failed" and event.data.get("end_reason") in CHECK_TROUBLE):
+            # A run the goal check's own trouble ended failed (it could not run, the provider refused it, its answer
+            # was no verdict) finished its work: the pages show it as a finished answer, and so does this (item 2981).
             return task_notice(_FINISHED_TITLE["done"], run.id, "done")
         if status == "failed" and event.data.get("end_reason") == PARTIAL:
             # Its work stands, and an outcome the owner asked for (a plan's page) was not delivered (item 2581).

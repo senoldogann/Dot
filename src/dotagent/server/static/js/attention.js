@@ -9,6 +9,7 @@ import { appIconFile, currentAppIcon, paintTabIcon } from "./appicon.js";
 import { overallState } from "./face.js";
 import { goTo } from "./hop.js";
 import { readPref, writePref } from "./prefs.js";
+import { shownStatus } from "./runoutcome.js";
 import { getSnapshot, onChange, onLifecycle } from "./state.js";
 import { t } from "./i18n.js";
 
@@ -212,7 +213,7 @@ async function tellAboutEnd(event) {
     return;
   }
   tell({
-    title: status === "blocked" ? t("attention.aTaskIsBlocked") : FINISHED_TITLE[status],
+    title: status === "blocked" ? t("attention.aTaskIsBlocked") : FINISHED_TITLE[shownStatus(status, run.end_reason)],
     body: TASK_BODY,
     tag: `run-${run.id}`,
     route: `#/runs/${run.id}`,

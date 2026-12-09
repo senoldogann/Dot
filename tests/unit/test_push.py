@@ -136,6 +136,41 @@ def test_the_keys_are_made_once_private_and_reused(tmp_path: Path) -> None:
             task_notice("A task is not verified", "run-1", "failed"),
         ),
         (
+            # Item 2981: the goal check's own trouble is no news for the owner: the run's answer finished.
+            "run_finished",
+            {"status": "failed", "end_reason": "goal_check_unavailable", "result": "Booked.", "needs": ""},
+            None,
+            task_notice("A task is done", "run-1", "done"),
+        ),
+        (
+            # Item 2981: the goal check's own trouble is no news for the owner: the run's answer finished.
+            "run_finished",
+            {"status": "failed", "end_reason": "unavailable", "result": "Booked.", "needs": ""},
+            None,
+            task_notice("A task is done", "run-1", "done"),
+        ),
+        (
+            # Item 2981: the goal check's own trouble is no news for the owner: the run's answer finished.
+            "run_finished",
+            {"status": "failed", "end_reason": "provider_refusal", "result": "Booked.", "needs": ""},
+            None,
+            task_notice("A task is done", "run-1", "done"),
+        ),
+        (
+            # Item 2981: the goal check's own trouble is no news for the owner: the run's answer finished.
+            "run_finished",
+            {"status": "failed", "end_reason": "malformed_verdict", "result": "Booked.", "needs": ""},
+            None,
+            task_notice("A task is done", "run-1", "done"),
+        ),
+        (
+            # Item 2981: a check that found the evidence not enough is an outcome, and is told.
+            "run_finished",
+            {"status": "failed", "end_reason": "unmet_evidence", "result": "Booked.", "needs": ""},
+            None,
+            task_notice("A task is not verified", "run-1", "failed"),
+        ),
+        (
             # Item 2581: a run that ended partly done says so, not "failed".
             "run_finished",
             {"status": "failed", "end_reason": "partial", "result": "1. Pack.", "needs": ""},

@@ -938,7 +938,10 @@ private func runItems(
             // The goal check's note under the answer is the run inspector's, never the answer's (item 2130).
             let raw: String = (event.data["result"]?.string ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
             let result: String = answerWords(raw)
-            let status: String = event.data["status"]?.string ?? "done"
+            let ending: String = event.data["end_reason"]?.string ?? ""
+            // A run the goal check's own trouble ended is a plain finished answer here, with no end line (item 2981).
+            let stored: String = event.data["status"]?.string ?? "done"
+            let status: String = shownStatus(stored, endReason: ending)
             // The replies that said the answer's words are the answer: it is shown once, at the end (as the web does). The
             // daemon names them by their steps (`restated`, item 620): the phone read them as words, so a reply that said
             // the answer in slightly other words stood above it whole (the owner's shot of 2026-11-27, item 1996).
@@ -958,7 +961,7 @@ private func runItems(
                 // said what it needs) ends "Waiting for you" with what it needs, its answer standing above, not failed.
                 // A helper's needs go to the run that asked it, not to the owner (as the web's `timeline.js` keeps them).
                 let waits: Bool =
-                    run.parentRunId == nil && (event.data["waiting"]?.bool == true || (status == "failed" && !needs.isEmpty))
+                    run.parentRunId == nil && (event.data["waiting"]?.bool == true || (stored == "failed" && !needs.isEmpty))
                 // A failed run's result is the harness's words when the harness wrote them, or its error's when the error
                 // said them: they stand once, in the line that says the run failed. Any other result is the run's own
                 // report and stands whole, as the web draws it (the owner's report of 2026-11-30: a report of 4,000
@@ -971,7 +974,7 @@ private func runItems(
                 if waits {
                     items.append(Built(item: .ended(id: "e:\(run.id)", status: waitingEnd, detail: askWords(needs)), category: .runEnd, start: event.ts, end: event.ts))
                 } else if status != "done" {
-                    let cause: String = endCause(status: status, ending: event.data["end_reason"]?.string ?? "", error: message, result: raw)
+                    let cause: String = endCause(status: status, ending: ending, error: message, result: raw)
                     items.append(Built(item: .ended(id: "e:\(run.id)", status: status, detail: cause), category: .runEnd, start: event.ts, end: event.ts))
                 }
             }
@@ -982,14 +985,15 @@ private func runItems(
     if held.isEmpty, !run.isActive {
         let result: String = answerWords(run.result.trimmingCharacters(in: .whitespacesAndNewlines))
         // The harness's own words are no answer: they stand once, in the line that says how the run ended.
-        if !result.isEmpty, run.status == "done" || !harnessWords(result) {
+        let shown: String = shownStatus(run.status, endReason: run.endReason)
+        if !result.isEmpty, shown == "done" || !harnessWords(result) {
             items.append(Built(item: .answer(id: "r:\(run.id)", text: result, writing: false, endedAt: nil), category: .answer(final: true), start: run.createdAt, end: run.createdAt))
         }
         if run.endReason == ownerWait {
             items.append(Built(item: .ended(id: "e:\(run.id)", status: waitingEnd, detail: ""), category: .runEnd, start: run.createdAt, end: run.createdAt))
-        } else if run.status != "done" {
-            let cause: String = endCause(status: run.status, ending: run.endReason ?? "", error: "", result: run.result)
-            items.append(Built(item: .ended(id: "e:\(run.id)", status: run.status, detail: cause), category: .runEnd, start: run.createdAt, end: run.createdAt))
+        } else if shown != "done" {
+            let cause: String = endCause(status: shown, ending: run.endReason ?? "", error: "", result: run.result)
+            items.append(Built(item: .ended(id: "e:\(run.id)", status: shown, detail: cause), category: .runEnd, start: run.createdAt, end: run.createdAt))
         }
     }
     // The finish is the answer, which stands on its own: its row shows only when it was refused, as on the web (item
