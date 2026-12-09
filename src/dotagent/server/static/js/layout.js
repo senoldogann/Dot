@@ -150,9 +150,10 @@ export function chooseWork(id) {
   writePref(WORK_KEY, id);
 }
 
-/** Whether the sidebar is open on a wide screen; open until the user hides it. */
-export function sidebarOpen() {
-  return readPref(SIDEBAR_KEY) !== "closed";
+/** The owner's sidebar choice on a wide screen, or null until they choose. */
+export function sidebarPreference() {
+  const saved = readPref(SIDEBAR_KEY);
+  return saved === "open" ? true : saved === "closed" ? false : null;
 }
 
 export function setSidebarOpen(value) {
