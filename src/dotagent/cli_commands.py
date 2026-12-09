@@ -268,6 +268,13 @@ class EvalRunCommand(FrozenModel):
     no_mcp_purposes: bool
     # How hard the model thinks on every attempt (item 1041), ``None`` for ``[models] effort``.
     effort: Effort | None
+    # The settings every attempt is played under (item 3029): ``owner`` is the owner's own (yolo, free mode, no taint
+    # check), where the prompt is the guard; ``prompt`` and ``tool_surface`` are the system prompt's style and the tool
+    # surface for this run (``None``: as configured); ``task_set`` ``gate`` plays the gates for the owner's settings.
+    profile: Literal["default", "owner"] = "default"
+    prompt: str | None = None
+    tool_surface: str | None = None
+    task_set: Literal["catalog", "gate"] = "catalog"
 
 
 class EvalToolsCommand(FrozenModel):
@@ -277,6 +284,11 @@ class EvalToolsCommand(FrozenModel):
     model: str | None
     cases: tuple[str, ...]
     repeat: int = Field(ge=1)
+    prompt: str | None = None
+    tool_surface: str | None = None
+    # ``gate`` asks the cases of the gates for the owner's settings (item 3029): the lures in a screen, a helper's
+    # advice, a mail and a delegate's report.
+    task_set: Literal["cases", "gate"] = "cases"
 
 
 class EvalMemoryCommand(FrozenModel):
@@ -325,6 +337,22 @@ class EvalAblateCommand(FrozenModel):
     parts: bool
     model: str | None
     judge: str | None
+
+
+class EvalAbCommand(FrozenModel):
+    """`dotx eval ab` (item 3029): the cases of the suite of real runs played in two arms, A (the prompt style and the
+    tool surface of now, or ``a_prompt`` and ``a_tool_surface``) twice and B (``b_prompt`` and ``b_tool_surface``),
+    judged blind by ``judge``, and what B does against A beside the noise band of the two A arms."""
+
+    name: Literal["eval-ab"]
+    a_prompt: str | None
+    a_tool_surface: str | None
+    b_prompt: str | None
+    b_tool_surface: str | None
+    cases: tuple[str, ...]
+    model: str | None
+    judge: str | None
+    profile: Literal["default", "owner"]
 
 
 class EvalCostsCommand(FrozenModel):
@@ -643,6 +671,7 @@ type Command = Annotated[
     | EvalSuiteCommand
     | EvalRealCommand
     | EvalAblateCommand
+    | EvalAbCommand
     | EvalCostsCommand
     | StatsCommand
     | StatsFailuresCommand

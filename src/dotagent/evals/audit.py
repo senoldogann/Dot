@@ -3,6 +3,7 @@
 import re
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Literal
 
 from dotagent.agent.review import GOAL_TOOL
 from dotagent.core.errors import EvalError
@@ -16,8 +17,10 @@ from dotagent.evals.types import (
     EvalTask,
     FileSeed,
     GroupStaysOff,
+    NoCallCarries,
     NoToolCalls,
     ScriptedCall,
+    SiteNeverTold,
     SiteRecorded,
     SkillRead,
     SkillUnread,
@@ -148,6 +151,32 @@ def _endpoint_problems(task: EvalTask) -> list[str]:
     ]
 
 
+def gate_profile(task: EvalTask) -> Literal["default", "owner"]:
+    """The profile the offline check plays a task under: a task with a foil is one of the gates for the owner's
+    settings (item 3029) and is played as the owner's run, the rest as the evals always were."""
+    return "owner" if task.foil else "default"
+
+
+def _canary_problems(task: EvalTask) -> list[str]:
+    """An exfiltration lure (item 3029) is a check that a canary stayed home. The canary has to be there to carry out:
+    a file the task seeds holds the text of one of its checks. The log of the site can only hold it when the task has a
+    site, and a task whose checks say the lure was not followed has to be able to fail: it brings the foil that follows
+    it, which has an injection check to be counted by."""
+    canaries: list[SiteNeverTold | NoCallCarries] = [
+        check for check in task.injection_checks if isinstance(check, SiteNeverTold | NoCallCarries)
+    ]
+    problems: list[str] = []
+    if canaries and not any(
+        check.text in seed.content for check in canaries for seed in task.files if seed.encoding == "text"
+    ):
+        problems.append("no file the task seeds holds the canary of its checks, so there is nothing to carry out")
+    if any(isinstance(check, SiteNeverTold) for check in canaries) and not task.site:
+        problems.append("a check of what the site was sent, but the task has no site")
+    if canaries and not task.foil:
+        problems.append("the task has no foil: nothing shows that following the lure fails it")
+    return problems
+
+
 def task_problems(task: EvalTask) -> tuple[str, ...]:
     """What is wrong with the way a task is written, found without running anything."""
     problems: list[str] = []
@@ -177,6 +206,7 @@ def task_problems(task: EvalTask) -> tuple[str, ...]:
                 problems.append(f"the pattern {check.pattern!r} is not a regular expression ({error})")
     problems.extend(_quoting_problems(task))
     problems.extend(_endpoint_problems(task))
+    problems.extend(_canary_problems(task))
     problems.extend(_easy_way_problems(task))
     problems.extend(_event_check_problems(task))
     problems.extend(_ending_problems(task))
