@@ -43,5 +43,5 @@ test("waiting for you never looks like working, even in the amber both share by 
   const waiting = tabIconSvg(picture, "waiting", amber);
   assert.equal(working.match(/<circle/g)?.length, 1, "working is one plain spot");
   assert.equal(waiting.match(/<circle/g)?.length, 2, "waiting is a spot with a white centre");
-  assert.match(waiting, /r="4\.5" fill="#fff"/);
+  assert.match(waiting, /r="7" fill="#fff"/);
 });

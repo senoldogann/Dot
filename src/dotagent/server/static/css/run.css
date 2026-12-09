@@ -4849,6 +4849,7 @@ dialog.computer-full::backdrop {
 
 .run-thread .gallery-bubble-save {
   display: inline-flex;
+}
 
 /* The bot's chats list in the sheet over the composer (item 2983): Select over the list, and while choosing the count, Select
    all, Delete and Cancel; a ticked row takes the tint a ticked row of the sidebar has. */
