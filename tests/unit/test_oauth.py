@@ -138,6 +138,6 @@ def test_a_google_refresh_token_that_ran_out_names_the_seven_days_of_testing_and
     """Google's ``invalid_grant`` on a refresh is the 7-day refresh token of an app still in Testing (item 1343): the
     words say to publish the app before signing in again, else the next sign-in dies the same way a week later."""
     advice: str = accounts_module.refresh_advice("google", "invalid_grant")
-    assert "Testing" in advice and "7 days" in advice and "Audience" in advice and "Settings › Connectors" in advice
-    assert accounts_module.refresh_advice("google", "invalid_client") == "(sign in again in Settings › Connectors)"
-    assert accounts_module.refresh_advice("microsoft", "invalid_grant") == "(sign in again in Settings › Connectors)"
+    assert "Testing" in advice and "7 days" in advice and "Audience" in advice and "Settings › Connect apps" in advice
+    assert accounts_module.refresh_advice("google", "invalid_client") == "(sign in again in Settings › Connect apps)"
+    assert accounts_module.refresh_advice("microsoft", "invalid_grant") == "(sign in again in Settings › Connect apps)"

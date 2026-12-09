@@ -2,7 +2,7 @@
 // a head with the title; the search with three small buttons at its right (the agents' menu, a new agent, a message to
 // Dot); the chats as rows of three lines in DotNext's sections (item 1920): Pinned, Needs you (what waits for the owner),
 // Working (with a count and a fold), then the chats, the bots and the group chats, one list under no heading, the latest
-// activity first (items 2763 and 2780), and Hidden at the very foot (the chats and the bots the owner hid); and, under it, three small buttons: the settings, Connect apps (the way to Settings › Connectors, item 545) and the Mac's screen live. A run stops from its composer (item 289). A row whose run works says Working… in its last line and
+// activity first (items 2763 and 2780), and Hidden at the very foot (the chats and the bots the owner hid); and, under it, three small buttons: the settings, Connect apps (the way to Settings › Connect apps, item 545) and the Mac's screen live. A run stops from its composer (item 289). A row whose run works says Working… in its last line and
 // wears a live mark at its right, where its age stands at rest. A chat's menu (item 130) pins it, names it, copies its link, starts choosing chats with it, hides it (item 2465: under Hidden at the foot,
 // a phone's swipe to the left too) and deletes it (several
 // can be deleted at once); the pinned chats come first, under Pinned.
@@ -686,7 +686,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
   );
   const top = el("div", { class: "side-top" }, searchBox, el("div", { class: "side-tools" }, agentsButton, newBot, composeButton));
   // The foot: small icon buttons (the reference app's), the settings with the owner's name for a screen reader, Connect apps
-  // (items 492 and 545, the way to Settings › Connectors), what the owner saved (item 2867) and the Mac's screen live (item 1264).
+  // (items 492 and 545, the way to Settings › Connect apps), what the owner saved (item 2867) and the Mac's screen live (item 1264).
   const settingsLink = pageTool("#/settings", t("sidebar.settings"), "settings", "side-settings");
   const watchLink = pageTool("#/watch", t("sidebar.watch"), "monitor");
   const savedLink = pageTool("#/saved", t("sidebar.saved"), "bookmark");
@@ -2196,7 +2196,7 @@ export function buildSidebar({ homeHref, onCollapse, onNavigate }) {
       mark(watchLink, tab === "watch");
       mark(savedLink, tab === "saved");
       mark(settingsLink, tab === "settings");
-      // Settings › Connectors is reached from Connect apps (item 545), which stands for it while it is open. The address
+      // Settings › Connect apps is reached from Connect apps (item 545), which stands for it while it is open. The address
       // says it: Connectors is a page of the settings route since item 1336, no route of its own.
       const onConnectors = tab === "settings" && tabAt(location.hash) === "connectors";
       connectButton.toggleAttribute("data-current", onConnectors);

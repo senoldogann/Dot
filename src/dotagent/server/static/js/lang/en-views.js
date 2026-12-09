@@ -1153,7 +1153,7 @@ export const EN_VIEWS = {
   "views.schedules.idleTitle": "Run only when something changed",
   "views.schedules.idleLead": "Routines whose tasks keep finding nothing new. Nothing changes until you choose.",
   "views.schedules.idleFoundNothingNew": "This routine found nothing new in {quiet} of its last {looked} tasks; run it only when something changes?",
-  "views.schedules.idleLooksAtMail": "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connectors) first, with no model, and runs it only when they changed.",
+  "views.schedules.idleLooksAtMail": "Each time, Dot looks at the inboxes of the mail accounts signed in (Settings › Connect apps) first, with no model, and runs it only when they changed.",
   "views.schedules.idleLooksAtPages": "Each time, Dot first reads, with no model: {sources}. It runs only when something there changed.",
   "views.schedules.idleWatch": "Run only when it changes",
   "views.schedules.idleWatchName": "Run {name} only when something changes",

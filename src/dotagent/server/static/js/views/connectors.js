@@ -1,4 +1,4 @@
-// Settings › Connectors (items 316, 542 and 545): every service Dot works with, where Connect apps at the foot of the
+// Settings › Connect apps (items 316, 542 and 545): every service Dot works with, where Connect apps at the foot of the
 // sidebar leads. The head the three tabs share (customizehead.js) with the search, Connected and All and Check again;
 // the accounts; the sections as chips, one showing its section alone; and the services in sections (Popular, which
 // the page opens on, its chip pressed, until All, another chip, a search or Connected lists the rest, item 1000; Code, Design, Data, Research,

@@ -8,7 +8,8 @@ through the library's own discovery and its own checks of what it read. It stops
 ``initialize`` that is not a GET, the registration, and does not send it: nothing is registered or written on any
 service. What the library stops on, or metadata that offers no registration, is still impossible; a registration that
 would be the next request, or a server that answers without a sign-in, may be possible now, which only a Sign in in
-Settings › Connectors proves. An entry that needs a model, the owner or a sign-in in a browser (``skip``) is not run."""
+Settings › Connect apps proves. An entry that needs a model, the owner or a sign-in in a browser (``skip``) is not
+run."""
 
 from collections import Counter
 from collections.abc import Awaitable, Callable
@@ -106,7 +107,7 @@ def _where_it_stopped(url: str, provider: OAuthClientProvider, held: httpx2.Requ
     return (
         "may be possible now",
         f"its authorization server {issuer} offers registration at {metadata.registration_endpoint}, the next request, "
-        "which the check does not send: try Sign in in Settings › Connectors",
+        "which the check does not send: try Sign in in Settings › Connect apps",
     )
 
 

@@ -1380,7 +1380,7 @@ the other cards (tables, choices, image galleries), and the channels draw none. 
 
 **Action cards (item 2941).** When a run needs something only you can do in Dot's own screens, it shows an action card
 instead of describing the steps: `show_cards` with `kind` `action`, an `action` of `connect_connector` (connect an app of
-Settings › Connectors), `choose_scope` (choose which tools of a connected app Dot may use) or `open_setting` (one of
+Settings › Connect apps), `choose_scope` (choose which tools of a connected app Dot may use) or `open_setting` (one of
 Access, Browser, Connectors, AI services or Scheduled tasks), and a `target`: the app's id in the Connectors list
 (`github`, `gmail`) or the setting's page. The run writes no label, line, icon or address, and an app or a setting that
 Dot's lists do not hold is refused. The web draws the card from those lists: the app's own icon, its name, a line of what
@@ -1566,7 +1566,7 @@ writes down what it was handed.
 ### Mail and calendars
 
 `mail_search`, `mail_read` and `calendar_events` (item 424) read your mail and calendars in the Google and Microsoft
-accounts you signed in on Settings › Connectors ([Accounts](extending.md#accounts-googles-and-microsofts-own-sign-in)),
+accounts you signed in on Settings › Connect apps ([Accounts](extending.md#accounts-googles-and-microsofts-own-sign-in)),
 through Gmail's, Google Calendar's and Microsoft Graph's own APIs, so that neither Mail, Outlook nor a browser has to be
 open. They are a run's only once an account is signed in: until then neither they nor their part of the prompt are in
 it. `account` is the address of one of the accounts: the run's prompt names them, says that they take no other
@@ -1604,7 +1604,7 @@ Only tasks and chats have the tool, in the `accounts` group (a research run's pr
 mailbox is made again only after a 429, the provider's word that it did not take it: after a 5xx or a lost connection it
 may have, and a second call could make the draft twice or send it twice, so the card says "Not sent" with "whether it
 took the call is not known" and you look in the Sent folder first. A sign-in reads only: a draft is made only in an
-account you allowed drafts and sending (Settings › Connectors › Accounts, on the Mac,
+account you allowed drafts and sending (Settings › Connect apps › Accounts, on the Mac,
 [Accounts](extending.md#accounts-googles-and-microsofts-own-sign-in)); another is refused before anything is asked of
 the mailbox, with that advice. The tests run against a stand-in of both APIs (`tests/smoke/test_mail_drafts.py`).
 Another address's email is still a `draft_message`.

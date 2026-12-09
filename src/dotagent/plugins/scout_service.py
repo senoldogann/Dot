@@ -1,5 +1,5 @@
 """The plugin scout as the daemon runs it (item 711): its state in the store, the owner's recent goals it is fitted
-to, GitHub's token from Settings › Connectors, and one night at a time, whether the scheduler starts it at
+to, GitHub's token from Settings › Connect apps, and one night at a time, whether the scheduler starts it at
 ``[scout] time`` or the owner asks for one on Settings › Plugins."""
 
 import asyncio
@@ -138,7 +138,7 @@ def blind_tell(state: ScoutState) -> tuple[str, str] | None:
     if state.blind == "token":
         return (
             TOKEN_REFUSED_TITLE,
-            "GitHub answered 401 to the saved token, so the scout read nothing. Renew it in Settings › Connectors.",
+            "GitHub answered 401 to the saved token, so the scout read nothing. Renew it in Settings › Connect apps.",
         )
     if state.blind == "failed":
         return BLIND_TITLE, state.last_summary

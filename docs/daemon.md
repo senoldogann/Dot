@@ -101,7 +101,7 @@ Mac's nav and a phone's sheet), and the links to it in the Agents page, the teac
 deleted on a page shows in the menu at once, and one a run made once that run ends. In the foot stand three small icon buttons
 (item 1328): **Settings** (item 999; named with your name for a screen reader), **Connect apps** ([Connect
 apps](extending.md#connect-apps), items 492 and 545, which opens [Settings ›
-Connectors](extending.md#settings--connectors)), and **Watch the Mac** (item 1264). While the sidebar is closed the top bar holds the
+Connect apps](extending.md#settings--connectors)), and **Watch the Mac** (item 1264). While the sidebar is closed the top bar holds the
 sidebar's opener alone, the size of the sidebar's own buttons and of the side panel's switch and close (in Dot.app the
 sidebar's head, its opener and the settings' Hide sidebar are 32 px, so that they fit beside
 the traffic lights: item 1273). The top bar
@@ -586,7 +586,7 @@ message's picks once it goes (items 447 and 496: an account picked starts the ru
 model; one that is no longer signed in is refused). The model is told first what the chips of the message are, each
 account by its provider (the Google account …), and that the message's words mean them when they say "these" or speak
 of a plugin, an app, an account or a skill without naming it (item 947). A plugin, an account or a skill picked stands under the box as its mark and its name in a
-colour of its name, with no border (item 858), which its × takes away; the chip of a server wears its service's mark as its tile in Settings › Connectors does (item 530: the
+colour of its name, with no border (item 858), which its × takes away; the chip of a server wears its service's mark as its tile in Settings › Connect apps does (item 530: the
 logo, the icon or the letters, in the chip's colour on no tile, item 946), Dot's own icon for a server of no service, and for any
 server until the daemon's palette has named it (a draft kept, a message sent; the plug before item 581); the chip of an
 account names its provider with the provider's mark (Google, Microsoft; item 946), its address in its title, once the
@@ -837,7 +837,7 @@ is not a check that the work holds. Under the recap stand the run's sources and 
 only when it has a row (item 539): **Sources** (the pages it fetched and the searches it made, a page opening in a new
 tab; a fetch that failed is not a page it read), **Changed files** (the files the chat wrote with their added and
 removed lines, each opening the Changes section where the diff is), **Skills & connected apps** (the skills and MCP servers
-the run used, with how many times it used each, with connected apps opening Settings › Connectors; a skill is the `skill` tool's name, a server the one
+the run used, with how many times it used each, with connected apps opening Settings › Connect apps; a skill is the `skill` tool's name, a server the one
 in `mcp__server__tool`; the section stays out of sight until the run uses one, item 546) and **Memory updated** (the
 notes it saved, corrected or forgot, each opening its note in Settings › Memory). These sections are the chat's,
 from its start (item 650): a new message opens a new run, whose page shows what the chat's earlier turns used, read and
@@ -1213,7 +1213,7 @@ failed and never a value.
 Settings lists the first steps under its list on a phone and at the head of General in a wider window (the home no
 longer does, item 2733; item 2751): tell Dot
 your name (Settings › General), bring your passwords (Settings › Vault, Import from CSV), reach Dot from iMessage
-(Settings › Channels), pair your phone (Settings › Devices), connect your apps (Settings › Connectors) and introduce
+(Settings › Channels), pair your phone (Settings › Devices), connect your apps (Settings › Connect apps) and introduce
 yourself (a first chat), each a link to its page and a check once it is done, with how many are. **Hide** puts the
 card away for good in that browser, and it goes by itself once every step is done; a Dot used for long never shows it
 (`GET /api/assistant/first-steps`: `fresh` and each step's `done`, read from the store, the channels, the paired phones
@@ -1754,7 +1754,7 @@ The REST API (all under `/api`; bodies and replies are JSON, event streams are s
 | `POST /browser/remote-input` (`{"remote_input": true\|false}`)                | whether a held run's page can be used from the screen (item 470), kept in the config file |
 | `GET /browser`, `POST /browser/mode` (`{"mode": "own"\|"attach"}`)              | which Chrome Dot browses with and what Chrome allows; switch it (409 while runs are active, 422 when Chrome refuses) |
 | `POST /browser/debug-port` (`{"debug_port": 9222}`, 0 for none)                 | the DevTools port of Dot's own Chrome (409 while runs are active, 422 below 1024 or when another program holds the port) |
-| `GET /connections`, `POST /connections/{id}`      | the applications of Settings › Connectors, where each stands (`state`) and its step (`step`); take the step: ask macOS (a minute for your answer), show the Automation pane, open OneDrive, or open the sign-in page in Dot's browser (404 for no such application, 409 for a sign-in in My Chrome or in a browser without a window) |
+| `GET /connections`, `POST /connections/{id}`      | the applications of Settings › Connect apps, where each stands (`state`) and its step (`step`); take the step: ask macOS (a minute for your answer), show the Automation pane, open OneDrive, or open the sign-in page in Dot's browser (404 for no such application, 409 for a sign-in in My Chrome or in a browser without a window) |
 | `GET\|POST /mcp/servers` (`secrets` by name for a service that takes a key, item 408), `POST /mcp/servers/{name}/connect`, `DELETE /mcp/servers/{name}` | the MCP servers Dot has (`origin`, `state`, `tools`, `error`, `link`, `mark`, `picks_tools`) and the services to add (`kind`, `secrets`, `logo`); add one (`{"service": "notion"}`, or `{"name", "address"}`, with the page's `origin`), tried first and answered once its sign-in page is known or within 20 s; connect one again (signing in again); remove one added there, or take back one added from another agent of this Mac and stop it now (item 497; 409 for one of a plugin, which goes with its plugin, for one of the config, and for one that comes with Dot, which is switched) |
 | `PUT /mcp/servers/{name}/switch` (`{"on": true}`) (item 583) | switch a server that comes with Dot (`origin` `builtin`: `web-research`) on or off: on starts it and offers its tools to the runs that start after, off stops it now; the config file keeps it as `[builtin_mcp]`, written once the server answered when it is switched on and before it stops when it is switched off, so a server that cannot start (an error that says why) or a config file that cannot be changed (422) leaves the switch as it was; 409 for a server that does not come with Dot or is being tried, 404 for no such server. A server that comes with Dot is listed switched off too, and `POST /mcp/servers/{name}/connect` tries one that is on and was left out again (409 for one switched off) |
 | `GET /mcp/servers/{name}/offered`, `PUT /mcp/servers/{name}/allow` (`{"tools": [...]}`) (items 426 and 524) | for a server added on the page (409 for one set up elsewhere, 404 for one that is not there): every tool it lists with what it says it does, and its allow list (`allow`, empty when it offers them all); then the tools to offer, at least one of the names it lists (422 otherwise, nothing changed), all of them keeping no list, connected first and kept with the server after, so a server that does not answer leaves the choice unwritten and a restart offers the same ones. The page offers the choice when `picks_tools` is true: the server runs, or it was left out with an allow list |

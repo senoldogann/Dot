@@ -256,7 +256,7 @@ function watcherForm({ view, options }) {
     if ((kind === "mail" || kind === "calendar") && account.value === "") {
       account.focus();
       // The dialog is over the page, and a toast would stand under it: the reason is shown in the dialog.
-      throw new Error("Sign in a Google or Microsoft account first (Settings › Connectors).");
+      throw new Error("Sign in a Google or Microsoft account first (Settings › Connect apps).");
     }
     if (kind === "check" && check.value.trim() === "") {
       check.focus();

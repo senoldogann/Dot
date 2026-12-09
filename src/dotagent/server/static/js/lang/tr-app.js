@@ -681,7 +681,7 @@ export const TR_APP = {
   "firststepslist.pairYourPhone": "Telefonunuzu eşleştirin",
   "firststepslist.settingsPhone": "Ayarlar › Cihazlar",
   "firststepslist.connectYourApps": "Uygulamalarınızı bağlayın",
-  "firststepslist.settingsConnectors": "Ayarlar › Bağlayıcılar",
+  "firststepslist.settingsConnectors": "Ayarlar › Uygulamaları bağla",
   "firststepslist.introduceYourself": "Kendinizi tanıtın",
   "firststepslist.writeToDotWhoYou": "Dot'a yazın: kim olduğunuzu ve ne iş yaptığınızı",
   // flagwords.js
@@ -2004,7 +2004,7 @@ export const TR_APP = {
   "vaultitems.theImportStoppedStoppedThe": "İçe aktarma durdu: {stopped}. Ondan öncekiler saklandı; kalanını eklemek için dosyayı yeniden içe aktarın.",
   "voice.macosHasNotGivenDot2": "macOS, Dot'a mikrofonu ya da konuşma tanımayı vermedi. Sistem Ayarları › Gizlilik ve Güvenlik › Mikrofon ve Konuşma Tanıma'da Dot'a izin verin; orada listelenmeyen bir Dot, bunları isteyemeyen eski bir Dot.app'tir. {app}",
   "voice.theBrowserWouldNotStart": "Tarayıcı mikrofon sesini başlatmadı. Mikrofona yeniden basın; yardımcı olmazsa sayfayı yeniden yükleyin.",
-  "watcherspanel.githubIsNotConnectedAdd": "GitHub bağlı değil: Ayarlar › Bağlayıcılar'da GitHub'dan alınan bir anahtarla ekleyin. Bildirimler için anahtar, bildirim iznine sahip klasik bir anahtar olmalı; ince ayrıntılı bir anahtar onları okuyamaz. ",
+  "watcherspanel.githubIsNotConnectedAdd": "GitHub bağlı değil: Ayarlar › Uygulamaları bağla'da GitHub'dan alınan bir anahtarla ekleyin. Bildirimler için anahtar, bildirim iznine sahip klasik bir anahtar olmalı; ince ayrıntılı bir anahtar onları okuyamaz. ",
   "watcherspanel.leaveItEmptyToBe": "Zamanlanmış her etkinlikten haberdar olmak için boş bırakın; sözcükler bir etkinliğin başlığında, yerinde ve notlarında aranır.",
   // Added by hand, for sentences that need their own word order.
   "catalogue.pickedOfLength": "{length} içinden {picked}",

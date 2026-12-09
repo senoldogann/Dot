@@ -224,7 +224,7 @@ CONNECTOR_IDS: frozenset[str] = frozenset(listing.id for listing in PLUGINS)
 
 
 # A step only the owner can take in Dot's own screens (item 2941), as a compact card with one button: connect an app of
-# Settings › Connectors (``connect_connector``), choose what a connected app may reach (``choose_scope``), or open one
+# Settings › Connect apps (``connect_connector``), choose what a connected app may reach (``choose_scope``), or open one
 # of a few settings (``open_setting``). ``target`` names the app by its Connectors listing's id or the setting by its
 # page's id: the card's icon, name, line and button come from Dot's own lists, so the run writes no label and no
 # address, and the button calls the screen's own flow. The card's state (Connected) is read where it is shown. The
@@ -245,7 +245,7 @@ class Action(FrozenModel):
                 raise ValueError(f"{self.target!r} is not a setting a card opens: {', '.join(SETTING_IDS)}")
         elif self.target not in CONNECTOR_IDS:
             raise ValueError(
-                f"{self.target!r} is not an app of Settings > Connectors: {', '.join(sorted(CONNECTOR_IDS))}"
+                f"{self.target!r} is not an app of Settings › Connect apps: {', '.join(sorted(CONNECTOR_IDS))}"
             )
         return self
 

@@ -1,4 +1,4 @@
-"""Where an application of Settings › Connectors stands, and the step that sets it up (item 278)."""
+"""Where an application of Settings › Connect apps stands, and the step that sets it up (item 278)."""
 
 from typing import Literal
 

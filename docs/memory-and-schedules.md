@@ -412,7 +412,7 @@ if [ "$price" -lt 90 ]; then echo '{"wake": true}'; else echo '{"wake": false}';
 line in its form (**When › Run only when something changed**, on the phone's edit sheet too, or `watch` in the API; a
 run gives it with `schedule_create`'s `watch` and sets an existing one's with `schedule_watch`, item 2361): a
 page's `http`/`https` address (a job board, a price page, a feed, an API's answer), `mail` (the newest Gmail Primary or Outlook Focused inbox
-messages of every account signed in under Settings › Connectors) or `github` (your unread GitHub notifications). Each
+messages of every account signed in under Settings › Connect apps) or `github` (your unread GitHub notifications). Each
 firing reads them first, with no model, and keeps a fingerprint of each: the SHA-256 of a page's visible text (an HTML
 page without its scripts, styles and tags, so a new token in a script is no change), of any other answer whole, or of
 the ids of the messages or notifications listed. The firing starts no run, *quiet: nothing new on its watched

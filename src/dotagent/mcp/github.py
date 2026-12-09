@@ -9,7 +9,7 @@ safer to hand to a model, as github/github-mcp-server's ``docs/remote-server.md`
 Each is off for a value of ``""``, ``false``, ``f``, ``no``, ``n``, ``0`` or ``off`` (any case, spaces aside) and on for
 any other. Dot sends lockdown to every GitHub server that names no lockdown of its own (:func:`with_lockdown`), the one
 of a ``[[mcp]]`` table, a plugin or another agent too; one that writes ``X-MCP-Lockdown = "false"`` keeps its choice.
-Read-only is the owner's switch on Settings › Connectors (:func:`with_read_only`)."""
+Read-only is the owner's switch on Settings › Connect apps (:func:`with_read_only`)."""
 
 from urllib.parse import urlsplit
 

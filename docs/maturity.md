@@ -111,7 +111,7 @@ records the failure, why it failed and what would make it possible. Only a failu
 reached (each request is tried three times; the command then exits 1). An MCP server's entry is checked without a
 model and without writing anything to the service: Dot's own sign-in client opens the server with an `initialize` and
 no token, follows the sign-in's metadata by GET through the MCP library's own discovery and checks, and stops before
-the registration. "May be possible now" is a lead, not a proof: only a Sign in in Settings › Connectors proves it, and
+the registration. "May be possible now" is a lead, not a proof: only a Sign in in Settings › Connect apps proves it, and
 the change that adds the service takes its entry out. An entry that needs the owner, a model or a sign-in in a browser
 (a Meet call, the iPhone) is skipped and says what it needs. `tests/smoke/test_impossible_reachable.py` (marked
 `internet`) runs the check of every server against the real services.

@@ -328,7 +328,7 @@ async def _read_mail(accounts: Accounts) -> str:
     Raise :class:`InvalidValueError` when no account is signed in."""
     signed_in: list[Account] = await accounts.accounts()
     if not signed_in:
-        raise InvalidValueError("no mail account is signed in (Settings › Connectors)", {"source": WATCH_MAIL})
+        raise InvalidValueError("no mail account is signed in (Settings › Connect apps)", {"source": WATCH_MAIL})
     keys: list[str] = []
     for account in signed_in:
         found: MailList = await _inbox(accounts, account)
@@ -340,7 +340,7 @@ async def _read_github(accounts: Accounts) -> str:
     """The fingerprint of the owner's unread GitHub notifications; an :class:`InvalidValueError` without a token."""
     token: str | None = await asyncio.to_thread(optional_secret, GITHUB_TOKEN_NAME)
     if token is None:
-        raise InvalidValueError("GitHub is not set up (Settings › Connectors)", {"source": WATCH_GITHUB})
+        raise InvalidValueError("GitHub is not set up (Settings › Connect apps)", {"source": WATCH_GITHUB})
     answer: Notifications = await read_notifications(accounts, token, None)
     return items_print([f"{item.id}@{item.updated_at.isoformat()}" for item in answer.notifications])
 

@@ -330,7 +330,7 @@ async def test_the_pages_fit_a_phone_and_their_heads_and_rows_keep_their_words(
             await browser.close()
 
 
-# Where a Popular card of Settings › Connectors draws its mark, its name and what it does, read from the page.
+# Where a Popular card of Settings › Connect apps draws its mark, its name and what it does, read from the page.
 _POPULAR_TILES: str = """() => {
   const tiles = document.querySelectorAll('.plugin-section[data-section="popular"] .plugin-tile');
   return [...tiles].map((tile) => {
@@ -352,7 +352,7 @@ _POPULAR_TILES: str = """() => {
 async def test_the_popular_cards_are_rows_on_a_phone_and_keep_their_words_in_their_column(
     own_home: Path, mac_at_rest: None
 ) -> None:
-    """Item 604: on the owner's iPhone the Popular cards of Settings › Connectors stood up as on a desk, a 48 px mark
+    """Item 604: on the owner's iPhone the Popular cards of Settings › Connect apps stood up as on a desk, a 48 px mark
     over words that a row's rules had put in a second column, beside an empty one, so a short line started halfway
     across the card. They are rows as the other sections' are (on a desk too since item 1339), the words beside a mark
     of 40 px or less."""
