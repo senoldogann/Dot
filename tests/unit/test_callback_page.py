@@ -120,7 +120,7 @@ def test_every_outcome_sends_the_owner_to_connectors_where_sign_ins_live() -> No
         subject: Subject | None = None if outcome == "unknown" else _GOOGLE
         page: str = _body(render(Callback(outcome=outcome, subject=subject, reason=None)))
         assert "Settings › Plugins" not in page, outcome
-    assert "Settings › Connectors" in _body(render(Callback(outcome="failed", subject=_MICROSOFT, reason=None)))
+    assert "Settings › Connect apps" in _body(render(Callback(outcome="failed", subject=_MICROSOFT, reason=None)))
 
 
 def test_what_a_provider_said_is_escaped() -> None:

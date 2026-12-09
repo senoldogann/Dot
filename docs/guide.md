@@ -83,7 +83,7 @@ Say the result you want, where, and what must not happen:
 - "Open the library's website and check its Saturday hours."
 - "Draft a reply to this mail, but do not send it."
 
-- Connect your accounts first, in **Settings › Connectors**.
+- Connect your accounts first, in **Settings › Connect apps**.
 - Tell Dot about yourself in **Settings › Memory**, for example "Answer me in Turkish", and press **Remember**.
 
 ### While Dot works

@@ -691,7 +691,7 @@ Both modes share what follows.
   interface is never opened, whatever the lists say: this Mac on `[server] port` in any spelling (`localhost`,
   `127.0.0.1`, `[::1]` and the like), and the names of `[server] reach`; your Chrome may be signed in there. One page of
   it passes: the one a sign-in comes back to (`/oauth/callback` on this Mac at `[server] port`), which macOS may open in
-  Dot's own Chrome when you sign in from Settings › Connectors; Chrome opens it as a page and nothing else of the interface, and a
+  Dot's own Chrome when you sign in from Settings › Connect apps; Chrome opens it as a page and nothing else of the interface, and a
   run whose tab lands there still has the tab reset (item 448). A page a run showed passes too, whatever the lists say
   (`/pages/<id>` exactly, at the address `show_page` gives the run, item 601): the run opens it to see what it showed.
   It is sandboxed wherever it opens, so its scripts reach neither the API nor the UI, and anything it loads of the

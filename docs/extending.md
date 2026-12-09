@@ -24,7 +24,7 @@ API access for the selected provider or owner permission for the browser workflo
 **Plugins** and **Connectors** (items 278, 289, 316, 401, 542, 545 and 1336; before item 1336 the three tabs of
 a page called **Customize**) are pages of the settings, under **Connections** in their nav: **Plugins**, the gallery of the
 plugins Dot installs ([Settings › Plugins](#settings--plugins)); and **Connectors**, the services Dot works with ([Settings ›
-Connectors](#settings--connectors)), which [Connect apps](#connect-apps) in the sidebar's foot opens. Each opens with the
+Connect apps](#settings--connectors)), which [Connect apps](#connect-apps) in the sidebar's foot opens. Each opens with the
 same head (items 545, 946 and 1336): a line on what the page holds, then its search with its controls beside it on one row;
 its name is the breadcrumb in the bar. The addresses are `#/settings/plugins` and
 `#/settings/connectors`, and a plugin's or a service's own page is under them (`#/settings/plugins/<id>`,
@@ -100,7 +100,7 @@ scheduled looks. Existing time settings still apply.
 Each proposal waits for your Install, Update or Skip. **Look now** starts a look immediately. The line under the
 title shows the last look and its outcome. Proposals the review refused appear under the cards with the reason.
 When GitHub refuses a saved token with a 401, Dot ends the look and asks you to renew the token in Settings ›
-Connectors. Dot also tells you when GitHub answered none of the requests in a look (item 1215). The notification's
+Connect apps. Dot also tells you when GitHub answered none of the requests in a look (item 1215). The notification's
 title is localized and its text is in English.
 
 A plugin whose archive GitHub will never hand over under that commit (larger than 100 MB, or an answer 404 or 410
@@ -185,7 +185,7 @@ brief does not quote). `GET /api/plugin-scout` lists the proposals, the refused 
 under way; `POST /api/plugin-scout/look` starts one.
 
 **Limits** (`[scout]`): `leads_per_night` (25) plugins and `updates_per_night` (20) updates per look, `minutes` (30) for
-the whole look, `review_timeout_s` (120) for each review. Without the GitHub token of Settings › Connectors, GitHub
+the whole look, `review_timeout_s` (120) for each review. Without the GitHub token of Settings › Connect apps, GitHub
 answers 60 requests an hour: an update looked for takes two, a plugin one, or two when no catalogue pins its commit (a
 look of five took 17 requests and 10 seconds), so a look with many plugins installed can spend them. It reads how many
 are left from each answer and ends when two are, before GitHub refuses one (its summary says "out of GitHub's
@@ -201,7 +201,7 @@ installed without you.
 
 <a id="settings--connectors"></a>
 
-## Settings › Connectors
+## Settings › Connect apps
 
 **Connectors** lists 156 services with a search, **Connected** and **All** (each with its count) and **Check again** in
 its head, the accounts under it, and the sections as chips (item 545), one showing its section alone: Popular, Password
@@ -277,7 +277,7 @@ same way (`args = ["-y", "some-mcp-server@1.2.3"]`).
 ### Connect apps
 
 **Connect apps** (items 492 and 545), at the foot of the sidebar over your account's row (item 999), on the sidebar's
-own ground, opens Settings › Connectors, which it stands for while it is open, wearing the logos of four
+own ground, opens Settings › Connect apps, which it stands for while it is open, wearing the logos of four
 services (three until item 959): those whose servers are ready, the first by name and each service once, the same ones
 while they stay connected (item 853; item 509 turned them every few seconds), only a service's own logo, not the icon
 or the plug of a server with none, nor Dot's own; and while fewer are ready, the services most connect first (Google,
@@ -466,7 +466,7 @@ Dot made or you opened with it); Calendar `calendar.calendarlist.readonly` and `
 Gmail's server has tools that send (`send_message`, `reply`, `forward`): their calls are a message sent for you, which
 the mode asks about as it asks about any ([Safety](safety.md)); a draft is not one.
 
-**Google site reporting (Experimental).** Settings › Connectors lists Google Ads, Google Analytics 4 and Google Search Console.
+**Google site reporting (Experimental).** Settings › Connect apps lists Google Ads, Google Analytics 4 and Google Search Console.
 Each Add dialog explains how to make a Desktop OAuth client in your own Google Cloud project and how to generate
 Application Default Credentials (ADC) in a separate Google Cloud CLI configuration directory. Dot stores the ADC
 file's absolute path through the connector's credential field. The credential file stays on the Mac where you
@@ -529,7 +529,7 @@ has from its config, a plugin or another agent, with **Ready** and its tools,
 
 ## Accounts: Google's and Microsoft's own sign-in
 
-Settings › Connectors opens on **Accounts** (item 422), above the list and not on a service's own page: Google (Gmail,
+Settings › Connect apps opens on **Accounts** (item 422), above the list and not on a service's own page: Google (Gmail,
 Google Calendar) and Microsoft (Outlook, Microsoft 365), each with its own mark, through their official sign-ins, with
 the client you register with each, as each asks of an app that runs on a computer. **Sign in** opens the provider's page
 in a new tab; you say yes there, the provider sends the browser back to the daemon's `/oauth/callback` on this Mac's own
@@ -636,7 +636,7 @@ headers = { Authorization = "Bearer ${DOCS_TOKEN}" }  # ${NAME} as above; header
 [[mcp]]
 name = "slack"
 url = "https://mcp.slack.com/mcp"
-oauth = true                                # signed in to on Settings › Connectors
+oauth = true                                # signed in to on Settings › Connect apps
 # client_metadata_url = "https://example.com/dot-client.json"  # optional CIMD URL (item 2929)
 [mcp.owner_client]                          # an OAuth client you registered with the service (item 2111)
 client_id = "${SLACK_CLIENT_ID}"            # references to secrets, never the values
@@ -657,7 +657,7 @@ A server at the address of a service of the list, saved with your client but wit
 `access_type = "offline"` and `prompt = "consent"` at Google alone, as the service of the list does, so Google gives
 it a refresh token and it keeps going past the hour.
 
-**Resources and prompts.** Settings › Connectors on the web and Settings › Connect apps on the phone list the
+**Resources and prompts.** Settings › Connect apps on the web and Settings › Connect apps on the phone list the
 resources and prompts each connected server advertised. Dot discovers these lists when the server connects. A run
 can use the experimental `mcp_resource` tool to list servers and their resources, and read a listed URI as context. Dot fetches the content
 through the MCP server and treats the result as untrusted. The resource group is available when a connected server
@@ -765,7 +765,7 @@ server of your own that replaces it is not checked: its tools are not known to D
 
 It starts when its package can be imported (a checkout that did not install it has no such server),
 `[builtin_mcp] web_research` is on (`true` by default) and no other server has its name. To turn it off, use its
-switch on [Settings › Connectors](#settings--connectors), which stops it at once and writes the setting, or write
+switch on [Settings › Connect apps](#settings--connectors), which stops it at once and writes the setting, or write
 `[builtin_mcp] web_research = false`: the table is not `[mcp]`, which TOML cannot have beside the `[[mcp]]` tables.
 To use your own checkout of the server instead, add a `[[mcp]]` table named `web-research`: a server of that name from
 any place (a plugin's, one added from another agent, one added on Connectors before) replaces it, and the built-in
@@ -811,7 +811,7 @@ Tools, resources and prompts are used (no sampling): a resource a server lists i
 tool, and a prompt it lists is a starter in the composer, expanded into editable text without starting a run.
 A server at a URL may
 sign in as MCP's authorization asks (OAuth): `oauth = true` has
-Dot send the token it keeps for it, which **Authorize** on [Settings › Connectors](#settings--connectors) gets, and the servers added
+Dot send the token it keeps for it, which **Authorize** on [Settings › Connect apps](#settings--connectors) gets, and the servers added
 there sign in by themselves. The tool list is read when Dot starts and when a server is added, removed or has its tools
 chosen on Connectors, for the runs that start after; a server that dies is started again by the next call. A
 server reached at a URL whose session of the older protocol (one with a ping; the modern protocol holds no session to go
@@ -827,7 +827,7 @@ Every Dot process that opens its own runtime (the daemon, a `dotx` command that 
 server as it starts, never lazily on a tool's first call: a run's tools, the gate's reading of each one (its
 annotations) and the server's line in the instructions come from the server's own listing (item 1724). A server you
 never use costs its start (1.4 to 2.8 s for Playwright's, in parallel with the others, about 140 MB of processes as it
-starts) in each such process; switch it off on Settings › Connectors if Dot's own browser tools do the work. A server
+starts) in each such process; switch it off on Settings › Connect apps if Dot's own browser tools do the work. A server
 that is enabled but cannot start (its command, a secret or its working directory is missing, it
 quits or does not answer in time, its `allow` list names a tool it does not offer, or two of its tools would share a
 name) is left out, and Dot starts without its tools: Settings › System, under **Details**,
@@ -1020,7 +1020,7 @@ Hermes's `.env`, 256 KB for a note), so a pipe or a huge file is named under Lef
 cut. A skill folder is copied into `<home>/skills` by the same copy that adds a skill found on this Mac (no link, no
 hidden file, within the same size), and the marker that copy writes is removed, so the skill is yours and does not
 show as missing from an app Dot does not scan. An MCP server is kept in the Connectors record
-(`connected-servers.json`), the same record Settings › Connectors writes; one whose name an `[[mcp]]` table, a plugin's
+(`connected-servers.json`), the same record Settings › Connect apps writes; one whose name an `[[mcp]]` table, a plugin's
 server, a server added from another agent or the record itself has already is shown as already in Dot and not added. A
 secret in its environment or its headers is written to Dot's `.env` as `MCP_<server>_<name>` and the record refers to
 it as `${that name}`, as a catalogue service's secrets are; the value is never in the record or in what the command

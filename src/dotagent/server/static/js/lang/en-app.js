@@ -680,7 +680,7 @@ export const EN_APP = {
   "firststepslist.pairYourPhone": "Pair your phone",
   "firststepslist.settingsPhone": "Settings › Devices",
   "firststepslist.connectYourApps": "Connect your apps",
-  "firststepslist.settingsConnectors": "Settings › Connectors",
+  "firststepslist.settingsConnectors": "Settings › Connect apps",
   "firststepslist.introduceYourself": "Introduce yourself",
   "firststepslist.writeToDotWhoYou": "Write to Dot: who you are and what you work on",
   // flagwords.js
@@ -2003,7 +2003,7 @@ export const EN_APP = {
   "vaultitems.theImportStoppedStoppedThe": "The import stopped: {stopped}. The ones before it are kept; import the file again to add the rest.",
   "voice.macosHasNotGivenDot2": "macOS has not given Dot the microphone or its speech recognition. Allow Dot in System Settings › Privacy & Security › Microphone and Speech Recognition; a Dot that is not listed there is an older Dot.app, which cannot ask for them. {app}",
   "voice.theBrowserWouldNotStart": "The browser would not start the sound for the microphone. Press the microphone again; if that does not help, reload the page.",
-  "watcherspanel.githubIsNotConnectedAdd": "GitHub is not connected: add it in Settings › Connectors with a key from GitHub. For notifications the key must be a classic one with the notifications permission; a fine-grained one cannot read them. ",
+  "watcherspanel.githubIsNotConnectedAdd": "GitHub is not connected: add it in Settings › Connect apps with a key from GitHub. For notifications the key must be a classic one with the notifications permission; a fine-grained one cannot read them. ",
   "watcherspanel.leaveItEmptyToBe": "Leave it empty to be told of every timed event; the words are looked for in an event's title, place and notes.",
   // Added by hand, for sentences that need their own word order.
   "catalogue.pickedOfLength": "{picked} of {length}",

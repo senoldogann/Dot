@@ -2114,7 +2114,7 @@ class ProfileCheck(FrozenModel):
 
 
 class ConnectionView(FrozenModel):
-    """One application of Settings › Connectors (items 278 and 316). ``kind`` says how Dot reaches it: ``mac``, it
+    """One application of Settings › Connect apps (items 278 and 316). ``kind`` says how Dot reaches it: ``mac``, it
     drives it with AppleScript; ``web``, it uses it in its own browser; ``folder``, it reads and writes the folder it
     keeps in sync. ``state`` is where it stands and ``step`` what sets it up (``connections/states.py``), ``None``
     when there is none to take; ``waiting`` is true while macOS asks the owner about it on the Mac."""
@@ -2262,7 +2262,7 @@ class McpLeftOut(FrozenModel):
 
 
 class McpServerView(FrozenModel):
-    """One MCP server Dot has, as Settings › Connectors shows it (item 279). ``origin`` is where it is set up: Dot's
+    """One MCP server Dot has, as Settings › Connect apps shows it (item 279). ``origin`` is where it is set up: Dot's
     config, a plugin (``plugin`` names it), another agent of the Mac, the
     Connectors page itself, or Dot (``builtin``, item 583: it comes with Dot, and ``[builtin_mcp]`` switches it, on
     the page too, listed switched off as well). Remove takes out one added on the page or from another agent (item

@@ -891,7 +891,7 @@ async def test_a_github_watcher_without_a_token_says_to_add_github(
 ) -> None:
     watcher: JsonObject = await _make(client, name="Mine", kind="github", account="", words="")
     outcome: LookOutcome = await _look(runtime, manager, str(watcher["id"]), 0)
-    assert outcome.error is not None and "add it on Settings › Connectors" in outcome.error
+    assert outcome.error is not None and "add it on Settings › Connect apps" in outcome.error
     assert WORLD.calls("api.github.com") == []
 
 

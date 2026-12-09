@@ -708,7 +708,7 @@ async def test_customize_says_what_a_plugin_and_a_connector_are_in_words(browser
         page: Page = await _signed_in(browser, served, width)
         reader: _Reader = _Reader(page, width)
         await reader.go("/settings/plugins", "Settings › Plugins", ".settings-pane")
-        await reader.go("/settings/connectors", "Settings › Connectors", ".settings-pane")
+        await reader.go("/settings/connectors", "Settings › Connect apps", ".settings-pane")
         await reader.opens("The form that adds a connected app", page.get_by_role("button", name="Add connected app"))
         await reader.go("/settings/connectors/github", "A connector's page", ".settings-pane")
         reader.done()

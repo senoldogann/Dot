@@ -8,7 +8,7 @@ What a sign-in gave is kept in Dot's home, one file per server readable by the o
 tokens, the client the authorization server registered, the redirect address it was registered with, and when the access
 token runs out. The library renews an access token with the refresh token before it runs out; that time is kept with the
 tokens, so that a token is renewed after a restart of the daemon too. A run never signs in: when a server asks for a new
-sign-in while Dot works, the server is left out with a message that sends the owner to Settings › Connectors
+sign-in while Dot works, the server is left out with a message that sends the owner to Settings › Connect apps
 (:func:`kept_sign_in`).
 
 A server whose authorization server registers no client (Google's, Slack's) is signed in to with an OAuth client the
@@ -71,8 +71,8 @@ CALLBACK_PATH: str = "/oauth/callback"
 SIGN_IN_WAIT_S: float = 600.0
 _DIR_MODE: int = 0o700
 _CLIENT_NAME: str = "Dot"
-NOT_SIGNED_IN: str = "the MCP server needs you to sign in first: Settings › Connectors › Authorize"
-SIGN_IN_AGAIN: str = "the MCP server asks you to sign in again: Settings › Connectors › Authorize"
+NOT_SIGNED_IN: str = "the MCP server needs you to sign in first: Settings › Connect apps › Authorize"
+SIGN_IN_AGAIN: str = "the MCP server asks you to sign in again: Settings › Connect apps › Authorize"
 # The key of an error's context that says the server wants a sign-in from the owner (no tokens kept, or ones that can no
 # longer be renewed): what decides a new sign-in, rather than the words of the message. The connection keeps the context
 # of Dot's own errors as it reports them.
@@ -387,7 +387,7 @@ def owner_credentials(config: McpServerConfig) -> OwnerCredentials:
     ]
     if missing or client_id is None:
         raise McpError(
-            "the OAuth client you registered for this MCP server is not set: add it again on Settings › Connectors",
+            "the OAuth client you registered for this MCP server is not set: add it again on Settings › Connect apps",
             {"server": config.name, "missing": missing},
         )
     return OwnerCredentials(

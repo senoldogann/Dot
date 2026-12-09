@@ -1154,7 +1154,7 @@ export const TR_VIEWS = {
   "views.schedules.idleTitle": "Yalnızca bir şey değişince çalışsın",
   "views.schedules.idleLead": "Görevleri hep yeni bir şey bulamayan zamanlamalar. Siz seçmeden hiçbir şey değişmez.",
   "views.schedules.idleFoundNothingNew": "Bu zamanlama son {looked} çalışmasında {quiet} kez yeni bir şey bulmadı; yalnızca bir şey değişince çalışsın mı?",
-  "views.schedules.idleLooksAtMail": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Bağlayıcılar) ve yalnızca onlar değiştiyse çalıştırır.",
+  "views.schedules.idleLooksAtMail": "Dot her seferinde önce, model kullanmadan, bağlı posta hesaplarının gelen kutularına bakar (Ayarlar › Uygulamaları bağla) ve yalnızca onlar değiştiyse çalıştırır.",
   "views.schedules.idleLooksAtPages": "Dot her seferinde önce, model kullanmadan şuraya bakar: {sources}. Yalnızca orada bir şey değiştiyse çalıştırır.",
   "views.schedules.idleWatch": "Yalnızca değişince çalışsın",
   "views.schedules.idleWatchName": "{name} yalnızca bir şey değişince çalışsın",

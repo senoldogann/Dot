@@ -1,4 +1,4 @@
-"""Routes of the MCP servers on Settings › Connectors (items 279 and 316): every server Dot has with where it stands,
+"""Routes of the MCP servers on Settings › Connect apps (items 279 and 316): every server Dot has with where it stands,
 the catalogue's services, adding one, connecting one again (signing in again) and removing one, and the page an
 authorization server sends the browser back to after a sign-in (``/oauth/callback``, outside ``/api``, so that it needs
 no token; its page is :mod:`dotagent.server.callback_page`).

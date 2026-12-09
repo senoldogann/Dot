@@ -139,7 +139,7 @@ An entry that a later change makes possible is taken out by that change.
   requiring a client ID metadata document; the root-slash mismatch is now normalized by `DotOAuthClientProvider`, while
   discovery and live sign-in on Semgrep's current endpoint (`https://semgrep.dev/api/mcp`) have not yet been verified.
 - **Would make it possible:** Re-run discovery on `https://semgrep.dev/api/mcp` and complete a live sign-in in Settings
-  › Connectors (using a hosted `client_metadata_url` if Semgrep still requires CIMD).
+  › Connect apps (using a hosted `client_metadata_url` if Semgrep still requires CIMD).
 - **Re-run:** `dotx impossible check --id mcp-semgrep`
 - **Check:** `mcp-sign-in https://semgrep.dev/api/mcp`
 
@@ -149,12 +149,12 @@ An entry that a later change makes possible is taken out by that change.
 - **Evidence:** left out on 2026-10-22 for the issuer's slash (item 535, commit `bb379fddd`,
   `src/dotagent/mcp/catalogue.py`'s docstring, `roadmap/535.md`); still left out on 2026-12-02 (`roadmap/2461.md`,
   PR #1643). Item 2929 (`roadmap/2929.md`) normalized root trailing slashes in `DotOAuthClientProvider`, lifting that
-  issuer mismatch; live end-to-end sign-in in Settings › Connectors has not yet been verified.
+  issuer mismatch; live end-to-end sign-in in Settings › Connect apps has not yet been verified.
 - **Why it failed:** Previously stopped by the root trailing-slash difference between protected-resource metadata and
   authorization-server metadata; item 2929 normalizes root slashes, and the entry remains until a live sign-in on
   Replicate succeeds.
 - **Would make it possible:** Re-running `dotx impossible check --id mcp-replicate` and verifying a live sign-in in
-  Settings › Connectors.
+  Settings › Connect apps.
 - **Re-run:** `dotx impossible check --id mcp-replicate`
 - **Check:** `mcp-sign-in https://mcp.replicate.com/mcp`
 
@@ -170,7 +170,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Would make it possible:** Figma accepting Dot's registration, or approving Dot as a client.
 - **Re-run:** `dotx impossible check --id mcp-figma`
 - **Check:** `skip the refusal is the registration's own answer, and this command registers no client: try
-  Sign in on Figma's address in Settings › Connectors`
+  Sign in on Figma's address in Settings › Connect apps`
 
 ### mcp-gamma
 
@@ -182,7 +182,7 @@ An entry that a later change makes possible is taken out by that change.
 - **Would make it possible:** Gamma taking a loopback or tailnet callback address.
 - **Re-run:** `dotx impossible check --id mcp-gamma`
 - **Check:** `skip the refusal comes at the registration and the sign-in page, which this command does not
-  reach: try Sign in on Gamma's address in Settings › Connectors`
+  reach: try Sign in on Gamma's address in Settings › Connect apps`
 
 ### mcp-heroku
 
@@ -195,7 +195,7 @@ An entry that a later change makes possible is taken out by that change.
   its server.
 - **Re-run:** `dotx impossible check --id mcp-heroku`
 - **Check:** `skip the failure comes after the registration, in the browser: try Sign in on Heroku in
-  Settings › Connectors`
+  Settings › Connect apps`
 
 ### mcp-clerk
 
@@ -207,7 +207,7 @@ An entry that a later change makes possible is taken out by that change.
   server.
 - **Re-run:** `dotx impossible check --id mcp-clerk`
 - **Check:** `skip the failure comes after the registration, in the browser: try Sign in on Clerk in
-  Settings › Connectors`
+  Settings › Connect apps`
 
 ### meet-join
 

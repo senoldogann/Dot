@@ -1,7 +1,7 @@
 """Dot's lists on a phone (item 332), in WebKit as the owner's iPhone and as a small one, on a served daemon with a run
 at work and a run it delegated, at work too.
 
-On a phone a card's name stands over the card, out of its surface, on a service's page of Settings › Connectors (as in
+On a phone a card's name stands over the card, out of its surface, on a service's page of Settings › Connect apps (as in
 the settings' tabs, item 330); a row of the home's Today strip is its title over one line of facts; Team's empty line
 says what brings messages there. In a Mac's window the cards keep their names inside. Before, the names were inside on a
 phone too, a delegated run's facts ran to three lines and Team's empty line named a tool. The model is a scripted one.

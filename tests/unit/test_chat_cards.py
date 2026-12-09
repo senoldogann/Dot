@@ -347,7 +347,7 @@ def test_a_post_left_without_its_author_is_drawn_with_no_handle_and_every_avatar
     ],
 )
 def test_an_action_card_takes_a_fixed_kind_and_a_known_app_or_setting_only(card: JsonObject, error: str) -> None:
-    """Item 2941: a card that needs the owner's hand names one of three actions and an app of Settings > Connectors or
+    """Item 2941: a card that needs the owner's hand names one of three actions and an app of Settings › Connect apps or
     one of the few settings, never a label or an address the run wrote."""
     with pytest.raises(ValidationError, match=error):
         ShowCardsArgs.model_validate({"cards": [card]})

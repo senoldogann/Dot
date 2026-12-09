@@ -243,7 +243,7 @@ def looks_dir() -> Path:
 
 
 def connected_servers_path() -> Path:
-    """Dot's record of the MCP servers the owner added on Settings › Connectors (items 279 and 316): each with its
+    """Dot's record of the MCP servers the owner added on Settings › Connect apps (items 279 and 316): each with its
     address or command."""
     return dot_home() / "connected-servers.json"
 

@@ -212,7 +212,7 @@ time, the oldest first: each is judged, told and written down as handled before 
 that is cut has told and kept what it finished, and the next look takes the rest (a look judged them all before it told
 any, so one cut told nothing and the next asked about the same mails again, item 612).
 
-**GitHub.** The notifications API with the personal access token Dot keeps when you add GitHub on Settings › Connectors
+**GitHub.** The notifications API with the personal access token Dot keeps when you add GitHub on Settings › Connect apps
 (`MCP_GITHUB_GITHUB_PAT` in its `.env`); with none, the watcher says on its row to add it. GitHub's notifications need a
 classic token with the notifications scope: a fine-grained one cannot read them, and the refusal says so. Without words,
 a review asked of you, a mention, an assignment and a check of yours that failed are told; with words, the main model

@@ -84,7 +84,7 @@ bir uygulama. iPhone'da iOS 17.5 veya sonrası gerekir.
 - "Kütüphanenin sitesini aç ve cumartesi saatlerine bak."
 - "Bu e-postaya bir yanıt taslağı yaz, ama gönderme."
 
-- Hesaplarınızı önce **Ayarlar › Bağlayıcılar**'dan bağlayın.
+- Hesaplarınızı önce **Ayarlar › Uygulamaları bağla**'dan bağlayın.
 - Kendinizi **Ayarlar › Bellek**'te anlatın, örneğin "Bana Türkçe yanıt ver", ve **Hatırla**'ya basın.
 
 ### Dot çalışırken
