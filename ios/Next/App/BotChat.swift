@@ -297,6 +297,7 @@ struct BotHeader: ToolbarContent {
     let alive: Bool
     let find: (() -> Void)?
     let library: (() -> Void)?
+    var gallery: (() -> Void)? = nil
     /// Call <name> (item 2744): starts Talk on the call screen; `nil` where the chat cannot be talked in yet.
     let call: (() -> Void)?
     /// **Send to the chat** (item 2759): a task's newest result goes to the chat it is a task of; `nil` for a chat
@@ -372,6 +373,7 @@ struct BotHeader: ToolbarContent {
                     Button(String(localized: "Rename", comment: "Context menu of a chat"), systemImage: "square.and.pencil") { chat.menu(.rename) }
                 }
                 if let find { Button(String(localized: "Find in chat", comment: "Bot chat menu: searches the open chat"), systemImage: "magnifyingglass", action: find) }
+                if let gallery { Button(String(localized: "Gallery", comment: "Chat menu and sheet: photos and files from this chat"), systemImage: "photo.on.rectangle", action: gallery) }
                 if let library { Button(String(localized: "Library", comment: "Bot chat menu: the files and pages this bot made"), systemImage: "folder", action: library) }
                 if !chat.isDot {
                     Button(String(localized: "Share as template…", comment: "Bot chat menu: shares the agent as a file others can import"), systemImage: "square.and.arrow.up") {

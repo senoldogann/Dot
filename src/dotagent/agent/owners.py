@@ -42,6 +42,20 @@ class RunOwner:
         os.close(self._descriptor)
 
 
+def other_owner_lock_exists(directory: Path, owner: str) -> bool:
+    """Whether there may be another process driving runs. A stale lock is still checked by :func:`owner_alive`."""
+    try:
+        with os.scandir(directory) as paths:
+            return any(
+                entry.name.endswith(_SUFFIX)
+                and (other := entry.name.removesuffix(_SUFFIX)) != owner
+                and _OWNER.fullmatch(other) is not None
+                for entry in paths
+            )
+    except FileNotFoundError:
+        return False
+
+
 def owner_alive(directory: Path, owner: str) -> bool:
     """Whether the process that took ``owner`` still holds its lock. An owner whose file is not there, or a value that
     is not an owner, is gone."""

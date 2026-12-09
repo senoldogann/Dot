@@ -1959,8 +1959,11 @@ the agent itself. On a Mac that has no Dot, the shell installs one first (**Inst
   that file) and the token from the token file under the home directory, and opens the UI with the token in the
   fragment, never typed, once the daemon has proven that it holds that token (see the server above; each poll checks it
   again before it sends the token). A daemon listening on IPv6, such as `[server] host = "::1"`, keeps its exact
-  address and port for the shell's commands. While the daemon is down, the window shows Dot's wordmark and the command
-  that starts it (`dotx service install`, written `uv run dotx service install` in a clone), and opens the UI by itself when
+  address and port for the shell's commands. Only the address that is the daemon's now is granted those commands
+  and the microphone, and the window navigates nowhere else but that address and the down page: a navigation
+  anywhere else, the address the daemon used to be at among them, is refused where it stands, and only a link
+  opened in a new window goes to the default browser, without its fragment (item 2963). While the daemon is
+  down, the window shows Dot's wordmark and the command that starts it (`dotx service install`, written `uv run dotx service install` in a clone), and opens the UI by itself when
   the daemon answers. When the shell could not read one of those files, that page and the menu bar item's tip say which
   and why instead, and the shell guesses no address: a `config.toml` that is not valid TOML, with the line and column
   of the fault; a file it may not read, in the system's words; no token file yet, which the daemon makes the first time

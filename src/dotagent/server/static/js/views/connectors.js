@@ -23,6 +23,7 @@ import { markContent, markTile } from "../marks.js";
 import { emptyPanel, errorPanel, field, loadingPanel, segmented, switchToggle } from "../panels.js";
 import { attempt, formDialog } from "../ui.js";
 import { t, tCount } from "../i18n.js";
+import { phoneAppsSection } from "./access.js";
 
 /** The sections of the services, in the order the page shows them and its chips name them (items 492 and 545). */
 const SECTIONS = [
@@ -337,6 +338,7 @@ export function mount(root, ctx) {
   let skills = [];
   let installed = [];
   const holder = el("div", { class: "stack" }, loadingPanel());
+  const phoneApps = el("div");
   const catalogue = createCatalogue(paint);
 
   function tile(plugin) {
@@ -410,7 +412,7 @@ export function mount(root, ctx) {
         "div",
         { class: "plugin-main" },
         el("span", { class: "plugin-name" }, server.name),
-        el("div", { class: "mono plugin-address" }, server.address),
+        el("div", { class: "plugin-does" }, t("views.connectors.customActions")),
         server.tools.length === 0 ? null : el("div", { class: "plugin-does" }, toolLine(server.tools)),
         ...(server.state === "ready" ? catalogueLines(server) : []),
         server.origin in MCP_ORIGIN_WORDS
@@ -423,7 +425,12 @@ export function mount(root, ctx) {
           server.origin === "builtin" ? el("span", { class: "chip" }, t("views.connectors.builtIn")) : null,
           el("span", { class: `badge ${MCP_STATE_TONES[server.state] ?? "b-muted"}` }, MCP_STATE_WORDS[server.state] ?? server.state),
         ),
-        serverGuide(server) === null ? null : el("div", { class: "plugin-guide" }, serverGuide(server)),
+        el(
+          "details", { class: "error-details" },
+          el("summary", null, t("ui.details")),
+          el("div", { class: "mono plugin-address" }, server.address),
+          serverGuide(server) === null ? null : el("div", { class: "plugin-guide" }, serverGuide(server)),
+        ),
       ),
       serverActions(catalogue, server, null),
     );
@@ -686,6 +693,15 @@ export function mount(root, ctx) {
     }
   }
 
+  async function loadPhoneApps() {
+    try {
+      const view = await api.get("/access");
+      if (!disposed) phoneApps.replaceChildren(phoneAppsSection(view));
+    } catch (error) {
+      if (!disposed) phoneApps.replaceChildren(errorPanel(error, () => attempt(loadPhoneApps)));
+    }
+  }
+
   // The official sign-ins of Google and Microsoft (item 422) head the list of the connectors, not a service's own page.
   const accounts = pluginId === undefined ? accountsCard() : null;
   accounts?.read.then(() => {
@@ -693,6 +709,18 @@ export function mount(root, ctx) {
     paint();
   });
   root.append(head.element, ...(accounts === null ? [] : [accounts.element]), chips, holder);
+  if (pluginId === undefined) {
+    root.append(
+      phoneApps,
+      el(
+        "section",
+        { class: "settings-group", "aria-label": t("views.connectors.plugins") },
+        el("h2", { class: "section-label" }, t("views.connectors.plugins")),
+        el("a", { class: "btn", href: "#/settings/plugins" }, icon("puzzle"), t("views.connectors.managePlugins")),
+      ),
+    );
+    attempt(loadPhoneApps);
+  }
   attempt(load);
   return () => {
     disposed = true;

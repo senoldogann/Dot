@@ -420,3 +420,17 @@ final class ShownPageAndChartTests: XCTestCase {
     }
 }
 
+
+final class BotShapeProfileTests: XCTestCase {
+    func testEveryShapeKeepsAnIntactRadialProfile() {
+        XCTAssertEqual(BotShape.circle.radii, Array(repeating: 1.0, count: BotShape.samples))
+        for shape in BotShape.allCases {
+            let profile: [Double] = shape.radii
+            XCTAssertEqual(profile.count, BotShape.samples)
+            XCTAssertTrue(profile.allSatisfy { $0.isFinite && $0 > 0 })
+            var copy: [Double] = profile
+            copy[0] = 0
+            XCTAssertEqual(shape.radii, profile)
+        }
+    }
+}

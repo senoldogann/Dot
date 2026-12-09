@@ -27,7 +27,7 @@ export function accountsCard() {
   const element = el(
     "section",
     { class: "card", "aria-label": t("accounts.accounts") },
-    el("div", { class: "card-head" }, el("span", { class: "grow" }, t("accounts.accounts")), el("span", { class: "hint" }, t("accounts.gmailGoogleCalendarOutlookAnd"))),
+    el("div", { class: "card-head" }, el("span", { class: "grow" }, t("views.connectors.mailAndCalendar")), el("span", { class: "hint" }, t("accounts.gmailGoogleCalendarOutlookAnd"))),
     el("div", { class: "card-pad" }, list),
   );
 
@@ -115,7 +115,8 @@ export function accountsCard() {
     return el(
       "div",
       { class: "account-provider" },
-      el("div", { class: "row" }, mark(provider), el("span", { class: "grow account-name" }, provider.name), signIn),
+      el("div", { class: "row" }, mark(provider), el("span", { class: "grow account-name" }, provider.name),
+        provider.accounts.length > 0 ? el("span", { class: "badge b-ok" }, t("views.connectors.connected")) : null, signIn),
       status === null ? null : el("div", { class: "hint" }, ...status),
       ...accounts,
     );

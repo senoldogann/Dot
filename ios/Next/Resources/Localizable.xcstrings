@@ -2351,6 +2351,17 @@
         }
       }
     },
+    "Accounts, apps and permissions": {
+      "comment": "Settings: the line under Connect apps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplar, uygulamalar ve izinler"
+          }
+        }
+      }
+    },
     "Action": {
       "comment": "Rules detail: the action’s tool name",
       "localizations": {
@@ -11118,6 +11129,17 @@
         }
       }
     },
+    "Load more": {
+      "comment": "Gallery: reads another page",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha fazla yükle"
+          }
+        }
+      }
+    },
     "Loading": {
       "comment": "Component gallery (debug builds): a heading or sample text",
       "localizations": {
@@ -11645,6 +11667,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gizli modelleri yönet"
+          }
+        }
+      }
+    },
+    "Manage plugins": {
+      "comment": "Connect apps: opens plugin management",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklentileri yönet"
           }
         }
       }
@@ -13075,6 +13108,17 @@
         }
       }
     },
+    "No photos or files in this chat yet": {
+      "comment": "Gallery empty state",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu sohbette henüz fotoğraf veya dosya yok"
+          }
+        }
+      }
+    },
     "No ready-made bot matches “%@”.": {
       "comment": "Templates: a search found nothing; the argument is the search",
       "localizations": {
@@ -13141,13 +13185,13 @@
         }
       }
     },
-    "No saved pages yet": {
+    "No saved items yet": {
       "comment": "Saved: empty",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Henüz kaydedilen sayfa yok"
+            "value": "Henüz kaydedilmiş öğe yok"
           }
         }
       }
@@ -15122,6 +15166,17 @@
         }
       }
     },
+    "Other connected apps": {
+      "comment": "Connect apps: connections outside the catalogue",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer bağlı uygulamalar"
+          }
+        }
+      }
+    },
     "Other wired": {
       "comment": "Settings › Voice: wired microphones not named in the list",
       "localizations": {
@@ -15620,6 +15675,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fotoğraf %@"
+          }
+        }
+      }
+    },
+    "Photos": {
+      "comment": "Gallery tab",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflar"
           }
         }
       }
@@ -17737,17 +17803,6 @@
         }
       }
     },
-    "Save a page Dot shows in a chat, and it is kept here with its earlier revisions.": {
-      "comment": "Saved: empty",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dot'un bir sohbette gösterdiği bir sayfayı kaydedin; önceki sürümleriyle burada saklanır."
-          }
-        }
-      }
-    },
     "Save note": {
       "comment": "Tool row of Dot's own tool: a note saved",
       "localizations": {
@@ -17755,6 +17810,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not kaydet"
+          }
+        }
+      }
+    },
+    "Save photos, files and pages from chats to find them here.": {
+      "comment": "Saved: empty",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbetlerden fotoğraf, dosya ve sayfa kaydedip onları burada bulabilirsin."
           }
         }
       }
@@ -17799,6 +17865,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosyalar'a kaydet"
+          }
+        }
+      }
+    },
+    "Save to Photos": {
+      "comment": "Gallery: writes a copy to the iPhone photo library",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotoğraflara Kaydet"
           }
         }
       }
@@ -18023,6 +18100,17 @@
         }
       }
     },
+    "Search Saved": {
+      "comment": "Saved: search by name",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaydedilenlerde ara"
+          }
+        }
+      }
+    },
     "Search apps and skills": {
       "comment": "Connect apps: the search field's placeholder",
       "localizations": {
@@ -18063,17 +18151,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eklenti ara"
-          }
-        }
-      }
-    },
-    "Search saved pages": {
-      "comment": "Saved: the search of the saved pages by title",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kayıtlı sayfalarda ara"
           }
         }
       }
@@ -19272,6 +19349,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu sohbette göster"
+          }
+        }
+      }
+    },
+    "Show in chat": {
+      "comment": "Gallery: jumps to the message with this file",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sohbette göster"
           }
         }
       }
@@ -21027,6 +21115,17 @@
         }
       }
     },
+    "That message is no longer available.": {
+      "comment": "Gallery: the original message could not be opened",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu mesaj artık açılamıyor."
+          }
+        }
+      }
+    },
     "That step failed.": {
       "comment": "Why a routine's replay stopped: the step failed or the page moved elsewhere",
       "localizations": {
@@ -21357,6 +21456,17 @@
         }
       }
     },
+    "The copy could not be saved.": {
+      "comment": "Gallery: saving a copy to the iPhone failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopya kaydedilemedi."
+          }
+        }
+      }
+    },
     "The disk is full.": {
       "comment": "Sample content of the placeholder screens and gallery (wave N0); stands for what the daemon will send",
       "localizations": {
@@ -21397,6 +21507,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dosya gösterilemiyor"
+          }
+        }
+      }
+    },
+    "The file could not be saved.": {
+      "comment": "Gallery: saving a file to Saved failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya kaydedilemedi."
           }
         }
       }
@@ -23240,6 +23361,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kullan"
+          }
+        }
+      }
+    },
+    "Use actions from this app.": {
+      "comment": "Connect apps: the line under a custom connection",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu uygulamanın işlemlerini kullanır."
           }
         }
       }
@@ -25765,6 +25897,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "iMessage ve ilerleme mesajları"
+          }
+        }
+      }
+    },
+    "iPhone apps": {
+      "comment": "Connect apps: permissions the iPhone manages",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone uygulamaları"
           }
         }
       }

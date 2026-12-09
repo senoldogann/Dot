@@ -28,3 +28,47 @@ export function waitsOn(chat) {
   }
   return null;
 }
+
+/**
+ * Only what the sidebar row draws or its captured menu actions use. Chat history/preview and the bodies of runs in its
+ * helper family must not force a new node. A list item is kept only when all these primitive parts still match.
+ * @param {{ title: string, latest_run_id: string, latest_status: string, latest_end_reason?: string | null, updated_at: number, pinned_at?: number | null, hidden_at?: number | null, unread?: boolean, unread_tasks?: string[], main_of?: string | null, loop_cron?: string | null, loop_next_at?: number | null, team?: { name: string } | null }} chat
+ * @param {{ id: string, name: string }} agent
+ * @param {number} children
+ * @param {Array<{ title: string, detail: string }> | null} waits
+ * @param {{ helpers: number, background: Array<{ title: string }> } | null} background
+ */
+export function chatRowKey(chat, agent, children, waits, background) {
+  const lanes = chat.unread_tasks ?? [];
+  const key = [
+    chat.title,
+    chat.latest_run_id,
+    chat.latest_status,
+    chat.latest_end_reason,
+    chat.updated_at,
+    chat.pinned_at === null,
+    chat.hidden_at != null,
+    chat.unread,
+    chat.main_of,
+    chat.loop_cron,
+    chat.loop_next_at,
+    chat.team?.name,
+    agent.id,
+    agent.name,
+    children,
+    background?.helpers,
+    background?.background[0]?.title,
+    lanes.length,
+    ...lanes,
+    waits?.length ?? -1,
+  ];
+  for (const wait of waits ?? []) {
+    key.push(wait.title, wait.detail);
+  }
+  return key;
+}
+
+/** All row key parts are primitives, including the names and count of things it waits on. */
+export function sameChatRow(before, after) {
+  return before.length === after.length && after.every((part, index) => part === before[index]);
+}
