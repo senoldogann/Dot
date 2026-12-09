@@ -323,6 +323,8 @@ export function buildShell({ homeRoute }) {
     setRoute(route) {
       sidebar.setRoute(route);
       main.dataset.layout = route.layout;
+      // The kind of page is on the frame too, so that the chat look (themes.css) is drawn over the stage and its bar.
+      frame.dataset.layout = route.layout;
       back = route.back;
       // A page that is drawn now says its own way back; until then the route's answer stands.
       pageBack = undefined;

@@ -201,6 +201,41 @@
   --computer-backdrop: linear-gradient(160deg, color-mix(in srgb, var(--brand) 55%, #ffffff), var(--brand) 70%, color-mix(in srgb, var(--brand) 80%, #000000));
 }
 
+/* ---------- the chat look (item 2997) ---------- */
+
+/* What a chat and the home page are drawn on in the default look (the owner's ask of 2026-12-09): a white page, the
+   owner's messages in solid ink with the page's colour for words, Dot's in a light grey bubble. The four grounds are the
+   chat's own, so the rest of the interface keeps the grouped tones above (a card a step off its page); inside a chat the
+   raised tones (a bubble, the composer, a card) are the grey ones and the page is the lightest, in dark the page is
+   the darkest. Each text tier reads on all four (tests/unit/test_css_tokens.py). DotNext draws the same look from
+   `Palette.chatGround` and `Palette.chatCard`. */
+:root {
+  --chat-bg: light-dark(#ffffff, #0b0b0b);
+  --chat-surface: light-dark(#f1f1f2, #1f1f1f);
+  --chat-surface-2: light-dark(#ebebec, #262626);
+  --chat-surface-3: light-dark(#e6e6e8, #2b2b2b);
+}
+
+/* Only the default look takes it: Paper, the palettes and a theme of one's own keep their own page and bubbles. A token
+   made of others is made again here, where the page and the surfaces are the chat's (a custom property made from a
+   `var()` keeps the value it had where it was declared). */
+:root[data-theme="neutral"] .shell:is([data-layout="run"], [data-layout="home"]) .stage {
+  --bg: var(--chat-bg);
+  --surface: var(--chat-surface);
+  --surface-2: var(--chat-surface-2);
+  --surface-3: var(--chat-surface-3);
+  --field: light-dark(var(--surface), color-mix(in srgb, var(--text) 4%, var(--surface)));
+  --search-fill: light-dark(var(--surface), var(--surface-2));
+  --fine-weak: var(--surface-2);
+  --attention-surface: color-mix(in srgb, var(--surface) 94%, var(--warn));
+  --attention-line: color-mix(in srgb, var(--surface) 80%, var(--warn));
+  --msg-me: var(--text);
+  --on-msg-me: var(--bg);
+  --msg-agent: var(--surface);
+
+  background: var(--bg);
+}
+
 /* ---------- paper: warm paper, a serif voice for answers and one terracotta accent ---------- */
 
 :root[data-theme="paper"] {

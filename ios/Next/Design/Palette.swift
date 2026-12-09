@@ -78,6 +78,10 @@ enum AppTheme: String, CaseIterable, Sendable {
 
     static let standard: AppTheme = .graphite
 
+    /// Whether a chat is drawn in the chat look (item 2997): the default theme's, and the web's Neutral, which the web draws it
+    /// in; the other themes keep their own ground and bubbles in a chat.
+    var hasChatLook: Bool { self == .graphite || self == .neutral }
+
     /// The theme kept under `raw`, Graphite when none is or the one kept is gone.
     static func chosen(_ raw: String) -> AppTheme { AppTheme(rawValue: raw) ?? standard }
 }
@@ -158,6 +162,24 @@ struct Palette: Equatable, Sendable {
         glyph: RGB(hex: 0x5C5C5C), action: RGB(hex: 0x000000), onAction: RGB(hex: 0xFFFFFF),
         warn: RGB(hex: 0x5E3500), warnFill: RGB(hex: 0xF6E8CC), failure: RGB(hex: 0x8F1B12),
         live: RGB(hex: 0x004A94), separatorOpacity: 0.14)
+}
+
+extension Palette {
+    /// Whether this is a dark palette: the ink is lighter than the ground.
+    var isDark: Bool { Contrast.luminance(text) > Contrast.luminance(ground) }
+
+    /// What a chat is drawn on (item 2997, the owner's ask of 2026-12-09): the lightest tone in light (the card's white
+    /// where the pages are grouped on a grey ground) and the page's own near black in dark. Made of the theme's own colours,
+    /// so every theme and appearance has it; the web's `--chat-bg`.
+    var chatGround: RGB { isDark ? ground : card }
+
+    /// The raised tone inside a chat, the one step off `chatGround`: Dot's bubble, a card, the picker (the web's
+    /// `--chat-surface`). In light it is the grey the pages' ground is, in dark the card's tone.
+    var chatCard: RGB { isDark ? card : ground }
+
+    /// The owner's bubble: the ink itself, black in light and white in dark, with `chatGround` for words (`onOwnerBubble`).
+    var ownerBubble: RGB { text }
+    var onOwnerBubble: RGB { chatGround }
 }
 
 extension Palette {

@@ -82,7 +82,7 @@ private struct ProductTile: View {
             .padding(Space.m - 1.75)
             .frame(width: Self.width, alignment: .leading)
         }
-        .background(Tone.card, in: rounded(Radius.section - 4))
+        .background(Tone.chatCard, in: rounded(Radius.section - 4))
         .clipShape(rounded(Radius.section - 4))
         .contentShape(rounded(Radius.section - 4))
     }

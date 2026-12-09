@@ -53,7 +53,7 @@ _TABS: dict[str, str] = {
     "agents": "Bots",
     "websearch": "Web search",
     "schedules": "Scheduled tasks",
-    "connectors": "Connectors",
+    "connectors": "Connect apps",
     "skills": "Skills",
     "keys": "AI services",
     "channels": "Channels",
@@ -187,7 +187,7 @@ async def test_a_phone_opens_the_settings_on_a_list_whose_rows_open_each_tab_as_
                 await expect(rows.locator(".settings-row-label")).to_have_text(_ROWS)
                 # The sidebar has no Schedules icon (item 1328): the sheet is one way to its page (item 1337).
                 await expect(rows.filter(has_text="Scheduled tasks")).to_have_attribute("href", "#/settings/schedules")
-                await expect(rows.filter(has_text="Connectors")).to_have_attribute("href", "#/settings/connectors")
+                await expect(rows.filter(has_text="Connect apps")).to_have_attribute("href", "#/settings/connectors")
                 for name, value in _VALUES.items():
                     held: Locator = rows.filter(has=page.locator(".settings-row-label", has_text=name)).locator(
                         ".settings-row-value"

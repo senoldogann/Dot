@@ -62,12 +62,30 @@ extension UIColor {
     }
 }
 
+extension UIColor {
+    /// A colour of the chat look (item 2997): `look` in a theme that has it (`AppTheme.hasChatLook`), `other` in the rest.
+    static func dynamicChat(look: @escaping @Sendable (Palette) -> RGB, other: @escaping @Sendable (Palette) -> RGB) -> UIColor {
+        UIColor { traits in
+            let theme: AppTheme = traits.appTheme
+            let palette: Palette = Palette.of(theme, PaletteVariant.of(traits))
+            return UIColor(rgb: theme.hasChatLook ? look(palette) : other(palette))
+        }
+    }
+}
+
 /// The palette as SwiftUI colours. Every view draws with these and nothing else (no `Color.blue`, no system tints).
 enum Tone {
     static let ground: Color = Color(uiColor: .dynamic(\.ground))
     static let card: Color = Color(uiColor: .dynamic(\.card))
     static let nested: Color = Color(uiColor: .dynamic(\.nested))
     static let sheet: Color = Color(uiColor: .dynamic(\.sheet))
+    /// The chat look (item 2997): what a chat is drawn on, the raised tone inside it (Dot's bubble, a card), and the owner's
+    /// solid bubble with its words. The web's `--chat-bg`, `--chat-surface`, `--msg-me` and `--on-msg-me`.
+    /// A theme that has no chat look draws them as before (the page, the card, the nested fill and the ink).
+    static let chatGround: Color = Color(uiColor: .dynamicChat(look: \.chatGround, other: \.ground))
+    static let chatCard: Color = Color(uiColor: .dynamicChat(look: \.chatCard, other: \.card))
+    static let ownerBubble: Color = Color(uiColor: .dynamicChat(look: \.ownerBubble, other: \.nested))
+    static let onOwnerBubble: Color = Color(uiColor: .dynamicChat(look: \.onOwnerBubble, other: \.text))
     static let glassFallback: Color = Color(uiColor: .dynamic(\.glassFallback))
     static let text: Color = Color(uiColor: .dynamic(\.text))
     static let secondary: Color = Color(uiColor: .dynamic(\.secondary))
@@ -129,6 +147,8 @@ enum Metric {
     static let toolRow: CGFloat = 28
     static let iconSlot: CGFloat = 22
     static let sendDisc: CGFloat = 30
+    /// The face at the head of a chat (item 2997).
+    static let heroFace: CGFloat = 72
     static let floatingControl: CGFloat = 38.5
     static let bubbleFraction: CGFloat = 0.85
     /// Dot's bubble may be wider than the owner's: its answers are longer, and fewer lines read faster (item 2122).

@@ -11,6 +11,8 @@ struct AccessPage: View {
     @State private var view: Loadable<AccessView> = .loading
     @State private var live: AccessReport = AccessPermissions.now()
     @State private var note: AccessNote?
+    @State private var showsApps: Bool = false
+    @State private var showsPhoneApps: Bool = false
 
     var body: some View {
         SettingsScroll(title: String(localized: "Access", comment: "Settings: the page of what Dot can reach (item 2623)")) {
@@ -21,7 +23,7 @@ struct AccessPage: View {
                 FailureBanner(failure: failure, macPlace: String(localized: "Settings › Access", comment: "Where on the Mac: the Access page"), retry: { Task { await load() } })
             }
             GroupedSection(header: nil, footer: nil) {
-                NavigationLink(value: SettingsPage.plugins) {
+                Button { openApps(phone: false) } label: {
                     row(.plugins, "puzzlepiece", String(localized: "Plugins", comment: "Access row: the plugins Dot reads"),
                         String(localized: "Apps Dot can use", comment: "Access: the line under Plugins"))
                 }
@@ -69,16 +71,22 @@ struct AccessPage: View {
             }
         }
         .task { await load() }
+        .sheet(isPresented: $showsApps) { ConnectAppsSheet(opensDetail: nil, opensPhoneApps: showsPhoneApps) }
         .task { await model.tellAccess() }
         .onChange(of: scenePhase) { if scenePhase == .active { live = AccessPermissions.now() } }
         .alert(note?.title ?? "", isPresented: Binding(get: { note != nil }, set: { if !$0 { note = nil } }), presenting: note) { shown in
-            if shown.opensSettings {
-                Button(String(localized: "Open iPhone Settings", comment: "Access: opens Dot Next's page of iOS Settings")) { AccessPermissions.openSettings() }
+            if shown == .mail {
+                Button(String(localized: "Connect apps", comment: "Home: opens the sheet that connects apps")) { openApps(phone: false) }
             }
             Button(String(localized: "OK", comment: "Access: closes a note"), role: .cancel) {}
         } message: { shown in
             Text(shown.message(mailAccounts: mailAccounts))
         }
+    }
+
+    private func openApps(phone: Bool) {
+        showsPhoneApps = phone
+        showsApps = true
     }
 
     private var mailAccounts: Int { view.value?.row(.mail)?.count ?? 0 }
@@ -97,25 +105,42 @@ struct AccessPage: View {
         return AccessRowView(systemImage: symbol, title: title, line: line, state: shown, step: state?.state.isStep == true)
     }
 
-    /// A row of the iPhone's own: its state read from iOS now, its tap the step that state needs.
     private func phoneRow(_ thing: AccessPermissions.Thing, _ symbol: String, _ title: String, _ line: String) -> some View {
-        let permission: PhonePermission = permissionNow(thing)
-        let state: AccessState = AccessState.of(permission, given: thing == .location ? .whileOpen : .connected)
-        let words: String = accessWords(state, count: nil, mode: nil)
-        return Button {
-            Task { await tapped(thing, permission) }
-        } label: {
-            AccessRowView(systemImage: symbol, title: title, line: line, state: words, step: state.isStep)
-        }
-        .buttonStyle(RowPressStyle())
-        .accessibilityIdentifier("access.\(String(describing: thing))")
+        PhoneAppRow(thing: thing, symbol: symbol, title: title, line: line, live: live) { openApps(phone: true) }
     }
 
-    private func permissionNow(_ thing: AccessPermissions.Thing) -> PhonePermission {
-        switch thing {
-        case .calendars: live.calendars
-        case .contacts: live.contacts
-        case .location: live.location
+}
+
+/// The iPhone's permission controls share the catalogue with the Mac's apps. iOS still owns each permission.
+struct PhoneAppAccess: View {
+    @Environment(AppModel.self) private var model: AppModel
+    @Environment(\.scenePhase) private var scenePhase: ScenePhase
+    @State private var live: AccessReport = AccessPermissions.now()
+    @State private var note: AccessNote?
+
+    var body: some View {
+        GroupedSection(header: String(localized: "iPhone apps", comment: "Connect apps: permissions the iPhone manages"), footer: nil) {
+            phoneRow(.calendars, "calendar", String(localized: "Calendar", comment: "Access row: the iPhone's calendars"),
+                     String(localized: "On your iPhone: sees your events", comment: "Access: the line under Calendar"))
+            phoneRow(.contacts, "person.crop.circle", String(localized: "Contacts", comment: "Access row: the iPhone's contacts"),
+                     String(localized: "On your iPhone: looks people up when a task needs them", comment: "Access: the line under Contacts"))
+            phoneRow(.location, "location", String(localized: "Location", comment: "Access row: the iPhone's location"),
+                     String(localized: "On your iPhone, while Dot Next is open", comment: "Access: the line under Location"))
+        }
+        .onChange(of: scenePhase) { if scenePhase == .active { live = AccessPermissions.now() } }
+        .alert(note?.title ?? "", isPresented: Binding(get: { note != nil }, set: { if !$0 { note = nil } }), presenting: note) { shown in
+            if shown.opensSettings {
+                Button(String(localized: "Open iPhone Settings", comment: "Access: opens Dot Next's page of iOS Settings")) { AccessPermissions.openSettings() }
+            }
+            Button(String(localized: "OK", comment: "Access: closes a note"), role: .cancel) {}
+        } message: { shown in
+            Text(shown.message(mailAccounts: 0))
+        }
+    }
+
+    private func phoneRow(_ thing: AccessPermissions.Thing, _ symbol: String, _ title: String, _ line: String) -> some View {
+        PhoneAppRow(thing: thing, symbol: symbol, title: title, line: line, live: live) {
+            Task { await tapped(thing, phonePermission(thing, live: live)) }
         }
     }
 
@@ -132,6 +157,33 @@ struct AccessPage: View {
         case .allowed, .writeOnly, .limited, .approximate:
             note = .given(thing, permission)
         }
+    }
+}
+
+private func phonePermission(_ thing: AccessPermissions.Thing, live: AccessReport) -> PhonePermission {
+    switch thing {
+    case .calendars: live.calendars
+    case .contacts: live.contacts
+    case .location: live.location
+    }
+}
+
+private struct PhoneAppRow: View {
+    let thing: AccessPermissions.Thing
+    let symbol: String
+    let title: String
+    let line: String
+    let live: AccessReport
+    let open: () -> Void
+
+    var body: some View {
+        let permission = phonePermission(thing, live: live)
+        let state: AccessState = AccessState.of(permission, given: thing == .location ? .whileOpen : .connected)
+        return Button(action: open) {
+            AccessRowView(systemImage: symbol, title: title, line: line, state: accessWords(state, count: nil, mode: nil), step: state.isStep)
+        }
+        .buttonStyle(RowPressStyle())
+        .accessibilityIdentifier("access.\(String(describing: thing))")
     }
 }
 

@@ -550,7 +550,7 @@ extension ComposerView {
             // Bounded, so the composer under it stays above the keyboard.
             .frame(maxHeight: 230)
             .fixedSize(horizontal: false, vertical: true)
-            .background(Tone.card, in: rounded(Radius.bubble))
+            .background(Tone.chatCard, in: rounded(Radius.bubble))
         }
     }
 }

@@ -66,13 +66,19 @@ Next with the address and the code filled, and one tap pairs it. Dot Next's Sett
 Mac's (the owner's decision of 2026-11-29, items 2205 on, which replaced "what you need away from the Mac"; the table of
 every setting and where it stands is in [roadmap/2205.md](https://github.com/senoldogann/Dot/blob/main/roadmap/2205.md)); what the daemon refuses to a phone's key
 is shown read only, with the place on the Mac where it is set. Until the last of them is there the Settings list ends
-with "More settings are on your Mac"; its pages are native (item 1791). **Connect apps** (items 1861 and 1862) shows the Mac's Connectors catalogue. There a Mac application's step is started from the phone and answered
+with "More settings are on your Mac"; its pages are native (item 1791). **Connect apps** (items 1861, 1862 and 2998) is the place to find and manage connections. On the web,
+it is the former **Connectors** page; existing bookmarks still open it. In Dot Next it is available from Settings, the
+home and the composer. It brings the service catalogue and custom connections together with a **Manage plugins**
+link and an **iPhone apps** section. Calendar, Contacts and Location still use iOS permissions. The web shows the
+last report from the iPhone, but only Dot Next or iPhone Settings can change those permissions. For a service, tap its
+row for the connection details or to disconnect where Dot can take the access back. Custom connection addresses or
+commands appear only in **Details**. Device pairing is still separate. There a Mac application's step is started from the phone and answered
 on the Mac, and a connected app, 1Password's token or an official sign-in is taken back with Disconnect. A service of
 the list that signs in with Dot's own client and moves no money (payment and banking services are added on the Mac,
 item 2483) is added and signed in to on the phone, in the system's sign-in sheet,
 whose code comes back to the Mac's daemon, which keeps the sign-in, and is authorized again there once its sign-in ran
 out (item 2459); its row's pill says Connect, Connecting, Connected or Authorize, and the search lists apps, skills and
-installed plugins (items 2460 and 2473), as the web's Connectors does. A service connected there is offered to the
+installed plugins (items 2460 and 2473), as the web's Connect apps page does. A service connected there is offered to the
 next task without a restart of Dot. Adding any other connected app, an official sign-in or a key is done on the Mac. Its **Maintenance** shows Dot's version and
 the provider programs' (Claude Code, OpenCode) against the versions Dot was measured on, and **Continue after restart**,
 which is `[agent] resume` (item 1790; `PUT /api/agent/resume`). Under **Access › How Dot asks** (the Permissions page), read rules in the order Dot checks
@@ -385,6 +391,15 @@ check from the simulator with no Google key. The same by hand:
    newest items again every time it opens; pull down to refresh it while it is open.
    Settings › **Saved** opens the same collection as the web.
 
+   **The chat look** (item 2997, the owner's ask of 2026-12-09): in Graphite (the default) and Neutral, a chat is drawn on
+   white in light and the page's near black in dark (`Palette.chatGround`: the card's tone in light, the ground's in
+   dark), with the owner's message in a solid bubble of the ink itself and the ground's colour for words
+   (`Tone.ownerBubble`, `Tone.onOwnerBubble`), Dot's in a grey bubble (`Tone.chatCard`: the grey the pages stand on in
+   light, the card's tone in dark) and the cards of a chat (an ask, a choice, a shown card, the picker) on the same grey.
+   At the top of a chat with one speaker its face is centred, round, with its name under it (`ChatHero`); a group chat
+   has none. The toolbar's and composer's symbols are semibold. The other themes keep their ground and bubbles
+   (`AppTheme.hasChatLook`). The web draws the same in its default theme (`docs/dot-ui.md`).
+
    **Its look** (items 2282 and 2283): by default one neutral graphite family taken from the web app's Graphite theme,
    in two looks that follow the system. Settings › Appearance › Theme offers the web's fifteen themes by the web's names
    in one sideways slider of cards (item 2325), the cards of Color scheme above it: a small phone in the theme, in the
@@ -469,7 +484,7 @@ the name of a plugin is not cut by an ellipsis while there is room for it, which
 On a phone the settings open on one sheet (item 995, the owner's ask of 2026-11-05 for one plain sheet; before, a list
 of seven sections, items 330 and 845), which Settings at the foot of the sidebar leads to (item 1328; before, your initials at the top of the home): Access
 (item 2623), General, Appearance and Snapshots, then the groups Agents (Agents, Web search, Scheduled tasks;
-the sidebar has no Schedules icon, so its page is a row here), Connections (Connectors,
+the sidebar has no Schedules icon, so its page is a row here), Connections (Connect apps,
 Skills, AI services, Channels, Hooks), Maintenance (System, Problems, Diagnostics, Speed) and About (Open source licences), and under them the first
 steps while one is left (item 996: over the rows they came late and pushed a row from under a finger). The pages Access
 holds (Rules, Memory, Vault, Plugins, Phone and Browser, item 2649) are opened from Access's rows; the sheet's search
@@ -481,7 +496,7 @@ card, as a section's title does on the redrawn tabs (item 576); a card that fold
 Mac's window the sidebar is the settings' nav while they are open, the same rows by their names (items 562 and 999); see
 [the daemon, the web UI and the service](daemon.md#the-daemon-the-web-ui-and-the-service). On a phone
 Appearance draws the colour schemes as phones and puts the themes two a row, and its Interface size starts at a phone's 16 px
-(item 331). A service's page of Settings › Connectors and an agent's editor name their cards the same way, a row of the
+(item 331). A service's page of Settings › Connect apps and an agent's editor name their cards the same way, a row of the
 home's Today strip keeps its facts to one line that fades where it runs out of room, and Handoffs' empty page says what
 brings messages there (item 332).
 
@@ -1188,7 +1203,7 @@ Settings' list on Dot Next has no Permissions, Dot's computer, Memory, Installed
 Browser row, and the web's list no Rules, Memory, Vault, Plugins, Phone or Browser row; Access's row counts the notes
 about you to check, and the settings search finds each page under Access (a result opens it over Access, so Back leads
 there). On Dot Next a Mac row opens its page (Installed plugins, Memory, Permissions, Vault, Dot's computer, Browser;
-Mail says its accounts are signed in on the Mac, in Settings › Connectors, since iOS lets no app read the Mail app), and
+Mail says its accounts are signed in on the Mac, in Settings › Connect apps, since iOS lets no app read the Mail app), and
 the three iPhone rows are read live from iOS: "Connect" asks iOS's own question then and there (the calendars', the
 contacts' or the location's while in use), "Off in iPhone Settings" opens Dot Next's page of iOS
 Settings, and a given one says what Dot does with it and where to turn it off. On the web the Mac rows open their

@@ -2351,6 +2351,17 @@
         }
       }
     },
+    "Accounts, apps and permissions": {
+      "comment": "Settings: the line under Connect apps",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hesaplar, uygulamalar ve izinler"
+          }
+        }
+      }
+    },
     "Action": {
       "comment": "Rules detail: the action’s tool name",
       "localizations": {
@@ -11660,6 +11671,17 @@
         }
       }
     },
+    "Manage plugins": {
+      "comment": "Connect apps: opens plugin management",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eklentileri yönet"
+          }
+        }
+      }
+    },
     "Managed on your Mac": {
       "comment": "Plugins: set up in the Mac's configuration",
       "localizations": {
@@ -15140,6 +15162,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Diğer Bluetooth"
+          }
+        }
+      }
+    },
+    "Other connected apps": {
+      "comment": "Connect apps: connections outside the catalogue",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer bağlı uygulamalar"
           }
         }
       }
@@ -22694,13 +22727,13 @@
         }
       }
     },
-    "Toolbar and composer · medium": {
+    "Toolbar and composer · semibold": {
       "comment": "Symbol sample sheet: a context and the symbol weight used there",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Araç çubuğu ve yazma alanı · orta"
+            "value": "Araç çubuğu ve yazma alanı · yarı kalın"
           }
         }
       }
@@ -23328,6 +23361,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kullan"
+          }
+        }
+      }
+    },
+    "Use actions from this app.": {
+      "comment": "Connect apps: the line under a custom connection",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu uygulamanın işlemlerini kullanır."
           }
         }
       }
@@ -25853,6 +25897,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "iMessage ve ilerleme mesajları"
+          }
+        }
+      }
+    },
+    "iPhone apps": {
+      "comment": "Connect apps: permissions the iPhone manages",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone uygulamaları"
           }
         }
       }
