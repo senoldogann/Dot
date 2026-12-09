@@ -1184,17 +1184,6 @@
         }
       }
     },
-    "%lld open": {
-      "comment": "Problems: how many problems are open",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld açık"
-          }
-        }
-      }
-    },
     "%lld open work orders (more than %lld)": {
       "comment": "Bot profile: why a bot is overloaded; its open work orders and the most it should hold",
       "localizations": {
@@ -5059,17 +5048,6 @@
         }
       }
     },
-    "Connect Google": {
-      "comment": "Welcome starter: opens Connect apps to connect Google",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google'ı bağla"
-          }
-        }
-      }
-    },
     "Connect an app and Dot can use it in its tasks.": {
       "comment": "Connect apps: the empty state of the connected list",
       "localizations": {
@@ -8770,17 +8748,6 @@
         }
       }
     },
-    "First seen %@": {
-      "comment": "Problems: when a problem was first seen; the argument is how long ago",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İlk görülme: %@"
-          }
-        }
-      }
-    },
     "First word of an answer": {
       "comment": "Speed: the time to a model's first token",
       "localizations": {
@@ -9235,17 +9202,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cam"
-          }
-        }
-      }
-    },
-    "Go through today's email and tell me what needs an answer from me and what can wait.": {
-      "comment": "Welcome starter's message: today's email",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugünün e-postalarına bak; hangilerinin benden yanıt beklediğini, hangilerinin bekleyebileceğini söyle."
           }
         }
       }
@@ -10880,17 +10836,6 @@
         }
       }
     },
-    "Last looked %@": {
-      "comment": "Problems: when Dot last looked at its record; the argument is how long ago",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Son bakış: %@"
-          }
-        }
-      }
-    },
     "Last result": {
       "comment": "Schedule edit: how a command's newest run ended",
       "localizations": {
@@ -11371,17 +11316,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Araştırır ve bilgi verir. Hiçbir şeyi değiştirmez"
-          }
-        }
-      }
-    },
-    "Look through my Downloads folder and suggest how to tidy it up. Don't move or delete anything yet.": {
-      "comment": "Welcome starter's message: Downloads",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İndirilenler klasörüme bak ve nasıl düzenleyebileceğimi öner. Şimdilik hiçbir şeyi taşıma ya da silme."
           }
         }
       }
@@ -17598,17 +17532,6 @@
         }
       }
     },
-    "Role": {
-      "comment": "Agents: an agent's role",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rol"
-          }
-        }
-      }
-    },
     "Rose": {
       "comment": "Appearance › Theme: blush whites with a raspberry accent",
       "localizations": {
@@ -18364,35 +18287,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görüldü"
-          }
-        }
-      }
-    },
-    "Seen %lld times · last %@": {
-      "comment": "Problems: how often a problem was seen and when last; the arguments are the count and how long ago",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Seen %lld time · last %@"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Seen %lld times · last %@"
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld kez görüldü · son: %2$@"
           }
         }
       }
@@ -22665,17 +22559,6 @@
         }
       }
     },
-    "Tidy my Downloads folder": {
-      "comment": "Welcome starter: fills the composer with a tidy-up of Downloads",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İndirilenler klasörümü düzenle"
-          }
-        }
-      }
-    },
     "Time": {
       "comment": "Inspector cost row: the run's wall time",
       "localizations": {
@@ -24080,17 +23963,6 @@
         }
       }
     },
-    "Ways to start": {
-      "comment": "Welcome of an empty Dot: the group of starters over the composer",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başlamanın yolları"
-          }
-        }
-      }
-    },
     "Web": {
       "comment": "Settings: the mark of a row that opens the web page in the app",
       "localizations": {
@@ -24322,28 +24194,6 @@
         }
       }
     },
-    "What can you do for me on this Mac? Give me a few concrete examples I could try now.": {
-      "comment": "Welcome starter's message: what Dot can do",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu Mac'te benim için neler yapabilirsin? Şimdi deneyebileceğim birkaç somut örnek ver."
-          }
-        }
-      }
-    },
-    "What can you do on my Mac?": {
-      "comment": "Welcome starter: fills the composer with a question about what Dot can do",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac'imde neler yapabilirsin?"
-          }
-        }
-      }
-    },
     "What connected services offer": {
       "comment": "Connect apps: resource and prompt catalogs",
       "localizations": {
@@ -24505,28 +24355,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görevlerin kim olduğun hakkında kaydettikleri, en yenisi önce. Dot'un okuduğu bir sayfadan kaydedilen not, doğru olduğunu söyleyene kadar görevlere verilmez."
-          }
-        }
-      }
-    },
-    "What's on my calendar today?": {
-      "comment": "Welcome starter: fills the composer with a look at today's calendar",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugün takvimimde ne var?"
-          }
-        }
-      }
-    },
-    "What's on my calendar today? Point out anything I should prepare for.": {
-      "comment": "Welcome starter's message: today's calendar",
-      "localizations": {
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugün takvimimde ne var? Hazırlanmam gereken bir şey varsa belirt."
           }
         }
       }
