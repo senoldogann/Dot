@@ -2419,10 +2419,33 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     location.hash = `#/runs/${encodeURIComponent(item.run_id)}`;
   }
 
+  // The chat's head (item 2997, the owner's ask of 2026-12-09): the face of whom the chat is with, round and centred, its
+  // name under it. A group chat has none (its faces stand beside its messages) and a helper's page none (its bar
+  // names it).
+  const hero =
+    parentId === null && team === null
+      ? el(
+          "div",
+          { class: "chat-hero" },
+          el("span", { class: "chat-hero-face", "aria-hidden": "true" }, actorFace(agent?.id ?? DOT_ID, "idle", agent?.look ?? null)),
+          el("span", { class: "chat-hero-name" }, chatWith),
+        )
+      : null;
+  // Turns before those shown are still to load: the head waits for the top of the conversation, as Dot Next's does.
+  if (hero !== null && earlier !== null) {
+    const paintHero = () => {
+      hero.hidden = earlier.querySelector(".load-earlier") !== null;
+    };
+    paintHero();
+    const earlierWatch = new MutationObserver(paintHero);
+    earlierWatch.observe(earlier, { childList: true });
+    signal.addEventListener("abort", () => earlierWatch.disconnect(), { once: true });
+  }
   const thread = el(
     "div",
     { class: "run-thread", dataset: { galleryRun: runId } },
     el("h1", { class: "visually-hidden" }, run.goal),
+    hero,
     problem,
     earlier,
     goalMessage,
