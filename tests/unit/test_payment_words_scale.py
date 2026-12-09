@@ -35,10 +35,10 @@ def test_a_long_run_of_separators_is_judged_in_linear_time(separator: str, tail:
 # The pieces the equivalence below joins: separators of every kind and words each pattern reads.
 _PIECES: tuple[str, ...] = ("\n", " ", "\t", ".", "-", "·", "pay", "order", "now", "rent", "#", "$9", "x")
 _PATTERNS: tuple[re.Pattern[str], ...] = (
-    elements._FINANCIAL_ACTION,
-    elements._PRICED_ACTION,
+    elements.FINANCIAL_ACTION,
+    elements.PRICED_ACTION,
     elements._BOOKING,
-    elements._BOOKING_LABEL,
+    elements.BOOKING_LABEL,
 )
 
 

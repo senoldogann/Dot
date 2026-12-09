@@ -16,6 +16,10 @@ switching to a language whose catalogue has yet to be kept needs a connection to
 The shell is one design on a Mac and on a phone, after the reference app's: plain, hairlines instead of shadows, no mascot in a list
 or a bar. A phone's drawer is the same sidebar component as a Mac's, a finger's room larger.
 
+On a wide screen, a direct link to a chat opens with the sidebar folded if you haven't chosen to keep it open or
+shut. Use **Show sidebar** to reopen it. A helper's page, the Home page and Settings keep their usual layout.
+If the chat is still loading when the opening screen lifts, the sidebar stays where it is for that opening.
+
 - **Sidebar width** (`sidebarresize.js`, `shell.css`): drag the right edge of the docked sidebar or focus it and use the
   Left and Right arrows. Home and End take it to its limits. The width runs from 220 px to 480 px or 45% of the window,
   whichever is smaller. Double-click the edge to restore 280 px. The search field fits its placeholder and ⌘K at that
@@ -111,7 +115,7 @@ Smoke tests of the shell: `tests/smoke/test_side_working.py`, `test_working_rows
 
 | Page | View file | What it is for |
 |---|---|---|
-| Home | `runs.js` | The new chat (item 2733): the composer alone in the middle of the page, a box with no border that rests one line high (item 2857), and nothing else before the first message but the setup card (only while the default model cannot answer) and, once the bot has a chat, the way back into it with Start fresh; one conversation at a time. A part that arrives over the composer while you write in it (the setup card) scrolls the page so that the composer and its open panel stay in sight. Settings › General › Chat › Show the day in a new chat (`presence.js`) adds the now line and the Today strip. |
+| Home | `runs.js` | The new chat (item 2733): the composer in the middle of the page, with a short list of editable starter drafts in an empty chat (item 3003). The box has no border and rests one line high (item 2857). The other things that can appear are the setup card (only while the default model cannot answer) and, once the bot has a chat, the way back into it with Start fresh; one conversation at a time. A part that arrives over the composer while you write in it (the setup card) scrolls the page so that the composer and its open panel stay in sight. Settings › General › Chat › Show the day in a new chat (`presence.js`) adds the now line and the Today strip. |
 | One run | `run.js` | A run as a conversation: the question, the steps, the answer and the queued message. |
 | Bots | `agents.js` | The owner's bot profiles: face, name, role, instructions and tools; under the list, the usage of the runs and their spend caps (`usagesection.js`). |
 | Team | `team.js` | The day's messages between bots, newest first, with no badge (item 2035). |
@@ -161,10 +165,26 @@ size, a radius or a duration in a view's sheet, nor a gap off the 4 px grid; tak
   fills the primary button, the switch and the focus ring (white on it), `--accent-strong` is the blue that reads as
   text (links, an active label), `--accent-weak` its tint. `--ok`, `--warn`, `--bad` are emerald, amber and red, each
   with a `-weak` tint; colour is for what waits, what failed and what is on, never for decoration. A user's message
-  sits on `--msg-me` (the fill step: lighter than the page in dark, a shade darker in light), Dot's answers on
-  `--msg-agent` (the card tone), both at `--radius-bubble` 20 px, as the phone draws them (item 2315). The amber
+  sits on `--msg-me` and Dot's answers on `--msg-agent`, both at `--radius-bubble` 20 px, as the phone draws them (item
+  2315); the default look draws them as the chat look below does (item 2997), every other theme with `--msg-me` the fill
+  step and `--msg-agent` the card tone. The amber
   `--brand` is Dot's face and the warm backdrop of Dot's computer, and `--brand-ink` is the ink that reads on it (the
   page's own ink is light in dark); nothing generic takes either.
+- **The chat look** (item 2997, the owner's ask of 2026-12-09: calm, bright and confident): in the default theme a chat and
+  the home page stand on a white page in light and a near-black one in dark, and the rest of the interface keeps the
+  grouped tones above. The four grounds are tokens of the base look (`--chat-bg` and `--chat-surface`, `-2` and `-3`: the
+  raised tones are grey steps off the page, lighter than it in dark), and one rule of `themes.css`, whose selector names
+  the default theme and the frame's kind of page (`data-layout` on `.shell`, `shell.js`), sets `--bg` and the surfaces to
+  them over the stage and its bar and makes again the tokens that are made of them (`--msg-me: var(--text)`,
+  `--on-msg-me: var(--bg)`, `--msg-agent: var(--surface)`). So the owner's message is a solid bubble in the text's ink
+  (black in light, white in dark) with the page's colour for words, and Dot's answer a light grey (dark grey) bubble with
+  the text's ink: Dot's messages are in a bubble by default again (Settings › Appearance › Dot's messages › Plain draws
+  them with none). Paper, the palettes and a theme of one's own keep their own page and bubbles. A chat with one speaker
+  opens with its face round and centred and its name under it (`.chat-hero`, `--face-hero` 72 px, `run.js`); a group chat
+  has none, its faces stay beside its messages. Icons are heavier (`--icon-stroke` 2.25, 2 in a menu) and the composer is
+  a rounded pill (`--radius-composer`), its "+" at the left and its microphone at the right of the field.
+  `tests/unit/test_css_tokens.py` holds every text tier on the four grounds and the bubbles' pairs in both schemes. No tab
+  bar and no pastel theme: the owner does not want them.
 - **Attention** (item 2776): what Dot needs from you, or that its work is not verified, stands in one component, the
   attention block (`js/attentionblock.js`, `.attention` in `css/app.css`): a quiet tint of the theme's own card surface with
   a hairline and one icon in its warning tone, the answer bubbles' radius (`--radius-bubble`), the interface's face for its
@@ -254,8 +274,9 @@ take their own row in the bar. See [On a bad link: the web app](phone.md).
 
 The run page is drawn as a developer tool draws a thread, plain and professional, the same language on a Mac and on a
 phone: what you wrote is a raised, rounded box, and a routine's message (item 2021) a compact "Routine" row on that
-surface that unfolds its words; what Dot says stands plain on the chat's ground across the column, with no card or border (items 2283 and 2918), or in a quiet
-bubble of its own (item 2122) when Settings › Appearance › Dot's messages says In a bubble (`data-dot-messages`). A chat with one
+surface that unfolds its words; what Dot says stands in a quiet bubble of its own (item 2122, the default again since item 2997), or plain on the chat's
+ground across the column, with no card or border (items 2283 and 2918), when Settings › Appearance › Dot's messages says
+Plain (`data-dot-messages="plain"`). A chat with one
 speaker draws no face beside the words; a group chat (`data-team` on `.run-thread`) keeps a small face at the start of each
 speaker's words, where it says who speaks; the steps of a turn are one
 quiet line each. The modules of the conversation and the panel, and what each holds:

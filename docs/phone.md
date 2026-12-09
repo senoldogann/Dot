@@ -46,8 +46,8 @@ page in the Mac App Store, where a click installs it; while it is installed but 
 Tailscale** opens its app, which shows its sign-in (`POST /api/phone/tailscale`); when Tailscale cannot be asked, its
 app closed or a call that failed, the step says what it said. **Dot on your Tailscale network**: **Set up** has `tailscale serve
 --bg <port>` present Dot over HTTPS and writes the Mac's name into `[server] reach` (`POST /api/phone/tailnet`, 422 with
-why when Tailscale is missing or not signed in, or when Dot itself does not answer its health check on that port, so
-the tailnet never points at a port where Dot is not); when the tailnet has HTTPS off, Tailscale names the page that turns it
+why when Tailscale is missing or not signed in, or when the daemon on that port does not prove it holds this Dot's
+key. The check never sends the key to the port); when the tailnet has HTTPS off, Tailscale names the page that turns it
 on, and the step offers it as **Turn on secure connections**, then Set up again. **Dot answers to the name**: the
 daemon answers to it from its next start, and **Restart Dot** starts it again once you say yes, and says when runs
 going on would stop with it (`GET /api/phone` reads the state). The card's switch **Keep this Mac awake while it
@@ -366,13 +366,11 @@ check from the simulator with no Google key. The same by hand:
    a new chat's first message goes with it (`skills` and `accounts` of `POST /api/runs`), and the lists are read again
    each time a composer opens, so that a plugin installed since shows (item 2431).
 
-   **An empty Dot (item 2185)**: while Dot has no chat at all, Dot's new chat greets you (item
-   2184; the web's new chat is its composer alone, item 2733): under Dot's face a message in Dot's voice ("Hi! I'm Dot. I work for you on your Mac, even while you're away.
-   Let's get started — what would you like me to do?") streams in word by word once, then stands at once (and with
-   Reduce Motion), with no model call. Over the composer stand its starters: today's email and today's calendar when
-   Google is ready for Dot, otherwise **Connect Google**, which opens Connect apps (read again when that sheet closes);
-   then tidy Downloads and what Dot can do, each filling the composer. It names no owner and offers no
-   sign-ins or pairing, which are set up on the Mac.
+   **New chat suggestions (item 3003).** In an empty chat, **What I can do for you** shows four to six examples.
+   Dot and each bot suggest what their available tools and signed-in accounts support. If the Mac's list is unavailable,
+   only conversation examples appear. Tap an example to put the words in the box. Nothing goes until you send it.
+   The examples do not animate or call a model. Dot's first welcome still greets you once, without an animation
+   when Reduce Motion is on.
 
    **On a bad link**, the app opens from its local cache and catches up with the daemon when it can reach it again.
    The chat capsule and chat list say *Mac asleep or unreachable since HH:MM* after five seconds without contact,
@@ -390,6 +388,15 @@ check from the simulator with no Google key. The same by hand:
    file in the chat to save it without opening Gallery. Gallery shows the list it last read at once and reads the
    newest items again every time it opens; pull down to refresh it while it is open.
    Settings › **Saved** opens the same collection as the web.
+
+   **The chat look** (item 2997, the owner's ask of 2026-12-09): in Graphite (the default) and Neutral, a chat is drawn on
+   white in light and the page's near black in dark (`Palette.chatGround`: the card's tone in light, the ground's in
+   dark), with the owner's message in a solid bubble of the ink itself and the ground's colour for words
+   (`Tone.ownerBubble`, `Tone.onOwnerBubble`), Dot's in a grey bubble (`Tone.chatCard`: the grey the pages stand on in
+   light, the card's tone in dark) and the cards of a chat (an ask, a choice, a shown card, the picker) on the same grey.
+   At the top of a chat with one speaker its face is centred, round, with its name under it (`ChatHero`); a group chat
+   has none. The toolbar's and composer's symbols are semibold. The other themes keep their ground and bubbles
+   (`AppTheme.hasChatLook`). The web draws the same in its default theme (`docs/dot-ui.md`).
 
    **Its look** (items 2282 and 2283): by default one neutral graphite family taken from the web app's Graphite theme,
    in two looks that follow the system. Settings › Appearance › Theme offers the web's fifteen themes by the web's names
@@ -1128,15 +1135,15 @@ For the owner's events a run reads one source, the first it has (item 2127, the 
 website in the browser comes last.
 
 The daemon cannot open a connection to the phone, so the phone holds one open to the daemon: while Dot Next is on the
-screen it calls `GET /api/phone/asks/next`, which answers the next ask meant for that phone (200) or nothing after 20
-seconds (204), and calls again at once. The answer of an ask goes to `POST /api/phone/asks/{id}` as `{"answer": ...}`
-(204). Only a paired phone's own key reaches either (403 for the Mac's token); an ask is the phone's that took it (404
-for another phone's, or one whose run stopped waiting), and an answer that cannot be read is a 422 (below). iOS lets the
-app's requests go only while it is in front: when it goes to the background the request ends, and a run that asks then
-is told at once that the iPhone cannot be reached and why (Dot Next answers only while it is open). An ask the phone
-does not take within 6 seconds, or does not answer within 75 (the first time, the owner answers iOS's permission
-question first), fails with words that say so. The asks live in the
-daemon's memory (`dotagent.phone.asks.PhoneLink`): a restart drops them, and the runs that waited are told.
+screen its chat-list stream sends an empty `phone_ask_ready` notice only to the phone assigned the ask (item 2990).
+Dot Next checks for waiting asks when the list stream opens, after a notice, or if it has to catch up, with
+`GET /api/phone/asks/next?now=1`. That request returns the next ask (200) or nothing at once (204); it stays off the
+network while idle. Older versions and background wakes still use the 20-second long poll.
+The answer goes to `POST /api/phone/asks/{id}` as `{"answer": ...}` (204). Only a paired phone's own key reaches either
+route (403 for the Mac's token); another phone's ask or one whose run stopped waiting is 404, and an unreadable
+answer is 422. When the app goes to the background it closes its live streams. An ask the phone does not take within
+6 seconds, or does not answer within 75 (the first time, the owner answers iOS's permission question first), fails
+with words that say so. The asks live in the daemon's memory: a restart drops them, and the runs that waited are told.
 
 The asks, each with an `id` and a `kind`; a moment is ISO 8601 with its offset (the Mac's time zone, as a run gives it),
 a day is `yyyy-MM-dd`:
@@ -1456,8 +1463,10 @@ come again: keep one per id. Nothing stored is lost.
 asked or decided, a queue changed...) and `thread_changed` of every chat, a deleted one with `deleted: true`; never a
 run's own steps; `resync` when it fell behind (read the list again).
 
-**Freshness.** Both streams write a keepalive (`: keepalive`) every 5 s, so a client may take one silent for 12 s as
-broken (the older streams keep 15 s). A client is live once it read the view after its stream opened and the stream said
+**Freshness.** The two thread streams keep their 5 s keepalive by default. A paired phone can send `X-Dot-Heartbeat: 30`; a
+daemon that echoes `X-Dot-Heartbeat: 30` sends idle keepalives every 30 s, and Dot Next reconnects after 45 s
+of silence (12 s without the header). Failed connections and a return to the foreground still read a fresh view.
+A client is live once it read the view after its stream opened and the stream said
 `synchronized`; any break, a `resync` or a `revision` other than the one it holds means reading the view again. The
 daemon tells a moved revision within half a second of the write (it reads the moved revisions every 0.5 s, as it relays
 `dotx` runs). A daemon from before these calls answers them 404: the app says to update Dot on the Mac.
@@ -1548,8 +1557,28 @@ an alert, `apns-topic: <bundle id>.push-type.liveactivity` and `apns-push-type: 
 **What a payload may carry.** Apple reads what APNs carries, so a push holds a title that is one of Dot's fixed lines, the
 fixed line "Open Dot to see it.", a route, an id and a number, and nothing a person did or was asked: **never a command, an
 address, page text, a file name, a credential, a question or an answer.** What a thing asks is read in the app, over the
-phone's own key, after Face ID (the `/api/activity` list, the run's page). The Live Activity alone holds the chat's title (40
-characters at most), the agent's name and a fixed word for what the run does now ("Thinking", "Browsing the web").
+phone's own key, after Face ID (the `/api/activity` list, the run's page).
+
+**Private task previews (Dot Next).** This is off by default. In **Settings › Notifications**, turn on **Private task
+previews** and set iPhone notification previews to **When Unlocked**. A task alert can then show a redacted label from a bot you named and a
+fixed line such as “Made an image.”, “The task failed.” or “Waiting for you”. Use names that do not contain sensitive
+information. The alert does not use a prompt, question, chat title, file name or tool output as text. The private part
+travels encrypted and is read on the phone, not by Apple. The encrypted alert keeps the app icon badge count in its
+visible payload, as a count is nothing private. The key can be read only while the phone is unlocked, so **a
+notification that arrives while the phone is locked stays generic**; the same holds for a missing key, an old Mac or an
+expired alert. Turning previews off or forgetting
+the paired Mac tries to remove the phone's preview key. If removal failed, the notification setting shows a warning and
+stops renewing the key. Retry while the phone is unlocked, or set **Show Previews** to **Never** in iPhone Settings.
+Dot rechecks the key just before handing the preview to iOS. A preview racing that last handoff can still appear.
+Dot cannot take back one already handed off, including one queued to appear or mirrored by iOS.
+
+Dot Next's Live Activity keeps its text (the chat's title, the agent's name and the step) on a phone that has not
+turned Private task previews on. A phone that has turned it on is sent the generic rows instead: the title "Dot", no
+agent name and a fixed line ("Working", "Waiting for you", "Done", "Failed"), with the timer, because a Live Activity
+shows on a locked phone and the preview key cannot be read there. Rich private Live Activity text is not enabled
+yet; the widget's protected rendering needs verification on a signed phone.
+The opt-in key is enrolled on the same proved HTTPS link as the app's device registration, kept in the Mac daemon's
+memory, and enrolled again when the app returns to the foreground after a daemon restart.
 
 An **alert** (`alert_payload`):
 

@@ -2453,10 +2453,33 @@ function showRun({ root, ctx, signal, detail, readNow, history, historyProblem, 
     location.hash = `#/runs/${encodeURIComponent(item.run_id)}`;
   }
 
+  // The chat's head (item 2997, the owner's ask of 2026-12-09): the face of whom the chat is with, round and centred, its
+  // name under it. A group chat has none (its faces stand beside its messages) and a helper's page none (its bar
+  // names it).
+  const hero =
+    parentId === null && team === null
+      ? el(
+          "div",
+          { class: "chat-hero" },
+          el("span", { class: "chat-hero-face", "aria-hidden": "true" }, actorFace(agent?.id ?? DOT_ID, "idle", agent?.look ?? null)),
+          el("span", { class: "chat-hero-name" }, chatWith),
+        )
+      : null;
+  // Turns before those shown are still to load: the head waits for the top of the conversation, as Dot Next's does.
+  if (hero !== null && earlier !== null) {
+    const paintHero = () => {
+      hero.hidden = earlier.querySelector(".load-earlier") !== null;
+    };
+    paintHero();
+    const earlierWatch = new MutationObserver(paintHero);
+    earlierWatch.observe(earlier, { childList: true });
+    signal.addEventListener("abort", () => earlierWatch.disconnect(), { once: true });
+  }
   const thread = el(
     "div",
     { class: "run-thread", dataset: { galleryRun: runId } },
     el("h1", { class: "visually-hidden" }, run.goal),
+    hero,
     problem,
     earlier,
     goalMessage,
@@ -2959,7 +2982,7 @@ export function mount(root, ctx) {
       // A run that was over when it was kept is drawn at once as it stood; its questions are read again below.
       opening.found();
       stopRun = showRun({ root, ctx, signal: controller.signal, detail: kept.detail, readNow: false, history: kept.history, historyProblem: null, reload: () => attempt(() => open(true)), kept });
-      shown();
+      shown(kept.detail.run.parent_run_id === null);
       return;
     }
     if (kept === undefined) {
@@ -3015,7 +3038,7 @@ export function mount(root, ctx) {
       // A run that was at work when it was kept may have ended since: drawn from what was read of its stream, with its
       // state read again. The chat opens at its foot with the answer drawn at once (item 446).
       stopRun = showRun({ root, ctx, signal: controller.signal, detail, readNow: true, history: kept.history, historyProblem: null, reload: () => attempt(() => open(true)), kept: { ...kept, detail } });
-      shown();
+      shown(detail.run.parent_run_id === null);
       return;
     }
     let history = { earlier: [], read: new Map() };
@@ -3031,7 +3054,7 @@ export function mount(root, ctx) {
     }
     const fresh = { detail, history, messages, verifiedAt: Date.now() };
     stopRun = showRun({ root, ctx, signal: controller.signal, detail, readNow: true, history, historyProblem, reload: () => attempt(() => open(true)), kept: fresh });
-    shown();
+    shown(detail.run.parent_run_id === null);
   }
 
   /**
@@ -3080,7 +3103,7 @@ export function mount(root, ctx) {
     }
     opening.found();
     noteCopy(saved.savedAt);
-    shown();
+    shown(saved.detail.run.parent_run_id === null);
     return true;
   }
 
@@ -3097,9 +3120,9 @@ export function mount(root, ctx) {
 
   // The page shows its chat, scrolled where it opens, or why it cannot (item 328): sent once the frame that scrolls it
   // has run.
-  function shown() {
+  function shown(topLevel = false) {
     requestAnimationFrame(() => {
-      root.dispatchEvent(new CustomEvent(PAGE_READY_EVENT, { bubbles: true }));
+      root.dispatchEvent(new CustomEvent(PAGE_READY_EVENT, { bubbles: true, detail: { runId, topLevel } }));
       // Opened from a find of the chat search: at the message it found, once the chat stands where it opens.
       requestAnimationFrame(() => {
         revealFind(root, runId);

@@ -8,13 +8,18 @@ dotx open       # open the web UI of the running daemon in your default browser,
 dotx url        # print its address with the sign-in token
 ```
 
-`dotx daemon` starts itself again at once, the same process with the same arguments, with `MallocSpaceEfficient=1` in
-its environment (item 730): macOS's malloc then gives the memory the daemon freed back to the system instead of keeping
+The installed service starts with `MallocSpaceEfficient=1` (item 2989). A foreground `dotx daemon` or older service
+without that setting still starts itself again once, with the same process ID and arguments (item 730). With the
+setting, macOS's malloc gives the memory the daemon freed back to the system instead of keeping
 it for later, which Activity Monitor counted as the daemon's memory (a run's step builds and drops megabytes: the
 conversation sent to the model, its JSON, the tool output). The processes it starts inherit it. The libraries only
 some tools need are loaded by their first use, not by the daemon's start (item 729): the Word, Excel and PowerPoint
 readers with numpy, macOS's Vision (the text of a screenshot) and the push notifications' sender with aiohttp, about
 40 MB. Measured on an M4 with the owner's database: 184 MB after start before, 132 MB after.
+
+At startup, Dot reads independent settings in parallel, and prepares memory and other local data while it discovers
+the configured tools (item 2989). The daemon waits for its startup checks and tool list before it serves. If a
+configured server cannot start, that server is left out with the reason, as before.
 
 The web UI is laid out like a chat app: the chats in a sidebar on the left, one page on the right, and the settings on a
 page of their own.
@@ -251,8 +256,10 @@ can answer. No chat, run or queued message is made by a refusal (`ModelUnavailab
 `problem` and `fallback`); a model its provider merely does not list is not refused. The Share sheet's message starts as
 before, on the default model, and gets the same refusal when that cannot answer.
 
-The home is a new chat, and before its first message it is one composer and nothing else (item 2733), standing in the
-middle of the space under the top bar, across and down: no face, no greeting, no starters and no card of first steps. The
+The home is a new chat. Before its first message, **What I can do for you** offers four to six drafts above the
+composer (item 3003). The bot's tools and signed-in accounts determine the examples. Picking one fills the box without
+sending. No model is called for these suggestions. The suggestions and composer stand in the middle under the top bar;
+there is no face, greeting or first-steps card. The
 box is as wide as the page's lane (768 px) and rests as a normal input does (item 2857; item 2733 had made it 152 px
 high): one line of words and the row of controls under it, about 100 px, growing as the text wraps, the words over the
 controls whatever it holds, on the page's own surface with no border. What else shows is only what
@@ -262,8 +269,7 @@ Settings › General, and the daemon keeps them for every browser and phone (`[a
 `PUT /api/assistant`, item 420); your name is the first name of your account on this Mac until you give one, and the
 model is told both. An open home takes a new name as soon as it is saved, also one saved on another page, in the box's
 **Message Dot**. One line says what is going on ("Working on 2 runs · 1 waits for
-you · 3 ended today · 2 things due today"; a quiet day says so), when the day is shown: a new chat is
-the composer alone until Settings › General › Chat › **Show the day in a new chat** is on (kept
+you · 3 ended today · 2 things due today"; a quiet day says so), when Settings › General › Chat › **Show the day in a new chat** is on (kept
 in that browser; off as it starts, since the owner asked for a new chat to be its composer alone on 2026-10-25, and
 then While you were away is not even read); the sidebar still lists the chats that wait and work. With it on, the line
 stands over the composer and, under it, the **Today** strip
@@ -272,7 +278,7 @@ about; two rows a section (a run without the runs it delegated), then **Show N m
 in place (item 364), and the page scrolls to what does not fit. A section folds on a click of
 its title, which counts its rows, and the folds are kept in that browser. The line and the strip follow the lifecycle
 stream, so an answer or a run's end moves them at once; `GET /api/activity` carries the list of what is due as `due`. The composer works as the iPhone app's does, on every width (item 2015). It is one rounded box (item 1330): its corner
-is the token's (`--radius-composer`, which is `--radius-control`, the small 8 px corner of an input, no pill: item 2782 (the phone's composer keeps its round 27 pt corner, item 2855), which took the pill of 27 px of item 2142 away), its edge a hairline that grows stronger under the pointer and in focus, on the
+is the token's (`--radius-composer`, 26 px, a pill again in the chat look of item 2997, after the small 8 px corner of item 2782; the phone's composer keeps its round 27 pt corner, item 2855), its edge a hairline that grows stronger under the pointer and in focus, on the
 page's own surface (the new chat's box, item 2733, has no edge and is always in the second shape below, the words over the controls). While the words are short (32 characters at most, on one line, with no file or pick) and the box itself is at least 340 px wide (an iPhone SE's box, 320 px across, keeps the words on a line of their own whatever their length) it is one row:
 the **+**, the words, the model as its provider's mark and a chevron, the size of the chat (a ring, once a run has one),
 the microphone and the round send (in the ink in the Neutral look, as the phone's; a look of its own paints it in its
@@ -1305,8 +1311,8 @@ light and white in dark, the lines a quarter as far; **Chat width**, how wide th
 share one width and stand exactly in the middle of the room, the same gap at the left and at the right: the space between
 the sidebar and the window's right edge, or what the panel leaves when it is open (item 2903, which took back the right
 offset of item 2860); a window narrower than the column gives it its full width. The Routine row and the new chat's box
-stand on the same column. **Dot's messages** (items 2283 and 2918), Plain (the default), on the chat's own ground, or In a
-bubble (`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
+stand on the same column. **Dot's messages** (items 2283 and 2997), In a bubble (the default), or Plain, on the chat's own ground
+(`dot.messageStyle`); **Density**, how close the rows, cards and lists sit
 (comfortable or compact); **Fold steps**, which starts groups collapsed by default; and the side panel, which follows
 the theme picked for light until you set it yourself. **Motion**: **Panel animation**, how long the sidebar and
 the side panel take to slide (0 to 400 ms, 200 by default; while the system reduces motion they never slide), and "Faces
@@ -1346,7 +1352,7 @@ pages (a card, a settings' group, a tile) has no frame of its own: in light a wh
 as the phone groups them (item 2313), on a 24 px corner (`--radius-section`, the phone's, item 2314) with no line around
 it and none between its rows, and the High contrast theme and the contrast setting draw the line again; a box within a box is a soft fill; a card holds 16 px of room (the compact density
 keeps 12); only what floats casts a shadow (menus, dialogs, sheets and the panel of questions that takes the composer's place; the composer itself is a hairline box and casts none; a menu's rows are 28 px tall and its
-icons of a 1.5 stroke against the interface's 1.75); the radii are a 0.5 rem scale, one token for each kind of box
+icons of a 2 stroke against the interface's 2.25, item 2997); the radii are a 0.5 rem scale, one token for each kind of box
 (`--radius-*` in `app.css`), and what is fully round takes `--radius-pill`, which is the one place that says what that is;
 the open row of the sidebar and the open tab of Settings are a flat tint of the ink, the row's name a step bolder; a
 chat's name in the sidebar is cut with an ellipsis where they run out of room; motion has one calm easing

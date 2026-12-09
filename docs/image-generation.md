@@ -67,9 +67,9 @@ carried the original, and in the strip under the answer. The original is not tou
 
 - **`image`** is the attachment's shown path or its id (`att_…`). Dot checks the attachment record in this chat
   or a chat belonging to a parent run. Before asking for approval and again before sending, Dot checks that the
-  stored name and size match that record and that the file has the recorded length. Only images qualify, and Dot
-  opens the attachment without following links. The check uses the file name and length. A replacement in the
-  workspace with the same name and length can still be sent.
+  name, size, and picture bytes match that record. Only images qualify, and Dot opens the attachment without following
+  links. The edit is treated as an upload. Attach older pictures again if Dot did not record their bytes when you first
+  sent them.
 - **Size.** An upload is limited as every attachment is (20 MB). A PNG, JPEG or WebP of at most 7 MB goes as it is; a
   GIF, or a larger picture, is redrawn as a JPEG of at most 2,048 pixels a side first, so that the request stays inside
   what Google takes. The edit's shape is the picture's own unless the run gives `aspect_ratio`.

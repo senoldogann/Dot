@@ -3,8 +3,8 @@ and where it is, read on the phone itself through EventKit and Core Location, an
 Contacts framework (item 2621).
 
 The daemon cannot open a connection to the phone; the phone reaches the daemon. So while Dot Next is on the screen it
-holds a request open at ``GET /api/phone/asks/next`` (:mod:`dotagent.server.routes_phone_asks`), which answers the
-next ask meant for it, or nothing after :data:`POLL_S`, and it asks again at once; the answer of an ask comes back at
+listens for a notice on its chat-list stream and takes each waiting ask at ``GET /api/phone/asks/next?now=1``.
+Older apps and background wakes still use the long poll; the answer of an ask comes back at
 ``POST /api/phone/asks/{id}``. iOS lets an app's requests go only while it is in front, so the phone answers only
 then: an ask made while no phone waits fails at once with :class:`PhoneUnreachable`, in words the run reads.
 
@@ -15,7 +15,8 @@ and the answers runs wait for. ``docs/phone.md`` holds the contract.
 import asyncio
 import datetime as dt
 import secrets
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Annotated, Literal, Self
 
@@ -249,6 +250,7 @@ class _Phone:
     left_at: float
     queue: list[PhoneAsk] = field(default_factory=list)
     arrived: asyncio.Event = field(default_factory=asyncio.Event)
+    listeners: set[Callable[[], None]] = field(default_factory=set)
 
 
 @dataclass
@@ -324,11 +326,36 @@ class PhoneLink:
         ``None`` when there is none."""
         now: float = self._now()
         heard: list[tuple[float, str]] = [
-            (now if phone.waiting > 0 else phone.left_at, phone_id)
+            (now if phone.waiting > 0 or phone.listeners else phone.left_at, phone_id)
             for phone_id, phone in self._phones.items()
-            if phone.waiting > 0 or now - phone.left_at < PRESENT_S
+            if phone.waiting > 0 or phone.listeners or now - phone.left_at < PRESENT_S
         ]
         return max(heard)[1] if heard else None
+
+    @contextmanager
+    def listen(self, phone_id: str, notice: Callable[[], None]) -> Iterator[None]:
+        """A live list stream is present; its private notice says only that there is an ask to fetch."""
+        phone = self._phones.setdefault(phone_id, _Phone(waiting=0, left_at=self._now()))
+        phone.listeners.add(notice)
+        self._heard.set()
+        try:
+            if phone.queue:
+                notice()
+            yield
+        finally:
+            phone.listeners.remove(notice)
+            phone.left_at = self._now()
+
+    def take_next(self, phone_id: str) -> PhoneAsk | None:
+        """Take an ask already waiting for this phone, without marking the phone present or waiting for another."""
+        phone = self._phones.get(phone_id)
+        if phone is None or not phone.queue:
+            return None
+        ask = phone.queue.pop(0)
+        pending = self._pending.get(ask.id)
+        if pending is not None:
+            pending.taken.set()
+        return ask
 
     async def next_ask(self, phone_id: str, wait_s: float, gone: Callable[[], Awaitable[bool]]) -> PhoneAsk | None:
         """The next ask for ``phone_id``, waiting up to ``wait_s`` for one; ``None`` when none came or ``gone`` says
@@ -349,11 +376,7 @@ class PhoneLink:
                         continue
                 if await gone():
                     return None
-                ask: PhoneAsk = phone.queue.pop(0)
-                pending: _Pending | None = self._pending.get(ask.id)
-                if pending is not None:
-                    pending.taken.set()
-                return ask
+                return self.take_next(phone_id)
         except TimeoutError:
             return None
         finally:
@@ -411,6 +434,8 @@ class PhoneLink:
         self._pending[ask.id] = pending
         phone.queue.append(ask)
         phone.arrived.set()
+        for notice in phone.listeners:
+            notice()
         try:
             try:
                 async with asyncio.timeout(TAKE_S):

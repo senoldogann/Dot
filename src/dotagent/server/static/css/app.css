@@ -159,9 +159,9 @@
   --bubble-share: 85%;
   /* The space between two turns of a conversation (item 2670): the phone's Space.m of 14, where a Mac's window kept 16. */
   --space-turn: 14px;
-  /* The composer: the small corner of an input, whether its words wrap or not; never a pill (item 2782). The phone's
-     composer stays round (DotNext's Radius.composer, item 2855). */
-  --radius-composer: var(--radius-control);
+  /* The composer: a rounded pill, as the phone's (DotNext's Radius.composer, items 2855 and 2997, the owner's ask of
+     2026-12-09, over item 2782's small corner of an input): one line is a capsule and a taller box keeps the corner. */
+  --radius-composer: 26px;
   /* The composer's pickers, as the phone draws its panel (Composer.swift): the phone's card corner of 20 px. */
   --radius-picker: 20px;
   /* A menu and its rows: a menu on 10 px, a row on 6, 28 px tall. */
@@ -176,10 +176,13 @@
   --control-h-sm: 28px;
   --control-h-lg: 36px;
   --touch-target: var(--control-h);
-  /* The stroke of an icon (item 1205): 1.75, and 1.5 in a menu, where the icons sit beside small words. */
-  --icon-stroke: 1.75;
+  /* The stroke of an icon (item 1205): 2.25 since item 2997 (the owner's ask of 2026-12-09: bold, heavier icons in the bar,
+     the composer and the menus), and 2 in a menu, where the icons sit beside small words. */
+  --icon-stroke: 2.25;
   /* The face that starts an answer: the one place a face is larger than a row's (--face-row), its lane 28 px wide. */
   --face-answer: 28px;
+  /* The face at the head of a chat (item 2997). */
+  --face-hero: 72px;
   /* A box of the pages, a card or a settings' group: no frame, no ring and no shadow, as the phone draws its cards
      (DotNext's `Palette`: "no surface has a stroke"): it stands off the page by its tone alone, the page a step under
      it in light and a step below it in dark (themes.css, appearance/tokens.js `groupedRoles`). Only what floats over
@@ -800,6 +803,39 @@ input[type="radio"] {
   width: var(--face-answer);
   height: var(--face-answer);
   animation: none;
+}
+
+/* The head of a chat with one speaker (item 2997): its face, round and centred, and its name under it, at the top of the
+   conversation, where it scrolls away with the first messages. */
+.chat-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) 0 var(--space-2);
+  text-align: center;
+}
+
+.chat-hero-face {
+  display: grid;
+  place-items: center;
+  width: var(--face-hero);
+  height: var(--face-hero);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.chat-hero-face .avatar {
+  width: var(--face-hero);
+  height: var(--face-hero);
+  animation: none;
+}
+
+.chat-hero-name {
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--tracking-title);
 }
 
 /* A chat with one speaker (Dot, or one bot) draws no face beside its words: who speaks is the chat's. They stand plain
@@ -3713,7 +3749,7 @@ dialog.modal.versions-dialog {
   gap: 24px;
 }
 
-/* The new chat's box (item 2733): before the first message the page is this box alone, as wide as the lane, the words over
+/* The new chat's box (item 2733): as wide as the lane, the words over
    the controls, with no border: its ground, the surface on the page's, is its edge. It is the page's centre, so its shape
    is the first thing seen of Dot. It rests as a normal input does (the owner's ask of 2026-12-08, it had been 152 px
    high): one line of words and the tool row under them, the corner as it is, growing as the text wraps. */
@@ -5657,10 +5693,10 @@ dialog.modal.versions-dialog {
   text-wrap: pretty;
 }
 
-/* Dot's messages plain, which is how they stand unless Settings > Appearance chose a bubble (items 2283 and 2918): its
+/* Dot's messages plain, when Settings > Appearance chose it (items 2283 and 2918; the bubble is the default again since item 2997): its
    words on the chat's own ground, as wide as the text column, with no fill, corner or padding of a bubble; the owner's
    bubble stays as it is. */
-:root:not([data-dot-messages="bubble"]) :is(.answer, .bubble.say, .turn-say) > .prose:not(:empty) {
+:root[data-dot-messages="plain"] :is(.answer, .bubble.say, .turn-say) > .prose:not(:empty) {
   width: auto;
   /* The column's full width, as the phone draws its plain messages (item 2670): no share of the row narrows it. */
   max-width: none;
@@ -9686,7 +9722,7 @@ dialog.message-focus::backdrop {
    drawer and under the toasts. Its items are as tall as the sidebar's rows in either density; the item with the focus
    of a key is the one tinted, as the one under the pointer is. */
 .menu {
-  --icon-stroke: 1.5;
+  --icon-stroke: 2;
 
   position: fixed;
   z-index: 50;
@@ -15491,5 +15527,46 @@ dialog.product-sheet::backdrop {
     flex: 1 1 auto;
     max-width: none;
     min-width: 0;
+  }
+}
+
+.chat-starters:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.chat-starters h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.chat-starter-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chat-starter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  text-align: start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  padding: var(--space-2) var(--space-3);
+}
+.chat-starter .icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+.chat-starter:focus-visible {
+  border-color: var(--accent);
+}
+@media (hover: hover) {
+  .chat-starter:hover {
+    border-color: var(--accent);
   }
 }

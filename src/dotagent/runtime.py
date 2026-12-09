@@ -66,6 +66,7 @@ from dotagent.core.paths import (
     web_research_dir,
     workspace_dir,
 )
+from dotagent.core.together import await_together
 from dotagent.desktop.cua import starter_of
 from dotagent.desktop.pointer import PointerOverlay
 from dotagent.desktop.presence import mac_presence
@@ -496,11 +497,12 @@ def _dot_paths(config: AppConfig) -> tuple[Path, ...]:
 async def _confined_paths(config: AppConfig) -> tuple[tuple[Path, ...], tuple[Path, ...]]:
     """``(the locations a run may not read, what Dot loads and runs)``, resolved: ``[policy] protected_paths`` and
     ``sealed_paths`` with Dot's own files, and :func:`_dot_paths`."""
-    protected: tuple[Path, ...] = await asyncio.to_thread(
-        expand_protected, config.policy.refused_paths, _guarded_files(config)
+    protected = asyncio.create_task(
+        asyncio.to_thread(expand_protected, config.policy.refused_paths, _guarded_files(config))
     )
-    dot_paths: tuple[Path, ...] = await asyncio.to_thread(expand_protected, [], _dot_paths(config))
-    return protected, dot_paths
+    dot_paths = asyncio.create_task(asyncio.to_thread(expand_protected, [], _dot_paths(config)))
+    await await_together((protected, dot_paths))
+    return protected.result(), dot_paths.result()
 
 
 async def _run_sandbox(config: AppConfig, protected: tuple[Path, ...], dot_paths: tuple[Path, ...]) -> SwitchedSandbox:
@@ -624,22 +626,41 @@ async def open_runtime(config: AppConfig, login_env: dict[str, str]) -> Runtime:
     return await _open_services(config, login_env, await _confinement(config))
 
 
+async def _close_opening_hub(opening: asyncio.Task[McpHub]) -> None:
+    """Abandon discovery after a later startup failure. A hub that already opened still belongs to this start."""
+    opening.cancel()
+    (outcome,) = await asyncio.gather(opening, return_exceptions=True)
+    if isinstance(outcome, McpHub):
+        await outcome.close()
+
+
+def _startup_keys(config: AppConfig) -> tuple[bool, bool, bool]:
+    """Read the optional keys in one worker, before servers start using the secret masks."""
+    return (
+        optional_secret(config.providers.ollama.api_key_env) is not None,
+        optional_secret(config.providers.anthropic.api_key_env) is not None,
+        optional_secret(config.judge.api_key_env) is not None,
+    )
+
+
 async def _open_services(config: AppConfig, login_env: dict[str, str], confinement: _Confinement) -> Runtime:
     """Every service of :func:`open_runtime`, in the confinement already made."""
     from dotagent.desktop.session import DesktopSession
     from dotagent.desktop.snapshots import SnapshotService
 
     protected, dot_paths, sandbox = confinement.protected, confinement.dot_paths, confinement.sandbox
+    # Reject an invalid zone before starting threads that can prompt for or create keys; cancelling their wait
+    # does not interrupt the worker.
     schedule_zone: ZoneInfo = await asyncio.to_thread(resolve_zone, config.scheduler.timezone)
     shell_env: dict[str, str] = child_env(login_env, config.shell.pass_env)
-    # The secrets the owner gave chats on a run's card (item 857) are masked again, as a process starts with none.
+    # Reinstall the masks from cards before any service sees a previously held secret (item 857).
     await asyncio.to_thread(mask_all_held)
-    # Keys of services the daemon starts without: a Keychain that does not answer does not stop it (item 558).
-    ollama_key: str | None = await asyncio.to_thread(optional_secret, config.providers.ollama.api_key_env)
-    anthropic_key: str | None = await asyncio.to_thread(optional_secret, config.providers.anthropic.api_key_env)
-    typesafe_key: str | None = await asyncio.to_thread(optional_secret, config.judge.api_key_env)
-    plugins: PluginCatalog = await asyncio.to_thread(load_plugins, config.plugins, config.mcp)
-    push_keys: PushKeys = await asyncio.to_thread(read_or_create_keys, vapid_path())
+    keys_read = asyncio.create_task(asyncio.to_thread(_startup_keys, config))
+    plugins_read = asyncio.create_task(asyncio.to_thread(load_plugins, config.plugins, config.mcp))
+    push_read = asyncio.create_task(asyncio.to_thread(read_or_create_keys, vapid_path()))
+    await await_together((keys_read, plugins_read, push_read))
+    ollama_key, anthropic_key, typesafe_key = keys_read.result()
+    plugins: PluginCatalog = plugins_read.result()
     for problem in plugins.problems:
         log.warning("plugin_skipped", path=str(problem.path), reason=problem.reason)
     async with AsyncExitStack() as cleanup:
@@ -655,18 +676,24 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         bundled: tuple[McpServerConfig, ...] = builtin_servers(
             config, frozenset(server.name for server in (*others, *connected))
         )
-        mcp: McpHub = await open_hub([*others, *connected, *bundled], login_env)
-        cleanup.push_async_callback(mcp.close)
+        # In a daemon the socket is already bound. Overlap discovery with other services, but do not
+        # hand the runtime (and its tool registry) to recovery or to a request until discovery has finished.
+        opening = asyncio.create_task(open_hub([*others, *connected, *bundled], login_env))
+        cleanup.push_async_callback(_close_opening_hub, opening)
         memory: MemoryIndex = await open_memory_index(store, config)
         cleanup.push_async_callback(close_memory_index, memory)
-        registry: ToolRegistry = build_registry((*_tool_groups(config, typesafe_key is not None), build_mcp_tools(mcp)))
+        prices: PriceList = open_price_list()
+        await prices.load()
+        owner_name: str | None = await asyncio.to_thread(mac_first_name)
+        mcp: McpHub = await opening
+        registry: ToolRegistry = build_registry((*_tool_groups(config, typesafe_key), build_mcp_tools(mcp)))
         bus: EventBus = EventBus(store)
         # The embedding service's failures are told to the owner once (item 1308).
         if memory.embedder is not None:
             memory = replace(memory, embedder=WatchedEmbedder(memory.embedder, bus))
         typesafe: TypeSafeService | None = (
             TypeSafeService(config.judge, config.models.helper_cooldown_s, bus)
-            if typesafe_key is not None or config.judge.provider == "typesafe"
+            if typesafe_key or config.judge.provider == "typesafe"
             else None
         )
         peers: Peers = Peers()
@@ -675,8 +702,8 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         )
         router: ModelRouter = ModelRouter(config, _call_recorder(store, bus), login_env)
         search_keys: SearchKeys = SearchKeys(
-            ollama=ollama_key is not None,
-            anthropic=anthropic_key is not None,
+            ollama=ollama_key,
+            anthropic=anthropic_key,
             keyed=await keyed_engines(),
             order=tuple(config.web.search_order),
         )
@@ -686,10 +713,8 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
         approvals.switch_free(config.policy.free)
         # A payment's yes needs the owner's own proof (item 2339), judged by the keys they registered.
         approvals.prove_payments_with(partial(payment_proven, PaymentKeys(payment_keys_path())))
-        assistant: Assistant = Assistant(config.assistant, await asyncio.to_thread(mac_first_name))
+        assistant: Assistant = Assistant(config.assistant, owner_name)
         main_model: MainModel = MainModel(config.models)
-        prices: PriceList = open_price_list()
-        await prices.load()
         runtime: Runtime = Runtime(
             config=config,
             store=store,
@@ -737,7 +762,7 @@ async def _open_services(config: AppConfig, login_env: dict[str, str], confineme
             protected=protected,
             dot_paths=dot_paths,
             sandbox=sandbox,
-            push_keys=push_keys,
+            push_keys=push_read.result(),
             shell_env=shell_env,
             workspace=workspace_dir(),
             schedule_zone=schedule_zone,

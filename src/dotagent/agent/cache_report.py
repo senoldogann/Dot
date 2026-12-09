@@ -14,6 +14,8 @@ from typing import Literal
 
 from dotagent.agent.context_parts import ContextParts
 from dotagent.core.types import FrozenModel
+from dotagent.llm.claude_code import CLAUDE_CODE_PROVIDER
+from dotagent.llm.opencode import OPENCODE_PROVIDER
 from dotagent.llm.types import CacheTtl
 from dotagent.store.provenance import SCHEDULE_RUN, WATCHER_RUNS
 
@@ -186,4 +188,74 @@ def cache_report(
         gap_s=gap_s,
         changed=changed,
         cold_steps=tuple(cold_steps),
+    )
+
+
+# The harness of a run on Dot's own loop, in the cuts of :func:`cache_cells` and ``dotx stats prompt``.
+DOT_HARNESS: str = "dot"
+
+
+def provider_of(model: str) -> str:
+    """The provider of a ``provider:model`` reference: what stands before the first colon (the whole of a reference with
+    none)."""
+    return model.partition(":")[0]
+
+
+def harness_of(model: str) -> str:
+    """What runs a ``provider:model`` reference's steps: the program of the Claude plan or of OpenCode when the provider
+    is theirs (they end their own turns, with their own prompt and cache), else Dot's own loop."""
+    provider: str = provider_of(model)
+    return provider if provider in (CLAUDE_CODE_PROVIDER, OPENCODE_PROVIDER) else DOT_HARNESS
+
+
+class CellCall(FrozenModel):
+    """One model call as the cache split reads it: the model it went to and its tokens."""
+
+    model: str
+    input_tokens: int
+    cached_tokens: int
+    cache_write_tokens: int
+
+
+class CacheShare(FrozenModel):
+    """What the provider's cache did for ``calls`` calls: the input they sent, the part read from the cache, the part
+    written to it (counted inside the input) and ``share``, cached over input (``None`` when no input was sent)."""
+
+    calls: int
+    input_tokens: int
+    cached_tokens: int
+    cache_write_tokens: int
+    share: float | None
+
+
+class CacheCell(CacheShare):
+    """:class:`CacheShare` of the calls of one provider on one harness."""
+
+    provider: str
+    harness: str
+
+
+def cache_share(calls: Sequence[CellCall]) -> CacheShare:
+    """The totals of ``calls``. The aggregate over every provider hides a cell that moved: most of the owner's calls
+    are the Claude plan's, whose share is not Dot's own loop's (item 3005), so the cut is by cell."""
+    total: int = sum(call.input_tokens for call in calls)
+    cached: int = sum(call.cached_tokens for call in calls)
+    return CacheShare(
+        calls=len(calls),
+        input_tokens=total,
+        cached_tokens=cached,
+        cache_write_tokens=sum(call.cache_write_tokens for call in calls),
+        share=None if total == 0 else cached / total,
+    )
+
+
+def cache_cells(calls: Sequence[CellCall]) -> tuple[CacheCell, ...]:
+    """``calls`` split by provider and harness, each cell with :func:`cache_share`'s totals, in the order of the cell's
+    first call."""
+    cells: dict[tuple[str, str], list[CellCall]] = {}
+    for call in calls:
+        cells.setdefault((provider_of(call.model), harness_of(call.model)), []).append(call)
+    return tuple(
+        CacheCell(provider=provider, harness=harness, **cache_share(members).model_dump())
+        for (provider, harness), members in cells.items()
     )

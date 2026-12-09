@@ -5,13 +5,14 @@ them when it started, as Starlette's StaticFiles serves a folder: a file changed
 is served as it was, or not at all, until the daemon starts again. Every file served names the build it is of, and Dot's
 own page carries it (item 328)."""
 
+import hashlib
 from pathlib import Path
 
 import httpx
 from starlette.applications import Starlette
 from starlette.routing import Mount
 
-from dotagent.server.kept_pages import KeptPages, ServedPages, keep_pages
+from dotagent.server.kept_pages import KeptPages, ServedPages, keep_pages, pages_build
 
 FILES: dict[str, str] = {"index.html": "<p>Dot</p>", "js/main.js": "export {};"}
 
@@ -79,3 +80,13 @@ async def test_every_page_names_its_build_and_dots_own_page_carries_it(tmp_path:
         assert held.status_code == 304
         assert [answer.headers["x-dot-pages"] for answer in (index, script, held)] == [pages.build] * 3
         assert (await client.get("/", headers={"if-none-match": index.headers["etag"]})).status_code == 304
+
+
+def test_the_build_reuses_the_full_content_hash_for_each_file(tmp_path: Path) -> None:
+    pages: KeptPages = keep_pages(_pages(tmp_path, FILES))
+    expected = hashlib.sha256()
+    for name, text in sorted(FILES.items()):
+        content = hashlib.sha256(text.encode()).hexdigest()
+        assert pages.files[name].etag == content[:16]
+        expected.update(name.encode() + b"\0" + content.encode("ascii"))
+    assert pages_build(pages.files) == expected.hexdigest()[:16]

@@ -3425,6 +3425,17 @@
         }
       }
     },
+    "Ask what I'd like to understand, then explain it in plain language with one example.": {
+      "comment": "Empty chat suggestion prompt",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neyi anlamak istediğimi sor, sonra bir örnekle sade bir dille açıkla."
+          }
+        }
+      }
+    },
     "Ask you": {
       "comment": "Tool row of Dot's own tool: a question to the owner",
       "localizations": {
@@ -4549,6 +4560,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yazımı kontrol edin ya da yeni bir arama deneyin."
+          }
+        }
+      }
+    },
+    "Check today's calendar": {
+      "comment": "Empty chat suggestion title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün takvimine bak"
           }
         }
       }
@@ -6741,6 +6763,17 @@
         }
       }
     },
+    "Dot could not turn off private previews. Try again, or set Show Previews to Never in iPhone Settings.": {
+      "comment": "Notifications: unable to remove the private preview key",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot özel önizlemeleri kapatamadı. Tekrar deneyin veya iPhone Ayarları’nda Önizlemeleri Göster’i Asla olarak ayarlayın."
+          }
+        }
+      }
+    },
     "Dot decides: it only looks when you ask it to look, and otherwise does the job": {
       "comment": "Chat mode Auto, its hint",
       "localizations": {
@@ -7556,6 +7589,17 @@
         }
       }
     },
+    "Draft a message": {
+      "comment": "Empty chat suggestion title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir mesaj taslağı yaz"
+          }
+        }
+      }
+    },
     "Draft discarded.": {
       "comment": "Draft: it was dropped",
       "localizations": {
@@ -7596,6 +7640,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sırayı değiştirmek için bir satırı tutamacından sürükleyin."
+          }
+        }
+      }
+    },
+    "Draw a little cartoon": {
+      "comment": "Empty chat suggestion title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Küçük bir karikatür çiz"
           }
         }
       }
@@ -8245,6 +8300,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Son kullanma (AA / YY)"
+          }
+        }
+      }
+    },
+    "Explain something simply": {
+      "comment": "Empty chat suggestion title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir konuyu basitçe açıkla"
           }
         }
       }
@@ -9579,6 +9645,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bekletiliyor"
+          }
+        }
+      }
+    },
+    "Help me draft a message. Ask who it's for and what I want to say. Don't send it.": {
+      "comment": "Empty chat suggestion prompt",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir mesaj taslağı yazmama yardım et. Kime yazdığımı ve ne söylemek istediğimi sor. Mesajı gönderme."
+          }
+        }
+      }
+    },
+    "Help me make a simple cartoon as a drawing. Ask me what to draw first.": {
+      "comment": "Empty chat suggestion prompt",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basit bir karikatür çizmemize yardım et. Önce ne çizmek istediğimi sor."
+          }
+        }
+      }
+    },
+    "Help me make a simple plan for the week. Start by asking what matters most.": {
+      "comment": "Empty chat suggestion prompt",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftam için basit bir plan yapmama yardım et. Önce benim için en önemli şeyleri sor."
+          }
+        }
+      }
+    },
+    "Help me think through an idea. Ask me to describe it, then suggest where to start.": {
+      "comment": "Empty chat suggestion prompt",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir fikir üzerinde düşünmeme yardım et. Önce fikri anlatmamı iste, sonra nereden başlayabileceğimi öner."
           }
         }
       }
@@ -11283,6 +11393,17 @@
         }
       }
     },
+    "Look at my Downloads folder and suggest how to tidy it. Don't move or delete anything yet.": {
+      "comment": "Empty chat suggestion prompt",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndirilenler klasörüme bak ve nasıl düzenleyebileceğimi öner. Henüz hiçbir şeyi taşıma veya silme."
+          }
+        }
+      }
+    },
     "Look now": {
       "comment": "Problems: looks at the record now",
       "localizations": {
@@ -11507,6 +11628,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mac'e kısa bakış"
+          }
+        }
+      }
+    },
+    "Made an image.": {
+      "comment": "Private notification: a task produced an image",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir görsel oluşturdu."
           }
         }
       }
@@ -15403,6 +15535,17 @@
         }
       }
     },
+    "Part of the task is done.": {
+      "comment": "Private notification: a task was partially completed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevin bir kısmı tamamlandı."
+          }
+        }
+      }
+    },
     "Partly done": {
       "comment": "Status word: the run ended with its answer, and part of what the owner asked for was not delivered",
       "localizations": {
@@ -15855,6 +15998,17 @@
         }
       }
     },
+    "Plan my week": {
+      "comment": "Empty chat suggestion title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haftamı planla"
+          }
+        }
+      }
+    },
     "Plan, %lld of %lld steps done": {
       "comment": "VoiceOver: the plan chip beside the working capsule; the arguments are the steps done and all steps",
       "localizations": {
@@ -16082,6 +16236,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Birincil yazı"
+          }
+        }
+      }
+    },
+    "Private task previews": {
+      "comment": "Notifications: display a private preview",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Özel görev önizlemeleri"
           }
         }
       }
@@ -16644,6 +16809,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sigorta koşullarını oku"
+          }
+        }
+      }
+    },
+    "Read today's email and tell me what needs an answer. Don't send anything.": {
+      "comment": "Empty chat suggestion prompt",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugünün e-postalarını oku ve hangilerinin yanıt beklediğini söyle. Hiçbir şey gönderme."
           }
         }
       }
@@ -19441,6 +19617,17 @@
         }
       }
     },
+    "Show the bot and a short outcome when iPhone previews are set to When Unlocked. A notification that arrives while the phone is locked stays generic, and the Live Activity shows no names.": {
+      "comment": "Notifications: requirement for private previews",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Botu ve kısa sonucu, iPhone önizlemeleri Kilit Açıkken olarak ayarlandığında göster. Telefon kilitliyken gelen bildirim genel kalır ve Canlı Etkinlik ad göstermez."
+          }
+        }
+      }
+    },
     "Show the live picture": {
       "comment": "Mini pill: opens the folded mini player",
       "localizations": {
@@ -20829,6 +21016,17 @@
         }
       }
     },
+    "Task finished.": {
+      "comment": "Private notification: a task completed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev tamamlandı."
+          }
+        }
+      }
+    },
     "Tasks": {
       "comment": "Title of the sheet of a chat's tasks",
       "localizations": {
@@ -20968,6 +21166,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'a kendinden bahset"
+          }
+        }
+      }
+    },
+    "Tell me what's on my calendar today and what I should prepare for.": {
+      "comment": "Empty chat suggestion prompt",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün takvimimde neler olduğunu ve neye hazırlanmam gerektiğini söyle."
           }
         }
       }
@@ -21907,6 +22116,17 @@
         }
       }
     },
+    "The result could not be verified.": {
+      "comment": "Private notification: a task outcome was not verified",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonuç doğrulanamadı."
+          }
+        }
+      }
+    },
     "The result went to %@": {
       "comment": "Toast: Send to the chat handed the task's result; the argument is the chat's title",
       "localizations": {
@@ -21984,6 +22204,17 @@
         }
       }
     },
+    "The task could not continue.": {
+      "comment": "Private notification: a task was blocked",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev devam edemedi."
+          }
+        }
+      }
+    },
     "The task ended": {
       "comment": "Notice at the end of a run that ended another way",
       "localizations": {
@@ -22002,6 +22233,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Görev başarısız oldu"
+          }
+        }
+      }
+    },
+    "The task failed.": {
+      "comment": "Private notification: a task failed",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev başarısız oldu."
           }
         }
       }
@@ -22156,6 +22398,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu adımlar dışarıdan gelen içerikten alınmış olabilir."
+          }
+        }
+      }
+    },
+    "Think through an idea": {
+      "comment": "Empty chat suggestion title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir fikri birlikte düşün"
           }
         }
       }
@@ -22573,6 +22826,17 @@
         }
       }
     },
+    "Tidy my Downloads": {
+      "comment": "Empty chat suggestion title",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İndirilenler'i düzenle"
+          }
+        }
+      }
+    },
     "Tidy my Downloads folder": {
       "comment": "Welcome starter: fills the composer with a tidy-up of Downloads",
       "localizations": {
@@ -22738,13 +23002,13 @@
         }
       }
     },
-    "Toolbar and composer · medium": {
+    "Toolbar and composer · semibold": {
       "comment": "Symbol sample sheet: a context and the symbol weight used there",
       "localizations": {
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Araç çubuğu ve yazma alanı · orta"
+            "value": "Araç çubuğu ve yazma alanı · yarı kalın"
           }
         }
       }
@@ -24215,6 +24479,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dot'un sizin hakkınızda hatırladıkları"
+          }
+        }
+      }
+    },
+    "What I can do for you": {
+      "comment": "Suggestions above an empty composer",
+      "localizations": {
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senin için neler yapabilirim?"
           }
         }
       }

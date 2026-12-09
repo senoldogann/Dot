@@ -433,6 +433,12 @@ a.stage-name-link {
   transition: transform var(--motion-panel) var(--ease);
 }
 
+/* An opening chat already fits the full window when the curtain lifts. Explicit toggles still slide. */
+.shell[data-sidebar-at-opening],
+.shell[data-sidebar-at-opening][data-nav="docked"][data-sidebar="closed"] .sidebar {
+  transition: none;
+}
+
 /* Reduced motion: the drawer appears in place rather than sliding in. */
 @media (prefers-reduced-motion: reduce) {
   .shell[data-nav="docked"],

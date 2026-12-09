@@ -1,0 +1,88 @@
+"""Private task notifications: a key per paired phone, kept only while this daemon is up."""
+
+import base64
+import binascii
+import os
+import struct
+from dataclasses import dataclass
+from typing import Literal
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+from dotagent.core.types import FrozenModel, JsonObject
+
+KEY_HEADER: str = "x-dot-preview-v1"
+_INFO: bytes = b"dot/phone/alert/v1"
+
+type Outcome = Literal["done", "image", "failed", "waiting", "blocked", "partial", "unverified"]
+
+
+class TaskPreview(FrozenModel):
+    bot: str
+    outcome: Outcome
+
+
+@dataclass(frozen=True, repr=False)
+class _Enrollment:
+    device: str
+    key: bytes
+
+
+class PreviewKeys:
+    """The same registry is held by the registration routes and the APNs watch. No key goes on disk."""
+
+    def __init__(self) -> None:
+        self._keys: dict[str, _Enrollment] = {}
+
+    def enrolled(self) -> bool:
+        return bool(self._keys)
+
+    def enrolled_phone(self, phone: str) -> bool:
+        """Whether ``phone`` turned private previews on, whatever token it now has."""
+        return phone in self._keys
+
+    def set(self, phone: str, device: str, encoded: str | None) -> None:
+        self.forget(phone)
+        if encoded is None or len(encoded) != 44:
+            return
+        try:
+            key: bytes = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error):
+            return
+        if len(key) == 32:
+            self._keys[phone] = _Enrollment(device, key)
+
+    def forget(self, phone: str) -> None:
+        self._keys.pop(phone, None)
+
+    def key_for(self, phone: str, device: str) -> bytes | None:
+        key: _Enrollment | None = self._keys.get(phone)
+        return key.key if key is not None and key.device == device else None
+
+
+def _aad(phone: str, route: str, issued: int) -> bytes:
+    parts: tuple[bytes, ...] = (_INFO, phone.encode(), route.encode(), str(issued).encode())
+    return b"".join(struct.pack(">I", len(part)) + part for part in parts)
+
+
+def sealed_preview(preview: TaskPreview, key: bytes, phone: str, route: str, now: int) -> JsonObject:
+    """AES-GCM authenticated to the intended phone, alert route and issue time. The key is alert-specific."""
+    derived: bytes = HKDF(algorithm=hashes.SHA256(), length=32, salt=None, info=_INFO).derive(key)
+    nonce: bytes = os.urandom(12)
+    sealed: bytes = AESGCM(derived).encrypt(nonce, preview.model_dump_json().encode(), _aad(phone, route, now))
+    return {"v": 1, "at": now, "box": base64.b64encode(nonce + sealed).decode("ascii")}
+
+
+def private_alert(payload: JsonObject, preview: TaskPreview, key: bytes, phone: str, now: int) -> JsonObject:
+    aps = payload.get("aps")
+    route = payload.get("route")
+    if not isinstance(aps, dict) or not isinstance(route, str):
+        return payload
+    # Keep the original localized copy so a locked phone or older build can still show the alert.
+    return {
+        **payload,
+        "aps": {**aps, "mutable-content": 1},
+        "preview": sealed_preview(preview, key, phone, route, now),
+    }

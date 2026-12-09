@@ -37,7 +37,7 @@ public struct DaemonAPI: Sendable {
         return URLSession(configuration: configuration)
     }
 
-    /// A session for the event streams: no limit on the whole; the supervisor's own 12 s silence rule ends a dead one.
+    /// A session for the event streams: no limit on the whole; the supervisor's own silence rule ends a dead one.
     public static func makeStreamSession() -> URLSession {
         let configuration: URLSessionConfiguration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 3600
@@ -147,35 +147,19 @@ public struct DaemonAPI: Sendable {
 
     // MARK: Streams
 
-    /// Opens an event stream; the bytes as they come. A status other than 2xx is thrown with its body.
-    public func openStream(path: String, query: [URLQueryItem]) async throws(DaemonRequestError) -> URLSession.AsyncBytes {
-        try await proveDaemon()
-        var built: URLRequest = request(method: "GET", path: path, query: query, body: nil)
-        built.setValue("text/event-stream", forHTTPHeaderField: "Accept")
-        built.timeoutInterval = 3600
-        let bytes: URLSession.AsyncBytes
-        let response: URLResponse
-        do {
-            (bytes, response) = try await streamSession.bytes(for: built)
-        } catch let error as URLError {
-            throw await lost(error, path: path)
-        } catch {
-            throw await lost(URLError(.unknown), path: path)
-        }
-        guard let http: HTTPURLResponse = response as? HTTPURLResponse else {
-            throw .transport(path: path, underlying: URLError(.badServerResponse))
-        }
-        guard (200..<300).contains(http.statusCode) else {
-            var body: [UInt8] = []
-            do {
-                for try await byte in bytes where body.count < 2000 { body.append(byte) }
-            } catch {
-                Self.logger.warning("the refused stream's body broke off path=\(path, privacy: .public)")
-            }
-            throw .status(path: path, code: http.statusCode, body: String(decoding: body, as: UTF8.self))
-        }
-        return bytes
+    /// The chat and list streams negotiate with the response rather than assuming an older daemon accepted the query.
+    func openStream(path: String, query: [URLQueryItem]) -> AsyncThrowingStream<ThreadWireChunk, any Error> {
+        receiveChunks(
+            path: path, query: query, accept: "text/event-stream", heartbeat: "30",
+            buffering: .bufferingOldest(128), opened: { .opened(quiet: $0.value(forHTTPHeaderField: "X-Dot-Heartbeat") == "30") },
+            chunk: { .data($0) }
+        )
     }
+}
+
+enum ThreadWireChunk: Sendable {
+    case opened(quiet: Bool)
+    case data(Data)
 }
 
 // MARK: Routes

@@ -361,3 +361,32 @@ async def test_the_contacts_are_never_asked_of_a_woken_phone() -> None:
     with pytest.raises(PhoneUnreachable, match="only while it is open"):
         await link.ask(ask, 5.0)
     assert woken == []
+
+
+async def test_a_notified_phone_takes_only_its_own_waiting_ask_and_leaves_on_close() -> None:
+    clock = _Clock()
+    link = PhoneLink(clock)
+    noticed, other = asyncio.Event(), asyncio.Event()
+    ask = LocationAsk(id="ask_notice", kind="location")
+    answer = RefusedAnswer(kind="refused", reason="denied", message="Not now.")
+    assert link.take_next("phone_a") is None
+    assert link.present() is None, "A short fetch alone makes no phone present."
+
+    with link.listen("phone_a", noticed.set):
+        asking = asyncio.create_task(link.ask(ask, 5.0))
+        try:
+            async with asyncio.timeout(1.0):
+                await noticed.wait()
+            with link.listen("phone_z", other.set):
+                assert not other.is_set()
+                assert link.take_next("phone_z") is None
+                assert link.take_next("phone_a") == ask
+                assert link.take_next("phone_a") is None
+                link.answer("phone_a", ask.id, answer)
+                assert await asking == answer
+        finally:
+            asking.cancel()
+            await asyncio.gather(asking, return_exceptions=True)
+
+    clock.at += 5.0
+    assert link.present() is None, "The stream does not keep a closed phone present."

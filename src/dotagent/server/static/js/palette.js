@@ -14,6 +14,7 @@ import { api } from "./api.js";
 export function createPalette(read) {
   let paletteLoad = null;
   let wanted = false;
+  let settled = false;
   const serverMarks = new Map();
   const accounts = new Map();
   const listeners = [];
@@ -22,6 +23,9 @@ export function createPalette(read) {
     if (paletteLoad === null) {
       paletteLoad = read().then(
         (palette) => {
+          settled = true;
+          serverMarks.clear();
+          accounts.clear();
           for (const server of palette.servers) {
             serverMarks.set(server.name, server.mark ?? null);
           }
@@ -49,6 +53,13 @@ export function createPalette(read) {
 
   return {
     loadPalette: readPalette,
+    refreshPalette: () => {
+      if (settled) {
+        paletteLoad = null;
+        settled = false;
+      }
+      return readPalette();
+    },
     serverMark: (name) => serverMarks.get(name) ?? null,
     signedAccount: (address) => accounts.get(address) ?? null,
     // A failure is told in the console and the chips keep Dot's icon; the menu says it to the owner when it is opened.
@@ -69,6 +80,8 @@ const shared = createPalette(() => api.get("/palette"));
 
 /** The palette of the page, asked for once and kept (see `createPalette`). */
 export const loadPalette = shared.loadPalette;
+/** A newly opened chat checks the connections again; picks share that read. */
+export const refreshPalette = shared.refreshPalette;
 /** The mark of the MCP server `name` as the palette lists it, or null for a server of no service and for one the
  * palette has not named (yet), which wear Dot's own icon (item 581). */
 export const serverMark = shared.serverMark;

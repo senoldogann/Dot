@@ -6,6 +6,7 @@ before anything is sent. No live call is made."""
 
 import asyncio
 import base64
+import hashlib
 import io
 import json
 import threading
@@ -19,7 +20,14 @@ import pytest_asyncio
 from PIL import Image
 from test_browser_eval import _run_context
 
-from dotagent.agent.attachments import StoredAttachment, UserInput, attachment_summary, steer_event, store_attachment
+from dotagent.agent.attachments import (
+    StoredAttachment,
+    UserInput,
+    attachment_summary,
+    steer_event,
+    store_attachment,
+    store_attachment_stream,
+)
 from dotagent.agent.loop import RunOpening, _emit_opening_events
 from dotagent.config import load_config
 from dotagent.core.errors import ToolInputError
@@ -90,9 +98,9 @@ async def _record(runtime: Runtime, ctx: ToolContext, attachment: StoredAttachme
     await _emit_opening_events(runtime, run, opening)
 
 
-def _png() -> bytes:
+def _png(colour: tuple[int, int, int] = (10, 120, 200)) -> bytes:
     buffer: io.BytesIO = io.BytesIO()
-    Image.new("RGB", (20, 10), (10, 120, 200)).save(buffer, format="PNG")
+    Image.new("RGB", (20, 10), colour).save(buffer, format="PNG")
     return buffer.getvalue()
 
 
@@ -112,7 +120,7 @@ async def test_an_attached_picture_is_sent_with_the_instruction_and_the_edit_is_
     prepared: PreparedCall = await runtime.registry.tools["generate_image"].prepare(
         {"path": "photos/him-hat.png", "photo": "put a hat on him", "image": attached.path}, ctx
     )
-    assert (prepared.action.kind, prepared.action.risk, prepared.action.flags) == ("write", "low", ())
+    assert (prepared.action.kind, prepared.action.risk, prepared.action.flags) == ("write", "medium", ("upload",))
     result: ToolResult = await prepared.run(ctx)
     assert not result.is_error, result.text
     assert len(_seen) == sent + 1
@@ -309,3 +317,49 @@ async def test_an_attachment_changed_after_preparation_is_not_sent(runtime: Runt
     with pytest.raises(ToolInputError, match="picture size differs"):
         await prepared.run(ctx)
     assert len(_seen) == sent
+
+
+@pytest.mark.parametrize("after_prepare", [False, True])
+async def test_an_edit_refuses_replaced_bytes_at_the_same_length(runtime: Runtime, after_prepare: bool) -> None:
+    data: bytes = _png()
+    other: bytes = _png((11, 120, 200))
+    assert data != other and len(data) == len(other)
+    attached: StoredAttachment = _attached(runtime, "kept.png", "image/png", data)
+    ctx: ToolContext = await _run_context(runtime)
+    await _record(runtime, ctx, attached)
+    tool = runtime.registry.tools["generate_image"]
+    args: JsonObject = {"path": "photos/kept.png", "photo": "brighter", "image": attached.id}
+    prepared = await tool.prepare(args, ctx) if after_prepare else None
+    await asyncio.to_thread(Path(attached.path).write_bytes, other)
+    sent: int = len(_seen)
+    with pytest.raises(ToolInputError, match="picture digest differs"):
+        if prepared is None:
+            await tool.prepare(args, ctx)
+        else:
+            await prepared.run(ctx)
+    assert len(_seen) == sent
+
+
+async def test_an_old_picture_without_a_digest_needs_a_fresh_attachment(runtime: Runtime) -> None:
+    attached: StoredAttachment = _attached(runtime, "old.png", "image/png", _png())
+    ctx: ToolContext = await _run_context(runtime)
+    await _record(runtime, ctx, attached.model_copy(update={"sha256": None}))
+    with pytest.raises(ToolInputError, match="older attachment has no recorded picture digest"):
+        await runtime.registry.tools["generate_image"].prepare(
+            {"path": "photos/old.png", "photo": "brighter", "image": attached.id}, ctx
+        )
+
+
+async def test_an_image_stream_keeps_the_digest_of_what_the_owner_sent(runtime: Runtime) -> None:
+    data: bytes = _png()
+
+    async def chunks() -> AsyncIterator[bytes]:
+        yield data[:19]
+        yield data[19:]
+
+    attached: StoredAttachment = await store_attachment_stream(runtime.workspace, "sent.png", "image/png", chunks())
+    assert attached.sha256 == hashlib.sha256(data).hexdigest()
+    ctx: ToolContext = await _run_context(runtime)
+    await _record(runtime, ctx, attached)
+    recorded = await runtime.store.run_attachment(ctx.run_id, attached.id)
+    assert recorded is not None and recorded.sha256 == attached.sha256

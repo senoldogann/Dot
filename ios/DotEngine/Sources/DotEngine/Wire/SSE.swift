@@ -20,6 +20,7 @@ public struct SSEParser: Sendable {
     public init() {}
 
     private var pending: [UInt8] = []
+    private var scanned: Int = 0
     private var event: String?
     private var data: [String] = []
     private var id: String?
@@ -31,7 +32,7 @@ public struct SSEParser: Sendable {
         pending.append(contentsOf: chunk)
         var messages: [SSEMessage] = []
         var start: Int = 0
-        var at: Int = 0
+        var at: Int = scanned
         while at < pending.count {
             let byte: UInt8 = pending[at]
             guard byte == 0x0A || byte == 0x0D else {
@@ -46,6 +47,7 @@ public struct SSEParser: Sendable {
             if let message: SSEMessage = take(line: line) { messages.append(message) }
         }
         pending.removeSubrange(0..<start)
+        scanned = at - start
         return messages
     }
 
