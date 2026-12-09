@@ -287,10 +287,10 @@ check from the simulator with no Google key. The same by hand:
    is one line with the bot's face whose words open as Markdown (item 2760), its profile (avatar, name and Edit for its name and avatar, Library, Computer with what it does on the Mac,
    a ⋯ menu with Pause bot and Resume bot for an agent (`POST /api/agents/{id}/pause|resume`, item 465), then
    Routines, Activity, and a Notifications switch that is the phone's own count of its unread chats and what waits
-   on the owner on the home: the Mac has no push setting per bot; a bot's profile and a group chat's are one layout,
+   on the owner on the home: the Mac has no push setting per bot; the bot and group profiles share a layout,
    `ProfileLayout` in `ios/Next/App/Profile.swift`, item 2289: the header (the face, a group's overlapping faces, the
    name, one line, a bot's role or a group's purpose or "Group chat · N bots", and Edit), Chats (Start fresh and All
-   chats, at the top, item 2730: the profile lists no chat of its own, every chat is behind All chats), the notices,
+   chats; the bot profile also shows up to five recent chats), the notices,
    Library and Computer, Configure and Notifications, in that order, with the
    same rows, then what is one's alone (Dot's Mac); a group's Library is its latest chat's,
    its Computer follows its chats' runs (Dot's, leading the team, on the Mac), its Set up the group holds Bots (each opening its own profile),
@@ -334,6 +334,9 @@ check from the simulator with no Google key. The same by hand:
    in one request and leave every screen at once, coming back if the Mac refuses, and the list refills with older chats
    after a deletion, item 1964-1965; Settings › General › Language chooses English or Türkçe whatever the iPhone's,
    item 1966. The owner card in Settings opens Profile, where you can edit your name and Dot's name and see the paired Mac.
+
+A bot’s profile shows its face, role and status, its connected apps and skills, and up to five recent chats.
+Tap a chat to open it. Technical settings are under **Advanced** on the bot’s page in Agents.
 
    A chat opens from what the phone holds and catches up from its last event. Answers stream in. A file named in
    an answer opens in a preview sheet, an image zoomable, a PDF's pages, a video or a sound playing with the system's
