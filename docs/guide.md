@@ -69,8 +69,8 @@ iPhone needs iOS 17.5 or later.
 
 - The phone reaches Dot while the Mac is on and awake. **Keep this Mac awake while it charges**, in Settings › Devices,
   helps while it is plugged in; a closed MacBook lid still puts it to sleep.
-- **Dot Next** is an experimental iPhone app (iOS 26 or later). It comes through TestFlight, Apple's app for test
-  versions, as **Dot Next Agent**, for people invited to test it. To pair it, press **Show code** on the Mac and scan
+- **Dot Next** is an experimental iPhone app (iOS 26 or later). It is installed from the Mac
+  (`ios/Next/scripts/install_phone.sh`). To pair it, press **Show code** on the Mac and scan
   the second QR code beside the code.
 - To remove a phone, use **Settings › Devices**; it is signed out at once.
 - [Dot on the phone](phone.md) has every detail, and what to do when a step does not work.

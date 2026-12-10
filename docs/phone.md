@@ -983,10 +983,10 @@ also needs an App ID and profile for the widget extension. A topic-restricted AP
 `dev.dotagent.phone.next`. The build's `APS_ENVIRONMENT` must match its signing profile. Use `development`
 for a development profile (including a cable install built in Release) and `production` for a distribution profile.
 
-Away from the Mac, Dot Next comes through TestFlight: `ios/Next/scripts/testflight.sh` archives a Release build with
-`APS_ENVIRONMENT=production`, signs it for App Store distribution and uploads it to the app "Dot Next Agent", whose
-internal group "Owner" takes every build automatically. The app tells the daemon its environment, so pushes to a
-TestFlight install go to Apple's production host with the same key. App Store Connect refuses a build whose App Intent
+Dot Next is installed from the Mac, not through TestFlight: `ios/Next/scripts/install_phone.sh` builds Release with
+`APS_ENVIRONMENT=development`, signs it for development and installs it with `devicectl` on the paired iPhone, by
+cable or over the same Wi-Fi. Installing over a build signed the same way keeps the saved Mac address and key;
+installing over a differently signed build drops them, and the phone is paired again. App Store Connect refuses a build whose App Intent
 words name Apple's products or Siri (error 90626); `tests/unit/test_ios_intent_words.py` catches that first.
 
 ## The iPhone app's calls
