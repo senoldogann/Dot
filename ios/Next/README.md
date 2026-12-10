@@ -234,7 +234,7 @@ throwaway daemon of the same commit), and `ios`, which passes only when all of t
   `gh workflow run ios.yml --ref <branch>` runs it on a branch before its pull request merges.
 - A failure opens the fix item "ios.yml is red on main" (`scripts/main_macos_green.py`) and holds no merge: only the
   gate blocks. It holds the deploy: `uv run python scripts/main_macos_green.py check` is not green while the newest
-  completed night (or manual) run of `ios.yml` on `main` failed, so look at it before `scripts/testflight.sh`.
+  completed night (or manual) run of `ios.yml` on `main` failed, so look at it before `scripts/install_phone.sh`.
 - A test added to `ChatUITests` or one of its three extension files must be dealt to a shard in
   `scripts/ios_chat_shards.py`: `build` fails until it is, so a chat test cannot quietly stop running.
 - A run holds two macOS runners at most, so that three of the account's five stay free for the gate.
